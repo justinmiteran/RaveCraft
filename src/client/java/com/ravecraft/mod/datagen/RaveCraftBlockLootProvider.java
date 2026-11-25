@@ -37,7 +37,7 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 
 	@Override
 	public void generate() {
-		ModBlocks.speakers().forEach(block -> speaker(block, ModDataComponents.SPEAKER));
+		ModBlocks.sources().forEach(block -> speaker(block, ModDataComponents.SPEAKER));
 		ModBlocks.linkedSpeakers().forEach(block -> speaker(block, ModDataComponents.GRILLE));
 		dropSelf(ModBlocks.SPEAKER_TRUSS);
 		add(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, createOreDrop(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, ModItems.RAW_NEODYMIUM));

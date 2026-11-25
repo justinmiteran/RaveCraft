@@ -58,10 +58,10 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	/**
 	 * The kind of speaker, read from its block; a portable one if the block is somehow not a speaker.
 	 *
-	 * @return the speaker kind
+	 * @return the speaker kind, empty for a media player
 	 */
-	public SpeakerKind kind() {
-		return getBlockState().getBlock() instanceof SpeakerBlock block ? block.kind() : SpeakerKind.PORTABLE;
+	public Optional<SpeakerKind> kind() {
+		return getBlockState().getBlock() instanceof SpeakerBlock block ? block.kind() : Optional.empty();
 	}
 
 	/**
@@ -113,7 +113,8 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 
 	@Override
 	public Optional<Device> device() {
-		return Optional.empty();
+		return kind().isPresent() ? Optional.empty() : Optional.of(new Device(Optional.empty(),
+				CableDevice.facing(getBlockState().getValue(SpeakerBlock.FACING)), data.settings().powered()));
 	}
 
 	/**
@@ -151,6 +152,15 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 			}
 			// Open screens show the power state, whoever toggled it (the POWER command or a sneak-click).
 			SpeakerWatchers.markDirty(data.id());
+		}
+	}
+
+	/** A media player does not play as an item: it pauses before its block goes, so that the item gets its queue. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (level instanceof ServerLevel serverLevel && kind().isEmpty()) {
+			SpeakerPlayback.pauseAt(serverLevel.getServer(), data.id());
 		}
 	}
 

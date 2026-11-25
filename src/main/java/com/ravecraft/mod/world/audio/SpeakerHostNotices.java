@@ -98,7 +98,7 @@ public final class SpeakerHostNotices {
 	private static SpeakerHostPayload payloadOf(SpeakerHandle handle) {
 		int volume = handle.data().settings().volume();
 		boolean powered = handle.powered();
-		SpeakerKind kind = handle.kind();
+		Optional<SpeakerKind> kind = handle.kind();
 		return switch (handle.host()) {
 			case SpeakerHost.Block block -> new SpeakerHostPayload(handle.id(), block.dimension(), Optional.of(block.pos()),
 					SpeakerHostPayload.NO_ENTITY, kind, Optional.empty(), volume, powered);

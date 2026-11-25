@@ -115,13 +115,16 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 			linkedSpeakers();
 		}
 
-		/** The tops, the subs, their grille and the truss (linked speakers spec 12.2). */
+		/** The media player, the tops, the subs, their grille and the truss (linked speakers spec 12.2). */
 		private void linkedSpeakers() {
 			Key sheet = key(ModItems.PLASTIC_SHEET);
 			Key bars = key(ConventionalItemTags.IRON_BARS, Items.IRON_BARS);
 			shapedCraft(RecipeCategory.MISC, ModItems.SPEAKER_GRILLE, GRILLES, "SXC",
 					new Key[] {sheet, bars, copper()}, "SXS", "XCX", "SXS");
 			dyedItem(ModItems.SPEAKER_GRILLE, "speaker_grille_dye");
+			shapedCraft(RecipeCategory.REDSTONE, ModBlocks.MEDIA_PLAYER, "IscUfP", new Key[] {iron(),
+					key(ModItems.DISPLAY_SCREEN), key(ModItems.SIMPLE_CIRCUIT), key(ModItems.CHIP),
+					key(ModItems.FEMALE_CONNECTOR), key(ModItems.PLASTIC_CASING)}, "IsI", "cUc", "fPf");
 			top(ModBlocks.RUBBER_TOP, sheet);
 			top(ModBlocks.MOLDED_TOP, key(ModItems.PLASTIC_CASING));
 			sub(ModBlocks.RUBBER_SUB, sheet);

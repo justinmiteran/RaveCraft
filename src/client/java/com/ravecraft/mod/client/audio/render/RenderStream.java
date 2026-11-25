@@ -104,12 +104,14 @@ final class RenderStream {
 
 	/**
 	 * Client thread: copies the speaker's position, volume, power, sound axis and profile for the audio thread.
-	 * Silent (volume 0) while its host is unknown or not here (another dimension, entity not loaded, block not there).
+	 * Silent (volume 0) while its host is unknown or not here (another dimension, entity not loaded, block not there),
+	 * and for a media player, which plays only through its linked speakers.
 	 */
 	void refresh(@Nullable ClientLevel level) {
 		Vec3 at = ClientSpeakerHosts.position(speakerId, level);
 		Optional<SpeakerHostPayload> found = ClientSpeakerHosts.get(speakerId);
-		SpeakerAxis pointing = at == null || found.isEmpty() ? null : axisOf(found.get(), level);
+		Optional<SpeakerKind> soundKind = found.flatMap(SpeakerHostPayload::kind);
+		SpeakerAxis pointing = at == null || soundKind.isEmpty() ? null : axisOf(found.get(), level);
 		if (pointing == null) {
 			volume = 0;
 			return;
@@ -120,8 +122,8 @@ final class RenderStream {
 		z = at.z;
 		powered = host.powered();
 		axis = pointing;
-		kind = host.kind();
-		profile = AcousticSettingsClient.get().profile(host.kind());
+		kind = soundKind.get();
+		profile = AcousticSettingsClient.get().profile(kind);
 		volume = host.volume() / (double) SpeakerSettings.MAX_VOLUME;
 	}
 

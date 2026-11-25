@@ -34,7 +34,7 @@ public class RaveCraftBlockTagProvider extends FabricTagsProvider.BlockTagsProvi
 	@Override
 	protected void addTags(HolderLookup.Provider registries) {
 		TagAppender<Block> pickaxe = builder(BlockTags.MINEABLE_WITH_PICKAXE);
-		addAll(pickaxe, ModBlocks.speakers());
+		addAll(pickaxe, ModBlocks.sources());
 		addAll(pickaxe, ModBlocks.linkedSpeakers());
 		pickaxe.add(key(ModBlocks.SPEAKER_TRUSS));
 		addAll(pickaxe, ModBlocks.ores());

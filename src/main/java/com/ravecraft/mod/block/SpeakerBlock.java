@@ -5,6 +5,8 @@ import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -35,11 +37,12 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A speaker block of any kind: facing, power and waterlogging, the dyed fabric, the screen and the block entity are
+ * A speaker block of any kind, or the media player: facing, power and waterlogging, the dyed fabric, the screen and the block entity are
  * shared; each kind gives its acoustic kind and its shapes. Waterproof, so it can sit in water.
  */
 public abstract class SpeakerBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
@@ -50,28 +53,26 @@ public abstract class SpeakerBlock extends BaseEntityBlock implements SimpleWate
 	/** Fabric colour of an undyed speaker (charcoal black), also the item model's default tint. */
 	public static final int DEFAULT_COLOR = 0x3C3C44;
 
-	private final SpeakerKind kind;
-	private final VoxelShape shapeNorthSouth;
-	private final VoxelShape shapeEastWest;
+	private final Optional<SpeakerKind> kind;
+	private final Map<Direction, VoxelShape> shapes;
 
 	/**
-	 * A speaker of {@code kind}, unpowered and facing north by default, outlined by {@code northSouth} when facing
-	 * north or south and by {@code eastWest} otherwise.
+	 * A speaker of {@code kind} (none: it only plays through others), unpowered and facing north by default, outlined
+	 * by {@code north} when it faces north.
 	 */
-	protected SpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape northSouth, VoxelShape eastWest) {
+	protected SpeakerBlock(BlockBehaviour.Properties properties, Optional<SpeakerKind> kind, VoxelShape north) {
 		super(properties);
 		this.kind = kind;
-		this.shapeNorthSouth = northSouth;
-		this.shapeEastWest = eastWest;
+		this.shapes = Shapes.rotateHorizontal(north);
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, false).setValue(WATERLOGGED, false));
 	}
 
 	/**
 	 * The kind of speaker, which picks its acoustic profile.
 	 *
-	 * @return the speaker kind
+	 * @return the speaker kind, empty for a media player
 	 */
-	public SpeakerKind kind() {
+	public Optional<SpeakerKind> kind() {
 		return kind;
 	}
 
@@ -139,7 +140,7 @@ public abstract class SpeakerBlock extends BaseEntityBlock implements SimpleWate
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return state.getValue(FACING).getAxis() == Direction.Axis.X ? shapeEastWest : shapeNorthSouth;
+		return shapes.get(state.getValue(FACING));
 	}
 
 	@Override

@@ -3,6 +3,7 @@ package com.ravecraft.mod.world.audio;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,9 +49,9 @@ public interface SpeakerHandle {
 	/**
 	 * Which kind of speaker it is, which picks its acoustic profile: from its block, or from its item.
 	 *
-	 * @return the speaker kind
+	 * @return the speaker kind, empty for a media player
 	 */
-	SpeakerKind kind();
+	Optional<SpeakerKind> kind();
 
 	/**
 	 * Whether it is switched on.

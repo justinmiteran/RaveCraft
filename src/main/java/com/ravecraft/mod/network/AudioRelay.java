@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network;
 
 import com.ravecraft.mod.config.AcousticConfig;
+import com.ravecraft.mod.core.acoustics.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.Propagation;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
@@ -94,7 +95,8 @@ public final class AudioRelay {
 			return 0;
 		}
 		double volume = speaker.data().settings().volume() / (double) SpeakerSettings.MAX_VOLUME;
-		return Propagation.relayRadius(AcousticConfig.get(), AcousticConfig.get().profile(speaker.kind()), volume);
+		AcousticSettings settings = AcousticConfig.get();
+		return speaker.kind().map(kind -> Propagation.relayRadius(settings, settings.profile(kind), volume)).orElse(0.0);
 	}
 
 	/**

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.server.level.ServerLevel;
@@ -32,8 +33,8 @@ record CarrierHandle(ServerPlayer player, ItemStack stack, CarryPlace place) imp
 	}
 
 	@Override
-	public SpeakerKind kind() {
-		return SpeakerItem.kindOf(stack);
+	public Optional<SpeakerKind> kind() {
+		return Optional.of(SpeakerItem.kindOf(stack));
 	}
 
 	@Override

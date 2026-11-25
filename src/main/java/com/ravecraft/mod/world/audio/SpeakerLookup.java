@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.Optional;
 import java.util.UUID;
@@ -79,9 +80,10 @@ final class SpeakerLookup {
 		return Optional.empty();
 	}
 
+	/** Whether {@code stack} is the speaker {@code id}; a media player does not play as an item. */
 	private static boolean hasId(ItemStack stack, UUID id) {
 		SpeakerData data = stack.get(ModDataComponents.SPEAKER);
-		return data != null && data.id().equals(id);
+		return data != null && data.id().equals(id) && stack.getItem() instanceof SpeakerItem;
 	}
 
 	/** The item entity of {@code id}, when it is loaded and still holds the id. */

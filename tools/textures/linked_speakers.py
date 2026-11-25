@@ -1,4 +1,4 @@
-"""The linked speakers (two series of tops and subs), their grille and the truss: block textures, icons and, with
+"""The media player, the linked speakers (two series of tops and subs), their grille and the truss: block textures, icons and, with
 `python tools/textures/linked_speakers.py`, the block models and their Blockbench sources. All original; the user picked
 each shape from rounds of rendered proposals. Texel density is 16 per block, one pixel per model unit."""
 from __future__ import annotations
@@ -16,6 +16,9 @@ COPPER_CONE = [(92, 47, 26), (122, 64, 36), (150, 82, 47), (178, 103, 62), (205,
 SHELL = [(30, 32, 37), (40, 43, 49), (53, 56, 64), (66, 70, 79), (84, 89, 100)]
 DARK = (17, 18, 22, 255)
 HOLE = (14, 15, 18)
+SCREEN, SCREEN_EDGE = (13, 18, 22), (8, 10, 13)
+GLOW, GLOW_L = (30, 128, 150), (60, 200, 220)
+KEY = (78, 83, 95)
 LED_LIT, LED_DARK = (90, 230, 120), (38, 62, 46)
 # The same equaliser as the other speakers
 EQ_LOGO = ["....#..", "..#.#..", "..#.#.#", "#.#.#.#"]
@@ -288,6 +291,57 @@ def molded_sub(covered, led=LED_DARK):
     return s
 
 
+def screen(i, x0, y0, w, h, lit):
+    """A screen showing the level bars when it is lit."""
+    for y in range(h):
+        for x in range(w):
+            put(i, x0 + x, y0 + y, SCREEN_EDGE if y == 0 or x == 0 else SCREEN)
+    for x, level in zip(range(1, w - 1, 2), (2, 3, 1, 4, 2)) if lit else ():
+        for d in range(min(level, h - 2)):
+            put(i, x0 + x, y0 + h - 2 - d, GLOW_L if d == min(level, h - 2) - 1 else GLOW)
+
+
+def keys(i, x0, y0):
+    for dx, top, below in ((0, KEY, RUBBER[3]), (2, COPPER_L, COPPER), (4, KEY, RUBBER[3])):
+        put(i, x0 + dx, y0, top)
+        put(i, x0 + dx, y0 + 1, below)
+
+
+def knob(m, x, y, z, n=2, depth=.8):
+    face = img(n, n, (*STEEL[1], 255))
+    put(face, 0, 0, STEEL[3])
+    put(face, n - 1, 0, COPPER_L)
+    put(face, n - 1, n - 1, STEEL[0])
+    m.cube([x, y, z - depth], [x + n, y + n, z], flat(STEEL[1]), north=face)
+
+
+def outputs(i):
+    """The rear of the player: its left and right outputs."""
+    for x0 in (i.width // 2 - 5, i.width // 2 + 2):
+        socket(i, x0, i.height // 2 - 1)
+    return i
+
+
+def media_player(lit=False):
+    m = Model()
+    f = rubber(16, 6, 3)
+    screen(f, 7, 1, 6, 4, lit)
+    keys(f, 2, 2)
+    up = rubber(16, 13, 12)
+    for y in range(2, 6, 2):
+        for x in range(4, 12):
+            put(up, x, y, (16, 17, 20))
+    for y, row in enumerate(EQ_LOGO):
+        for x, c in enumerate(row):
+            if c == "#":
+                put(up, 4 + x, 7 + y, eq_color(x, y))
+    knob(m, 1.5, 2, 2)
+    m.cube([0, 0, 2], [16, 6, 15], rubber, north=Face(f, "front"), up=up.rotate(180), south=outputs(rubber(16, 6, 4)))
+    for x in (0, 15):
+        m.cube([x, 0, 1.5], [x + 1, 6, 2], steel)
+    return m
+
+
 def truss():
     m = Model()
     for x in (3, 11.6):
@@ -390,6 +444,12 @@ def truss_icon():
     return i
 
 
+def player_icon(lit):
+    i = img(16, 16)
+    i.alpha_composite(front(media_player(lit)).crop((0, 10, 16, 16)), (0, 5))
+    return i
+
+
 # --- What gen_textures writes ---
 def speaker_sheet(name):
     shape, mat = SPEAKERS[name]
@@ -397,7 +457,10 @@ def speaker_sheet(name):
 
 
 def block_textures():
-    out = {"speaker_truss": lambda: pack([truss()], steel)[0]}
+    out = {"speaker_truss": lambda: pack([truss()], steel)[0],
+           "media_player": lambda: pack([media_player()], rubber)[0],
+           "media_player_front": lambda: padded(media_player().named()["front"]),
+           "media_player_front_on": lambda: padded(media_player(True).named()["front"])}
     for name, (shape, _) in SPEAKERS.items():
         out[name] = lambda n=name: speaker_sheet(n)[0]
         out[f"{name}_grille"] = lambda s=shape: padded(s(True).named()["grille"])
@@ -407,7 +470,8 @@ def block_textures():
 
 
 def icons():
-    out = {"speaker_truss": truss_icon, "speaker_grille": grille_item, "speaker_grille_overlay": lambda: bars(5, 8)}
+    out = {"speaker_truss": truss_icon, "speaker_grille": grille_item, "speaker_grille_overlay": lambda: bars(5, 8),
+           "media_player": lambda: player_icon(False), "media_player_on": lambda: player_icon(True)}
     for name, (shape, _) in SPEAKERS.items():
         out[name] = lambda s=shape: grille_layer(s)
         out[f"{name}_overlay"] = lambda s=shape: overlay_layer(s)
@@ -426,10 +490,11 @@ def main():
             write_model(name, suffix, shape(covered), spots)
         named = {k: padded(i) for k, i in shape(True).named().items()}
         write_source(name, shape(True), spots, {"sheet": sheet} | named)
-    sheet, spots = pack([truss()], steel)
-    write_model("speaker_truss", "", truss(), spots)
-    write_source("speaker_truss", truss(), spots, {"sheet": sheet})
-    print("wrote the models of", ", ".join([*SPEAKERS, "speaker_truss"]))
+    for name, shape, mat in (("speaker_truss", truss, steel), ("media_player", media_player, rubber)):
+        sheet, spots = pack([shape()], mat)
+        write_model(name, "", shape(), spots)
+        write_source(name, shape(), spots, {"sheet": sheet} | {k: padded(i) for k, i in shape().named().items()})
+    print("wrote the models of", ", ".join([*SPEAKERS, "speaker_truss", "media_player"]))
 
 
 if __name__ == "__main__":

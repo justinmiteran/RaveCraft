@@ -90,10 +90,10 @@ class SpeakerPayloadCodecTest {
 	void hostRoundTripsBlockAndEntity() {
 		var nether = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("the_nether"));
 		SpeakerHostPayload block = new SpeakerHostPayload(SPEAKER, nether, Optional.of(POS),
-				SpeakerHostPayload.NO_ENTITY, SpeakerKind.PORTABLE, Optional.empty(), 70, true);
+				SpeakerHostPayload.NO_ENTITY, Optional.of(SpeakerKind.PORTABLE), Optional.empty(), 70, true);
 		assertEquals(block, roundTrip(SpeakerHostPayload.CODEC, block));
 		SpeakerHostPayload carried = new SpeakerHostPayload(SPEAKER, nether, Optional.empty(), 4242,
-				SpeakerKind.PORTABLE, Optional.of(CarryPlace.HAND), 0, false);
+				Optional.of(SpeakerKind.PORTABLE), Optional.of(CarryPlace.HAND), 0, false);
 		assertEquals(carried, roundTrip(SpeakerHostPayload.CODEC, carried));
 	}
 }

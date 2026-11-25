@@ -6,11 +6,13 @@ import com.ravecraft.mod.block.EtcherBlock;
 import com.ravecraft.mod.block.ExtruderBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.MagnetizerBlock;
+import com.ravecraft.mod.block.MediaPlayerBlock;
 import com.ravecraft.mod.block.PartySpeakerBlock;
 import com.ravecraft.mod.block.PortableSpeakerBlock;
 import com.ravecraft.mod.block.TrussBlock;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.item.LinkedSpeakerItem;
+import com.ravecraft.mod.item.MediaPlayerItem;
 import com.ravecraft.mod.item.SpeakerItem;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -57,6 +59,14 @@ public final class ModBlocks {
 			SpeakerItem::new, new Item.Properties().stacksTo(1)
 					// Worn on the back in the chest slot; no asset id, so no armor model: BackSpeakerRenderer draws it.
 					.component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.CHEST).build()));
+
+	public static final Block MEDIA_PLAYER = register("media_player", MediaPlayerBlock::new,
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.COLOR_GRAY)
+					.sound(SoundType.METAL)
+					.strength(1.0F)
+					.noOcclusion(),
+			MediaPlayerItem::new, new Item.Properties().stacksTo(1));
 
 	public static final Block RUBBER_TOP = linkedSpeaker("rubber_top", SpeakerKind.RUBBER_TOP,
 			Shapes.or(Block.box(2, 0, 3, 14, 16, 14), Block.box(2, 0, 2, 14, 16, 3)));
@@ -123,13 +133,22 @@ public final class ModBlocks {
 	}
 
 	/**
-	 * Every speaker block, whatever its kind: the blocks the speaker block entity type covers, in creative tab
-	 * order.
+	 * Every speaker block with its own queue, whatever its kind, in creative tab order.
 	 *
 	 * @return the speaker blocks
 	 */
 	public static List<Block> speakers() {
 		return List.of(PORTABLE_SPEAKER, PARTY_SPEAKER);
+	}
+
+	/**
+	 * Every block with a queue, in creative tab order: the speakers, then the media player. The blocks the speaker
+	 * block entity type covers.
+	 *
+	 * @return the blocks that play
+	 */
+	public static List<Block> sources() {
+		return List.of(PORTABLE_SPEAKER, PARTY_SPEAKER, MEDIA_PLAYER);
 	}
 
 	/**

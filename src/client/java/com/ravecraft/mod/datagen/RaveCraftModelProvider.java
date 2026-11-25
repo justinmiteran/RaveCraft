@@ -62,6 +62,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	public void generateBlockStateModels(BlockModelGenerators generators) {
 		ModBlocks.speakers().forEach(block -> speaker(block, generators));
 		ModBlocks.linkedSpeakers().forEach(block -> linkedSpeaker(block, generators));
+		mediaPlayer(generators);
 		truss(generators);
 		shale(generators);
 		for (Block machine : ModBlocks.machines()) {
@@ -134,10 +135,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static void speaker(Block block, BlockModelGenerators generators) {
 		Identifier off = ModelLocationUtils.getModelLocation(block);
 		Identifier on = ModelLocationUtils.getModelLocation(block, "_on");
-		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
-				.with(BlockModelGenerators.createBooleanModelDispatch(SpeakerBlock.POWERED,
-						BlockModelGenerators.plainVariant(on), BlockModelGenerators.plainVariant(off)))
-				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		poweredStates(block, BlockModelGenerators.plainVariant(on), BlockModelGenerators.plainVariant(off), generators);
 		Item speaker = block.asItem();
 		Identifier icon = flatIcon(speaker, "", "_overlay", generators);
 		Identifier iconOn = flatIcon(speaker, "_on", "_overlay_on", generators);
@@ -147,6 +145,33 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				powered(ItemModelUtils.tintedModel(on, fabricTint), ItemModelUtils.tintedModel(off, fabricTint)),
 				ItemModelUtils.when(ItemDisplayContext.GUI,
 						powered(ItemModelUtils.tintedModel(iconOn, fabricTint), ItemModelUtils.tintedModel(icon, fabricTint)))));
+	}
+
+	private static void poweredStates(Block block, MultiVariant on, MultiVariant off, BlockModelGenerators generators) {
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+				.with(BlockModelGenerators.createBooleanModelDispatch(SpeakerBlock.POWERED, on, off))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+	}
+
+	/** The media player: its screen lights up with its power, on the block as on the item and its flat icon. */
+	private static void mediaPlayer(BlockModelGenerators generators) {
+		Block player = ModBlocks.MEDIA_PLAYER;
+		Identifier off = ModelLocationUtils.getModelLocation(player);
+		MultiVariant on = retextured(player, off, "_on", TextureSlot.FRONT, generators);
+		poweredStates(player, on, BlockModelGenerators.plainVariant(off), generators);
+		Item item = player.asItem();
+		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
+				powered(ItemModelUtils.plainModel(ModelLocationUtils.getModelLocation(player, "_on")),
+						ItemModelUtils.plainModel(off)),
+				ItemModelUtils.when(ItemDisplayContext.GUI, powered(
+						ItemModelUtils.plainModel(plainIcon(item, "_on", generators)),
+						ItemModelUtils.plainModel(plainIcon(item, "", generators))))));
+	}
+
+	/** A flat icon of one layer, {@code <item><suffix>}. */
+	private static Identifier plainIcon(Item item, String suffix, BlockModelGenerators generators) {
+		return ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(item, suffix),
+				TextureMapping.layer0(TextureMapping.getItemTexture(item, suffix)), generators.modelOutput);
 	}
 
 	/**
@@ -159,14 +184,13 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
 				.with(PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)
 						.select(true, false, BlockModelGenerators.plainVariant(covered))
-						.select(true, true, lit(block, covered, "_lit", generators))
+						.select(true, true, retextured(block, covered, "_lit", REAR, generators))
 						.select(false, false, BlockModelGenerators.plainVariant(bare))
-						.select(false, true, lit(block, bare, "_bare_lit", generators)))
+						.select(false, true, retextured(block, bare, "_bare_lit", REAR, generators)))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item speaker = block.asItem();
 		Identifier icon = flatIcon(speaker, "", "_overlay", generators);
-		Identifier bareIcon = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(speaker, "_bare"),
-				TextureMapping.layer0(TextureMapping.getItemTexture(speaker, "_bare")), generators.modelOutput);
+		Identifier bareIcon = plainIcon(speaker, "_bare", generators);
 		Dye tint = new Dye(ARGB.opaque(LinkedSpeakerBlock.DEFAULT_COLOR));
 		generators.itemModelOutput.accept(speaker, ItemModelUtils.select(new DisplayContext(),
 				covered(ItemModelUtils.tintedModel(covered, tint), ItemModelUtils.plainModel(bare)),
@@ -174,11 +198,12 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 						covered(ItemModelUtils.tintedModel(icon, tint), ItemModelUtils.plainModel(bareIcon)))));
 	}
 
-	/** The model {@code parent} with its rear LED lit. */
-	private static MultiVariant lit(Block block, Identifier parent, String suffix, BlockModelGenerators generators) {
-		ModelTemplate template = new ModelTemplate(Optional.of(parent), Optional.empty(), REAR);
+	/** The model {@code parent} with its {@code slot} face lit: {@code <block>_<slot>_on}. */
+	private static MultiVariant retextured(Block block, Identifier parent, String suffix, TextureSlot slot,
+			BlockModelGenerators generators) {
+		ModelTemplate template = new ModelTemplate(Optional.of(parent), Optional.empty(), slot);
 		return BlockModelGenerators.plainVariant(template.createWithSuffix(block, suffix,
-				new TextureMapping().put(REAR, TextureMapping.getBlockTexture(block, "_rear_on")),
+				new TextureMapping().put(slot, TextureMapping.getBlockTexture(block, "_" + slot.getId() + "_on")),
 				generators.modelOutput));
 	}
 
@@ -193,8 +218,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		generators.blockStateOutput.accept(
 				BlockModelGenerators.createSimpleBlock(truss, BlockModelGenerators.plainVariant(model)));
 		Item item = truss.asItem();
-		Identifier icon = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(item),
-				TextureMapping.layer0(TextureMapping.getItemTexture(item)), generators.modelOutput);
+		Identifier icon = plainIcon(item, "", generators);
 		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
 				ItemModelUtils.plainModel(model),
 				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(icon))));

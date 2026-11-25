@@ -4,6 +4,7 @@ import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.BlockPos;
@@ -19,7 +20,7 @@ record BlockHandle(ServerLevel level, BlockPos pos, SpeakerBlockEntity speaker) 
 	}
 
 	@Override
-	public SpeakerKind kind() {
+	public Optional<SpeakerKind> kind() {
 		return speaker.kind();
 	}
 

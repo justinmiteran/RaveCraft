@@ -10,7 +10,7 @@ public record DeviceProfiles(DeviceProfile portable, DeviceProfile party) {
 	public DeviceProfile of(SpeakerKind kind) {
 		return switch (kind) {
 			case PORTABLE -> portable;
-			case PARTY -> party;
+			default -> party;
 		};
 	}
 }

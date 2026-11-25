@@ -5,7 +5,15 @@ public enum SpeakerKind {
 	/** The small omnidirectional speaker. */
 	PORTABLE("portable"),
 	/** The large directional party speaker. */
-	PARTY("party");
+	PARTY("party"),
+	/** The rubber-coated top: mids and highs. */
+	RUBBER_TOP("rubber_top"),
+	/** The rubber-coated sub: lows. */
+	RUBBER_SUB("rubber_sub"),
+	/** The molded plastic top: mids and highs. */
+	MOLDED_TOP("molded_top"),
+	/** The molded plastic sub: lows. */
+	MOLDED_SUB("molded_sub");
 
 	private final String id;
 

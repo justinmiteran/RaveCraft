@@ -36,7 +36,7 @@ public final class Cabinets {
 	public static Cabinet of(SpeakerKind kind) {
 		return switch (kind) {
 			case PORTABLE -> PORTABLE;
-			case PARTY -> PARTY;
+			default -> PARTY;
 		};
 	}
 

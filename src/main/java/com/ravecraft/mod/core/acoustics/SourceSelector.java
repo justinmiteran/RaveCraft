@@ -22,23 +22,24 @@ public final class SourceSelector {
 	/**
 	 * The session ids that get a source, out of {@code gains} (linear, before player volumes).
 	 *
-	 * @param gains the gain of each session
-	 * @param active the sessions that already have a source
+	 * @param <K> the key of a session, or of one output of a session
+	 * @param gains the gain of each key
+	 * @param active the keys that already have a source
 	 * @param max how many sources there are
-	 * @return the selected session ids
+	 * @return the selected keys
 	 */
-	public static Set<Integer> select(Map<Integer, Double> gains, Set<Integer> active, int max) {
-		List<Map.Entry<Integer, Double>> scored = new ArrayList<>();
-		for (Map.Entry<Integer, Double> entry : gains.entrySet()) {
+	public static <K extends Comparable<K>> Set<K> select(Map<K, Double> gains, Set<K> active, int max) {
+		List<Map.Entry<K, Double>> scored = new ArrayList<>();
+		for (Map.Entry<K, Double> entry : gains.entrySet()) {
 			double gain = entry.getValue();
 			if (gain > 0) {
 				double score = active.contains(entry.getKey()) ? gain * HYSTERESIS : gain;
 				scored.add(Map.entry(entry.getKey(), score));
 			}
 		}
-		scored.sort(Comparator.<Map.Entry<Integer, Double>>comparingDouble(Map.Entry::getValue).reversed()
-				.thenComparing(Map.Entry::getKey));
-		Set<Integer> chosen = new HashSet<>();
+		scored.sort(Comparator.<Map.Entry<K, Double>>comparingDouble(Map.Entry::getValue).reversed()
+				.thenComparing(Map.Entry.comparingByKey()));
+		Set<K> chosen = new HashSet<>();
 		for (int i = 0; i < Math.min(max, scored.size()); i++) {
 			chosen.add(scored.get(i).getKey());
 		}

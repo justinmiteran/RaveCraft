@@ -22,7 +22,9 @@ import com.ravecraft.mod.core.acoustics.reverb.RoomProbe;
 import com.ravecraft.mod.core.acoustics.reverb.RoomShape;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.acoustics.reverb.SpaceSlots;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +100,7 @@ public final class ReverbScheduler {
 	/** Where each slot's probe started (the speaker's centre), for the sound view. */
 	private static final double[][] SLOT_ORIGINS = new double[SpaceSlots.SLOTS][3];
 	private static final ReverbParams[] SLOT_PARAMS = {ReverbParams.SILENT, ReverbParams.SILENT};
-	private static Integer[] slotSessions = new Integer[SpaceSlots.SLOTS];
+	private static List<@Nullable Integer> slotSessions = new ArrayList<>(Collections.<@Nullable Integer>nCopies(SpaceSlots.SLOTS, null));
 
 	// What the audio thread was last given, to publish only on change.
 	private static ReverbParams publishedL = ReverbParams.SILENT;
@@ -216,7 +218,7 @@ public final class ReverbScheduler {
 		for (int i = 0; i < SpaceSlots.SLOTS; i++) {
 			SLOT_PROBES[i] = new RoomProbe(grid);
 			SLOT_RUNNING[i] = false;
-			slotSessions[i] = null;
+			slotSessions.set(i, null);
 		}
 	}
 
@@ -283,12 +285,12 @@ public final class ReverbScheduler {
 		WAS_SAME.clear();
 		WAS_SAME.putAll(SAME_NOW);
 		SAME_NOW.clear();
-		Integer[] assigned = SpaceSlots.assign(OUTSIDE, slotSessions);
+		List<@Nullable Integer> assigned = SpaceSlots.assign(OUTSIDE, slotSessions);
 		for (RenderStream stream : AcousticRenderer.streams()) {
 			stream.reverbSlot = slotOf(assigned, stream.sessionId);
 		}
 		for (int i = 0; i < SpaceSlots.SLOTS; i++) {
-			updateSlot(i, assigned[i], pass);
+			updateSlot(i, assigned.get(i), pass);
 		}
 		slotSessions = assigned;
 	}
@@ -319,7 +321,7 @@ public final class ReverbScheduler {
 			}
 			return;
 		}
-		boolean entered = !Objects.equals(session, slotSessions[i]);
+		boolean entered = !Objects.equals(session, slotSessions.get(i));
 		if (entered || !SLOT_RUNNING[i] && tick - SLOT_START_TICK[i] >= SPEAKER_PERIOD) {
 			RenderStream stream = Objects.requireNonNull(BY_ID.get(session));
 			double[] origin = SLOT_ORIGINS[i];
@@ -396,9 +398,9 @@ public final class ReverbScheduler {
 	}
 
 	/** The reverb slot a session sends to: its speaker slot if it holds one, else the listener's. */
-	private static int slotOf(Integer[] assigned, int sessionId) {
-		for (int i = 0; i < assigned.length; i++) {
-			Integer session = assigned[i];
+	private static int slotOf(List<@Nullable Integer> assigned, int sessionId) {
+		for (int i = 0; i < assigned.size(); i++) {
+			Integer session = assigned.get(i);
 			if (session != null && session == sessionId) {
 				return FIRST_SPEAKER_SLOT + i;
 			}
@@ -423,7 +425,7 @@ public final class ReverbScheduler {
 			SLOT_PROBES[i] = null;
 			SLOT_RUNNING[i] = false;
 			SLOT_PARAMS[i] = ReverbParams.SILENT;
-			slotSessions[i] = null;
+			slotSessions.set(i, null);
 		}
 		OUTSIDE.clear();
 		BY_ID.clear();

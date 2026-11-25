@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class OcclusionRotaTest {
 	@Test
 	void newStreamsFirst() {
-		OcclusionRota rota = new OcclusionRota();
+		OcclusionRota<Integer> rota = new OcclusionRota<>();
 		rota.pick(List.of(1, 2), 0);
 		List<Integer> picked = rota.pick(List.of(1, 2, 3), 1);
 		assertEquals(3, picked.getFirst());
@@ -22,7 +22,7 @@ class OcclusionRotaTest {
 
 	@Test
 	void eachStreamEveryFifthTick() {
-		OcclusionRota rota = new OcclusionRota();
+		OcclusionRota<Integer> rota = new OcclusionRota<>();
 		List<Integer> ids = IntStream.range(0, 10).boxed().toList();
 		assertEquals(ids, rota.pick(ids, 0));
 		Map<Integer, Integer> counts = new HashMap<>();
@@ -38,7 +38,7 @@ class OcclusionRotaTest {
 
 	@Test
 	void rotaPutsUnfinishedFirst() {
-		OcclusionRota rota = new OcclusionRota();
+		OcclusionRota<Integer> rota = new OcclusionRota<>();
 		List<Integer> ids = IntStream.range(0, 10).boxed().toList();
 		rota.pick(ids, 0);
 		// Slots are assigned round-robin from 0: ids 2 and 7 share slot 2, picked on tick 2.
@@ -54,7 +54,7 @@ class OcclusionRotaTest {
 
 	@Test
 	void forgetsDroppedStreams() {
-		OcclusionRota rota = new OcclusionRota();
+		OcclusionRota<Integer> rota = new OcclusionRota<>();
 		rota.pick(List.of(1, 2), 0);
 		rota.unfinished(2);
 		rota.forget(Set.of(1));
@@ -65,7 +65,7 @@ class OcclusionRotaTest {
 
 	@Test
 	void forgottenThenSeenAgainIsPickedAtOnce() {
-		OcclusionRota rota = new OcclusionRota();
+		OcclusionRota<Integer> rota = new OcclusionRota<>();
 		rota.pick(List.of(1, 2), 0);
 		// Id 1 has slot 0: it would wait until tick 5.
 		assertFalse(rota.pick(List.of(1, 2), 1).contains(1));
@@ -75,7 +75,7 @@ class OcclusionRotaTest {
 
 	@Test
 	void unfinishedNoLongerAudibleIsNotReturned() {
-		OcclusionRota rota = new OcclusionRota();
+		OcclusionRota<Integer> rota = new OcclusionRota<>();
 		rota.pick(List.of(1, 2), 0);
 		rota.unfinished(2);
 		assertFalse(rota.pick(List.of(1), 2).contains(2));

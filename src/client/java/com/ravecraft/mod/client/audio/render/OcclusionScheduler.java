@@ -48,7 +48,7 @@ public final class OcclusionScheduler {
 	/** Voxels the last tick's traces used, and the budget they had (debug screen). */
 	private static int lastVoxels;
 	private static int lastBudget;
-	private static final OcclusionRota ROTA = new OcclusionRota();
+	private static final OcclusionRota<Integer> ROTA = new OcclusionRota<>();
 	private static final List<RenderStream> AUDIBLE = new ArrayList<>();
 	private static final List<Integer> AUDIBLE_IDS = new ArrayList<>();
 	private static final List<RenderStream> DUE = new ArrayList<>();

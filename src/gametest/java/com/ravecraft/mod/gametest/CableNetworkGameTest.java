@@ -227,7 +227,7 @@ public class CableNetworkGameTest {
 		chain(h);
 		UUID id = h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).data().id();
 		List<UUID> heard = new CopyOnWriteArrayList<>();
-		CableNetwork.onSystemChanged(heard::add);
+		CableNetwork.onSystemChanged((level, speaker) -> heard.add(speaker));
 		h.runAfterDelay(2, () -> {
 			h.assertTrue(heard.contains(id), "told of the new chain");
 			heard.clear();

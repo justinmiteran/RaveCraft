@@ -32,6 +32,7 @@
 			"com.ravecraft.mod.gametest.CableDyeGameTest",
 			"com.ravecraft.mod.gametest.CableGestureGameTest",
 			"com.ravecraft.mod.gametest.TripodGameTest",
+			"com.ravecraft.mod.gametest.StreamOutputsGameTest",
 			"com.ravecraft.mod.gametest.RecipeViewerGameTest"
 		]
 	},

@@ -9,6 +9,7 @@ import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.block.SpeakerScreenOpener;
 import com.ravecraft.mod.client.audio.LocalPlayback;
 import com.ravecraft.mod.client.audio.MachineLoopSounds;
+import com.ravecraft.mod.client.audio.render.ClientStreamOutputs;
 import com.ravecraft.mod.client.audio.stream.ClientRelay;
 import com.ravecraft.mod.client.debug.AcousticDebugEntry;
 import com.ravecraft.mod.client.debug.SoundViewEntries;
@@ -42,6 +43,7 @@ public class RaveCraftClient implements ClientModInitializer {
 		LocalPlayback.register();
 		MachineLoopSounds.register();
 		ClientRelay.init();
+		ClientStreamOutputs.register();
 		AcousticSettingsClient.register();
 		SpeakerRadiation.start();
 		AcousticRenderer.register();

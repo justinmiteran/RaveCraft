@@ -3,8 +3,10 @@ package com.ravecraft.mod.world.audio;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -83,4 +85,24 @@ public interface SpeakerHandle {
 	 * @return the players to send to
 	 */
 	Collection<ServerPlayer> trackers();
+
+	/**
+	 * The speakers its sound comes out of: itself, or for a media player its loaded speakers.
+	 *
+	 * @return the outputs, empty for a media player without speakers
+	 */
+	default List<SpeakerOutput> outputs() {
+		Optional<BlockPos> block = host() instanceof SpeakerHost.Block placed ? Optional.of(placed.pos()) : Optional.empty();
+		return kind().map(kind -> List.of(new SpeakerOutput(position(), block, kind))).orElse(List.of());
+	}
+
+	/**
+	 * Players who should hear one of its outputs.
+	 *
+	 * @param output one of {@link #outputs()}
+	 * @return the players to send to
+	 */
+	default Collection<ServerPlayer> trackers(SpeakerOutput output) {
+		return trackers();
+	}
 }

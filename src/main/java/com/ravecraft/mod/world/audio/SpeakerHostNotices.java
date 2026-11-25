@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.network.Net;
 import com.ravecraft.mod.network.payload.SpeakerHostPayload;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -27,7 +28,8 @@ public final class SpeakerHostNotices {
 	/**
 	 * (Re)builds the host notice of speaker {@code speakerId} while it plays, and sends it to the players tracking it
 	 * and to the session owner. Called when the session starts and when the host, volume or power change; a no-op
-	 * when it does not play or its host is not reachable.
+	 * when it does not play or its host is not reachable. A media player also sends its outputs, to the players
+	 * tracking each of them.
 	 *
 	 * @param server the server
 	 * @param speakerId the speaker
@@ -40,14 +42,25 @@ public final class SpeakerHostNotices {
 		}
 		int sessionId = session.get().id();
 		NOTICES.open(sessionId, payloadOf(handle.get()));
-		Set<ServerPlayer> hearers = new LinkedHashSet<>(handle.get().trackers());
+		StreamOutputNotices.open(sessionId, handle.get());
+		Set<ServerPlayer> hearers = hearers(handle.get());
 		ServerPlayer owner = server.getPlayerList().getPlayer(session.get().owner());
 		if (owner != null) {
 			hearers.add(owner);
 		}
 		for (ServerPlayer player : hearers) {
 			tellHost(player, sessionId);
+			StreamOutputNotices.tellOutputs(player, sessionId);
 		}
+	}
+
+	/** The players tracking {@code handle}'s speaker or one of its outputs. */
+	static Set<ServerPlayer> hearers(SpeakerHandle handle) {
+		Set<ServerPlayer> hearers = new LinkedHashSet<>(handle.trackers());
+		for (SpeakerOutput output : handle.outputs()) {
+			hearers.addAll(handle.trackers(output));
+		}
+		return hearers;
 	}
 
 	/**
@@ -75,7 +88,8 @@ public final class SpeakerHostNotices {
 
 	/** Session {@code sessionId} ended: drops its notice and returns everyone told about it, who may be hearing it. */
 	static Set<UUID> end(int sessionId) {
-		Set<UUID> reached = NOTICES.reached(sessionId);
+		Set<UUID> reached = new HashSet<>(NOTICES.reached(sessionId));
+		reached.addAll(StreamOutputNotices.end(sessionId));
 		NOTICES.end(sessionId);
 		return reached;
 	}
@@ -87,11 +101,13 @@ public final class SpeakerHostNotices {
 	 */
 	public static void forget(UUID player) {
 		NOTICES.forget(player);
+		StreamOutputNotices.forget(player);
 	}
 
 	/** Drops every notice without telling anyone: the sessions are all gone. */
 	static void clear() {
 		NOTICES.clear();
+		StreamOutputNotices.clear();
 	}
 
 	/** Where {@code handle}'s speaker is, as its listeners need it, with its kind, volume and power. */

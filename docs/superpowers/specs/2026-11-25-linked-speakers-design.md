@@ -2,8 +2,6 @@
 
 Suite de la tranche « Enceintes reliées » ([SPEC](../../SPEC.md), gamme d'enceintes et amplification), après la direction du son calculée ([2026-11-25-speaker-radiation-design.md](2026-11-25-speaker-radiation-design.md)). Cette spec couvre toutes les PR restantes de la tranche.
 
-> **Incomplète** : les recettes (§ 12) restent à définir. Le reste est prêt à être relu.
-
 ## 1. Objectif
 
 Un lecteur joue un morceau dans plusieurs enceintes reliées par des câbles. Toutes jouent en même temps, chacune à sa place. On compose un système avec des têtes (médiums et aigus), des caissons (graves), des pieds et des câbles.
@@ -54,11 +52,11 @@ Un lecteur joue un morceau dans plusieurs enceintes reliées par des câbles. To
 | Grille | `speaker_grille` | — | grille 1 |
 | Trépied | `speaker_tripod` | T3, sections et bagues de cuivre (`gen7_tripod.tripod(…, 3)`) | pied 2 (`icons7.t1`) |
 | Tour | `speaker_truss` | treillis d'acier (`gen4.st_truss`) | tour 2 (`icons7.w1`) |
-| Câble | `audio_cable` | fil de 1 px, prises en cuivre | 11e (`icons4.e_`) |
+| Câble | `audio_cable` | fil de 1 px teint, prises en cuivre | 11e (`icons4.e_`), fil teint |
 
 Les générateurs sont dans `art/proposals/linked-speakers/` (non suivi par git) : les textures retenues sont portées dans `tools/textures/`, les modèles dans `art/models/`. Les modèles de bloc de Minecraft 26.3 acceptent les rotations libres sur trois axes, les pattes du trépied y passent donc telles quelles.
 
-Chaque icône d'enceinte existe avec grille (teintée) et sans grille.
+Chaque icône d'enceinte existe avec grille (teintée) et sans grille. Les composants et leurs recettes sont au § 12.
 
 ### 3.1 Lecteur
 
@@ -99,10 +97,17 @@ Chaque icône d'enceinte existe avec grille (teintée) et sans grille.
 
 1. Clic droit, câble en main, sur un appareil (lecteur, tête ou caisson) : le câble part de la prise visée, ou de la première prise libre si le clic n'en vise aucune. Il pend jusqu'à la main du joueur ; les autres joueurs le voient aussi.
 2. Clic droit sur un second appareil : le câble est posé et **un objet** est consommé (aucun en créatif).
-3. **Annuler** : accroupi + clic dans le vide. Annulé aussi si le joueur lâche l'objet câble, s'éloigne au-delà de la longueur maximale, change de monde, meurt ou se déconnecte, ou si l'appareil de départ est cassé. Rien n'est consommé.
+3. **Annuler** : accroupi + clic dans le vide. Annulé aussi si le joueur lâche l'objet câble ou passe à un câble d'une autre couleur, s'éloigne au-delà de la longueur maximale, change de monde, meurt ou se déconnecte, ou si l'appareil de départ est cassé. Rien n'est consommé.
 4. **Débrancher** : clic droit main vide sur une prise occupée. Le câble revient dans l'inventaire avec sa couleur, ou au sol s'il est plein.
 
-Le câble est noir par défaut et se teint à la table de craft (`DYED_COLOR`). Pile de 64.
+Pile de 64.
+
+**Couleur.** Le câble est noir par défaut et se teint à la table de craft comme une enceinte (`dyedItem` : un câble et une ou plusieurs teintures, mélanges compris, `DYED_COLOR`). Un câble déjà teint se reteint.
+
+- L'icône se teint sur son fil ; le lien et la prise restent en cuivre. Deux couches : `audio_cable` (fil en gris, teint) et `audio_cable_overlay` (cuivre).
+- Le câble en main, le câble qui pend pendant le geste et le câble posé ont la couleur de l'objet. La couleur est celle du segment : deux câbles d'un même appareil peuvent être de couleurs différentes.
+- La couleur est enregistrée et revient sur l'objet rendu, que le câble soit débranché ou tombe à la casse d'un appareil. Les câbles de couleurs différentes ne s'empilent pas.
+- Elle n'a aucun effet sur le son ni sur ce qui se branche.
 
 ### 4.2 Règles
 
@@ -131,7 +136,7 @@ Relier les deux chaînes d'un même lecteur est aussi une boucle. Les distances 
 - La block entity d'un appareil synchronise ses segments (autre bout, position exacte des deux prises, couleur). Le bout dont la position est la plus petite (y, puis z, puis x) dessine le segment, une seule fois.
 - **`core.cable.CableCurve`** (Java pur) : points d'une chaînette entre deux prises, avec un mou fixe de 8 % et au plus 24 morceaux. La courbe ne traverse pas le sol sous sa corde : un point plus bas que les deux prises de plus de 1,5 bloc est ramené à cette hauteur.
 - Tube carré de 1 px, éclairé par la lumière de chaque point, prise de cuivre à chaque bout. Distance d'affichage : 64 blocs.
-- `CablePendingPayload` (S→C) : joueur et prise de départ, ou rien ; envoyé à ceux qui voient le joueur.
+- `CablePendingPayload` (S→C) : joueur, prise de départ et couleur, ou rien ; envoyé à ceux qui voient le joueur.
 
 ## 5. Session et réseau (PR 2a)
 
@@ -225,7 +230,7 @@ Exemple : 8 Têtes 1 collées donnent 120,8 dB, portée 256 blocs, plein volume 
 
 ## 10. Pose du câble (PR 3)
 
-- Câble en main et départ en cours, clic droit sur une surface solide (mur, sol, plafond) : une **attache** s'y fixe à l'endroit visé, un objet est consommé et le câble repart de là. La longueur maximale vaut entre deux attaches voisines.
+- Câble en main et départ en cours, clic droit sur une surface solide (mur, sol, plafond) : une **attache** s'y fixe à l'endroit visé, un objet est consommé et le câble repart de là, dans la même couleur. La longueur maximale vaut entre deux attaches voisines.
 - Clic sur un appareil : le câble est posé, avec toutes ses attaches. Annuler rend les objets déjà consommés.
 - `CableGraph` : un segment porte sa liste d'attaches (position exacte, face), 32 au plus.
 - Débrancher rend un objet par attache et un pour le branchement.
@@ -241,9 +246,63 @@ Exemple : 8 Têtes 1 collées donnent 120,8 dB, portée 256 blocs, plein volume 
 - Changer de mode pendant un morceau le reprend à la même position, en moins d'une seconde.
 - `StreamOutputsPayload` gagne le canal de chaque sortie.
 
-## 12. Recettes
+## 12. Composants et recettes (PR 2a)
 
-À définir.
+### 12.1 Composants
+
+| Objet | Identifiant | Texture retenue | Se fait |
+|---|---|---|---|
+| Moteur d'aigus | `horn_driver` | `parts2.hb` | table |
+| Grand haut-parleur de grave | `large_woofer` | `parts2.bb` | table |
+| Connecteur mâle | `male_connector` | `parts6`, mâle 1 | table |
+| Connecteur femelle | `female_connector` | `parts6`, femelle B | table |
+| Écran | `display_screen` | `parts2.sc` | graveur |
+| Gaine | `cable_sheath` | `parts2.ge` | extrudeuse |
+| Moule à gaine | `sheath_mold` | moule vierge à trois rainures (`crafts2`) | table |
+
+Les textures sont portées dans `tools/textures/machine_parts.py`, dans le style des composants existants : pas de contour noir, du grain, 6 à 8 tons par matière. Le cuivre du câble, des connecteurs et des prises a la même palette.
+
+### 12.2 Table de craft
+
+Chaque ligne de la grille est donnée entre barres, « · » est une case vide.
+
+| Objet | Grille | Ingrédients | Rend |
+|---|---|---|---|
+| Moteur d'aigus | `·M·` / `IVI` / `·N·` | M membrane, I fer, V bobine mobile, N aimant en néodyme | 1 |
+| Grand haut-parleur | `·R·` / `IWI` / `·N·` | R membrane renforcée, I fer, W haut-parleur de grave, N aimant en néodyme | 1 |
+| Connecteur mâle | `n` / `C` / `t` (colonne) | n pépite de fer, C cuivre, t gaine | 4 |
+| Connecteur femelle | `nCn` / `·S·` | n pépite de fer, C cuivre, S plaque de plastique | 4 |
+| Moule à gaine | sans forme | moule vierge, fil de cuivre | 1 |
+| Grille | `SXS` / `XCX` / `SXS` | S plaque de plastique, X barreaux de fer, C cuivre | 4 |
+| Câble | `·t·` / `kwk` | t gaine, k connecteur mâle, w fil de cuivre | 2 |
+| Lecteur | `IsI` / `cUc` / `fPf` | I fer, s écran, c circuit simple, U puce, f connecteur femelle, P boîtier en plastique | 1 |
+| Tête 1 | `SGS` / `hAW` / `SfS` | S plaque de plastique, G grille, h moteur d'aigus, A carte d'amplification, W haut-parleur de grave, f connecteur femelle | 1 |
+| Caisson 1 | `SGS` / `AzA` / `SfS` | comme la Tête 1, z grand haut-parleur | 1 |
+| Tête 2 | `PGP` / `hAW` / `PfP` | comme la Tête 1, P boîtier en plastique | 1 |
+| Caisson 2 | `PGP` / `AzA` / `PfP` | comme le Caisson 1, P boîtier en plastique | 1 |
+| Trépied | `·S·` / `ICI` / `I·I` | S plaque de plastique, I fer, C cuivre | 1 |
+| Tour | `IXI` / `X·X` / `IXI` | I fer, X barreaux de fer | 2 |
+| Câble teint | sans forme | câble, une ou plusieurs teintures | 1 |
+| Grille teinte | sans forme | grille, une ou plusieurs teintures | 1 |
+| Enceinte teinte | sans forme | tête ou caisson avec grille, une ou plusieurs teintures | 1 |
+
+Une grille de n'importe quelle couleur entre dans la recette d'une enceinte, qui sort toujours avec une grille noire.
+
+### 12.3 Machines
+
+| Machine | Entrée | Sortie |
+|---|---|---|
+| Graveur | 1 verre, 1 circuit simple, 1 poudre lumineuse | 1 écran |
+| Extrudeuse | 1 plaque de plastique, moule à gaine (non consommé) | 2 gaines |
+
+### 12.4 Tags, déblocage, onglet
+
+- Tags communs, vérifiés dans Fabric API (`ConventionalItemTags`, fabric-convention-tags-v2 4.10.5) : `IRON_INGOTS`, `COPPER_INGOTS`, `IRON_NUGGETS` (`c:nuggets/iron`), `IRON_BARS` (`c:bars/iron`), `GLASS_BLOCKS_COLORLESS`, `GLOWSTONE_DUSTS` (`c:dusts/glowstone`). Les teintures passent par `minecraft:dyes`, comme dans la recette vanilla.
+- Les nouveaux composants n'ont pas de tag commun : Fabric n'en définit pas pour eux. `sheath_mold` entre dans `ravecraft:molds`.
+- Déblocage : un critère par ingrédient distinct, comme les recettes existantes.
+- Onglet créatif : les composants après ceux du même palier, le moule avec les moules, puis lecteur, têtes, caissons, grille, pieds et câble avec les enceintes.
+- Les infobulles « Pour l'extrudeuse » et les pages JEI et REI viennent des recettes, sans travail propre à ces objets.
+- Noms en `en_us.json` et `fr_fr.json`.
 
 ## 13. Tests
 
@@ -255,10 +314,13 @@ Exemple : 8 Têtes 1 collées donnent 120,8 dB, portée 256 blocs, plein volume 
 - `PropagationTest` : tableau du § 8, plafond à 1, portable inchangée. `AcousticSettingsJsonTest` : ancien fichier, nouveaux réglages, bornes.
 - `RadiationPatternTest` : bandes non jouées ; 2 caissons collés +6 dB dans les graves, 2 têtes entre +2 et +4 dB dans les aigus. `SpeakerGroupsTest` : contact, modèles différents, boîte de 8, indépendance de l'ordre.
 - `TripodTest` : règles de hauteur et de refus.
+- `ConventionTagsTest` : pépite de fer, barreaux de fer et poudre lumineuse ajoutés aux objets à demander par leur tag.
 
 **GameTests**
 - Brancher, débrancher et casser : objets rendus, LED, sorties de la session.
 - Grille enlevée, remise, teinte, conservée par l'objet.
+- Câble teint à la table, posé, débranché : même couleur sur le segment et sur l'objet rendu ; même chose quand l'appareil est cassé.
+- Chaque recette du § 12 donne l'objet et la quantité attendus.
 - Trépied monté et descendu avec une tête câblée ; refus avec la case occupée et avec un câble trop court.
 - Lecteur cassé puis reposé : file conservée, en pause. Chaîne conservée après sauvegarde et rechargement.
 - Caisson refusé sur un pied ; second lecteur et boucle refusés.

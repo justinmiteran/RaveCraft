@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import mezz.jei.api.IModPlugin;
+import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.handlers.IGuiClickableArea;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
@@ -35,7 +36,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 /**
- * Shows the machine recipes in JEI, when JEI is installed: one page per machine, the machine as its catalyst, the
+ * Shows the machine and cable dyeing recipes in JEI, when JEI is installed: one page per machine, the machine as its catalyst, the
  * screen arrow opening the page and the "+" button filling the machine. Loaded only through the
  * {@code jei_mod_plugin} entrypoint, so nothing here runs without JEI.
  */
@@ -61,6 +62,7 @@ public final class RaveCraftJeiPlugin implements IModPlugin {
 
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
+		registration.addRecipes(RecipeTypes.CRAFTING, CableDyeDisplays.pages());
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null) {
 			return;

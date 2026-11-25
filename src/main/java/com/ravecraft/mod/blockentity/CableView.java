@@ -10,7 +10,7 @@ import com.ravecraft.mod.core.cable.DevicePos;
  * @param otherEnd the device at its other end
  * @param from where it leaves this device
  * @param to where it reaches the other one
- * @param color its RGB colour
+ * @param color its colour as 0xRRGGBB, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
  * @param draws whether this end is the one that draws it
  */
 public record CableView(int socket, DevicePos otherEnd, Vec from, Vec to, int color, boolean draws) {

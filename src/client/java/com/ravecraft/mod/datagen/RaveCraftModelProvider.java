@@ -47,6 +47,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static final int NEODYMIUM_VARIANTS = 6;
 	/** Colour of an undyed grille item, lighter than on a speaker so that its holes show. */
 	private static final int GRILLE_ITEM_COLOR = 0x79797C;
+	private static final int CABLE_COLOR = 0x484B56;
 	private static final TextureSlot REAR = TextureSlot.create("rear");
 
 	/**
@@ -241,11 +242,15 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				.toList()) {
 			generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
 		}
-		Item grille = ModItems.SPEAKER_GRILLE;
-		Identifier icon = ModelTemplates.TWO_LAYERED_ITEM.create(ModelLocationUtils.getModelLocation(grille),
-				TextureMapping.layered(TextureMapping.getItemTexture(grille),
-						TextureMapping.getItemTexture(grille, "_overlay")), generators.modelOutput);
-		generators.itemModelOutput.accept(grille,
-				ItemModelUtils.tintedModel(icon, new Dye(ARGB.opaque(GRILLE_ITEM_COLOR))));
+		dyed(generators, ModItems.SPEAKER_GRILLE, GRILLE_ITEM_COLOR);
+		dyed(generators, ModItems.AUDIO_CABLE, CABLE_COLOR);
+	}
+
+	/** An item of two layers, whose first one takes the dye, or {@code undyed}. */
+	private static void dyed(ItemModelGenerators generators, Item item, int undyed) {
+		Identifier icon = ModelTemplates.TWO_LAYERED_ITEM.create(ModelLocationUtils.getModelLocation(item),
+				TextureMapping.layered(TextureMapping.getItemTexture(item),
+						TextureMapping.getItemTexture(item, "_overlay")), generators.modelOutput);
+		generators.itemModelOutput.accept(item, ItemModelUtils.tintedModel(icon, new Dye(ARGB.opaque(undyed))));
 	}
 }

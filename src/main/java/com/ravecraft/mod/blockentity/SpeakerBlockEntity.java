@@ -11,6 +11,7 @@ import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
+import com.ravecraft.mod.world.cable.CableNetwork;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -44,6 +45,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	private @Nullable DyedItemColor color;
 	/** The name given to the item in an anvil, shown as the screen's title; null when unnamed. */
 	private @Nullable Component customName;
+	private List<CableView> cables = List.of();
 
 	/**
 	 * A speaker with fresh data, undyed and unnamed.
@@ -108,7 +110,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 
 	@Override
 	public List<CableView> cables() {
-		return List.of();
+		return CableDevice.cables(this, cables);
 	}
 
 	@Override
@@ -152,6 +154,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 			}
 			// Open screens show the power state, whoever toggled it (the POWER command or a sneak-click).
 			SpeakerWatchers.markDirty(data.id());
+			CableNetwork.get(serverLevel).powered(worldPosition, data.settings().powered());
 		}
 	}
 
@@ -161,6 +164,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 		super.preRemoveSideEffects(pos, state);
 		if (level instanceof ServerLevel serverLevel && kind().isEmpty()) {
 			SpeakerPlayback.pauseAt(serverLevel.getServer(), data.id());
+			CableDevice.removed(this);
 		}
 	}
 
@@ -199,6 +203,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 		DyedItemColor previous = color;
 		color = input.read(COLOR_KEY, DyedItemColor.CODEC).orElse(null);
 		customName = parseCustomNameSafe(input, NAME_KEY);
+		cables = CableDevice.received(input);
 		// The fabric tint is baked into the chunk mesh: rebuild it when the server sends a new colour.
 		if (level != null && level.isClientSide() && !Objects.equals(previous, color)) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
@@ -247,6 +252,6 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 		// The queue only goes to players with the screen open (SpeakerState), not to everyone tracking the chunk.
 		CompoundTag tag = saveCustomOnly(registries);
 		tag.store(KEY, SpeakerData.CODEC, registries.createSerializationContext(NbtOps.INSTANCE), data.withQueue(SpeakerQueue.EMPTY));
-		return tag;
+		return kind().isPresent() ? tag : CableDevice.send(this, tag);
 	}
 }

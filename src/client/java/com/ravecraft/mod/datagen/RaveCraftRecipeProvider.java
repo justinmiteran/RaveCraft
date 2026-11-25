@@ -2,6 +2,7 @@ package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.machine.MachineConstants;
+import com.ravecraft.mod.recipe.CableDyeRecipe;
 import com.ravecraft.mod.recipe.MachineEnergy;
 import com.ravecraft.mod.registry.ModBlockFamilies;
 import com.ravecraft.mod.registry.ModBlocks;
@@ -28,6 +29,7 @@ import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.BlockFamily;
 import net.minecraft.data.recipes.CustomCraftingRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
@@ -58,6 +60,7 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 	private static final int WIRES_PER_COIL = 4;
 	private static final int CONNECTORS_PER_INGOT = 4;
 	private static final int GRILLES = 4;
+	private static final int CABLES = 2;
 	private static final int TRUSSES = 2;
 
 	/**
@@ -115,7 +118,7 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 			linkedSpeakers();
 		}
 
-		/** The media player, the tops, the subs, their grille and the truss (linked speakers spec 12.2). */
+		/** The media player, the tops, the subs, their grille, the truss and the cable (linked speakers spec 12.2). */
 		private void linkedSpeakers() {
 			Key sheet = key(ModItems.PLASTIC_SHEET);
 			Key bars = key(ConventionalItemTags.IRON_BARS, Items.IRON_BARS);
@@ -132,6 +135,11 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 			ModBlocks.linkedSpeakers().forEach(this::dyedGrille);
 			shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRUSS, TRUSSES, "IX",
 					new Key[] {iron(), bars}, "IXI", "X X", "IXI");
+			shapedCraft(RecipeCategory.MISC, ModItems.AUDIO_CABLE, CABLES, "tkw", new Key[] {key(ModItems.CABLE_SHEATH),
+					key(ModItems.MALE_CONNECTOR), key(ModItems.COPPER_WIRE)}, " t ", "kwk");
+			SpecialRecipeBuilder.special(CableDyeRecipe::new)
+					.unlockedBy(getHasName(ModItems.AUDIO_CABLE), has(ModItems.AUDIO_CABLE))
+					.save(output, ResourceKey.create(Registries.RECIPE, RaveCraft.id("cable_dye")));
 		}
 
 		private void top(ItemLike top, Key body) {

@@ -19,6 +19,8 @@ HOLE = (14, 15, 18)
 SCREEN, SCREEN_EDGE = (13, 18, 22), (8, 10, 13)
 GLOW, GLOW_L = (30, 128, 150), (60, 200, 220)
 KEY = (78, 83, 95)
+CABLE_END = [(11, 11, 1), (12, 12, 1)]
+CABLE_COPPER = [(110, 56, 36), (150, 84, 56), (184, 112, 78), (212, 146, 108), (232, 178, 142)]
 LED_LIT, LED_DARK = (90, 230, 120), (38, 62, 46)
 # The same equaliser as the other speakers
 EQ_LOGO = ["....#..", "..#.#..", "..#.#.#", "#.#.#.#"]
@@ -451,6 +453,40 @@ def player_icon(lit):
 
 
 # --- What gen_textures writes ---
+def cable_wire():
+    """The wire of the cable: a coil of two turns, grey, tinted in game."""
+    i = img(16, 16)
+    w = [tuple(int(255 * k) for _ in range(3)) for k in (.5, .64, .78, .92)]
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x + .5 - 7, y + .5 - 7
+            d, l = math.hypot(dx, dy), -(dx + dy) / (6.4 * 1.41)
+            if not 2.8 <= d <= 6.4:
+                continue
+            if 4.1 <= d < 5:
+                t = 0
+            elif d < 4.1:
+                t = 1 if l > -.2 else 2 if l < -.6 else 1
+            else:
+                t = 2 if l > .3 else 1 if l > -.35 else 0
+                t = min(3, t + (1 if (x * 3 + y * 5) % 7 == 0 and l > 0 else 0))
+            put(i, x, y, w[t])
+    for x, y, t in CABLE_END:
+        put(i, x, y, w[t])
+    return i
+
+
+def cable_copper():
+    """The tie and the plug of the cable."""
+    i = img(16, 16)
+    for y in range(5):
+        put(i, 6, y, CABLE_COPPER[4 if y < 2 else 3])
+        put(i, 7, y, CABLE_COPPER[3 if y < 1 else 2 if y < 4 else 1])
+    for dx, dy, k in ((0, 0, 4), (1, 0, 3), (0, 1, 2), (1, 1, 1)):
+        put(i, 13 + dx, 13 + dy, CABLE_COPPER[k])
+    return i
+
+
 def speaker_sheet(name):
     shape, mat = SPEAKERS[name]
     return pack([shape(True), shape(False)], mat)
@@ -471,6 +507,7 @@ def block_textures():
 
 def icons():
     out = {"speaker_truss": truss_icon, "speaker_grille": grille_item, "speaker_grille_overlay": lambda: bars(5, 8),
+           "audio_cable": cable_wire, "audio_cable_overlay": cable_copper,
            "media_player": lambda: player_icon(False), "media_player_on": lambda: player_icon(True)}
     for name, (shape, _) in SPEAKERS.items():
         out[name] = lambda s=shape: grille_layer(s)

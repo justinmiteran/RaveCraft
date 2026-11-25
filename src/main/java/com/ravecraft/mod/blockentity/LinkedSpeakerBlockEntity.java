@@ -35,6 +35,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 	/** Dye applied to the grille, or null when undyed or without grille. */
 	private @Nullable DyedItemColor color;
 	private @Nullable Component customName;
+	private List<CableView> cables = List.of();
 
 	/**
 	 * A speaker with an undyed grille, unnamed.
@@ -91,7 +92,14 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 
 	@Override
 	public List<CableView> cables() {
-		return List.of();
+		return CableDevice.cables(this, cables);
+	}
+
+	/** Its cables drop. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		CableDevice.removed(this);
 	}
 
 	@Override
@@ -113,6 +121,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 		DyedItemColor previous = color;
 		color = input.read(COLOR_KEY, DyedItemColor.CODEC).orElse(null);
 		customName = parseCustomNameSafe(input, NAME_KEY);
+		cables = CableDevice.received(input);
 		// The grille tint is baked into the chunk mesh: rebuild it when the server sends a new colour.
 		if (level != null && level.isClientSide() && !Objects.equals(previous, color)) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
@@ -152,6 +161,6 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		return saveCustomOnly(registries);
+		return CableDevice.send(this, saveCustomOnly(registries));
 	}
 }

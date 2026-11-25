@@ -28,6 +28,8 @@
 			"com.ravecraft.mod.gametest.MachineEnergyGameTest",
 			"com.ravecraft.mod.gametest.MachineBookGameTest",
 			"com.ravecraft.mod.gametest.MachineFillGameTest",
+			"com.ravecraft.mod.gametest.CableNetworkGameTest",
+			"com.ravecraft.mod.gametest.CableDyeGameTest",
 			"com.ravecraft.mod.gametest.RecipeViewerGameTest"
 		]
 	},

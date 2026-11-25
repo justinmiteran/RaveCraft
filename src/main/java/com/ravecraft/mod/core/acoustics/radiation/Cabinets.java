@@ -23,6 +23,18 @@ public final class Cabinets {
 	private static final Cabinet PARTY = new Cabinet(0.75, 1, 0.62, List.of(
 			woofer(-0.25, 0.13, 1800),
 			tweeter(0.25, 0.025, 1800)));
+	/** The rubber top: a 30 cm woofer under a small horn. */
+	private static final Cabinet RUBBER_TOP = new Cabinet(0.75, 1, 0.69, List.of(
+			woofer(-0.15, 0.15, 1500),
+			tweeter(0.3, 0.05, 1500)));
+	/** The molded top: a 25 cm woofer under a large, narrower horn. */
+	private static final Cabinet MOLDED_TOP = new Cabinet(0.875, 1, 0.75, List.of(
+			woofer(-0.19, 0.125, 1300),
+			tweeter(0.3, 0.09, 1300)));
+	/** The rubber sub: one 46 cm woofer. */
+	private static final Cabinet RUBBER_SUB = new Cabinet(1, 1, 1, List.of(woofer(0, 0.23, 120)));
+	/** The molded sub: one 40 cm woofer above its port. */
+	private static final Cabinet MOLDED_SUB = new Cabinet(1, 1, 0.94, List.of(woofer(0.12, 0.2, 100)));
 
 	private Cabinets() {
 	}
@@ -36,7 +48,11 @@ public final class Cabinets {
 	public static Cabinet of(SpeakerKind kind) {
 		return switch (kind) {
 			case PORTABLE -> PORTABLE;
-			default -> PARTY;
+			case PARTY -> PARTY;
+			case RUBBER_TOP -> RUBBER_TOP;
+			case RUBBER_SUB -> RUBBER_SUB;
+			case MOLDED_TOP -> MOLDED_TOP;
+			case MOLDED_SUB -> MOLDED_SUB;
 		};
 	}
 

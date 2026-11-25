@@ -31,7 +31,7 @@ public final class SpeakerRadiation {
 				all.put(kind, RadiationPattern.of(Cabinets.of(kind)));
 			}
 			computed = Map.copyOf(all);
-		} catch (RuntimeException e) {
+		} catch (RuntimeException | Error e) {
 			RaveCraft.LOGGER.error("Could not compute how the speakers radiate: they play without direction", e);
 		}
 	}

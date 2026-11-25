@@ -50,8 +50,16 @@ final class AcousticSettingsWriter {
 				  // still receive the stream, so a high value costs bandwidth. Bounds: 16 to 512.
 				  "maxRange": %s,
 
+				  // Longest distance between two sockets linked by one cable, in blocks. Lowering it keeps the cables
+				  // already laid. Bounds: 1 to 64.
+				  "maxCableLength": %s,
+
+				  // How many speakers one media player may drive. Bounds: 1 to 256.
+				  "maxLinkedSpeakers": %s,
+
 				%s%s%s}
 				""".formatted(n(s.rolloff()), n(s.fadeFraction()), n(s.audibilityThresholdDb()), n(s.maxRange()),
+				n(s.cables().maxLength()), s.cables().maxSpeakers(),
 				ProfilesText.section(s.profiles()), occlusionText(s.occlusion()), reverbText(s.reverb()));
 		try {
 			out.write(text);

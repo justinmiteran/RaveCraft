@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class RadiationPatternTest {
 	private static final RadiationPattern PARTY = RadiationPattern.of(Cabinets.of(SpeakerKind.PARTY));
@@ -103,5 +104,32 @@ class RadiationPatternTest {
 	/** ±0.5 dB, ±1.5 dB under −20 dB. */
 	private static void assertDb(double expected, double gain) {
 		assertEquals(expected, Decibels.fromAmplitude(gain), expected < -20 ? 1.5 : 0.5);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = SpeakerKind.class, names = {"RUBBER_SUB", "MOLDED_SUB"})
+	void aSubTakesItsBassPatternInTheBandsItDoesNotPlay(SpeakerKind kind) {
+		RadiationPattern pattern = RadiationPattern.of(Cabinets.of(kind));
+		for (int azimuth = 0; azimuth < 360; azimuth += 30) {
+			BandGains gains = pattern.at(azimuth, 0);
+			assertEquals(gains.low(), gains.mid(), 1e-12);
+			assertEquals(gains.low(), gains.high(), 1e-12);
+		}
+	}
+
+	@ParameterizedTest
+	@EnumSource(SpeakerKind.class)
+	void everySpeakerIsFiniteAndWholeOnItsAxis(SpeakerKind kind) {
+		BandGains gains = RadiationPattern.of(Cabinets.of(kind)).at(0, 0);
+		assertEquals(1, gains.low(), 1e-9);
+		assertEquals(1, gains.mid(), 1e-9);
+		assertEquals(1, gains.high(), 1e-9);
+	}
+
+	@Test
+	void theMoldedTopIsNarrowerThanTheRubberOne() {
+		double molded = RadiationPattern.of(Cabinets.of(SpeakerKind.MOLDED_TOP)).at(60, 0).high();
+		double rubber = RadiationPattern.of(Cabinets.of(SpeakerKind.RUBBER_TOP)).at(60, 0).high();
+		assertTrue(molded < rubber);
 	}
 }

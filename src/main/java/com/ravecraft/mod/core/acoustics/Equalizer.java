@@ -1,22 +1,28 @@
 package com.ravecraft.mod.core.acoustics;
 
+import org.jspecify.annotations.Nullable;
+
 /**
- * A low-shelf filter ({@link Shelf}) shaping a device's bass, applied to mono PCM before it reaches OpenAL.
- * Keeps its state between calls, so consecutive blocks join without clicks. Not thread-safe: one per stream.
+ * The tone of a device: its bass shelf ({@link Shelf}) and the band it plays ({@link CutFilter}), applied to mono PCM
+ * before it reaches OpenAL. Keeps its state between calls, so consecutive blocks join without clicks. Not thread-safe:
+ * one per stream.
  */
 public final class Equalizer {
 	private final Shelf shelf;
+	private final @Nullable CutFilter lowCut;
+	private final @Nullable CutFilter highCut;
 
 	/**
-	 * Creates the filter; a gain of 0 dB leaves the signal untouched.
+	 * Creates the filter of a device.
 	 *
 	 * @param sampleRate the stream's sample rate in hertz
-	 * @param shelfHz the shelf's corner frequency in hertz
-	 * @param gainDb the bass gain in decibels, negative to cut
+	 * @param profile the device's data sheet; its zero gain and zero cuts leave the signal untouched
 	 */
-	public Equalizer(double sampleRate, double shelfHz, double gainDb) {
-		shelf = Shelf.low(sampleRate, shelfHz);
-		shelf.gainDb(gainDb);
+	public Equalizer(double sampleRate, DeviceProfile profile) {
+		shelf = Shelf.low(sampleRate, profile.bassCutHz());
+		shelf.gainDb(profile.bassCutDb());
+		lowCut = profile.lowCutHz() > 0 ? CutFilter.low(sampleRate, profile.lowCutHz()) : null;
+		highCut = profile.highCutHz() > 0 ? CutFilter.high(sampleRate, profile.highCutHz()) : null;
 	}
 
 	/**
@@ -27,7 +33,14 @@ public final class Equalizer {
 	 */
 	public void process(float[] samples, int count) {
 		for (int i = 0; i < count; i++) {
-			samples[i] = (float) Math.clamp(shelf.next(samples[i]), -1.0, 1.0);
+			double sample = shelf.next(samples[i]);
+			if (lowCut != null) {
+				sample = lowCut.next(sample);
+			}
+			if (highCut != null) {
+				sample = highCut.next(sample);
+			}
+			samples[i] = (float) Math.clamp(sample, -1.0, 1.0);
 		}
 	}
 }

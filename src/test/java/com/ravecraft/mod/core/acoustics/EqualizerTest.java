@@ -1,9 +1,12 @@
 package com.ravecraft.mod.core.acoustics;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class EqualizerTest {
 	private static final int RATE = 48_000;
@@ -26,6 +29,11 @@ class EqualizerTest {
 		return 10 * Math.log10(sum / (samples.length - from));
 	}
 
+	/** An equalizer with only a bass shelf at 150 Hz. */
+	private static Equalizer shelf(double db) {
+		return new Equalizer(RATE, new DeviceProfile(20, 85, db, 150));
+	}
+
 	private static double changeDb(Equalizer eq, double hz) {
 		float[] in = sine(hz, 0.5, RATE);
 		float[] out = in.clone();
@@ -35,13 +43,13 @@ class EqualizerTest {
 
 	@Test
 	void bassCutAt60Hz() {
-		double change = changeDb(new Equalizer(RATE, 150, -6), 60);
+		double change = changeDb(shelf(-6), 60);
 		assertTrue(change >= -6.5 && change <= -4.5, "change " + change);
 	}
 
 	@Test
 	void midUntouchedAt1kHz() {
-		double change = changeDb(new Equalizer(RATE, 150, -6), 1000);
+		double change = changeDb(shelf(-6), 1000);
 		assertTrue(Math.abs(change) <= 0.5, "change " + change);
 	}
 
@@ -49,7 +57,7 @@ class EqualizerTest {
 	void zeroGainIsIdentity() {
 		float[] in = sine(60, 0.5, 4800);
 		float[] out = in.clone();
-		new Equalizer(RATE, 150, 0).process(out, out.length);
+		shelf(0).process(out, out.length);
 		assertArrayEquals(in, out, 1e-6f);
 	}
 
@@ -57,8 +65,8 @@ class EqualizerTest {
 	void stateCarriesAcrossBlocks() {
 		float[] whole = sine(80, 0.5, 4800);
 		float[] blocks = whole.clone();
-		new Equalizer(RATE, 150, -6).process(whole, whole.length);
-		Equalizer eq = new Equalizer(RATE, 150, -6);
+		shelf(-6).process(whole, whole.length);
+		Equalizer eq = shelf(-6);
 		float[] block = new float[100];
 		for (int b = 0; b < 48; b++) {
 			System.arraycopy(blocks, b * 100, block, 0, 100);
@@ -74,9 +82,29 @@ class EqualizerTest {
 		for (int i = 0; i < square.length; i++) {
 			square[i] = (i / 160) % 2 == 0 ? 1f : -1f;
 		}
-		new Equalizer(RATE, 150, 6).process(square, square.length);
+		shelf(6).process(square, square.length);
 		for (float s : square) {
 			assertTrue(s >= -1f && s <= 1f, "sample " + s);
 		}
+	}
+
+	@ParameterizedTest
+	@CsvSource({"70, -6.0", "35, -24.6", "140, -0.5"})
+	void lowCutFallsTwentyFourDecibelsPerOctave(double hz, double expected) {
+		assertEquals(expected, changeDb(new Equalizer(RATE, new DeviceProfile(150, 90, 0, 80, 70, 0)), hz), 0.6);
+	}
+
+	@ParameterizedTest
+	@CsvSource({"120, -6.0", "240, -24.6", "60, -0.5"})
+	void highCutFallsTwentyFourDecibelsPerOctave(double hz, double expected) {
+		assertEquals(expected, changeDb(new Equalizer(RATE, new DeviceProfile(300, 88, 0, 80, 0, 120)), hz), 0.6);
+	}
+
+	@Test
+	void noCutLeavesTheSignalIntact() {
+		float[] in = sine(60, 0.5, 4800);
+		float[] out = in.clone();
+		new Equalizer(RATE, new DeviceProfile(1, 90, 0, 80, 0, 0)).process(out, out.length);
+		assertArrayEquals(in, out, 1e-6f);
 	}
 }

@@ -1,0 +1,28 @@
+package com.ravecraft.mod.core.acoustics;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+class DeviceProfilesTest {
+	@ParameterizedTest
+	@CsvSource({"RUBBER_TOP, 111.8, 154", "RUBBER_SUB, 112.8, 173", "MOLDED_TOP, 113.0, 178", "MOLDED_SUB, 111.4, 149"})
+	void matchesTheSpecTable(SpeakerKind kind, double level, double range) {
+		AcousticSettings settings = AcousticSettings.DEFAULT;
+		assertEquals(level, Propagation.levelAt1m(settings.profile(kind)), 0.06);
+		assertEquals(range, Propagation.range(settings, settings.profile(kind), 1), 1);
+	}
+
+	@Test
+	void aMissingKindTakesItsDefault() {
+		DeviceProfile loud = new DeviceProfile(500, 100, 0, 80);
+		DeviceProfiles profiles = new DeviceProfiles(Map.of(SpeakerKind.PARTY, loud));
+		assertEquals(loud, profiles.of(SpeakerKind.PARTY));
+		assertEquals(DeviceProfile.PORTABLE, profiles.of(SpeakerKind.PORTABLE));
+		assertEquals(profiles, DeviceProfiles.DEFAULT.with(SpeakerKind.PARTY, loud));
+	}
+}

@@ -16,11 +16,13 @@ import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
+import com.ravecraft.mod.core.cable.CableLimits;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,16 +91,16 @@ public final class AcousticSettingsJson {
 			}
 			JsonObject o = root.getAsJsonObject();
 			Reading r = new Reading();
-			JsonObject profiles = r.object(o, "profiles");
 			AcousticSettings read = new AcousticSettings(
 					r.number(o, "rolloff", d.rolloff()),
 					r.number(o, "fadeFraction", d.fadeFraction()),
 					r.number(o, "audibilityThresholdDb", d.audibilityThresholdDb()),
 					r.number(o, "maxRange", d.maxRange()),
-					new DeviceProfiles(readProfile(r, r.object(profiles, SpeakerKind.PORTABLE.id()), d.profiles().portable()),
-							readProfile(r, r.object(profiles, SpeakerKind.PARTY.id()), d.profiles().party())),
+					readProfiles(r, o, d.profiles()),
 					readOcclusion(r, o, d.occlusion(), warn),
-					readReverb(r, o, d.reverb()));
+					readReverb(r, o, d.reverb()),
+					new CableLimits(r.number(o, "maxCableLength", d.cables().maxLength()),
+							(int) r.number(o, "maxLinkedSpeakers", d.cables().maxSpeakers())));
 			if (o.has(OLD_AIR_KEY)) {
 				r.complete = false;
 			}
@@ -110,10 +112,20 @@ public final class AcousticSettingsJson {
 		}
 	}
 
+	private static DeviceProfiles readProfiles(Reading r, JsonObject root, DeviceProfiles d) {
+		JsonObject profiles = r.object(root, "profiles");
+		Map<SpeakerKind, DeviceProfile> all = new EnumMap<>(SpeakerKind.class);
+		for (SpeakerKind kind : SpeakerKind.values()) {
+			all.put(kind, readProfile(r, r.object(profiles, kind.id()), d.of(kind)));
+		}
+		return new DeviceProfiles(all);
+	}
+
 	/** Reads one speaker profile, each missing key taking its value in {@code d}. */
 	private static DeviceProfile readProfile(Reading r, JsonObject p, DeviceProfile d) {
 		return new DeviceProfile(r.number(p, "powerWatts", d.powerWatts()), r.number(p, "sensitivityDb", d.sensitivityDb()),
-				r.number(p, "bassCutDb", d.bassCutDb()), r.number(p, "bassCutHz", d.bassCutHz()));
+				r.number(p, "bassCutDb", d.bassCutDb()), r.number(p, "bassCutHz", d.bassCutHz()),
+				r.number(p, "lowCutHz", d.lowCutHz()), r.number(p, "highCutHz", d.highCutHz()));
 	}
 
 	/** Reads the {@code occlusion} section, each missing key taking its value in {@code d}. */

@@ -18,6 +18,8 @@ public final class RadiationPattern {
 	/** No direction loses more than this. */
 	private static final double FLOOR_DB = -48;
 	private static final double OMNI_LOSS_DB = 3;
+	/** A band this far under the loudest one is not played: its own values would be meaningless. */
+	private static final double UNPLAYED_DB = 20;
 
 	/** The same in every direction. */
 	public static final RadiationPattern FLAT = new RadiationPattern(flatPowers());
@@ -39,13 +41,49 @@ public final class RadiationPattern {
 	public static RadiationPattern of(Cabinet cabinet) {
 		RadiationCalculator calculator = new RadiationCalculator(cabinet);
 		double[][][] powers = new double[BANDS][ELEVATIONS][];
+		double[] fed = new double[BANDS];
 		for (int band = 0; band < BANDS; band++) {
-			double onAxis = calculator.power(band, 0, 0);
-			for (int i = 0; i < ELEVATIONS; i++) {
-				powers[band][i] = ring(calculator, band, i * STEP_DEG - POLE_DEG, onAxis);
+			fed[band] = calculator.fedPower(band);
+		}
+		for (int band = 0; band < BANDS; band++) {
+			if (played(band, fed)) {
+				powers[band] = rings(calculator, band);
+			}
+		}
+		for (int band = 0; band < BANDS; band++) {
+			if (!played(band, fed)) {
+				powers[band] = powers[nearestPlayed(band, fed)];
 			}
 		}
 		return new RadiationPattern(powers);
+	}
+
+	/** Whether the drivers are fed {@code band}, or only what their crossovers let through. */
+	private static boolean played(int band, double[] fed) {
+		return fed[band] >= Arrays.stream(fed).max().orElse(0) * Decibels.toPower(-UNPLAYED_DB);
+	}
+
+	/** The played band nearest to {@code band}, the lower one when two are as near. */
+	private static int nearestPlayed(int band, double[] fed) {
+		int nearest = band;
+		for (int distance = 1; nearest == band; distance++) {
+			if (band >= distance && played(band - distance, fed)) {
+				nearest = band - distance;
+			} else if (band + distance < BANDS && played(band + distance, fed)) {
+				nearest = band + distance;
+			}
+		}
+		return nearest;
+	}
+
+	/** The powers of one band in every direction. */
+	private static double[][] rings(RadiationCalculator calculator, int band) {
+		double onAxis = calculator.power(band, 0, 0);
+		double[][] rings = new double[ELEVATIONS][];
+		for (int i = 0; i < ELEVATIONS; i++) {
+			rings[i] = ring(calculator, band, i * STEP_DEG - POLE_DEG, onAxis);
+		}
+		return rings;
 	}
 
 	/** The powers of one elevation; a pole is the same direction whatever the azimuth. */

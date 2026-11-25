@@ -148,7 +148,7 @@ final class RenderStream {
 	/** Audio thread: (re)builds the equalizer for the profile of the speaker's kind, as last refreshed. */
 	void configure() {
 		DeviceProfile current = profile;
-		eq = new Equalizer(StreamFormat.SAMPLE_RATE, current.bassCutHz(), current.bassCutDb());
+		eq = new Equalizer(StreamFormat.SAMPLE_RATE, current);
 		eqProfile = current;
 	}
 

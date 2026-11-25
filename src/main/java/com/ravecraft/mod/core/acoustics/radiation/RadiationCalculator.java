@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.acoustics.radiation;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,11 @@ final class RadiationCalculator {
 				radius -> new PistonOnSphere(radius, sphereRadius, hz))).toArray(PistonOnSphere[]::new);
 		double[] weights = drivers.stream().mapToDouble(driver -> driver.weight(hz)).toArray();
 		return new Tone(2 * Math.PI * hz / PistonOnSphere.SPEED_OF_SOUND, pistons, weights);
+	}
+
+	/** The mean power the crossovers let the drivers play in {@code band}. */
+	double fedPower(int band) {
+		return Arrays.stream(tones[band]).mapToDouble(tone -> Arrays.stream(tone.weights()).map(w -> w * w).sum()).average().orElse(0);
 	}
 
 	/** The mean power of {@code band} (0 bass, 1 mids, 2 highs) around the given direction. */

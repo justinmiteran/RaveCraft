@@ -11,8 +11,7 @@ import com.ravecraft.mod.core.acoustics.occlusion.LossSmoother;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionGate;
 import com.ravecraft.mod.core.acoustics.radiation.BandGains;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
-import java.nio.ByteBuffer;
+import com.ravecraft.mod.core.audio.stream.OutputKey;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -23,33 +22,32 @@ import java.util.concurrent.locks.LockSupport;
 import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.BufferUtils;
 
 /**
- * The audio thread of {@link AcousticRenderer} and everything it owns: the OpenAL sources, the effect slots and the
- * scratch buffers. Every step weighs the attached streams, gives the loudest ones a source and feeds them.
+ * The audio thread of {@link AcousticRenderer} and everything it owns: the OpenAL sources and the effect slots.
+ * Every step weighs the outputs of the attached sessions, gives the loudest ones a source and has each session
+ * played in step by its {@link SessionMixer}.
  */
 final class AudioWorker extends Thread {
 	private static final long LOOP_NANOS = 10_000_000L;
-	private static final int BLOCK_SAMPLES = StreamFormat.CHUNK_SAMPLES;
 	private static final long SOURCE_RETRY_MS = 5_000;
 	/** A longer gap between two steps (a stall) does not move the occlusion ramps further. */
 	private static final double MAX_RAMP_STEP_MS = 100;
 
 	private volatile boolean running = true;
 	private final List<AlSource> free = new ArrayList<>();
-	/** The streams holding a source, by session id. */
-	private final Map<Integer, RenderStream> held = new HashMap<>();
-	/** The attached streams, copied once per step so every pass sees the same ones. */
-	private final List<RenderStream> streams = new ArrayList<>();
-	private final Map<Integer, Double> gains = new HashMap<>();
-	private final float[] scratch = new float[BLOCK_SAMPLES];
-	private final LossSmoother headLoss = new LossSmoother(RenderStream.OCCLUSION_RAMP_MS);
-	private final LossSmoother headHighLoss = new LossSmoother(RenderStream.OCCLUSION_RAMP_MS);
-	private final LossSmoother headBlurRamp = new LossSmoother(RenderStream.OCCLUSION_RAMP_MS);
-	private final ByteBuffer pcm = BufferUtils.createByteBuffer(BLOCK_SAMPLES * 2);
+	/** The outputs holding a source. */
+	private final Map<OutputKey, RenderOutput> held = new HashMap<>();
+	/** The attached sessions and their outputs, copied once per step so every pass sees the same ones. */
+	private final List<RenderSession> sessions = new ArrayList<>();
+	private final List<RenderOutput> outputs = new ArrayList<>();
+	private final Map<OutputKey, Double> gains = new HashMap<>();
+	private final LossSmoother headLoss = new LossSmoother(RenderOutput.OCCLUSION_RAMP_MS);
+	private final LossSmoother headHighLoss = new LossSmoother(RenderOutput.OCCLUSION_RAMP_MS);
+	private final LossSmoother headBlurRamp = new LossSmoother(RenderOutput.OCCLUSION_RAMP_MS);
 	private final StepTimer stepTimer = new StepTimer();
 	private final EffectSlots slots = new EffectSlots();
+	private final SessionMixer mixer = new SessionMixer(slots);
 	private boolean efx;
 	private final RetryCooldown sourceRetry = new RetryCooldown(SOURCE_RETRY_MS);
 	private boolean warnedOutOfSources;
@@ -61,11 +59,6 @@ final class AudioWorker extends Thread {
 	private double headLossDb;
 	private double headHighLossDb;
 	private double headBlur;
-
-	/** What every stream of one step is rendered with. */
-	private record Mix(AcousticSettings settings, long now, double dt, float volume, boolean filter, boolean reverb,
-			@Nullable FluidReverb chorus) {
-	}
 
 	AudioWorker() {
 		super("RaveCraft audio");
@@ -95,9 +88,9 @@ final class AudioWorker extends Thread {
 
 	@Override
 	public void run() {
-		// Streams kept playing out while no worker ran (engine reload): start their clocks afresh.
+		// Sessions kept playing out while no worker ran (engine reload): start their clocks afresh.
 		long start = Util.getMillis();
-		AcousticRenderer.attached().values().forEach(stream -> stream.pacer.reset(start));
+		AcousticRenderer.attached().values().forEach(session -> session.pacer.reset(start));
 		try {
 			setUpEfx();
 			while (running) {
@@ -138,11 +131,13 @@ final class AudioWorker extends Thread {
 		}
 	}
 
-	/** One pass of the worker: updates the source of each live stream. */
+	/** One pass of the worker: updates the sources of every live output. */
 	private void step(long now) {
-		dropDeadStreams();
-		streams.clear();
-		streams.addAll(AcousticRenderer.attached().values());
+		dropDeadOutputs(now);
+		sessions.clear();
+		sessions.addAll(AcousticRenderer.attached().values());
+		outputs.clear();
+		sessions.forEach(session -> outputs.addAll(session.outputs()));
 		AcousticSettings settings = AcousticSettingsClient.get();
 		configure(settings);
 		boolean paused = AcousticRenderer.paused();
@@ -158,25 +153,25 @@ final class AudioWorker extends Thread {
 		weigh(settings, dt);
 		assignSources(now);
 		AcousticRenderer.publishEfx(efx, slots.sends());
-		Mix mix = mix(settings, now, dt);
+		StepMix mix = mix(settings, now, dt);
 		slots.glide(mix.reverb() ? AcousticRenderer.targets() : ReverbTargets.SILENT, now);
-		for (RenderStream stream : streams) {
-			render(stream, mix);
+		for (RenderSession session : sessions) {
+			mixer.render(session, mix);
 		}
 	}
 
-	/** Configures the new streams, every stream when the settings changed, and a stream whose profile changed. */
+	/** Configures the new outputs, every output when the settings changed, and an output whose profile changed. */
 	private void configure(AcousticSettings settings) {
 		boolean reconfigure = settings != configured;
 		configured = settings;
-		for (RenderStream stream : streams) {
-			if (reconfigure || stream.eq == null || stream.eqProfile != stream.profile) {
-				stream.configure();
+		for (RenderOutput output : outputs) {
+			if (reconfigure || output.eq == null || output.eqProfile != output.profile) {
+				output.configure();
 			}
 		}
 	}
 
-	/** The game paused or resumed: the sources and the glides hold, and the clocks start afresh. */
+	/** The game paused or resumed: each session's sources and the glides hold together, and the clocks start afresh. */
 	private void togglePause(boolean paused, long now) {
 		wasPaused = paused;
 		if (paused) {
@@ -184,20 +179,14 @@ final class AudioWorker extends Thread {
 		} else {
 			slots.resume(now);
 		}
-		for (RenderStream stream : streams) {
-			pause(stream.source, paused);
-			stream.pacer.reset(now);
-		}
-	}
-
-	private static void pause(@Nullable AlSource source, boolean paused) {
-		if (source == null) {
-			return;
-		}
-		if (paused) {
-			source.pause();
-		} else {
-			source.resume();
+		for (RenderSession session : sessions) {
+			List<AlSource> started = SessionMixer.started(session);
+			if (paused) {
+				AlSource.pauseAll(started);
+			} else {
+				AlSource.playAll(started);
+			}
+			session.pacer.reset(now);
 		}
 	}
 
@@ -209,138 +198,116 @@ final class AudioWorker extends Thread {
 		headBlur = headBlurRamp.step(perception.blur(), dt);
 	}
 
-	/** The gain of every stream at the ear, muffled, for the selection of the sources. */
+	/** The gain of every output at the ear, muffled, for the selection of the sources. */
 	private void weigh(AcousticSettings settings, double dt) {
 		Vec3 ear = AcousticRenderer.listener();
 		gains.clear();
-		for (RenderStream stream : streams) {
-			weigh(stream, settings, ear, dt);
+		for (RenderOutput output : outputs) {
+			weigh(output, settings, ear, dt);
 		}
 	}
 
 	/**
-	 * The gain of {@code stream} at {@code ear}: its direction and propagation, then its occlusion and the head's. The
-	 * gain is the one of the band its direction keeps loudest; the stream's filter brings the others down.
+	 * The gain of {@code output} at {@code ear}: its direction and propagation, then its occlusion and the head's.
+	 * The gain is the one of the band its direction keeps loudest; the output's filter brings the others down.
 	 */
-	private void weigh(RenderStream stream, AcousticSettings settings, Vec3 ear, double dt) {
-		double dx = ear.x - stream.x;
-		double dy = ear.y - stream.y;
-		double dz = ear.z - stream.z;
+	private void weigh(RenderOutput output, AcousticSettings settings, Vec3 ear, double dt) {
+		double dx = ear.x - output.x;
+		double dy = ear.y - output.y;
+		double dz = ear.z - output.z;
 		double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-		BandGains heard = stream.axis.heard(SpeakerRadiation.pattern(stream.kind), dx, dy, dz);
+		BandGains heard = output.axis.heard(SpeakerRadiation.pattern(output.kind), dx, dy, dz);
 		boolean filter = AcousticRenderer.efxWanted();
-		stream.radiation = filter ? heard.relative() : BandGains.FLAT;
-		stream.distance = distance;
-		stream.gain = stream.powered ? Propagation.gain(settings, stream.profile, stream.volume, distance,
+		output.radiation = filter ? heard.relative() : BandGains.FLAT;
+		output.distance = distance;
+		output.gain = output.powered ? Propagation.gain(settings, output.profile, output.volume, distance,
 				filter ? heard.loudest() : heard.mid()) : 0;
-		boolean known = occlude(stream, dt);
-		// Before the selection: the sources go to the speakers that are loudest once muffled. A stream not
-		// traced yet ranks 0, gets no source and is consumed silently, in step with its playout.
-		stream.gain = OcclusionGate.gain(stream.gain, known, stream.lossDb + headLossDb);
-		stream.heardGain = stream.gain;
-		gains.put(stream.sessionId, stream.gain);
+		boolean known = occlude(output, dt);
+		// Before the selection: the sources go to the speakers that are loudest once muffled. An output not
+		// traced yet ranks 0 and gets no source.
+		output.gain = OcclusionGate.gain(output.gain, known, output.lossDb + headLossDb);
+		output.heardGain = output.gain;
+		gains.put(output.key, output.gain);
 	}
 
-	/** Gives the loudest streams a source and takes it back from the others. */
+	/** Gives the loudest outputs a source and takes it back from the others. */
 	private void assignSources(long now) {
 		int max = AcousticRenderer.maxSources();
-		Set<Integer> chosen = SourceSelector.select(gains, held.keySet(), max);
-		for (RenderStream stream : streams) {
-			if (stream.source != null && !chosen.contains(stream.sessionId)) {
-				release(stream, now);
+		Set<OutputKey> chosen = SourceSelector.select(gains, held.keySet(), max);
+		for (RenderOutput output : outputs) {
+			if (output.source != null && !chosen.contains(output.key)) {
+				release(output, now);
 			}
 		}
 		while (free.size() + held.size() > max && !free.isEmpty()) {
 			free.removeLast().delete();
 		}
 		acquireChosen(chosen, max, now);
-		for (RenderStream stream : streams) {
-			stream.sounding = stream.source != null;
+		for (RenderOutput output : outputs) {
+			output.sounding = output.source != null;
 		}
 	}
 
-	/** A source for each chosen stream without one. */
-	private void acquireChosen(Set<Integer> chosen, int max, long now) {
-		for (RenderStream stream : streams) {
-			// A replaced stream may still hold this session's source until the next step releases it.
-			if (stream.source == null && chosen.contains(stream.sessionId) && !held.containsKey(stream.sessionId)) {
-				acquireFor(stream, max, now);
+	/** A source for each chosen output without one. */
+	private void acquireChosen(Set<OutputKey> chosen, int max, long now) {
+		for (RenderOutput output : outputs) {
+			// A replaced session's output may still hold this key's source until the next step releases it.
+			if (output.source == null && chosen.contains(output.key) && !held.containsKey(output.key)) {
+				acquireFor(output, max, now);
 			}
 		}
 	}
 
-	private void acquireFor(RenderStream stream, int max, long now) {
-		stream.source = acquire(max, now);
-		if (stream.source != null) {
-			held.put(stream.sessionId, stream);
+	private void acquireFor(RenderOutput output, int max, long now) {
+		output.source = acquire(max, now);
+		if (output.source != null) {
+			held.put(output.key, output);
 		}
 	}
 
-	/** What the streams of this step are rendered with: the player's volume, the filters, reverb and chorus. */
-	private Mix mix(AcousticSettings settings, long now, double dt) {
+	/** What the outputs of this step are rendered with: the player's volume, the filters, reverb and chorus. */
+	private StepMix mix(AcousticSettings settings, long now, double dt) {
 		boolean filter = AcousticRenderer.efxWanted();
 		boolean enabled = settings.reverb().enabled();
 		boolean reverb = efx && slots.sends() >= 1 && filter && enabled;
 		FluidReverb chorus = filter && enabled ? AcousticRenderer.chorusFluid() : null;
-		return new Mix(settings, now, dt, AcousticRenderer.playerVolume(), filter, reverb, chorus);
-	}
-
-	/** Feeds {@code stream}'s source and places it, or consumes its due blocks silently when it has none. */
-	private void render(RenderStream stream, Mix mix) {
-		AlSource source = stream.source;
-		double highLossDb = mix.filter() ? stream.highLossDb + headHighLossDb : 0;
-		if (source == null) {
-			for (int i = stream.pacer.due(mix.now()); i > 0; i--) {
-				stream.nextBlock(scratch, null, highLossDb, mix.chorus());
-			}
-			return;
-		}
-		while (source.wantsBlock()) {
-			stream.nextBlock(scratch, pcm, highLossDb, mix.chorus());
-			source.queue(pcm);
-		}
-		source.place(stream.x, stream.y, stream.z);
-		source.gain((float) (stream.gain * mix.volume()));
-		// The EFX shelf only cuts the top octaves: it carries the air's absorption, while occlusion's treble
-		// loss goes through the stream's own low-pass (nextBlock), which reaches down into the mids.
-		source.highGain(mix.filter() ? (float) Propagation.highFrequencyGain(mix.settings().airAbsorptionDbPerBlock(),
-				stream.distance) : 1f);
-		source.radius(mix.filter() ? (float) (headBlur * stream.distance) : 0f);
-		slots.route(stream, source, mix.reverb(), mix.dt());
+		return new StepMix(settings, now, dt, AcousticRenderer.playerVolume(), filter, reverb, chorus,
+				filter ? headHighLossDb : 0, headBlur);
 	}
 
 	/**
-	 * Smooths the stream's occlusion toward what the scheduler last published, and says whether there is one
+	 * Smooths the output's occlusion toward what the scheduler last published, and says whether there is one
 	 * (read once: the scheduler may publish meanwhile). None until it has published one, and the first value
-	 * published is taken at once (a new stream does not fade from unmuffled).
+	 * published is taken at once (a new output does not fade from unmuffled).
 	 */
-	private static boolean occlude(RenderStream stream, double dt) {
-		if (!stream.occlusionKnown) {
-			stream.lossRamp.reset();
-			stream.highRamp.reset();
-			stream.lossDb = 0;
-			stream.highLossDb = 0;
+	private static boolean occlude(RenderOutput output, double dt) {
+		if (!output.occlusionKnown) {
+			output.lossRamp.reset();
+			output.highRamp.reset();
+			output.lossDb = 0;
+			output.highLossDb = 0;
 			return false;
 		}
-		double loss = stream.occlusionLossDb;
-		double high = stream.occlusionHighLossDb;
-		stream.lossDb = stream.lossRamp.step(loss, dt);
-		stream.highLossDb = stream.highRamp.step(high, dt);
+		double loss = output.occlusionLossDb;
+		double high = output.occlusionHighLossDb;
+		output.lossDb = output.lossRamp.step(loss, dt);
+		output.highLossDb = output.highRamp.step(high, dt);
 		return true;
 	}
 
 	/**
-	 * Streams whose session ended (or drained) leave; any stream no longer attached (detached from the client
-	 * thread or just dropped) gives its source back.
+	 * Sessions that ended (or drained) leave; any output no longer attached (its session detached or replaced, or
+	 * its speaker gone from its media player) gives its source back.
 	 */
-	private void dropDeadStreams() {
-		Map<Integer, RenderStream> attached = AcousticRenderer.attached();
-		attached.values().removeIf(stream -> !stream.alive.getAsBoolean());
-		for (Iterator<RenderStream> it = held.values().iterator(); it.hasNext(); ) {
-			RenderStream stream = it.next();
-			if (attached.get(stream.sessionId) != stream) {
+	private void dropDeadOutputs(long now) {
+		Map<Integer, RenderSession> attached = AcousticRenderer.attached();
+		attached.values().removeIf(session -> !session.alive.getAsBoolean());
+		for (Iterator<RenderOutput> it = held.values().iterator(); it.hasNext(); ) {
+			RenderOutput output = it.next();
+			RenderSession session = attached.get(output.key.session());
+			if (session == null || session.output(output.key.output()) != output) {
 				it.remove();
-				recycle(stream);
+				giveBack(output, session, now);
 			}
 		}
 	}
@@ -364,32 +331,38 @@ final class AudioWorker extends Thread {
 		return source;
 	}
 
-	private void release(RenderStream stream, long now) {
-		AlSource source = stream.source;
-		if (source != null) {
-			// Queued blocks were already taken from the playout: the virtual clock waits them out.
-			stream.pacer.resetAfter(now, source.pendingBlocks());
-			held.remove(stream.sessionId);
-			recycle(stream);
+	private void release(RenderOutput output, long now) {
+		if (output.source != null) {
+			held.remove(output.key);
+			giveBack(output, AcousticRenderer.attached().get(output.key.session()), now);
 		}
 	}
 
-	/** Takes the stream's source back into the free pool. */
-	private void recycle(RenderStream stream) {
-		AlSource source = stream.source;
-		if (source != null) {
-			source.reset();
-			free.add(source);
-			stream.source = null;
+	/**
+	 * Takes the output's source back into the free pool. When its session has no source left, the session's clock
+	 * waits out the blocks it had queued, already taken from the playout.
+	 */
+	private void giveBack(RenderOutput output, @Nullable RenderSession session, long now) {
+		AlSource source = output.source;
+		if (source == null) {
+			return;
+		}
+		int pending = source.pendingBlocks();
+		source.reset();
+		free.add(source);
+		output.source = null;
+		output.resetFilters();
+		if (session != null && SessionMixer.silent(session)) {
+			session.pacer.resetAfter(now, pending);
 		}
 	}
 
-	/** Deletes every source while the OpenAL context still exists; streams stay attached. */
+	/** Deletes every source while the OpenAL context still exists; sessions stay attached. */
 	private void releaseAll() {
-		for (RenderStream stream : held.values()) {
-			if (stream.source != null) {
-				stream.source.delete();
-				stream.source = null;
+		for (RenderOutput output : held.values()) {
+			if (output.source != null) {
+				output.source.delete();
+				output.source = null;
 			}
 		}
 		held.clear();

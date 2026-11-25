@@ -30,7 +30,7 @@ public final class AcousticDebug {
 		List<String> lines = new ArrayList<>();
 		lines.add(format("RaveCraft speakers: %d audible, %d sounding / %d", rows.size(), sounding, maxSources));
 		rows.stream().sorted(Comparator.comparingDouble(SpeakerRow::heardGain).reversed()).limit(shown)
-				.forEach(r -> lines.add(format("  #%d %.1f m | %s | %s | reverb %s | %s", r.session(), r.distance(),
+				.forEach(r -> lines.add(format("  #%s %.1f m | %s | %s | reverb %s | %s", r.label(), r.distance(),
 						r.heardGain() <= 0 ? "silent" : format("%.1f dB", Decibels.fromAmplitude(r.heardGain())),
 						r.occlusionKnown() ? format("occlusion %.1f dB, treble +%.1f dB", r.lossDb(), r.highLossDb())
 								: "occlusion tracing...",

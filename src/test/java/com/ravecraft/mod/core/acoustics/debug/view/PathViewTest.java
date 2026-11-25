@@ -19,6 +19,7 @@ import com.ravecraft.mod.core.acoustics.occlusion.OcclusionTracer;
 import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
 import com.ravecraft.mod.core.acoustics.occlusion.TestGrid;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
+import com.ravecraft.mod.core.audio.stream.OutputKey;
 
 class PathViewTest {
 	private static final OcclusionSettings S = OcclusionSettings.DEFAULT;
@@ -42,7 +43,7 @@ class PathViewTest {
 	void soundOrder() {
 		PathCapture capture = new PathCapture();
 		Occlusion occlusion = trace(stoneThenWood(), capture);
-		PathView view = PathView.of(7, SOURCE, LISTENER, capture, occlusion);
+		PathView view = PathView.of(new OutputKey(7, 1), "7.1", SOURCE, LISTENER, capture, occlusion);
 		assertEquals(2, view.crossings().size());
 		Crossing wood = view.crossings().get(0);
 		Crossing stone = view.crossings().get(1);
@@ -54,7 +55,8 @@ class PathViewTest {
 		assertEquals("stone", stone.name());
 		assertEquals(15, stone.lossDb(), 1e-9);
 		assertEquals(23, stone.cumulativeDb(), 1e-9);
-		assertEquals(7, view.sessionId());
+		assertEquals(new OutputKey(7, 1), view.key());
+		assertEquals("7.1", view.label());
 		assertEquals(SOURCE, view.source());
 		assertEquals(LISTENER, view.listener());
 	}
@@ -70,12 +72,12 @@ class PathViewTest {
 				new TraceBudget(1_000_000),
 				capture);
 		Occlusion occlusion = new Occlusion(12, 4);
-		PathView view = PathView.of(1, SOURCE, LISTENER, capture, occlusion);
+		PathView view = PathView.of(new OutputKey(1, 0), "1", SOURCE, LISTENER, capture, occlusion);
 		assertEquals(12, view.lossDb());
 		assertEquals(4, view.highLossDb());
 		assertEquals(occlusion.mute(), view.mute());
 		assertEquals(6, view.truncated());
-		assertEquals(Occlusion.MUTE.mute(), PathView.of(1, SOURCE, LISTENER, capture, Occlusion.MUTE).mute());
+		assertEquals(Occlusion.MUTE.mute(), PathView.of(new OutputKey(1, 0), "1", SOURCE, LISTENER, capture, Occlusion.MUTE).mute());
 	}
 
 	@Test
@@ -84,7 +86,7 @@ class PathViewTest {
 		PathCapture capture = new PathCapture();
 		Occlusion occlusion = Objects.requireNonNull(new OcclusionTracer(room, S).occlusion(new Vec(12.5, 1.5, 3.5),
 				new Vec(3.5, 1.5, 3.5), 1, 64, new TraceBudget(100_000), capture));
-		PathView view = PathView.of(1, new Vec(3.5, 1.5, 3.5), new Vec(12.5, 1.5, 3.5), capture, occlusion);
+		PathView view = PathView.of(new OutputKey(1, 0), "1", new Vec(3.5, 1.5, 3.5), new Vec(12.5, 1.5, 3.5), capture, occlusion);
 		assertEquals(capture.detours().size(), view.detours().size());
 		for (int d = 0; d < view.detours().size(); d++) {
 			PathCapture.CapturedDetour captured = capture.detours().get(d);
@@ -103,7 +105,7 @@ class PathViewTest {
 		PathCapture capture = new PathCapture();
 		Occlusion occlusion = trace(new TestGrid().solid(2, 0, 0, material("stone"))
 				.fluid(4, 0, 0, Objects.requireNonNull(S.medium("vacuum"))), capture);
-		PathView view = PathView.of(1, SOURCE, LISTENER, capture, occlusion);
+		PathView view = PathView.of(new OutputKey(1, 0), "1", SOURCE, LISTENER, capture, occlusion);
 		assertTrue(view.directMute());
 		assertEquals(2, view.crossings().size());
 		assertEquals("vacuum", view.crossings().get(0).name());
@@ -115,13 +117,13 @@ class PathViewTest {
 	@Test
 	void directNotMuteThroughStone() {
 		PathCapture capture = new PathCapture();
-		assertFalse(PathView.of(1, SOURCE, LISTENER, capture, trace(stoneThenWood(), capture)).directMute());
+		assertFalse(PathView.of(new OutputKey(1, 0), "1", SOURCE, LISTENER, capture, trace(stoneThenWood(), capture)).directMute());
 	}
 
 	@Test
 	void immutable() {
 		PathCapture capture = new PathCapture();
-		PathView view = PathView.of(1, SOURCE, LISTENER, capture, trace(stoneThenWood(), capture));
+		PathView view = PathView.of(new OutputKey(1, 0), "1", SOURCE, LISTENER, capture, trace(stoneThenWood(), capture));
 		assertThrows(UnsupportedOperationException.class,
 				() -> view.crossings().add(new Crossing(0, 0, 0, "x", 0, 0)));
 		assertThrows(UnsupportedOperationException.class, () -> view.detours().add(new Detour(List.of(), 0)));

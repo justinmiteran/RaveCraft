@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.debug.view.PathView;
 import com.ravecraft.mod.core.acoustics.debug.view.RoomView;
+import com.ravecraft.mod.core.audio.stream.OutputKey;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -14,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * snapshot is immutable; they are swapped whole. Client thread only (ticks and level rendering both run on it).
  */
 public final class SoundViewSnapshots {
-	private static final Map<Integer, PathView> PATHS = new LinkedHashMap<>();
+	private static final Map<OutputKey, PathView> PATHS = new LinkedHashMap<>();
 	private static final Collection<PathView> PATHS_VIEW = Collections.unmodifiableCollection(PATHS.values());
 	private static @Nullable RoomView listenerRoom;
 	private static final @Nullable RoomView[] SLOT_ROOMS = new RoomView[2];
@@ -51,16 +52,16 @@ public final class SoundViewSnapshots {
 	}
 
 	static void putPath(PathView view) {
-		PATHS.put(view.sessionId(), view);
+		PATHS.put(view.key(), view);
 	}
 
 	/** Forgets the paths of the speakers no longer audible, and orders the rest as {@code audibleIds} (loudest first). */
-	static void retainPaths(List<Integer> audibleIds) {
+	static void retainPaths(List<OutputKey> audibleIds) {
 		if (PATHS.isEmpty()) {
 			return;
 		}
-		Map<Integer, PathView> kept = new LinkedHashMap<>();
-		for (Integer id : audibleIds) {
+		Map<OutputKey, PathView> kept = new LinkedHashMap<>();
+		for (OutputKey id : audibleIds) {
 			PathView view = PATHS.get(id);
 			if (view != null) {
 				kept.put(id, view);

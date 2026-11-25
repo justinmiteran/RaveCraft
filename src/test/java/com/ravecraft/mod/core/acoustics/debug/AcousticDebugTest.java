@@ -10,12 +10,12 @@ class AcousticDebugTest {
 	@Test
 	void speakersAreListedLoudestFirstAndCapped() {
 		List<SpeakerRow> rows = List.of(
-				new SpeakerRow(3, 20.04, 0.01, false, true, 6, 12, 1),
-				new SpeakerRow(7, 4.2, 0.5, true, true, 0, 0, 0),
-				new SpeakerRow(9, 30, 0, false, false, 0, 0, 0));
+				new SpeakerRow("3", 20.04, 0.01, false, true, 6, 12, 1),
+				new SpeakerRow("7.1", 4.2, 0.5, true, true, 0, 0, 0),
+				new SpeakerRow("9", 30, 0, false, false, 0, 0, 0));
 		assertEquals(List.of(
 				"RaveCraft speakers: 3 audible, 1 sounding / 8",
-				"  #7 4.2 m | -6.0 dB | occlusion 0.0 dB, treble +0.0 dB | reverb L | on",
+				"  #7.1 4.2 m | -6.0 dB | occlusion 0.0 dB, treble +0.0 dB | reverb L | on",
 				"  #3 20.0 m | -40.0 dB | occlusion 6.0 dB, treble +12.0 dB | reverb S1 | culled"),
 				AcousticDebug.speakers(rows, 8, 2));
 		assertEquals("  #9 30.0 m | silent | occlusion tracing... | reverb L | culled",

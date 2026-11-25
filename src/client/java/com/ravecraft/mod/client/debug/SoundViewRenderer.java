@@ -124,8 +124,8 @@ public final class SoundViewRenderer {
 		detours(path, camera);
 		waypoints(path);
 
-		String label = path.mute() ? I18n.get("debug.ravecraft.sound_view.source_mute", path.sessionId())
-				: I18n.get("debug.ravecraft.sound_view.source", path.sessionId(), oneDecimal(path.lossDb()),
+		String label = path.mute() ? I18n.get("debug.ravecraft.sound_view.source_mute", path.label())
+				: I18n.get("debug.ravecraft.sound_view.source", path.label(), oneDecimal(path.lossDb()),
 						oneDecimal(path.highLossDb()));
 		if (path.truncated() > 0) {
 			label += " +" + path.truncated();

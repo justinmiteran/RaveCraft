@@ -22,6 +22,7 @@ import com.ravecraft.mod.core.acoustics.reverb.RoomProbe;
 import com.ravecraft.mod.core.acoustics.reverb.RoomShape;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.acoustics.reverb.SpaceSlots;
+import com.ravecraft.mod.core.audio.stream.OutputKey;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -62,11 +63,11 @@ public final class ReverbScheduler {
 	private static final RetryCooldown TICK_FAILURE_LOG = new RetryCooldown(TICK_FAILURE_LOG_MS);
 	private static long tick;
 
-	private static final Map<Integer, Double> OUTSIDE = new HashMap<>();
-	private static final Map<Integer, RenderStream> BY_ID = new HashMap<>();
+	private static final Map<OutputKey, Double> OUTSIDE = new HashMap<>();
+	private static final Map<OutputKey, RenderOutput> BY_ID = new HashMap<>();
 	/** Whether each audible session was in the listener's space last tick (hysteresis memory). */
-	private static final Map<Integer, Boolean> WAS_SAME = new HashMap<>();
-	private static final Map<Integer, Boolean> SAME_NOW = new HashMap<>();
+	private static final Map<OutputKey, Boolean> WAS_SAME = new HashMap<>();
+	private static final Map<OutputKey, Boolean> SAME_NOW = new HashMap<>();
 
 	/** The grid the probes were built on, and the settings their results were measured with. */
 	private static @Nullable WorldAcousticGrid probedGrid;
@@ -100,7 +101,7 @@ public final class ReverbScheduler {
 	/** Where each slot's probe started (the speaker's centre), for the sound view. */
 	private static final double[][] SLOT_ORIGINS = new double[SpaceSlots.SLOTS][3];
 	private static final ReverbParams[] SLOT_PARAMS = {ReverbParams.SILENT, ReverbParams.SILENT};
-	private static List<@Nullable Integer> slotSessions = new ArrayList<>(Collections.<@Nullable Integer>nCopies(SpaceSlots.SLOTS, null));
+	private static List<@Nullable OutputKey> slotSessions = new ArrayList<>(Collections.<@Nullable OutputKey>nCopies(SpaceSlots.SLOTS, null));
 
 	// What the audio thread was last given, to publish only on change.
 	private static ReverbParams publishedL = ReverbParams.SILENT;
@@ -277,7 +278,7 @@ public final class ReverbScheduler {
 		OUTSIDE.clear();
 		BY_ID.clear();
 		double sameSpaceLossDb = pass.reverb().sameSpaceLossDb();
-		for (RenderStream stream : AcousticRenderer.streams()) {
+		for (RenderOutput stream : AcousticRenderer.outputs()) {
 			if (OcclusionScheduler.isAudible(settings, stream, ear)) {
 				sortSpace(stream, sameSpaceLossDb);
 			}
@@ -285,9 +286,9 @@ public final class ReverbScheduler {
 		WAS_SAME.clear();
 		WAS_SAME.putAll(SAME_NOW);
 		SAME_NOW.clear();
-		List<@Nullable Integer> assigned = SpaceSlots.assign(OUTSIDE, slotSessions);
-		for (RenderStream stream : AcousticRenderer.streams()) {
-			stream.reverbSlot = slotOf(assigned, stream.sessionId);
+		List<@Nullable OutputKey> assigned = SpaceSlots.assign(OUTSIDE, slotSessions);
+		for (RenderOutput stream : AcousticRenderer.outputs()) {
+			stream.reverbSlot = slotOf(assigned, stream.key);
 		}
 		for (int i = 0; i < SpaceSlots.SLOTS; i++) {
 			updateSlot(i, assigned.get(i), pass);
@@ -296,15 +297,15 @@ public final class ReverbScheduler {
 	}
 
 	/** Whether {@code stream} is in the listener's space, with hysteresis; one outside is a candidate for a slot. */
-	private static void sortSpace(RenderStream stream, double sameSpaceLossDb) {
-		Boolean was = WAS_SAME.get(stream.sessionId);
+	private static void sortSpace(RenderOutput stream, double sameSpaceLossDb) {
+		Boolean was = WAS_SAME.get(stream.key);
 		boolean same = was == null
 				? SpaceSlots.sameSpace(stream.occlusionKnown, stream.occlusionLossDb, sameSpaceLossDb)
 				: SpaceSlots.sameSpace(stream.occlusionKnown, stream.occlusionLossDb, sameSpaceLossDb, was);
-		SAME_NOW.put(stream.sessionId, same);
+		SAME_NOW.put(stream.key, same);
 		if (!same) {
-			OUTSIDE.put(stream.sessionId, stream.heardGain);
-			BY_ID.put(stream.sessionId, stream);
+			OUTSIDE.put(stream.key, stream.heardGain);
+			BY_ID.put(stream.key, stream);
 		}
 	}
 
@@ -312,7 +313,7 @@ public final class ReverbScheduler {
 	 * Slot {@code i} now holds {@code session}, or nothing. A speaker entering the slot is measured at once, even if
 	 * the previous one's probe was running; the slot keeps its last value until the probe ends.
 	 */
-	private static void updateSlot(int i, @Nullable Integer session, Pass pass) {
+	private static void updateSlot(int i, @Nullable OutputKey session, Pass pass) {
 		if (session == null) {
 			SLOT_RUNNING[i] = false;
 			SLOT_PARAMS[i] = ReverbParams.SILENT;
@@ -323,7 +324,7 @@ public final class ReverbScheduler {
 		}
 		boolean entered = !Objects.equals(session, slotSessions.get(i));
 		if (entered || !SLOT_RUNNING[i] && tick - SLOT_START_TICK[i] >= SPEAKER_PERIOD) {
-			RenderStream stream = Objects.requireNonNull(BY_ID.get(session));
+			RenderOutput stream = Objects.requireNonNull(BY_ID.get(session));
 			double[] origin = SLOT_ORIGINS[i];
 			origin[0] = stream.x;
 			origin[1] = stream.y;
@@ -398,10 +399,9 @@ public final class ReverbScheduler {
 	}
 
 	/** The reverb slot a session sends to: its speaker slot if it holds one, else the listener's. */
-	private static int slotOf(List<@Nullable Integer> assigned, int sessionId) {
+	private static int slotOf(List<@Nullable OutputKey> assigned, OutputKey key) {
 		for (int i = 0; i < assigned.size(); i++) {
-			Integer session = assigned.get(i);
-			if (session != null && session == sessionId) {
+			if (key.equals(assigned.get(i))) {
 				return FIRST_SPEAKER_SLOT + i;
 			}
 		}
@@ -430,7 +430,7 @@ public final class ReverbScheduler {
 		OUTSIDE.clear();
 		BY_ID.clear();
 		AcousticRenderer.headChorus(null);
-		for (RenderStream stream : AcousticRenderer.streams()) {
+		for (RenderOutput stream : AcousticRenderer.outputs()) {
 			stream.reverbSlot = SendRoute.LISTENER;
 		}
 		publish(ReverbParams.SILENT, ReverbParams.SILENT, ReverbParams.SILENT, Echo.NONE, publishedEchoSettings);

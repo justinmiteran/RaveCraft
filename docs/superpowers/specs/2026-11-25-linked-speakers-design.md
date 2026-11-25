@@ -102,7 +102,7 @@ Chaque icône d'enceinte existe avec grille (teintée) et sans grille. Les compo
 
 Pile de 64.
 
-**Couleur.** Le câble est noir par défaut et se teint à la table de craft comme une enceinte (`dyedItem` : un câble et une ou plusieurs teintures, mélanges compris, `DYED_COLOR`). Un câble déjà teint se reteint.
+**Couleur.** Le câble est noir par défaut et se teint à la table de craft (`DYED_COLOR`), **de 1 à 8 câbles à la fois** : 1 à 8 câbles de la même couleur et une ou plusieurs teintures, dans n'importe quelles cases. Chaque teinture posée est consommée une fois, quel que soit le nombre de câbles, et les mélanges suivent les règles vanilla (`DyedItemColor.applyDyes`). La recette rend autant de câbles qu'elle en prend. Un câble déjà teint se reteint ; des câbles de couleurs différentes sont refusés. La recette vanilla ne prend qu'un objet : le mod a la sienne, `recipe.CableDyeRecipe` (`ravecraft:cable_dye`).
 
 - L'icône se teint sur son fil ; le lien et la prise restent en cuivre. Deux couches : `audio_cable` (fil en gris, teint) et `audio_cable_overlay` (cuivre).
 - Le câble en main, le câble qui pend pendant le geste et le câble posé ont la couleur de l'objet. La couleur est celle du segment : deux câbles d'un même appareil peuvent être de couleurs différentes.
@@ -282,7 +282,7 @@ Chaque ligne de la grille est donnée entre barres, « · » est une case vide.
 | Caisson 2 | `PGP` / `AzA` / `PfP` | comme le Caisson 1, P boîtier en plastique | 1 |
 | Trépied | `·S·` / `ICI` / `I·I` | S plaque de plastique, I fer, C cuivre | 1 |
 | Tour | `IXI` / `X·X` / `IXI` | I fer, X barreaux de fer | 2 |
-| Câble teint | sans forme | câble, une ou plusieurs teintures | 1 |
+| Câbles teints | sans forme (§ 4.1) | 1 à 8 câbles de la même couleur, une ou plusieurs teintures | autant que de câbles |
 | Grille teinte | sans forme | grille, une ou plusieurs teintures | 1 |
 | Enceinte teinte | sans forme | tête ou caisson avec grille, une ou plusieurs teintures | 1 |
 
@@ -301,7 +301,7 @@ Une grille de n'importe quelle couleur entre dans la recette d'une enceinte, qui
 - Les nouveaux composants n'ont pas de tag commun : Fabric n'en définit pas pour eux. `sheath_mold` entre dans `ravecraft:molds`.
 - Déblocage : un critère par ingrédient distinct, comme les recettes existantes.
 - Onglet créatif : les composants après ceux du même palier, le moule avec les moules, puis lecteur, têtes, caissons, grille, pieds et câble avec les enceintes.
-- Les infobulles « Pour l'extrudeuse » et les pages JEI et REI viennent des recettes, sans travail propre à ces objets.
+- Les infobulles « Pour l'extrudeuse » et les pages JEI et REI viennent des recettes, sans travail propre à ces objets. La teinture des câbles déclare un affichage avec 8 câbles et une teinture, une page par couleur vanilla.
 - Noms en `en_us.json` et `fr_fr.json`.
 
 ## 13. Tests
@@ -319,6 +319,7 @@ Une grille de n'importe quelle couleur entre dans la recette d'une enceinte, qui
 **GameTests**
 - Brancher, débrancher et casser : objets rendus, LED, sorties de la session.
 - Grille enlevée, remise, teinte, conservée par l'objet.
+- Teinture : 1 et 8 câbles avec une teinture, câbles et teintures en plusieurs exemplaires, couleurs différentes refusées, câble reteint.
 - Câble teint à la table, posé, débranché : même couleur sur le segment et sur l'objet rendu ; même chose quand l'appareil est cassé.
 - Chaque recette du § 12 donne l'objet et la quantité attendus.
 - Trépied monté et descendu avec une tête câblée ; refus avec la case occupée et avec un câble trop court.

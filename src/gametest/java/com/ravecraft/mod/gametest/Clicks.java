@@ -30,6 +30,13 @@ final class Clicks {
 		return clickAt(h, player, at, Vec3.atCenterOf(at).add(0, 0.5, 0), stack, sneaking);
 	}
 
+	/** Clicks the top of the block at {@code pos} with what {@code hand} holds. */
+	static InteractionResult clickWith(GameTestHelper h, ServerPlayer player, BlockPos pos, InteractionHand hand) {
+		BlockPos at = h.absolutePos(pos);
+		return player.gameMode.useItemOn(player, h.getLevel(), player.getItemInHand(hand), hand,
+				new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false));
+	}
+
 	/** Clicks the exact point {@code hit} of the block at the absolute position {@code at}. */
 	static InteractionResult clickAt(GameTestHelper h, ServerPlayer player, BlockPos at, Vec3 hit, ItemStack stack,
 			boolean sneaking) {

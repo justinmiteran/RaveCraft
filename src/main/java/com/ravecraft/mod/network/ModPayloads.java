@@ -2,6 +2,7 @@ package com.ravecraft.mod.network;
 
 import com.ravecraft.mod.network.payload.AcousticSettingsPayload;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
+import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.network.payload.QueueAddPayload;
 import com.ravecraft.mod.network.payload.RelayedChunkPayload;
 import com.ravecraft.mod.network.payload.SessionEndPayload;
@@ -40,6 +41,7 @@ public final class ModPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(TrackRemovedPayload.TYPE, TrackRemovedPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(NowPlayingPayload.TYPE, NowPlayingPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpeakerHostPayload.TYPE, SpeakerHostPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CablePendingPayload.TYPE, CablePendingPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AcousticSettingsPayload.TYPE, AcousticSettingsPayload.CODEC);
 	}
 }

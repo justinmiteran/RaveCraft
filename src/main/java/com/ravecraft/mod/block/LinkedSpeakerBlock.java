@@ -5,10 +5,12 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.StackRules;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.CableGesture;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -156,11 +158,14 @@ public class LinkedSpeakerBlock extends BaseEntityBlock implements SimpleWaterlo
 		return RenderShape.MODEL;
 	}
 
-	/** Sneaking with an empty hand takes the grille off. */
+	/** An empty hand unplugs the cable it clicks; sneaking, it takes the grille off. */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hitResult) {
-		if (!player.isSecondaryUseActive() || !player.getMainHandItem().isEmpty() || !state.getValue(GRILLE)) {
+		if (!player.isSecondaryUseActive()) {
+			return unplug(player, pos, hitResult);
+		}
+		if (!player.getMainHandItem().isEmpty() || !state.getValue(GRILLE)) {
 			return InteractionResult.PASS;
 		}
 		if (level.getBlockEntity(pos) instanceof LinkedSpeakerBlockEntity speaker && !level.isClientSide()) {
@@ -174,10 +179,26 @@ public class LinkedSpeakerBlock extends BaseEntityBlock implements SimpleWaterlo
 		return InteractionResult.SUCCESS;
 	}
 
-	/** A grille in hand goes back on a speaker that has none. */
+	private static InteractionResult unplug(Player player, BlockPos pos, BlockHitResult hit) {
+		if (!CableGesture.unplugs(player, pos, hit.getLocation())) {
+			return InteractionResult.PASS;
+		}
+		if (player instanceof ServerPlayer server) {
+			CableGesture.unplug(server, pos, hit.getLocation());
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** A cable in hand plugs in; a grille in hand goes back on a speaker that has none. */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hitResult) {
+		if (stack.is(ModItems.AUDIO_CABLE)) {
+			return CableGesture.use(player, stack, pos, hitResult.getLocation());
+		}
+		if (CableGesture.leftToOffHand(player, stack)) {
+			return InteractionResult.PASS;
+		}
 		if (!stack.is(ModItems.SPEAKER_GRILLE) || state.getValue(GRILLE)) {
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		}

@@ -8,6 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
@@ -36,7 +37,9 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 
 	@Override
 	public void generate() {
-		ModBlocks.speakers().forEach(this::speaker);
+		ModBlocks.speakers().forEach(block -> speaker(block, ModDataComponents.SPEAKER));
+		ModBlocks.linkedSpeakers().forEach(block -> speaker(block, ModDataComponents.GRILLE));
+		dropSelf(ModBlocks.SPEAKER_TRUSS);
 		add(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, createOreDrop(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, ModItems.RAW_NEODYMIUM));
 		add(ModBlocks.OIL_SHALE, oilShale(ModBlocks.OIL_SHALE));
 		ModBlocks.storageBlocks().forEach(this::dropSelf);
@@ -57,14 +60,14 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 				.apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE)))));
 	}
 
-	/** Like vanilla shulker boxes: the dropped item keeps the speaker's identity, settings and dye colour. */
-	private void speaker(Block block) {
+	/** Like vanilla shulker boxes: the dropped item keeps the speaker's own component, dye colour and name. */
+	private void speaker(Block block, DataComponentType<?> component) {
 		add(block, LootTable.lootTable()
 				.withPool(applyExplosionCondition(block, LootPool.lootPool()
 						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(block)
 								.apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
-										.include(ModDataComponents.SPEAKER)
+										.include(component)
 										.include(DataComponents.DYED_COLOR)
 										.include(DataComponents.CUSTOM_NAME))))));
 	}

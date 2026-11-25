@@ -1,6 +1,7 @@
 package com.ravecraft.mod.registry;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.MachineBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import java.util.Set;
@@ -14,6 +15,11 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<SpeakerBlockEntity> SPEAKER = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("portable_speaker"),
 			new BlockEntityType<>(SpeakerBlockEntity::new, Set.copyOf(ModBlocks.speakers())));
+
+	/** Every linked speaker block, whatever its kind. */
+	public static final BlockEntityType<LinkedSpeakerBlockEntity> LINKED_SPEAKER = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("linked_speaker"),
+			new BlockEntityType<>(LinkedSpeakerBlockEntity::new, Set.copyOf(ModBlocks.linkedSpeakers())));
 
 	/** Every machine block, whatever its kind. */
 	public static final BlockEntityType<MachineBlockEntity> MACHINE = Registry.register(

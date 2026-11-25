@@ -1,12 +1,15 @@
 package com.ravecraft.mod.datagen;
 
+import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
+import com.ravecraft.mod.client.item.SpeakerGrille;
 import com.ravecraft.mod.client.item.SpeakerPowered;
 import com.ravecraft.mod.registry.ModBlockFamilies;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.stream.IntStream;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -15,9 +18,11 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.color.item.Dye;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
@@ -40,6 +45,9 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static final int SHALE_VARIANTS = 6;
 	private static final int OIL_SHALE_VARIANTS = 8;
 	private static final int NEODYMIUM_VARIANTS = 6;
+	/** Colour of an undyed grille item, lighter than on a speaker so that its holes show. */
+	private static final int GRILLE_ITEM_COLOR = 0x79797C;
+	private static final TextureSlot REAR = TextureSlot.create("rear");
 
 	/**
 	 * A provider writing to {@code output}.
@@ -53,6 +61,8 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	@Override
 	public void generateBlockStateModels(BlockModelGenerators generators) {
 		ModBlocks.speakers().forEach(block -> speaker(block, generators));
+		ModBlocks.linkedSpeakers().forEach(block -> linkedSpeaker(block, generators));
+		truss(generators);
 		shale(generators);
 		for (Block machine : ModBlocks.machines()) {
 			generators.createFurnace(machine, TexturedModel.ORIENTABLE_ONLY_TOP);
@@ -139,6 +149,57 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 						powered(ItemModelUtils.tintedModel(iconOn, fabricTint), ItemModelUtils.tintedModel(icon, fabricTint)))));
 	}
 
+	/**
+	 * The blockstate and item model definition of a top or a sub: with or without its grille, its rear LED lit or not.
+	 * Its block models are written by {@code tools/textures/linked_speakers.py}; the lit ones only change the rear.
+	 */
+	private static void linkedSpeaker(Block block, BlockModelGenerators generators) {
+		Identifier covered = ModelLocationUtils.getModelLocation(block);
+		Identifier bare = ModelLocationUtils.getModelLocation(block, "_bare");
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+				.with(PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)
+						.select(true, false, BlockModelGenerators.plainVariant(covered))
+						.select(true, true, lit(block, covered, "_lit", generators))
+						.select(false, false, BlockModelGenerators.plainVariant(bare))
+						.select(false, true, lit(block, bare, "_bare_lit", generators)))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		Item speaker = block.asItem();
+		Identifier icon = flatIcon(speaker, "", "_overlay", generators);
+		Identifier bareIcon = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(speaker, "_bare"),
+				TextureMapping.layer0(TextureMapping.getItemTexture(speaker, "_bare")), generators.modelOutput);
+		Dye tint = new Dye(ARGB.opaque(LinkedSpeakerBlock.DEFAULT_COLOR));
+		generators.itemModelOutput.accept(speaker, ItemModelUtils.select(new DisplayContext(),
+				covered(ItemModelUtils.tintedModel(covered, tint), ItemModelUtils.plainModel(bare)),
+				ItemModelUtils.when(ItemDisplayContext.GUI,
+						covered(ItemModelUtils.tintedModel(icon, tint), ItemModelUtils.plainModel(bareIcon)))));
+	}
+
+	/** The model {@code parent} with its rear LED lit. */
+	private static MultiVariant lit(Block block, Identifier parent, String suffix, BlockModelGenerators generators) {
+		ModelTemplate template = new ModelTemplate(Optional.of(parent), Optional.empty(), REAR);
+		return BlockModelGenerators.plainVariant(template.createWithSuffix(block, suffix,
+				new TextureMapping().put(REAR, TextureMapping.getBlockTexture(block, "_rear_on")),
+				generators.modelOutput));
+	}
+
+	private static ItemModel.Unbaked covered(ItemModel.Unbaked withGrille, ItemModel.Unbaked bare) {
+		return ItemModelUtils.conditional(new SpeakerGrille(), withGrille, bare);
+	}
+
+	/** The truss: one hand-written model, and a flat icon in the inventory. */
+	private static void truss(BlockModelGenerators generators) {
+		Block truss = ModBlocks.SPEAKER_TRUSS;
+		Identifier model = ModelLocationUtils.getModelLocation(truss);
+		generators.blockStateOutput.accept(
+				BlockModelGenerators.createSimpleBlock(truss, BlockModelGenerators.plainVariant(model)));
+		Item item = truss.asItem();
+		Identifier icon = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(item),
+				TextureMapping.layer0(TextureMapping.getItemTexture(item)), generators.modelOutput);
+		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
+				ItemModelUtils.plainModel(model),
+				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(icon))));
+	}
+
 	private static Identifier flatIcon(Item item, String suffix, String overlay, BlockModelGenerators generators) {
 		return ModelTemplates.TWO_LAYERED_ITEM.create(ModelLocationUtils.getModelLocation(item, suffix),
 				TextureMapping.layered(TextureMapping.getItemTexture(item), TextureMapping.getItemTexture(item, overlay)),
@@ -156,5 +217,11 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				.toList()) {
 			generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
 		}
+		Item grille = ModItems.SPEAKER_GRILLE;
+		Identifier icon = ModelTemplates.TWO_LAYERED_ITEM.create(ModelLocationUtils.getModelLocation(grille),
+				TextureMapping.layered(TextureMapping.getItemTexture(grille),
+						TextureMapping.getItemTexture(grille, "_overlay")), generators.modelOutput);
+		generators.itemModelOutput.accept(grille,
+				ItemModelUtils.tintedModel(icon, new Dye(ARGB.opaque(GRILLE_ITEM_COLOR))));
 	}
 }

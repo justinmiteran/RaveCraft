@@ -1,0 +1,436 @@
+"""The linked speakers (two series of tops and subs), their grille and the truss: block textures, icons and, with
+`python tools/textures/linked_speakers.py`, the block models and their Blockbench sources. All original; the user picked
+each shape from rounds of rendered proposals. Texel density is 16 per block, one pixel per model unit."""
+from __future__ import annotations
+
+import math
+import random
+
+from block_model import Face, Model, flat, img, pack, padded, put, write_model, write_source
+
+RUBBER = [(26, 27, 32), (38, 40, 47), (52, 55, 64), (72, 76, 88)]
+COPPER, COPPER_L = (214, 132, 72), (240, 172, 112)
+STEEL = [(58, 61, 68), (78, 82, 90), (101, 106, 115), (128, 133, 142), (158, 163, 171)]
+CONE = [(18, 19, 22), (29, 31, 36), (42, 45, 52), (58, 62, 71), (78, 83, 94)]
+COPPER_CONE = [(92, 47, 26), (122, 64, 36), (150, 82, 47), (178, 103, 62), (205, 130, 85)]
+SHELL = [(30, 32, 37), (40, 43, 49), (53, 56, 64), (66, 70, 79), (84, 89, 100)]
+DARK = (17, 18, 22, 255)
+HOLE = (14, 15, 18)
+LED_LIT, LED_DARK = (90, 230, 120), (38, 62, 46)
+# The same equaliser as the other speakers
+EQ_LOGO = ["....#..", "..#.#..", "..#.#.#", "#.#.#.#"]
+GRILLE_K = 1.05   # brightness of the tinted grille layer
+GRILLE_Z, LOGO_Z = .05, .1  # thickness of the logo, and how far it stands out of the grille
+
+
+def rubber(w, h, seed=5):
+    r = random.Random(seed)
+    i = img(w, h)
+    for y in range(h):
+        for x in range(w):
+            put(i, x, y, RUBBER[1] if r.random() > 0.18 else RUBBER[2])
+    for x in range(w):
+        put(i, x, 0, RUBBER[2])
+    for y in range(h):
+        put(i, 0, y, RUBBER[2])
+        put(i, w - 1, y, RUBBER[0])
+    for x in range(w):
+        put(i, x, h - 1, RUBBER[0])
+    return i
+
+
+def shell(w, h, seed=9):
+    """Moulded grey plastic."""
+    r = random.Random(seed)
+    i = img(w, h)
+    b = [(47, 50, 57), (53, 56, 64), (59, 63, 71)]
+    for y in range(h):
+        for x in range(w):
+            put(i, x, y, b[1] if r.random() < .72 else b[r.choice((0, 2))])
+    for x in range(w):
+        put(i, x, 0, (72, 76, 86))
+        put(i, x, h - 1, (37, 39, 45))
+    for y in range(h):
+        put(i, 0, y, (66, 70, 79))
+        put(i, w - 1, y, (40, 43, 49))
+    return i
+
+
+def steel(w, h, seed=4):
+    r = random.Random(seed)
+    i = img(w, h)
+    for y in range(h):
+        for x in range(w):
+            put(i, x, y, STEEL[1] if r.random() < .75 else STEEL[r.choice((0, 2))])
+    for x in range(w):
+        put(i, x, 0, STEEL[3])
+    for y in range(h):
+        put(i, 0, y, STEEL[2])
+        put(i, w - 1, y, STEEL[0])
+    for x in range(w):
+        put(i, x, h - 1, STEEL[0])
+    return i
+
+
+def grille(w, h, seed=7, k=GRILLE_K):
+    """Perforated steel: period-2 holes."""
+    r = random.Random(seed)
+    i = img(w, h)
+    for y in range(h):
+        for x in range(w):
+            hole = x % 2 == 1 and y % 2 == 1
+            v = (92 if hole else 168 if (x + y) % 2 == 0 else 150) + r.randint(-8, 8)
+            if y == 0 or x == 0:
+                v = 205
+            if x == w - 1 or y == h - 1:
+                v = 112
+            v = int(v * k)
+            put(i, x, y, (v, v, v + 3))
+    return i
+
+
+def disc(i, cx, cy, rad, cone=CONE, ring=True, cap=None, seed=1):
+    """A driver: steel ring, rubber roll, cone lit on its lower right and dust cap."""
+    rnd = random.Random(seed)
+    for y in range(i.height):
+        for x in range(i.width):
+            dx, dy = x + .5 - cx, y + .5 - cy
+            d = math.hypot(dx, dy)
+            if d > rad:
+                continue
+            lit = -(dx + dy) / (rad * 1.41)  # +1 top left
+            if d > rad - 1.1 and ring:
+                c = STEEL[2] if lit > .2 else STEEL[1] if lit > -.4 else STEEL[0]
+            elif d > rad - 2.3 and ring:
+                c = RUBBER[0] if lit > 0 else RUBBER[2]
+            elif d > (cap if cap else rad * .3):
+                t = 2 - lit * 1.9 * (d / rad) + rnd.choice((0, 0, 0, .6, -.6))
+                c = cone[max(0, min(4, round(t)))]
+            else:
+                c = cone[4] if lit > .05 else cone[3] if lit > -.2 else cone[1]
+            put(i, x, y, c)
+    return i
+
+
+def driver(i, cx, cy, rad, capr, seed=1):
+    """A driver moulded into the shell: ring, dark roll, even cone and copper dust cap."""
+    rnd = random.Random(seed)
+    for y in range(i.height):
+        for x in range(i.width):
+            dx, dy = x + .5 - cx, y + .5 - cy
+            d = math.hypot(dx, dy)
+            if d > rad:
+                continue
+            lit = -(dx + dy) / (rad * 1.41)
+            if d > rad - 1:
+                c = SHELL[4] if lit > .3 else SHELL[3] if lit > -.3 else SHELL[1]
+            elif d > rad - 2:
+                c = (19, 20, 24)
+            elif d > capr:
+                t = 2 - lit * 1.6 + rnd.choice((0, 0, 0, 0, .5, -.5))
+                c = CONE[max(0, min(4, round(t)))]
+            else:
+                c = COPPER_CONE[4] if lit > .12 else COPPER_CONE[3] if lit > -.12 else COPPER_CONE[1]
+            put(i, x, y, c)
+
+
+def horn(i, x0, y0, w, h):
+    """A square horn: lit rim, sloped walls (dark on top, light below), dark throat."""
+    for y in range(h):
+        for x in range(w):
+            e = min(x, y, w - 1 - x, h - 1 - y)
+            if e == 0:
+                c = STEEL[3] if (y == 0 or x == 0) else STEEL[0]
+            elif abs(x - (w - 1) / 2) < 1.1 and (1 < y < h - 2 or h < 5 and 0 < y < h - 1):
+                c = (12, 12, 15)
+            elif y == 1:
+                c = CONE[0]
+            elif y == h - 2:
+                c = CONE[4]
+            else:
+                c = CONE[3] if x > w / 2 else CONE[1]
+            put(i, x0 + x, y0 + y, c)
+
+
+def handle(i, x0, y0, w=5, h=4):
+    for y in range(h):
+        for x in range(w):
+            put(i, x0 + x, y0 + y, HOLE if y else (10, 10, 13))
+    for x in range(w):
+        put(i, x0 + x, y0 + h - 1, RUBBER[3])
+    return i
+
+
+def socket(i, x0, y0):
+    for dx in range(3):
+        for dy in range(3):
+            put(i, x0 + dx, y0 + dy, STEEL[3] if (dx + dy) % 2 == 0 and (dx, dy) != (1, 1) else HOLE)
+
+
+def rear(i, led):
+    """Two identical sockets joined by a copper line: either one takes the cable."""
+    w, h = i.width, i.height
+    x0, y0 = w // 2 - 5, h // 2 - 3
+    for y in range(7):
+        for x in range(10):
+            put(i, x0 + x, y0 + y, STEEL[2] if y == 0 else STEEL[0])
+    for x in (1, 6):
+        socket(i, x0 + x, y0 + 2)
+    put(i, x0 + 4, y0 + 3, COPPER)
+    put(i, x0 + 5, y0 + 3, COPPER_L)
+    put(i, x0 + 8, y0 + 6, led)
+    return i
+
+
+def eq_color(x, y):
+    return COPPER_L if y == 0 or EQ_LOGO[y - 1][x] != "#" else COPPER
+
+
+def logo(m, cx, top, z):
+    """The equaliser in front of a grille whose front is at {@code z}: one thin copper bar per column."""
+    for x in range(len(EQ_LOGO[0])):
+        lit = [y for y, row in enumerate(EQ_LOGO) if row[x] == "#"]
+        if lit:
+            bar = img(1, len(lit))
+            for k, y in enumerate(lit):
+                put(bar, 0, k, eq_color(x, y))
+            east = cx + len(EQ_LOGO[0]) / 2 - x
+            m.cube([east - 1, top - lit[-1] - 1, z - LOGO_Z], [east, top - lit[0], z - GRILLE_Z], None, only=["north"],
+                   north=bar)
+
+
+def frame(m, x0, x1, y0, y1, z0, z1, mat, b=1):
+    m.cube([x0, y0, z0], [x1, y0 + b, z1], mat)
+    m.cube([x0, y1 - b, z0], [x1, y1, z1], mat)
+    m.cube([x0, y0 + b, z0], [x0 + b, y1 - b, z1], mat)
+    m.cube([x1 - b, y0 + b, z0], [x1, y1 - b, z1], mat)
+
+
+def cap_disc():
+    return disc(img(4, 4, (*COPPER_CONE[1], 255)), 2, 2, 4, COPPER_CONE, ring=False, cap=4)
+
+
+def rubber_top(covered, led=LED_DARK):
+    t = Model()
+    n = rubber(12, 16)
+    p = img(10, 14, DARK)
+    horn(p, 0, 0, 10, 4)
+    disc(p, 5, 9, 4.8, cap=1.5)
+    n.paste(p, (1, 1))
+    side = handle(rubber(11, 16, 2), 3, 4)
+    t.cube([2, 0, 3], [14, 16, 14], rubber, north=n, east=side, west=side,
+           south=Face(rear(rubber(12, 16, 3), led), "rear"))
+    frame(t, 2, 14, 0, 16, 2, 3, rubber)
+    if covered:
+        t.cube([3, 1, 2.2], [13, 15, 2.9], rubber, north=Face(grille(10, 14, 8), "grille", True))
+        logo(t, 8, 13, 2.2)
+    return t
+
+
+def rubber_sub(covered, led=LED_DARK):
+    s = Model()
+    n = rubber(16, 16)
+    p = img(14, 14, DARK)
+    disc(p, 7, 7, 7, cap=2.2)
+    n.paste(p, (1, 1))
+    side = handle(rubber(15, 16, 2), 5, 4)
+    s.cube([0, 0, 1], [16, 16, 16], rubber, north=n, east=side, west=side,
+           south=Face(rear(rubber(16, 16, 3), led), "rear"))
+    frame(s, 0, 16, 0, 16, 0, 1, rubber)
+    if covered:
+        s.cube([1, 1, .2], [15, 15, .9], rubber, north=Face(grille(14, 14), "grille", True))
+        logo(s, 8, 13, .2)
+    else:
+        s.cube([6, 6, .4], [10, 10, 1], lambda w, h: cap_disc(), north=cap_disc())
+    return s
+
+
+def molded_top(covered, led=LED_DARK):
+    t = Model()
+    f = shell(14, 16, 5)
+    if covered:
+        p = img(12, 8, DARK)
+        disc(p, 6, 4, 4, cap=1.2)
+        f.paste(p, (1, 7))
+    else:
+        driver(f, 7, 11, 4.2, 1.2)
+    horn(f, 2, 1, 10, 6)
+    t.cube([1, 0, 2], [15, 16, 6], shell, north=f)
+    side = handle(shell(4, 16, 2), 0, 4, 4)
+    t.cube([2, 0, 6], [14, 16, 10], shell, east=side, west=side)
+    t.cube([3, 0, 10], [13, 16, 14], shell, south=Face(rear(shell(10, 16, 3), led), "rear"))
+    if covered:
+        t.cube([2, 1, 1.25], [14, 9, 2], shell, north=Face(grille(12, 8, 8), "grille", True))
+        logo(t, 8, 7, 1.25)
+    return t
+
+
+def molded_sub(covered, led=LED_DARK):
+    s = Model()
+    side = handle(shell(15, 12, 2), 5, 3)
+    n = shell(16, 12, 4)
+    if covered:
+        p = img(14, 11, DARK)
+        disc(p, 7, 5.5, 5.3, cap=1.6)
+        n.paste(p, (1, 0))
+    else:
+        driver(n, 8, 6, 5.8, 1.5)
+    s.cube([0, 4, 1], [16, 16, 16], shell, north=n, east=side, west=side,
+           south=Face(rear(shell(16, 12, 3), led), "rear"))
+    s.cube([0, 0, 1], [16, 1, 16], shell)
+    s.cube([0, 1, 1], [2, 4, 16], shell)
+    s.cube([14, 1, 1], [16, 4, 16], shell)
+    s.cube([2, 1, 5], [14, 4, 16], flat((13, 14, 17)), south=shell(12, 3, 4))
+    s.cube([7.5, 1, 1.5], [8.5, 4, 5], shell)
+    if covered:
+        s.cube([1, 5, .25], [15, 16, 1], shell, north=Face(grille(14, 11), "grille", True))
+        logo(s, 8, 14, .25)
+    return s
+
+
+def truss():
+    m = Model()
+    for x in (3, 11.6):
+        for z in (3, 11.6):
+            m.cube([x, 1, z], [x + 1.4, 15, z + 1.4], steel)
+    m.cube([2, 0, 2], [14, 1, 14], steel)
+    m.cube([2, 15, 2], [14, 16, 14], steel)
+    for k in (3.4, 12.0):  # two crossed braces per side, one slightly behind the other
+        for angle, d in ((45, 0), (-45, .05)):
+            m.cube([2.6, 7.6, k + d], [13.4, 8.4, k + d + .6], steel,
+                   rotation={"origin": [8, 8, k], "axis": "z", "angle": angle})
+            m.cube([k + d, 7.6, 2.6], [k + d + .6, 8.4, 13.4], steel,
+                   rotation={"origin": [k, 8, 8], "axis": "x", "angle": angle})
+    return m
+
+
+SPEAKERS = {"rubber_top": (rubber_top, rubber), "molded_top": (molded_top, shell), "rubber_sub": (rubber_sub, rubber),
+            "molded_sub": (molded_sub, shell)}
+
+
+# --- Icons ---
+def front(m):
+    """The model seen from the front, one pixel per model unit."""
+    i = img(16, 16)
+    for c in sorted(m.cubes, key=lambda c: -c.start[2]):
+        n = c.faces["north"]
+        n = n.image if isinstance(n, Face) else n
+        w, h = max(1, round(c.end[0] - c.start[0])), max(1, round(c.end[1] - c.start[1]))
+        n = n if n.size == (w, h) else n.resize((w, h), 0)
+        i.alpha_composite(n, (max(0, math.floor(16 - c.end[0])), max(0, math.floor(16 - c.end[1]))))
+    return i
+
+
+def grille_layer(shape):
+    """The tinted layer of an icon: its grille alone, without the logo in front of it."""
+    m = shape(True)
+    logos = [c for c in m.cubes if list(c.faces) == ["north"]]
+    out = Model()
+    out.cubes = [c for c in m.cubes if c not in logos and isinstance(c.faces["north"], Face)]
+    i = front(out)
+    i.paste((0, 0, 0, 0), mask=logo_mask(logos))
+    return i
+
+
+def logo_mask(logos):
+    m = Model()
+    m.cubes = logos
+    return front(m).getchannel("A")
+
+
+def overlay_layer(shape):
+    i = front(shape(True))
+    i.paste((0, 0, 0, 0), mask=grille_layer(shape).getchannel("A"))
+    return i
+
+
+def bars(x0, base):
+    i = img(16, 16)
+    for x, hg in ((0, 1), (2, 3), (4, 2)):
+        for d in range(hg):
+            put(i, x0 + x, base - d, COPPER_L if d == hg - 1 else COPPER)
+    return i
+
+
+def grille_item():
+    i = img(16, 16)
+    i.alpha_composite(grille(14, 14), (1, 1))
+    i.paste((0, 0, 0, 0), mask=bars(5, 8).getchannel("A"))
+    return i
+
+
+def line(i, x0, y0, x1, y1, c):
+    n = max(abs(x1 - x0), abs(y1 - y0))
+    for k in range(n + 1):
+        x, y = round(x0 + (x1 - x0) * k / n), round(y0 + (y1 - y0) * k / n)
+        put(i, x, y, tuple(max(0, v - (8 if (k * 3) % 4 == 0 else 0)) for v in c))
+
+
+def rect(i, x0, y0, x1, y1, pal):
+    """Filled plate, lit on its top and left edges, with a little grain."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            k = 3 if y == y0 or x == x0 else 0 if y == y1 or x == x1 else 2 if (x * 7 + y * 5) % 5 == 0 else 1
+            put(i, x, y, pal[k])
+
+
+def truss_icon():
+    i = img(16, 16)
+    for y0, y1 in ((2, 7), (8, 13)):
+        line(i, 5, y0, 10, y1, STEEL[2])
+        line(i, 10, y0, 5, y1, STEEL[1])
+    for y in range(1, 15):
+        for x, k in ((3, 4), (4, 2), (11, 3), (12, 1)):
+            put(i, x, y, STEEL[max(0, k - (y % 5 == 0))])
+    for y0 in (0, 14):
+        rect(i, 2, y0, 13, y0 + 1, STEEL[1:])
+    for x in range(5, 11):
+        put(i, x, 7, STEEL[2])
+        put(i, x, 8, STEEL[0])
+    return i
+
+
+# --- What gen_textures writes ---
+def speaker_sheet(name):
+    shape, mat = SPEAKERS[name]
+    return pack([shape(True), shape(False)], mat)
+
+
+def block_textures():
+    out = {"speaker_truss": lambda: pack([truss()], steel)[0]}
+    for name, (shape, _) in SPEAKERS.items():
+        out[name] = lambda n=name: speaker_sheet(n)[0]
+        out[f"{name}_grille"] = lambda s=shape: padded(s(True).named()["grille"])
+        out[f"{name}_rear"] = lambda s=shape: padded(s(True).named()["rear"])
+        out[f"{name}_rear_on"] = lambda s=shape: padded(s(True, LED_LIT).named()["rear"])
+    return out
+
+
+def icons():
+    out = {"speaker_truss": truss_icon, "speaker_grille": grille_item, "speaker_grille_overlay": lambda: bars(5, 8)}
+    for name, (shape, _) in SPEAKERS.items():
+        out[name] = lambda s=shape: grille_layer(s)
+        out[f"{name}_overlay"] = lambda s=shape: overlay_layer(s)
+        out[f"{name}_bare"] = lambda s=shape: front(s(False))
+    return out
+
+
+BLOCKS = block_textures()
+ITEMS = icons()
+
+
+def main():
+    for name, (shape, _) in SPEAKERS.items():
+        sheet, spots = speaker_sheet(name)
+        for suffix, covered in (("", True), ("_bare", False)):
+            write_model(name, suffix, shape(covered), spots)
+        named = {k: padded(i) for k, i in shape(True).named().items()}
+        write_source(name, shape(True), spots, {"sheet": sheet} | named)
+    sheet, spots = pack([truss()], steel)
+    write_model("speaker_truss", "", truss(), spots)
+    write_source("speaker_truss", truss(), spots, {"sheet": sheet})
+    print("wrote the models of", ", ".join([*SPEAKERS, "speaker_truss"]))
+
+
+if __name__ == "__main__":
+    main()

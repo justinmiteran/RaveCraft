@@ -1,5 +1,6 @@
 package com.ravecraft.mod.datagen;
 
+import com.ravecraft.mod.client.item.SpeakerGrille;
 import com.ravecraft.mod.client.item.SpeakerPowered;
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -13,7 +14,8 @@ import net.minecraft.core.registries.Registries;
 public class RaveCraftDataGenerator implements DataGeneratorEntrypoint {
 	@Override
 	public void onInitializeDataGenerator(FabricDataGenerator generator) {
-		SpeakerPowered.register(); // the item model definition encodes it
+		SpeakerPowered.register(); // the item model definitions encode them
+		SpeakerGrille.register();
 		FabricDataGenerator.Pack pack = generator.createPack();
 		pack.addProvider(RaveCraftModelProvider::new);
 		pack.addProvider(RaveCraftBlockLootProvider::new);

@@ -36,6 +36,7 @@ public final class ModItems {
 	public static final Item FEMALE_CONNECTOR = register("female_connector", Item::new);
 	public static final Item DISPLAY_SCREEN = register("display_screen", Item::new);
 	public static final Item CABLE_SHEATH = register("cable_sheath", Item::new);
+	public static final Item SPEAKER_GRILLE = register("speaker_grille", Item::new);
 	public static final Item BLANK_MOLD = register("blank_mold", properties -> new Item(properties.stacksTo(16)));
 	public static final Item SHEET_MOLD = registerMold("sheet_mold");
 	public static final Item CASING_MOLD = registerMold("casing_mold");

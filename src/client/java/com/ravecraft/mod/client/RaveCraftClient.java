@@ -13,6 +13,7 @@ import com.ravecraft.mod.client.audio.stream.ClientRelay;
 import com.ravecraft.mod.client.debug.AcousticDebugEntry;
 import com.ravecraft.mod.client.debug.SoundViewEntries;
 import com.ravecraft.mod.client.debug.SoundViewRenderer;
+import com.ravecraft.mod.client.item.SpeakerGrille;
 import com.ravecraft.mod.client.item.SpeakerPowered;
 import com.ravecraft.mod.client.render.BackSpeakerRenderer;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
@@ -22,6 +23,7 @@ import com.ravecraft.mod.network.payload.SpeakerClosedPayload;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModMenus;
 import java.util.List;
+import java.util.stream.Stream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -35,6 +37,7 @@ public class RaveCraftClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		SpeakerPowered.register();
+		SpeakerGrille.register();
 		LocalPlayback.register();
 		MachineLoopSounds.register();
 		ClientRelay.init();
@@ -60,7 +63,8 @@ public class RaveCraftClient implements ClientModInitializer {
 				screen.onClose();
 			}
 		});
-		BlockColorRegistry.register(List.of(new SpeakerFabricTint()), ModBlocks.speakers().toArray(Block[]::new));
+		BlockColorRegistry.register(List.of(new SpeakerFabricTint()),
+				Stream.concat(ModBlocks.speakers().stream(), ModBlocks.linkedSpeakers().stream()).toArray(Block[]::new));
 		BackSpeakerRenderer.register();
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {
 			initTrinkets();

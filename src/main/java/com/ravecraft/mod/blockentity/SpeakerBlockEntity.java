@@ -3,6 +3,7 @@ package com.ravecraft.mod.blockentity;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlockEntities;
@@ -10,7 +11,9 @@ import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.HolderLookup;
@@ -31,7 +34,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A placed speaker of any kind: its data (id, settings, queue), its fabric colour and its name. */
-public class SpeakerBlockEntity extends BlockEntity {
+public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, CableDevice {
 	public static final String KEY = "speaker";
 	private static final String COLOR_KEY = "color";
 	private static final String NAME_KEY = "CustomName";
@@ -93,22 +96,24 @@ public class SpeakerBlockEntity extends BlockEntity {
 		}
 	}
 
-	/**
-	 * The dye on the fabric, or null when undyed.
-	 *
-	 * @return the dye, or null
-	 */
+	@Override
 	public @Nullable DyedItemColor dyedColor() {
 		return color;
 	}
 
-	/**
-	 * RGB colour of the fabric, as tinted by the client.
-	 *
-	 * @return the fabric's RGB colour
-	 */
+	@Override
 	public int fabricColor() {
 		return color != null ? color.rgb() : SpeakerBlock.DEFAULT_COLOR;
+	}
+
+	@Override
+	public List<CableView> cables() {
+		return List.of();
+	}
+
+	@Override
+	public Optional<Device> device() {
+		return Optional.empty();
 	}
 
 	/**

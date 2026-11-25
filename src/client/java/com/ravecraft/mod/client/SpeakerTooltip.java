@@ -9,16 +9,21 @@ import com.ravecraft.mod.core.acoustics.Propagation;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
+import com.ravecraft.mod.item.LinkedSpeakerItem;
 import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-/** Shows the speaker's data sheet and the range it reaches at its stored volume, under the server's acoustic model. */
+/**
+ * Shows a speaker's data sheet and the range it reaches, at its stored volume when it plays by itself, under the
+ * server's acoustic model.
+ */
 public final class SpeakerTooltip {
 	private SpeakerTooltip() {
 	}
@@ -28,6 +33,8 @@ public final class SpeakerTooltip {
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			if (stack.getItem() instanceof SpeakerItem item) {
 				addLines(stack, item.kind(), lines);
+			} else if (stack.getItem() instanceof LinkedSpeakerItem item) {
+				addLinkedLines(item.kind(), lines);
 			}
 		});
 	}
@@ -53,11 +60,42 @@ public final class SpeakerTooltip {
 		} else {
 			lines.add(gray("tooltip.ravecraft.speaker.base", number(profile.powerWatts()), range, directivity));
 		}
+		band(profile).ifPresent(lines::add);
 		addKeyLine(lines);
 		addQueueLine(lines, queue);
 		if (!shift) {
-			lines.add(Component.translatable("tooltip.ravecraft.speaker.shift_hint").withStyle(ChatFormatting.DARK_GRAY));
+			lines.add(shiftHint());
 		}
+	}
+
+	/** Adds the lines of a top or a sub: its specs at full volume, as its player sets its volume. */
+	private static void addLinkedLines(SpeakerKind kind, List<Component> lines) {
+		AcousticSettings settings = AcousticSettingsClient.get();
+		DeviceProfile profile = settings.profile(kind);
+		lines.add(gray("tooltip.ravecraft.speaker.base", number(profile.powerWatts()),
+				Math.round(Propagation.range(settings, profile, 1)), directivityText(kind)));
+		band(profile).ifPresent(lines::add);
+		if (Minecraft.getInstance().hasShiftDown()) {
+			lines.add(gray("tooltip.ravecraft.speaker.sensitivity", number(profile.sensitivityDb())));
+		} else {
+			lines.add(shiftHint());
+		}
+	}
+
+	/** The band a speaker plays, unless it plays the whole spectrum. */
+	private static Optional<Component> band(DeviceProfile profile) {
+		String low = number(profile.lowCutHz());
+		String high = number(profile.highCutHz());
+		if (profile.highCutHz() == 0) {
+			return profile.lowCutHz() == 0 ? Optional.empty()
+					: Optional.of(gray("tooltip.ravecraft.speaker.band_above", low));
+		}
+		return Optional.of(profile.lowCutHz() == 0 ? gray("tooltip.ravecraft.speaker.band_below", high)
+				: gray("tooltip.ravecraft.speaker.band_between", low, high));
+	}
+
+	private static Component shiftHint() {
+		return Component.translatable("tooltip.ravecraft.speaker.shift_hint").withStyle(ChatFormatting.DARK_GRAY);
 	}
 
 	/** The directivity of a speaker: omnidirectional, or toward its front. */

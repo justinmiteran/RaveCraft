@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.machine.MachineConstants;
 import com.ravecraft.mod.recipe.MachineEnergy;
 import com.ravecraft.mod.registry.ModBlockFamilies;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.registry.ModRecipes;
 import com.ravecraft.mod.registry.ModTags;
@@ -14,6 +15,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.Criterion;
@@ -25,19 +27,24 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.BlockFamily;
+import net.minecraft.data.recipes.CustomCraftingRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.DyeRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
 
 /** Crafting, cooking, stonecutter and machine recipes. */
 public class RaveCraftRecipeProvider extends FabricRecipeProvider {
@@ -50,6 +57,8 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 	private static final int WIRES_PER_INGOT = 4;
 	private static final int WIRES_PER_COIL = 4;
 	private static final int CONNECTORS_PER_INGOT = 4;
+	private static final int GRILLES = 4;
+	private static final int TRUSSES = 2;
 
 	/**
 	 * A provider writing to {@code output}.
@@ -103,6 +112,46 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 					key(ModItems.WOOFER), key(ModItems.PLASTIC_CASING), key(ModBlocks.PORTABLE_SPEAKER),
 					key(ModItems.AMPLIFIER_BOARD)}, "IWI", "BPB", "IAI");
 			dyedItem(ModBlocks.PARTY_SPEAKER.asItem(), "party_speaker_dye");
+			linkedSpeakers();
+		}
+
+		/** The tops, the subs, their grille and the truss (linked speakers spec 12.2). */
+		private void linkedSpeakers() {
+			Key sheet = key(ModItems.PLASTIC_SHEET);
+			Key bars = key(ConventionalItemTags.IRON_BARS, Items.IRON_BARS);
+			shapedCraft(RecipeCategory.MISC, ModItems.SPEAKER_GRILLE, GRILLES, "SXC",
+					new Key[] {sheet, bars, copper()}, "SXS", "XCX", "SXS");
+			dyedItem(ModItems.SPEAKER_GRILLE, "speaker_grille_dye");
+			top(ModBlocks.RUBBER_TOP, sheet);
+			top(ModBlocks.MOLDED_TOP, key(ModItems.PLASTIC_CASING));
+			sub(ModBlocks.RUBBER_SUB, sheet);
+			sub(ModBlocks.MOLDED_SUB, key(ModItems.PLASTIC_CASING));
+			ModBlocks.linkedSpeakers().forEach(this::dyedGrille);
+			shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRUSS, TRUSSES, "IX",
+					new Key[] {iron(), bars}, "IXI", "X X", "IXI");
+		}
+
+		private void top(ItemLike top, Key body) {
+			shapedCraft(RecipeCategory.REDSTONE, top, "SGhAWf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
+					key(ModItems.HORN_DRIVER), key(ModItems.AMPLIFIER_BOARD), key(ModItems.WOOFER),
+					key(ModItems.FEMALE_CONNECTOR)}, "SGS", "hAW", "SfS");
+		}
+
+		private void sub(ItemLike sub, Key body) {
+			shapedCraft(RecipeCategory.REDSTONE, sub, "SGAzf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
+					key(ModItems.AMPLIFIER_BOARD), key(ModItems.LARGE_WOOFER), key(ModItems.FEMALE_CONNECTOR)},
+					"SGS", "AzA", "SfS");
+		}
+
+		/** Dyes the grille of a top or a sub, which must have one. */
+		private void dyedGrille(Block speaker) {
+			Ingredient covered = DefaultCustomIngredients.components(Ingredient.of(speaker),
+					components -> components.set(ModDataComponents.GRILLE, true));
+			CustomCraftingRecipeBuilder.customCrafting(RecipeCategory.MISC, (commonInfo, bookInfo) -> new DyeRecipe(
+					commonInfo, bookInfo, covered, tag(ItemTags.DYES), new ItemStackTemplate(speaker.asItem())))
+					.unlockedBy(getHasName(speaker), has(speaker))
+					.group(getItemName(speaker) + "_dye")
+					.save(output, ResourceKey.create(Registries.RECIPE, RaveCraft.id(getItemName(speaker) + "_dyed")));
 		}
 
 		/** The machines, the blank mold and the molds (spec 6.2). */

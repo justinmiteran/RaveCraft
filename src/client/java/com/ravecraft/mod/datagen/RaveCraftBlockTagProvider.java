@@ -37,6 +37,7 @@ public class RaveCraftBlockTagProvider extends FabricTagsProvider.BlockTagsProvi
 		addAll(pickaxe, ModBlocks.sources());
 		addAll(pickaxe, ModBlocks.linkedSpeakers());
 		pickaxe.add(key(ModBlocks.SPEAKER_TRUSS));
+		pickaxe.add(key(ModBlocks.SPEAKER_TRIPOD));
 		addAll(pickaxe, ModBlocks.ores());
 		addAll(pickaxe, ModBlocks.shaleFamily());
 		addAll(pickaxe, ModBlocks.storageBlocks());

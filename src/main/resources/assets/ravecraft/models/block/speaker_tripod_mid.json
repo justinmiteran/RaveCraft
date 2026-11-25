@@ -1,0 +1,177 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "ravecraft:block/speaker_tripod",
+		"sheet": "ravecraft:block/speaker_tripod"
+	},
+	"elements": [
+		{
+			"from": [
+				7.05,
+				0,
+				7.05
+			],
+			"to": [
+				8.95,
+				16,
+				8.95
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0.25,
+						0.25,
+						0.75,
+						4.25
+					],
+					"texture": "#sheet"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						0.25,
+						0.75,
+						4.25
+					],
+					"texture": "#sheet"
+				},
+				"east": {
+					"uv": [
+						0.25,
+						0.25,
+						0.75,
+						4.25
+					],
+					"texture": "#sheet"
+				},
+				"west": {
+					"uv": [
+						0.25,
+						0.25,
+						0.75,
+						4.25
+					],
+					"texture": "#sheet"
+				}
+			}
+		},
+		{
+			"from": [
+				6.45,
+				0,
+				6.45
+			],
+			"to": [
+				9.55,
+				0.5,
+				9.55
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						6.0,
+						4.75,
+						7.0,
+						5.0
+					],
+					"texture": "#sheet"
+				},
+				"south": {
+					"uv": [
+						6.0,
+						4.75,
+						7.0,
+						5.0
+					],
+					"texture": "#sheet"
+				},
+				"east": {
+					"uv": [
+						6.0,
+						4.75,
+						7.0,
+						5.0
+					],
+					"texture": "#sheet"
+				},
+				"west": {
+					"uv": [
+						6.0,
+						4.75,
+						7.0,
+						5.0
+					],
+					"texture": "#sheet"
+				},
+				"up": {
+					"uv": [
+						10.25,
+						0.25,
+						11.25,
+						1.25
+					],
+					"texture": "#sheet"
+				}
+			}
+		},
+		{
+			"from": [
+				6.7,
+				15,
+				6.7
+			],
+			"to": [
+				9.3,
+				16,
+				9.3
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						7.5,
+						4.75,
+						8.25,
+						5.0
+					],
+					"texture": "#sheet"
+				},
+				"south": {
+					"uv": [
+						7.5,
+						4.75,
+						8.25,
+						5.0
+					],
+					"texture": "#sheet"
+				},
+				"east": {
+					"uv": [
+						7.5,
+						4.75,
+						8.25,
+						5.0
+					],
+					"texture": "#sheet"
+				},
+				"west": {
+					"uv": [
+						7.5,
+						4.75,
+						8.25,
+						5.0
+					],
+					"texture": "#sheet"
+				},
+				"down": {
+					"uv": [
+						13.0,
+						0.25,
+						13.75,
+						1.0
+					],
+					"texture": "#sheet"
+				}
+			}
+		}
+	]
+}

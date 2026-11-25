@@ -9,6 +9,7 @@ import com.ravecraft.mod.block.MagnetizerBlock;
 import com.ravecraft.mod.block.MediaPlayerBlock;
 import com.ravecraft.mod.block.PartySpeakerBlock;
 import com.ravecraft.mod.block.PortableSpeakerBlock;
+import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.block.TrussBlock;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.item.LinkedSpeakerItem;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -75,6 +77,9 @@ public final class ModBlocks {
 	public static final Block RUBBER_SUB = linkedSpeaker("rubber_sub", SpeakerKind.RUBBER_SUB, Shapes.block());
 	public static final Block MOLDED_SUB = linkedSpeaker("molded_sub", SpeakerKind.MOLDED_SUB,
 			Block.box(0, 0, 1, 16, 16, 16));
+	public static final Block SPEAKER_TRIPOD = registerSimple("speaker_tripod", TripodBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL).strength(1.0F)
+					.noOcclusion().pushReaction(PushReaction.POPPED));
 	public static final Block SPEAKER_TRUSS = registerSimple("speaker_truss", TrussBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL).strength(1.0F)
 					.noOcclusion());

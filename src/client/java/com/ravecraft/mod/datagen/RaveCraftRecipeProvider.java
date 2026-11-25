@@ -118,7 +118,7 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 			linkedSpeakers();
 		}
 
-		/** The media player, the tops, the subs, their grille, the truss and the cable (linked speakers spec 12.2). */
+		/** The media player, the tops, the subs, their grille, the stands and the cable (linked speakers spec 12.2). */
 		private void linkedSpeakers() {
 			Key sheet = key(ModItems.PLASTIC_SHEET);
 			Key bars = key(ConventionalItemTags.IRON_BARS, Items.IRON_BARS);
@@ -133,6 +133,8 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 			sub(ModBlocks.RUBBER_SUB, sheet);
 			sub(ModBlocks.MOLDED_SUB, key(ModItems.PLASTIC_CASING));
 			ModBlocks.linkedSpeakers().forEach(this::dyedGrille);
+			shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRIPOD, 1, "SIC", new Key[] {sheet, iron(), copper()},
+					" S ", "ICI", "I I");
 			shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRUSS, TRUSSES, "IX",
 					new Key[] {iron(), bars}, "IXI", "X X", "IXI");
 			shapedCraft(RecipeCategory.MISC, ModItems.AUDIO_CABLE, CABLES, "tkw", new Key[] {key(ModItems.CABLE_SHEATH),

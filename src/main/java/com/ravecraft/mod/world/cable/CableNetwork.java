@@ -171,6 +171,17 @@ public final class CableNetwork extends SavedData {
 	}
 
 	/**
+	 * Whether a device may move with its cables.
+	 *
+	 * @param from where the device is
+	 * @param to where it would go
+	 * @return false when a cable would be too long
+	 */
+	public boolean canMove(BlockPos from, BlockPos to) {
+		return graph.canMove(CableDevice.pos(from), CableDevice.pos(to), limits());
+	}
+
+	/**
 	 * Moves a device with its cables, when none of them would be too long.
 	 *
 	 * @param from where the device is
@@ -178,11 +189,11 @@ public final class CableNetwork extends SavedData {
 	 * @return false when a cable refuses, and nothing changed
 	 */
 	public boolean move(BlockPos from, BlockPos to) {
-		DevicePos source = CableDevice.pos(from);
-		DevicePos target = CableDevice.pos(to);
-		if (!graph.canMove(source, target, limits())) {
+		if (!canMove(from, to)) {
 			return false;
 		}
+		DevicePos source = CableDevice.pos(from);
+		DevicePos target = CableDevice.pos(to);
 		graph.move(source, target);
 		graph.segments(target).forEach(this::touchedEnds);
 		touched(source);

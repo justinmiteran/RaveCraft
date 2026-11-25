@@ -1,4 +1,4 @@
-"""The media player, the linked speakers (two series of tops and subs), their grille and the truss: block textures, icons and, with
+"""The media player, the linked speakers (two series of tops and subs), their grille and the stands: block textures, icons and, with
 `python tools/textures/linked_speakers.py`, the block models and their Blockbench sources. All original; the user picked
 each shape from rounds of rendered proposals. Texel density is 16 per block, one pixel per model unit."""
 from __future__ import annotations
@@ -14,6 +14,7 @@ STEEL = [(58, 61, 68), (78, 82, 90), (101, 106, 115), (128, 133, 142), (158, 163
 CONE = [(18, 19, 22), (29, 31, 36), (42, 45, 52), (58, 62, 71), (78, 83, 94)]
 COPPER_CONE = [(92, 47, 26), (122, 64, 36), (150, 82, 47), (178, 103, 62), (205, 130, 85)]
 SHELL = [(30, 32, 37), (40, 43, 49), (53, 56, 64), (66, 70, 79), (84, 89, 100)]
+ICON_RUBBER = [(20, 22, 27), (30, 33, 40), (38, 40, 47), (58, 63, 74), (76, 82, 96)]
 DARK = (17, 18, 22, 255)
 HOLE = (14, 15, 18)
 SCREEN, SCREEN_EDGE = (13, 18, 22), (8, 10, 13)
@@ -360,6 +361,41 @@ def truss():
     return m
 
 
+def square(m, r, y0, y1, mat, open_ends=""):
+    """A square section around the axis, without its {@code open_ends}: t for the top face, b for the bottom one."""
+    sides = ["north", "south", "east", "west"] + ["up"] * ("t" not in open_ends) + ["down"] * ("b" not in open_ends)
+    m.cube([8 - r, y0, 8 - r], [8 + r, y1, 8 + r], mat, only=sides)
+
+
+def tripod_part(height, part):
+    """One block of the tripod: sections growing thinner, with a copper ring at each joint."""
+    m = Model()
+    last = part == height - 1
+    r = 1.2 - .25 * part
+    if part == 0:
+        for b in (0, 120, 240):
+            m.cube([7.3, -2.2, 7.3], [8.7, 10, 8.7], rubber, rotation={"origin": [8, 10, 8], "x": 34, "y": b, "z": 0})
+            m.cube([7.5, -1.3, 7.5], [8.5, 4.7, 8.5], steel, rotation={"origin": [8, 4.7, 8], "x": 62, "y": b, "z": 0})
+        square(m, 1, 3, 10, steel)
+        square(m, 1.4, 4, 5.4, flat(COPPER))
+        square(m, 1.6, 9, 11, rubber)
+    square(m, r, 11 if part == 0 else 0, 15 if last else 16, steel, "tb")
+    if part:
+        square(m, r + .6, 0, .5, flat(COPPER), "b")
+    if last:
+        m.cube([4, 15, 4], [12, 16, 12], rubber)
+    else:
+        square(m, r - .25 + .6, 15, 16, flat(COPPER), "t")
+    return m
+
+
+TRIPOD = {"base": (2, 0), "base_top": (1, 0), "mid": (3, 1), "mid_top": (2, 1), "top": (3, 2)}
+
+
+def tripod_parts():
+    return {name: tripod_part(*key) for name, key in TRIPOD.items()}
+
+
 SPEAKERS = {"rubber_top": (rubber_top, rubber), "molded_top": (molded_top, shell), "rubber_sub": (rubber_sub, rubber),
             "molded_sub": (molded_sub, shell)}
 
@@ -487,6 +523,29 @@ def cable_copper():
     return i
 
 
+def tripod_icon():
+    i = img(16, 16)
+    for x0, x1, y1, pal in ((6, 1, 14, (4, 2)), (8, 13, 14, (3, 1)), (7, 7, 15, (3, 1))):
+        n = y1 - 8
+        for k in range(n + 1):
+            for j in range(2):
+                c = ICON_RUBBER[pal[j]]
+                put(i, round(x0 + (x1 - x0) * k / n) + j, 8 + k,
+                    tuple(max(0, v - (8 if (k * 3 + j) % 4 == 0 else 0)) for v in c))
+    for y in range(2, 7):
+        put(i, 7, y, STEEL[4 if y % 3 else 3])
+        put(i, 8, y, STEEL[2 if y % 4 else 1])
+    rect(i, 6, 6, 9, 8, ICON_RUBBER)
+    put(i, 10, 7, COPPER_L)
+    put(i, 11, 7, COPPER)
+    for x in range(4, 12):
+        put(i, x, 0, ICON_RUBBER[4 if x < 9 else 3])
+        put(i, x, 1, ICON_RUBBER[1 if x < 10 else 0])
+    for x in (1, 2, 13, 14):
+        put(i, x, 15, ICON_RUBBER[0])
+    return i
+
+
 def speaker_sheet(name):
     shape, mat = SPEAKERS[name]
     return pack([shape(True), shape(False)], mat)
@@ -494,6 +553,7 @@ def speaker_sheet(name):
 
 def block_textures():
     out = {"speaker_truss": lambda: pack([truss()], steel)[0],
+           "speaker_tripod": lambda: pack(list(tripod_parts().values()), steel)[0],
            "media_player": lambda: pack([media_player()], rubber)[0],
            "media_player_front": lambda: padded(media_player().named()["front"]),
            "media_player_front_on": lambda: padded(media_player(True).named()["front"])}
@@ -506,7 +566,7 @@ def block_textures():
 
 
 def icons():
-    out = {"speaker_truss": truss_icon, "speaker_grille": grille_item, "speaker_grille_overlay": lambda: bars(5, 8),
+    out = {"speaker_truss": truss_icon, "speaker_tripod": tripod_icon, "speaker_grille": grille_item, "speaker_grille_overlay": lambda: bars(5, 8),
            "audio_cable": cable_wire, "audio_cable_overlay": cable_copper,
            "media_player": lambda: player_icon(False), "media_player_on": lambda: player_icon(True)}
     for name, (shape, _) in SPEAKERS.items():
@@ -531,7 +591,11 @@ def main():
         sheet, spots = pack([shape()], mat)
         write_model(name, "", shape(), spots)
         write_source(name, shape(), spots, {"sheet": sheet} | {k: padded(i) for k, i in shape().named().items()})
-    print("wrote the models of", ", ".join([*SPEAKERS, "speaker_truss", "media_player"]))
+    sheet, spots = pack(list(tripod_parts().values()), steel)
+    for part, model in tripod_parts().items():
+        write_model("speaker_tripod", f"_{part}", model, spots)
+        write_source(f"speaker_tripod_{part}", model, spots, {"sheet": sheet})
+    print("wrote the models of", ", ".join([*SPEAKERS, "speaker_tripod", "speaker_truss", "media_player"]))
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ public final class ModCreativeTabs {
 						ModBlocks.sources().forEach(output::accept);
 						ModBlocks.linkedSpeakers().forEach(output::accept);
 						output.accept(ModItems.SPEAKER_GRILLE);
+						output.accept(ModBlocks.SPEAKER_TRIPOD);
 						output.accept(ModBlocks.SPEAKER_TRUSS);
 						output.accept(ModItems.AUDIO_CABLE);
 					})

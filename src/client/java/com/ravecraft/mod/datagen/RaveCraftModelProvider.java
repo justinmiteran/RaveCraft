@@ -2,6 +2,7 @@ package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
+import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.client.item.SpeakerGrille;
 import com.ravecraft.mod.client.item.SpeakerPowered;
 import com.ravecraft.mod.registry.ModBlockFamilies;
@@ -65,6 +66,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		ModBlocks.linkedSpeakers().forEach(block -> linkedSpeaker(block, generators));
 		mediaPlayer(generators);
 		truss(generators);
+		tripod(generators);
 		shale(generators);
 		for (Block machine : ModBlocks.machines()) {
 			generators.createFurnace(machine, TexturedModel.ORIENTABLE_ONLY_TOP);
@@ -218,7 +220,31 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		Identifier model = ModelLocationUtils.getModelLocation(truss);
 		generators.blockStateOutput.accept(
 				BlockModelGenerators.createSimpleBlock(truss, BlockModelGenerators.plainVariant(model)));
-		Item item = truss.asItem();
+		stand(truss.asItem(), model, generators);
+	}
+
+	/** The tripod: one hand-written model per part, and a flat icon in the inventory. */
+	private static void tripod(BlockModelGenerators generators) {
+		Block tripod = ModBlocks.SPEAKER_TRIPOD;
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(tripod)
+				.with(PropertyDispatch.initial(TripodBlock.HEIGHT, TripodBlock.PART)
+						.generate((height, part) -> BlockModelGenerators.plainVariant(
+								ModelLocationUtils.getModelLocation(tripod, tripodPart(height, part))))));
+		stand(tripod.asItem(), ModelLocationUtils.getModelLocation(tripod, tripodPart(1, 0)), generators);
+	}
+
+	/** The model of a part. A part above the plate never exists; it gets any model. */
+	private static String tripodPart(int height, int part) {
+		if (part == 0) {
+			return height == 1 ? "_base_top" : "_base";
+		}
+		if (part < height - 1) {
+			return "_mid";
+		}
+		return part == 1 ? "_mid_top" : "_top";
+	}
+
+	private static void stand(Item item, Identifier model, BlockModelGenerators generators) {
 		Identifier icon = plainIcon(item, "", generators);
 		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
 				ItemModelUtils.plainModel(model),

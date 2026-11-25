@@ -92,14 +92,18 @@ public class LinkedSpeakerBlock extends BaseEntityBlock implements SimpleWaterlo
 	 * @return the kind of support
 	 */
 	public static StackRules.Support support(LevelReader level, BlockPos pos) {
-		Block below = level.getBlockState(pos).getBlock();
-		if (below instanceof LinkedSpeakerBlock speaker) {
+		BlockState below = level.getBlockState(pos);
+		if (below.getBlock() instanceof LinkedSpeakerBlock speaker) {
 			return StackRules.isSub(speaker.kind) ? StackRules.Support.SUB : StackRules.Support.TOP;
 		}
-		if (below instanceof TrussBlock) {
+		if (below.getBlock() instanceof TrussBlock || isPlate(below)) {
 			return StackRules.Support.STAND;
 		}
 		return Block.canSupportCenter(level, pos, Direction.UP) ? StackRules.Support.GROUND : StackRules.Support.NONE;
+	}
+
+	private static boolean isPlate(BlockState state) {
+		return state.getBlock() instanceof TripodBlock && TripodBlock.isPlate(state);
 	}
 
 	@Override

@@ -21,7 +21,7 @@ public final class CutFilter {
 		double a0 = 1 + alpha;
 		outer = (1 + side * cos) / 2 / a0;
 		inner = -side * 2 * outer;
-		a1 = -(cos + cos) / a0;
+		a1 = 2 * -cos / a0;
 		a2 = (1 - alpha) / a0;
 	}
 

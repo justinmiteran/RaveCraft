@@ -49,6 +49,7 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 	private static final int STORAGE_COUNT = 9;
 	private static final int WIRES_PER_INGOT = 4;
 	private static final int WIRES_PER_COIL = 4;
+	private static final int CONNECTORS_PER_INGOT = 4;
 
 	/**
 	 * A provider writing to {@code output}.
@@ -107,10 +108,10 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 		/** The machines, the blank mold and the molds (spec 6.2). */
 		private void machineCrafts() {
 			shapedCraft(RecipeCategory.MISC, ModBlocks.COIL_WINDER, "ICR", new Key[] {iron(),
-					key(ConventionalItemTags.COPPER_INGOTS, Items.COPPER_INGOT), redstone()}, "III", "CRC", "III");
+					copper(), redstone()}, "III", "CRC", "III");
 			shapedCraft(RecipeCategory.MISC, ModBlocks.MAGNETIZER, "INCR", new Key[] {iron(),
 					key(ModTags.Items.INGOTS_NEODYMIUM, ModItems.NEODYMIUM_INGOT),
-					key(ConventionalItemTags.COPPER_INGOTS, Items.COPPER_INGOT), redstone()}, "INI", "CRC", "INI");
+					copper(), redstone()}, "INI", "CRC", "INI");
 			shapedCraft(RecipeCategory.MISC, ModBlocks.ETCHER, "IGRA", new Key[] {iron(),
 					key(ConventionalItemTags.GLASS_BLOCKS_COLORLESS, Items.GLASS), redstone(),
 					key(ConventionalItemTags.AMETHYST_GEMS, Items.AMETHYST_SHARD)}, "IGI", "RAR", "III");
@@ -122,6 +123,7 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 			mold(ModItems.CASING_MOLD, key(ConventionalItemTags.STORAGE_BLOCKS_IRON, Items.IRON_BLOCK));
 			mold(ModItems.MEMBRANE_MOLD, key(ModItems.MEMBRANE));
 			mold(ModItems.BOARD_MOLD, key(ModItems.PLASTIC_SHEET));
+			mold(ModItems.SHEATH_MOLD, key(ModItems.COPPER_WIRE));
 		}
 
 		/** The table-crafted components (spec 6.1). */
@@ -134,6 +136,21 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 					iron(), key(ModItems.VOICE_COIL), key(ModItems.NEODYMIUM_MAGNET)}, " M ", "IVI", " G ");
 			Key wire = key(ModItems.COPPER_WIRE);
 			shapelessCraft(ModItems.AMPLIFIER_BOARD, 1, key(ModItems.CHIP), key(ModItems.SIMPLE_CIRCUIT), wire, wire);
+			linkedSpeakerParts();
+		}
+
+		/** What the linked speakers and their cables are made of (linked speakers spec 12.2). */
+		private void linkedSpeakerParts() {
+			Key magnet = key(ModItems.NEODYMIUM_MAGNET);
+			shapedCraft(RecipeCategory.MISC, ModItems.HORN_DRIVER, "MIVN",
+					new Key[] {key(ModItems.MEMBRANE), iron(), key(ModItems.VOICE_COIL), magnet}, " M ", "IVI", " N ");
+			shapedCraft(RecipeCategory.MISC, ModItems.LARGE_WOOFER, "RIWN", new Key[] {
+					key(ModItems.REINFORCED_MEMBRANE), iron(), key(ModItems.WOOFER), magnet}, " R ", "IWI", " N ");
+			Key nugget = key(ConventionalItemTags.IRON_NUGGETS, Items.IRON_NUGGET);
+			shapedCraft(RecipeCategory.MISC, ModItems.MALE_CONNECTOR, CONNECTORS_PER_INGOT, "nCt",
+					new Key[] {nugget, copper(), key(ModItems.CABLE_SHEATH)}, "n", "C", "t");
+			shapedCraft(RecipeCategory.MISC, ModItems.FEMALE_CONNECTOR, CONNECTORS_PER_INGOT, "nCS",
+					new Key[] {nugget, copper(), key(ModItems.PLASTIC_SHEET)}, "nCn", " S ");
 		}
 
 		/** What the machines make (spec 5.2). */
@@ -153,10 +170,14 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 			MachineRecipeBuilder.machine(ModRecipes.ETCHING, ModItems.CHIP, 1, this)
 					.input(ModItems.SILICON_WAFER, 1).input(ConventionalItemTags.GOLD_NUGGETS, 2)
 					.input(ConventionalItemTags.REDSTONE_DUSTS, 1).save(output);
+			MachineRecipeBuilder.machine(ModRecipes.ETCHING, ModItems.DISPLAY_SCREEN, 1, this)
+					.input(ConventionalItemTags.GLASS_BLOCKS_COLORLESS, 1).input(ModItems.SIMPLE_CIRCUIT, 1)
+					.input(ConventionalItemTags.GLOWSTONE_DUSTS, 1).save(output);
 			extrusion(ModItems.BITUMEN, 1, ModItems.PLASTIC_SHEET, 2, ModItems.SHEET_MOLD);
 			extrusion(ModItems.BITUMEN, 3, ModItems.PLASTIC_CASING, 1, ModItems.CASING_MOLD);
 			extrusion(ModItems.PLASTIC_SHEET, 2, ModItems.REINFORCED_MEMBRANE, 1, ModItems.MEMBRANE_MOLD);
 			extrusion(ModItems.BITUMEN, 1, ModItems.CIRCUIT_BOARD, 2, ModItems.BOARD_MOLD);
+			extrusion(ModItems.PLASTIC_SHEET, 1, ModItems.CABLE_SHEATH, 2, ModItems.SHEATH_MOLD);
 		}
 
 		private void extrusion(ItemLike input, int inputCount, ItemLike result, int count, ItemLike mold) {
@@ -169,7 +190,13 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 		 */
 		private void shapedCraft(RecipeCategory category, ItemLike result, String symbols, Key[] keys,
 				String... rows) {
-			ShapedRecipeBuilder builder = shaped(category, result);
+			shapedCraft(category, result, 1, symbols, keys, rows);
+		}
+
+		/** A shaped craft that makes {@code count} at once. */
+		private void shapedCraft(RecipeCategory category, ItemLike result, int count, String symbols, Key[] keys,
+				String... rows) {
+			ShapedRecipeBuilder builder = shaped(category, result, count);
 			for (int i = 0; i < keys.length; i++) {
 				builder.define(symbols.charAt(i), keys[i].ingredient());
 			}
@@ -202,6 +229,10 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 
 		private Key iron() {
 			return key(ConventionalItemTags.IRON_INGOTS, Items.IRON_INGOT);
+		}
+
+		private Key copper() {
+			return key(ConventionalItemTags.COPPER_INGOTS, Items.COPPER_INGOT);
 		}
 
 		private Key redstone() {

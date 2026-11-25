@@ -19,6 +19,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import cable_parts  # sibling module: parts of the linked speakers and their cables
 import machines  # sibling module: coil winder, its products and the machine screen
 import materials  # sibling module: shale family, ores, raw materials
 
@@ -405,6 +406,7 @@ ITEMS.update(materials.ITEMS)
 BLOCKS.update(machines.BLOCKS)
 ANIMATED.update(machines.ANIMATED)
 ITEMS.update(machines.ITEMS)
+ITEMS.update(cable_parts.ITEMS)
 
 
 # ---------------------------------------------------------------- GUI sprites (speaker screen)

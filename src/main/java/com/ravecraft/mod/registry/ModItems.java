@@ -30,11 +30,18 @@ public final class ModItems {
 	public static final Item SPEAKER_DRIVER = register("speaker_driver", Item::new);
 	public static final Item AMPLIFIER_BOARD = register("amplifier_board", Item::new);
 	public static final Item WOOFER = register("woofer", Item::new);
+	public static final Item HORN_DRIVER = register("horn_driver", Item::new);
+	public static final Item LARGE_WOOFER = register("large_woofer", Item::new);
+	public static final Item MALE_CONNECTOR = register("male_connector", Item::new);
+	public static final Item FEMALE_CONNECTOR = register("female_connector", Item::new);
+	public static final Item DISPLAY_SCREEN = register("display_screen", Item::new);
+	public static final Item CABLE_SHEATH = register("cable_sheath", Item::new);
 	public static final Item BLANK_MOLD = register("blank_mold", properties -> new Item(properties.stacksTo(16)));
 	public static final Item SHEET_MOLD = registerMold("sheet_mold");
 	public static final Item CASING_MOLD = registerMold("casing_mold");
 	public static final Item MEMBRANE_MOLD = registerMold("membrane_mold");
 	public static final Item BOARD_MOLD = registerMold("board_mold");
+	public static final Item SHEATH_MOLD = registerMold("sheath_mold");
 
 	private ModItems() {
 	}
@@ -55,7 +62,8 @@ public final class ModItems {
 	 */
 	public static List<Item> components() {
 		return List.of(COPPER_WIRE, VOICE_COIL, IRON_MAGNET, MEMBRANE, PLASTIC_SHEET, PLASTIC_CASING, CIRCUIT_BOARD,
-				SIMPLE_CIRCUIT, SPEAKER_DRIVER, NEODYMIUM_MAGNET, REINFORCED_MEMBRANE, CHIP, AMPLIFIER_BOARD, WOOFER);
+				SIMPLE_CIRCUIT, SPEAKER_DRIVER, NEODYMIUM_MAGNET, REINFORCED_MEMBRANE, CHIP, AMPLIFIER_BOARD, WOOFER,
+				HORN_DRIVER, LARGE_WOOFER, MALE_CONNECTOR, FEMALE_CONNECTOR, DISPLAY_SCREEN, CABLE_SHEATH);
 	}
 
 	/**
@@ -64,7 +72,7 @@ public final class ModItems {
 	 * @return the mold items
 	 */
 	public static List<Item> molds() {
-		return List.of(SHEET_MOLD, CASING_MOLD, MEMBRANE_MOLD, BOARD_MOLD);
+		return List.of(SHEET_MOLD, CASING_MOLD, MEMBRANE_MOLD, BOARD_MOLD, SHEATH_MOLD);
 	}
 
 	/** Registers an item, giving its properties the id first. */

@@ -61,12 +61,15 @@ public class ComponentsGameTest {
 
 	@GameTest
 	public void componentsInTabOrder(GameTestHelper h) {
-		h.assertValueEqual(ModItems.components(), List.of(ModItems.COPPER_WIRE, ModItems.VOICE_COIL,
-				ModItems.IRON_MAGNET, ModItems.MEMBRANE, ModItems.PLASTIC_SHEET, ModItems.PLASTIC_CASING,
-				ModItems.CIRCUIT_BOARD, ModItems.SIMPLE_CIRCUIT, ModItems.SPEAKER_DRIVER, ModItems.NEODYMIUM_MAGNET,
-				ModItems.REINFORCED_MEMBRANE, ModItems.CHIP, ModItems.AMPLIFIER_BOARD, ModItems.WOOFER,
-				ModItems.HORN_DRIVER, ModItems.LARGE_WOOFER, ModItems.MALE_CONNECTOR, ModItems.FEMALE_CONNECTOR,
-				ModItems.DISPLAY_SCREEN, ModItems.CABLE_SHEATH), "tab order");
+		h.assertValueEqual(ModItems.components(), List.of(
+				ModItems.COPPER_WIRE, ModItems.VOICE_COIL, ModItems.CABLE_SHEATH, ModItems.MALE_CONNECTOR,
+				ModItems.FEMALE_CONNECTOR,
+				ModItems.IRON_MAGNET, ModItems.NEODYMIUM_MAGNET,
+				ModItems.MEMBRANE, ModItems.REINFORCED_MEMBRANE,
+				ModItems.PLASTIC_SHEET, ModItems.PLASTIC_CASING,
+				ModItems.CIRCUIT_BOARD, ModItems.SIMPLE_CIRCUIT, ModItems.CHIP, ModItems.AMPLIFIER_BOARD,
+				ModItems.DISPLAY_SCREEN,
+				ModItems.SPEAKER_DRIVER, ModItems.WOOFER, ModItems.LARGE_WOOFER, ModItems.HORN_DRIVER), "tab order");
 		h.assertValueEqual(ModItems.molds().getLast(), ModItems.SHEATH_MOLD, "last mold");
 		h.succeed();
 	}

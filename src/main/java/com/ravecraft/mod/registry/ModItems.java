@@ -59,14 +59,18 @@ public final class ModItems {
 	}
 
 	/**
-	 * The crafted components, in creative tab order.
+	 * The crafted components, in creative tab order: grouped by kind (wiring, magnets, membranes, plastic,
+	 * electronics, drivers), each group from the simplest.
 	 *
 	 * @return the component items
 	 */
 	public static List<Item> components() {
-		return List.of(COPPER_WIRE, VOICE_COIL, IRON_MAGNET, MEMBRANE, PLASTIC_SHEET, PLASTIC_CASING, CIRCUIT_BOARD,
-				SIMPLE_CIRCUIT, SPEAKER_DRIVER, NEODYMIUM_MAGNET, REINFORCED_MEMBRANE, CHIP, AMPLIFIER_BOARD, WOOFER,
-				HORN_DRIVER, LARGE_WOOFER, MALE_CONNECTOR, FEMALE_CONNECTOR, DISPLAY_SCREEN, CABLE_SHEATH);
+		return List.of(COPPER_WIRE, VOICE_COIL, CABLE_SHEATH, MALE_CONNECTOR, FEMALE_CONNECTOR,
+				IRON_MAGNET, NEODYMIUM_MAGNET,
+				MEMBRANE, REINFORCED_MEMBRANE,
+				PLASTIC_SHEET, PLASTIC_CASING,
+				CIRCUIT_BOARD, SIMPLE_CIRCUIT, CHIP, AMPLIFIER_BOARD, DISPLAY_SCREEN,
+				SPEAKER_DRIVER, WOOFER, LARGE_WOOFER, HORN_DRIVER);
 	}
 
 	/**

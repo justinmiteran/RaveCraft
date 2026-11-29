@@ -157,7 +157,7 @@ public final class ModBlocks {
 	}
 
 	/**
-	 * The tops then the subs, in creative tab order: the blocks the linked speaker block entity type covers.
+	 * The tops then the subs: the blocks the linked speaker block entity type covers.
 	 *
 	 * @return the linked speaker blocks
 	 */

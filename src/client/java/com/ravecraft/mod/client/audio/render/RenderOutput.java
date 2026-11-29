@@ -3,9 +3,11 @@ package com.ravecraft.mod.client.audio.render;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.Equalizer;
 import com.ravecraft.mod.core.acoustics.SpeakerAxis;
+import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.occlusion.LossSmoother;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionFilter;
 import com.ravecraft.mod.core.acoustics.radiation.BandGains;
+import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
 import com.ravecraft.mod.core.acoustics.radiation.RadiationFilter;
 import com.ravecraft.mod.core.acoustics.reverb.Chorus;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
@@ -14,19 +16,23 @@ import com.ravecraft.mod.core.audio.stream.OutputKey;
 import com.ravecraft.mod.core.audio.stream.StreamFormat;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.nio.ByteBuffer;
+import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * One speaker a session sounds from, as the renderer sees it: where it is and its state, refreshed each client tick
  * by its {@link RenderSession}, and the audio-thread side (equalizer, filters, source). A speaker alone is output 0
- * of its session; a media player has one output per linked speaker.
+ * of its session; a media player has one output per group of touching linked speakers, which plays from the group's
+ * centre as one bigger speaker. When the groups change, the outputs that went away fade out while the new ones fade in.
  */
 final class RenderOutput {
 	/** How long an occlusion change takes to be heard in full. */
 	static final double OCCLUSION_RAMP_MS = 200;
 	/** How long an output that joins a playing session takes to fade in. */
 	static final double FADE_IN_MS = 20;
+	/** How long an output that replaces groups fades in, while the outputs it replaces fade out. */
+	static final double CROSSFADE_MS = 200;
 
 	final OutputKey key;
 	/** Whether it is the only output of its session (labelled by the session alone); client thread. */
@@ -43,6 +49,17 @@ final class RenderOutput {
 	volatile SpeakerAxis axis = SpeakerAxis.GROUND;
 	volatile SpeakerKind kind = SpeakerKind.PORTABLE;
 	volatile DeviceProfile profile = DeviceProfile.PORTABLE;
+	/** The centres of its speaker blocks (empty: it is heard from x, y, z alone), how many, and the group's shape. */
+	volatile List<Vec> members = List.of();
+	volatile int count = 1;
+	volatile @Nullable GroupShape shape;
+
+	/** Client thread, set before it first plays: how long it fades in when it joins a playing session. */
+	volatile double fadeInMs = FADE_IN_MS;
+	/** Set on the client thread: its group went away, it fades out and then is gone. */
+	volatile boolean leaving;
+	/** Set on the audio thread: it faded out (or had no source to fade), the client thread may drop it. */
+	volatile boolean gone;
 
 	// Written on the client thread by the occlusion scheduler, read on the audio thread: both losses are published
 	// before occlusionKnown is set.
@@ -84,6 +101,8 @@ final class RenderOutput {
 	long nextBlock;
 	/** Its fade-in, from 0 to 1. */
 	double fade = 1;
+	/** Its fade-out once leaving, from 1 to 0. */
+	double leave = 1;
 
 	RenderOutput(OutputKey key) {
 		this.key = key;
@@ -108,6 +127,45 @@ final class RenderOutput {
 		kind = soundKind;
 		profile = AcousticSettingsClient.get().profile(soundKind);
 		volume = hostVolume;
+	}
+
+	/**
+	 * Client thread: the speakers it sounds from.
+	 *
+	 * @param blocks the centres of its speaker blocks, or none for a speaker heard from where it is placed
+	 * @param groupShape the shape of the group, or null for a speaker alone
+	 */
+	void group(List<Vec> blocks, @Nullable GroupShape groupShape) {
+		members = blocks;
+		count = Math.max(1, blocks.size());
+		shape = groupShape;
+	}
+
+	/**
+	 * Audio thread: the distance from {@code (ex, ey, ez)} to its nearest speaker block, or to where it is placed
+	 * when it has none.
+	 *
+	 * @param ex the x of the ear
+	 * @param ey the y of the ear
+	 * @param ez the z of the ear
+	 * @return the distance, in blocks
+	 */
+	double nearest(double ex, double ey, double ez) {
+		List<Vec> blocks = members;
+		if (blocks.isEmpty()) {
+			return Math.sqrt(square(ex - x) + square(ey - y) + square(ez - z));
+		}
+		double best = Double.MAX_VALUE;
+		// Indexed, not an iterator: no allocation on the audio thread (the list is an immutable random-access copy).
+		for (int i = 0; i < blocks.size(); i++) {
+			Vec block = blocks.get(i);
+			best = Math.min(best, square(ex - block.x()) + square(ey - block.y()) + square(ez - block.z()));
+		}
+		return Math.sqrt(best);
+	}
+
+	private static double square(double d) {
+		return d * d;
 	}
 
 	/** Client thread: silent, where it is. */

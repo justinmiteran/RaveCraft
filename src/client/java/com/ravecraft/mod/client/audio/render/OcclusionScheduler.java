@@ -324,7 +324,7 @@ public final class OcclusionScheduler {
 	}
 
 	private static double range(AcousticSettings settings, RenderOutput stream) {
-		return Propagation.range(settings, stream.profile, stream.volume);
+		return Propagation.range(settings, stream.profile, stream.volume, stream.count);
 	}
 
 	/** The straight-line occlusion alone, without a voxel budget (a segment visits a bounded number of voxels). */

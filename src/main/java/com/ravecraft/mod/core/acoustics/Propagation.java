@@ -21,7 +21,31 @@ public final class Propagation {
 	 * @return the level, in dB SPL
 	 */
 	public static double levelAt1m(DeviceProfile profile) {
-		return profile.sensitivityDb() + Decibels.fromPower(profile.powerWatts());
+		return levelAt1m(profile, 1);
+	}
+
+	/**
+	 * Level 1 m in front of a group of {@code count} identical devices: {@code 10·log10(count)} dB more than one.
+	 *
+	 * @param profile the device
+	 * @param count the number of devices in the group
+	 * @return the level, in dB SPL
+	 */
+	public static double levelAt1m(DeviceProfile profile, int count) {
+		return profile.sensitivityDb() + Decibels.fromPower(profile.powerWatts()) + Decibels.fromPower(count);
+	}
+
+	/**
+	 * How loud the group is at 1 m relative to the reference level: the linear gain
+	 * {@code 10^((level − referenceLevelDb) / 20)}. Above 1 the device is louder than the reference.
+	 *
+	 * @param settings the acoustic settings
+	 * @param profile the device
+	 * @param count the number of devices in the group
+	 * @return the force, as a linear gain
+	 */
+	public static double force(AcousticSettings settings, DeviceProfile profile, int count) {
+		return Decibels.toAmplitude(levelAt1m(profile, count) - settings.referenceLevelDb());
 	}
 
 	/**
@@ -34,10 +58,23 @@ public final class Propagation {
 	 * @return the range, in blocks
 	 */
 	public static double range(AcousticSettings settings, DeviceProfile profile, double volume) {
+		return range(settings, profile, volume, 1);
+	}
+
+	/**
+	 * How far a group of {@code count} devices carries at {@code volume}, never more than {@code maxRange}.
+	 *
+	 * @param settings the acoustic settings
+	 * @param profile the device
+	 * @param volume the volume, 0 to 1
+	 * @param count the number of devices in the group
+	 * @return the range, in blocks
+	 */
+	public static double range(AcousticSettings settings, DeviceProfile profile, double volume, int count) {
 		if (volume <= 0) {
 			return 0;
 		}
-		double headroomDb = levelAt1m(profile) + Decibels.fromAmplitude(volume) - settings.audibilityThresholdDb();
+		double headroomDb = levelAt1m(profile, count) + Decibels.fromAmplitude(volume) - settings.audibilityThresholdDb();
 		return Math.min(settings.maxRange(), Math.pow(Decibels.DECADE, headroomDb / (Decibels.AMPLITUDE_DB * settings.rolloff())));
 	}
 
@@ -84,12 +121,28 @@ public final class Propagation {
 	 */
 	public static double gain(AcousticSettings settings, DeviceProfile profile, double volume, double distance,
 			double directionGain) {
+		return gain(settings, profile, volume, 1, distance, directionGain);
+	}
+
+	/**
+	 * Linear gain at the listener for a group of {@code count} devices: {@code min(1, volume × force / d^rolloff)},
+	 * faded over the end of the range, times the direction gain. Never above 1 before the direction.
+	 *
+	 * @param settings the acoustic settings
+	 * @param profile the device
+	 * @param volume the volume, 0 to 1
+	 * @param count the number of devices in the group
+	 * @param distance the distance, in blocks
+	 * @param directionGain the gain of the listener's direction, 1 on the device's axis
+	 * @return the linear gain
+	 */
+	public static double gain(AcousticSettings settings, DeviceProfile profile, double volume, int count,
+			double distance, double directionGain) {
 		if (volume <= 0) {
 			return 0;
 		}
-		return volume * distanceGain(settings.rolloff(), distance)
-				* fade(distance, range(settings, profile, volume), settings.fadeFraction())
-				* directionGain;
+		double level = Math.min(1, volume * force(settings, profile, count) * distanceGain(settings.rolloff(), distance));
+		return level * fade(distance, range(settings, profile, volume, count), settings.fadeFraction()) * directionGain;
 	}
 
 	/**
@@ -112,6 +165,19 @@ public final class Propagation {
 	 * @return the radius, in blocks
 	 */
 	public static double relayRadius(AcousticSettings settings, DeviceProfile profile, double volume) {
-		return volume <= 0 ? 0 : range(settings, profile, volume) + RELAY_MARGIN;
+		return relayRadius(settings, profile, volume, 1);
+	}
+
+	/**
+	 * Players within this distance of a group of {@code count} devices receive its stream; 0 when silent.
+	 *
+	 * @param settings the acoustic settings
+	 * @param profile the device
+	 * @param volume the volume, 0 to 1
+	 * @param count the number of devices in the group
+	 * @return the radius, in blocks
+	 */
+	public static double relayRadius(AcousticSettings settings, DeviceProfile profile, double volume, int count) {
+		return volume <= 0 ? 0 : range(settings, profile, volume, count) + RELAY_MARGIN;
 	}
 }

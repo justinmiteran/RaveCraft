@@ -4,10 +4,15 @@ import static com.ravecraft.mod.core.acoustics.DeviceProfile.PORTABLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class PropagationTest {
 	private static final double EPS = 1e-9;
+	/** Relative tolerance for "sounds as before": the portable is 98.01 dB against the 98 dB reference. */
+	private static final double PORTABLE_TOLERANCE = 2e-3;
 
 	@Test
 	void partyReachesAboutNinetySixBlocks() {
@@ -95,7 +100,8 @@ class PropagationTest {
 
 	@Test
 	void gainCombinesVolumeAndDistance() {
-		assertEquals(0.125, Propagation.gain(S, PORTABLE, 0.5, 4, 1), EPS);
+		// The portable's level is 98.01 dB against the 98 dB reference, hence the relative tolerance.
+		assertEquals(0.125, Propagation.gain(S, PORTABLE, 0.5, 4, 1), 0.125 * PORTABLE_TOLERANCE);
 	}
 
 	@Test
@@ -120,5 +126,63 @@ class PropagationTest {
 	void gainUsesTheDirectionGain() {
 		double front = Propagation.gain(S, DeviceProfile.PARTY, 1, 4, 1);
 		assertEquals(front * 0.25, Propagation.gain(S, DeviceProfile.PARTY, 1, 4, 0.25), EPS);
+	}
+
+	private static double gainAt(DeviceProfile profile, double volume, double distance) {
+		return Propagation.gain(S, profile, volume, 1, distance, 1);
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"PORTABLE, 1.0, 0.20, 0.05, -1",
+		"PARTY, 3.1, 0.62, 0.15, 0.052",
+		"RUBBER_TOP, 4.9, 0.98, 0.24, 0.081",
+		"RUBBER_SUB, 5.5, 1.00, 0.27, 0.091",
+		"MOLDED_TOP, 5.6, 1.00, 0.28, 0.094",
+		"MOLDED_SUB, 4.7, 0.94, 0.24, 0.078"})
+	void matchesTheTableOfSection8(SpeakerKind kind, double full, double at5, double at20, double at60) {
+		DeviceProfile profile = DeviceProfiles.DEFAULT.of(kind);
+		assertEquals(full, Propagation.force(S, profile, 1), 0.06);
+		assertEquals(at5, gainAt(profile, 1, 5), 0.006);
+		assertEquals(at20, gainAt(profile, 1, 20), 0.006);
+		if (at60 < 0) {
+			assertEquals(0, gainAt(profile, 1, 60));
+		} else {
+			assertEquals(at60, gainAt(profile, 1, 60), 0.006);
+		}
+	}
+
+	@Test
+	void neverGoesAboveOne() {
+		DeviceProfile sub = DeviceProfiles.DEFAULT.of(SpeakerKind.RUBBER_SUB);
+		assertEquals(1, Propagation.gain(S, sub, 1, 1, 0.5, 1));
+		assertEquals(1, Propagation.gain(S, sub, 1, 1, 2, 1));
+	}
+
+	@Test
+	void thePortableSoundsAsBefore() {
+		for (double volume : new double[] {1, 0.4}) {
+			for (double distance : new double[] {0.5, 1, 3, 10, 30}) {
+				double expected = volume * Propagation.distanceGain(S.rolloff(), distance)
+						* Propagation.fade(distance, Propagation.range(S, PORTABLE, volume), S.fadeFraction());
+				assertEquals(expected, gainAt(PORTABLE, volume, distance), expected * PORTABLE_TOLERANCE);
+			}
+		}
+	}
+
+	@Test
+	void eightTopsMatchTheExampleOfSection9() {
+		DeviceProfile top = DeviceProfiles.DEFAULT.of(SpeakerKind.RUBBER_TOP);
+		assertEquals(120.8, Propagation.levelAt1m(top, 8), 0.05);
+		assertEquals(256, Propagation.range(S, top, 1, 8), EPS);
+		assertEquals(13.8, Propagation.force(S, top, 8), 0.05);
+		assertEquals(0.69, Propagation.gain(S, top, 1, 8, 20, 1), 0.006);
+	}
+
+	@Test
+	void relayRadiusGrowsWithTheGroup() {
+		DeviceProfile top = DeviceProfiles.DEFAULT.of(SpeakerKind.RUBBER_TOP);
+		assertEquals(217.9 + 8, Propagation.relayRadius(S, top, 1, 2), 0.5);
+		assertEquals(154 + 8, Propagation.relayRadius(S, top, 1, 1), 0.5);
 	}
 }

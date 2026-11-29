@@ -74,8 +74,8 @@ public final class SpeakerGroups {
 			for (Place member : members) {
 				box = box.with(member.pos());
 			}
-			return new Vec((box.min[0] + box.max[0] + 1) * HALF, (box.min[1] + box.max[1] + 1) * HALF,
-				(box.min[2] + box.max[2] + 1) * HALF);
+			return new Vec((box.minX + box.maxX + 1) * HALF, (box.minY + box.maxY + 1) * HALF,
+				(box.minZ + box.maxZ + 1) * HALF);
 		}
 
 		/**
@@ -97,30 +97,19 @@ public final class SpeakerGroups {
 		}
 	}
 
-	/** The enclosing box of some blocks, never mutated. */
-	private record Box(int[] min, int[] max) {
+	/** The enclosing box of some blocks. */
+	private record Box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
 		Box(DevicePos p) {
-			this(new int[] {p.x(), p.y(), p.z()}, new int[] {p.x(), p.y(), p.z()});
+			this(p.x(), p.y(), p.z(), p.x(), p.y(), p.z());
 		}
 
 		Box with(DevicePos p) {
-			int[] c = {p.x(), p.y(), p.z()};
-			int[] lo = min.clone();
-			int[] hi = max.clone();
-			for (int i = 0; i < c.length; i++) {
-				lo[i] = Math.min(lo[i], c[i]);
-				hi[i] = Math.max(hi[i], c[i]);
-			}
-			return new Box(lo, hi);
+			return new Box(Math.min(minX, p.x()), Math.min(minY, p.y()), Math.min(minZ, p.z()),
+				Math.max(maxX, p.x()), Math.max(maxY, p.y()), Math.max(maxZ, p.z()));
 		}
 
 		boolean fits() {
-			for (int i = 0; i < min.length; i++) {
-				if (max[i] - min[i] + 1 > MAX_SIDE) {
-					return false;
-				}
-			}
-			return true;
+			return maxX - minX < MAX_SIDE && maxY - minY < MAX_SIDE && maxZ - minZ < MAX_SIDE;
 		}
 	}
 
@@ -173,17 +162,25 @@ public final class SpeakerGroups {
 			Place current = queue.poll();
 			members.add(current);
 			for (int[] step : STEPS) {
-				Place next = neighbour(current, step, byPos, taken);
-				Box grown = next == null ? box : box.with(next.pos());
-				if (next != null && grown.fits()) {
-					taken.put(next.pos(), Boolean.TRUE);
-					box = grown;
-					queue.add(next);
-				}
+				box = tryAdd(neighbour(current, step, byPos, taken), box, taken, queue);
 			}
 		}
 		members.sort(ORDER);
 		return new Group(List.copyOf(members));
+	}
+
+	/** Takes {@code next} into the group when it exists and the grown box still fits; returns the box to keep. */
+	private static Box tryAdd(Place next, Box box, Map<DevicePos, Boolean> taken, Deque<Place> queue) {
+		if (next == null) {
+			return box;
+		}
+		Box grown = box.with(next.pos());
+		if (!grown.fits()) {
+			return box;
+		}
+		taken.put(next.pos(), Boolean.TRUE);
+		queue.add(next);
+		return grown;
 	}
 
 	private static Place neighbour(Place from, int[] step, Map<DevicePos, Place> byPos, Map<DevicePos, Boolean> taken) {

@@ -82,9 +82,13 @@ public final class CableGesture {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
+	/** Lays the started cable at {@code pos}, or lets it go when both sockets of its start were taken meanwhile. */
 	private static InteractionResult end(ServerPlayer player, ItemStack stack, PendingCables.Start start, BlockPos pos,
 			int socket) {
 		CableNetwork network = CableNetwork.get(player.level());
+		if (network.graph().freeSocket(CableDevice.pos(start.pos())).isEmpty()) {
+			return letGo(player);
+		}
 		ConnectResult result = network.connect(start.pos(), stillFree(network.graph(), start), pos, socket, start.color());
 		if (result != ConnectResult.CONNECTED) {
 			return refuse(player, result);
@@ -98,6 +102,13 @@ public final class CableGesture {
 	private static int stillFree(CableGraph graph, PendingCables.Start start) {
 		SocketRef socket = new SocketRef(CableDevice.pos(start.pos()), start.socket());
 		return graph.at(socket).isEmpty() ? start.socket() : graph.freeSocket(socket.pos()).orElse(start.socket());
+	}
+
+	/** Drops the started cable, whose start socket another cable took meanwhile; it used no item. */
+	private static InteractionResult letGo(ServerPlayer player) {
+		PendingCables.cancel(player);
+		player.sendOverlayMessage(Component.translatable("message.ravecraft.cable.start_taken"));
+		return InteractionResult.SUCCESS_SERVER;
 	}
 
 	private static InteractionResult refuse(Player player, ConnectResult why) {

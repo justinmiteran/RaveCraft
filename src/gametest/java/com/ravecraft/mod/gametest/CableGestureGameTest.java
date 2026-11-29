@@ -214,6 +214,22 @@ public class CableGestureGameTest {
 		h.succeed();
 	}
 
+	@GameTest
+	public void aTakenStartLetsTheCableGo(GameTestHelper h) {
+		devices(h);
+		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = cables(1);
+		Clicks.click(h, player, TOP, stack, false);
+		CableNetworkGameTest.link(h, TOP, 1, SUB, 0, Segment.NO_COLOR);
+		Clicks.click(h, player, OTHER_TOP, stack, false);
+		pending(h, player, false, "after the start was taken");
+		h.assertValueEqual(stack.getCount(), 1, "cables");
+		h.assertValueEqual(cablesOf(h, OTHER_TOP), 0, "cables of the other top");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
 	/** Starts a cable, lets {@code event} happen, and expects the start to be gone without using a cable. */
 	private static void cancelled(GameTestHelper h, String by, Consumer<ServerPlayer> event) {
 		ServerPlayer player = Clicks.player(h);

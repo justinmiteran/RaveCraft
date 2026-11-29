@@ -132,6 +132,7 @@
   "message.ravecraft.cable.already_linked": "These devices are already linked",
   "message.ravecraft.cable.two_players": "Only one player per system",
   "message.ravecraft.cable.too_many": "Too many linked speakers",
+  "message.ravecraft.cable.start_taken": "The socket the cable started from was taken",
   "message.ravecraft.tripod.at_top": "Maximum height",
   "message.ravecraft.tripod.at_bottom": "Minimum height",
   "message.ravecraft.tripod.blocked": "No room above",

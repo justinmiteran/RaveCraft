@@ -5,6 +5,7 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.registry.ModCreativeTabs;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.List;
@@ -16,7 +17,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -117,6 +120,23 @@ public class LinkedSpeakerGameTest {
 		h.getLevel().destroyBlock(h.absolutePos(POS), false);
 		h.assertBlockPresent(Blocks.AIR, POS.above());
 		h.assertItemEntityCountIs(ModBlocks.RUBBER_TOP.asItem(), POS.above(), 2, 1);
+		h.succeed();
+	}
+
+	@GameTest
+	public void creativeTabOrder(GameTestHelper h) {
+		CreativeModeTab tab = ModCreativeTabs.RAVECRAFT;
+		tab.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false,
+				h.getLevel().registryAccess()));
+		List<Item> items = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
+		List<Item> speakers = List.of(ModBlocks.PORTABLE_SPEAKER.asItem(), ModBlocks.PARTY_SPEAKER.asItem(),
+				ModBlocks.MEDIA_PLAYER.asItem(), ModBlocks.RUBBER_TOP.asItem(), ModBlocks.MOLDED_TOP.asItem(),
+				ModBlocks.RUBBER_SUB.asItem(), ModBlocks.MOLDED_SUB.asItem(), ModItems.SPEAKER_GRILLE,
+				ModBlocks.SPEAKER_TRIPOD.asItem(), ModBlocks.SPEAKER_TRUSS.asItem(), ModItems.AUDIO_CABLE);
+		h.assertValueEqual(items.subList(items.size() - speakers.size(), items.size()), speakers, "the speakers");
+		int sheath = items.indexOf(ModItems.SHEATH_MOLD);
+		h.assertValueEqual(items.get(sheath - 1), ModItems.BOARD_MOLD, "the mold before the sheath mold");
+		h.assertValueEqual(items.get(sheath + 1), ModBlocks.machines().getFirst().asItem(), "the molds end there");
 		h.succeed();
 	}
 

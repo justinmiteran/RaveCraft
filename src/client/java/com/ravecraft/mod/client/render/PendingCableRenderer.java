@@ -75,7 +75,7 @@ public final class PendingCableRenderer {
 		}
 		return device.device().map(found -> {
 			Vec socket = SocketSpots.of(found, CableDevice.pos(start.pos()), start.socket());
-			List<Vec> points = CableCurve.points(socket, hand);
+			List<Vec> points = CableCurve.points(socket, hand, CableGround.of(level));
 			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
 			Optional<Direction> out = level.getBlockState(start.pos())
 					.getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);

@@ -26,19 +26,22 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Draws the cables a device hangs: each cable is drawn by one of its two ends only ({@link CableView#draws()}), with
- * a copper plug at both sockets. A cable's points are computed once per change of the device's cables and kept until
- * the next one; their light is sampled every frame. Drawn off screen too, since a cable leaves its block.
+ * a copper plug at both sockets. A cable's points, lying on the ground where they would cross it, are computed again
+ * when the device's cables change and once a second for the ground under them; their light is sampled every frame.
+ * Drawn off screen too, since a cable leaves its block.
  *
  * @param <T> the device's block entity
  */
 public final class CableRenderer<T extends BlockEntity & CableDevice>
 		implements BlockEntityRenderer<T, CableRenderer.State> {
 	private static final int VIEW_DISTANCE = 64;
+	/** How often, in ticks, the cables look again at the ground under them. */
+	private static final long GROUND_TICKS = 20;
 	/** The cables last computed for each device; render states are made afresh every frame. */
 	private final Map<BlockEntity, Computed> computed = new WeakHashMap<>();
 
-	/** The views a device's cables were computed from, and those cables. */
-	private record Computed(List<CableView> views, List<Hanging> cables) {
+	/** The views a device's cables were computed from, when, and those cables. */
+	private record Computed(List<CableView> views, long time, List<Hanging> cables) {
 	}
 
 	/**
@@ -82,29 +85,30 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		if (level == null) {
 			return;
 		}
-		for (Hanging cable : hanging(device)) {
+		for (Hanging cable : hanging(device, level)) {
 			state.cables.add(new Drawn(cable, CableMesh.lights(cable.points(), level),
 					back(level, device.getBlockPos()), back(level, cable.otherEnd())));
 		}
 	}
 
-	/** The cables {@code device} draws, computed again only when its views changed. */
-	private List<Hanging> hanging(T device) {
+	/** The cables {@code device} draws, computed again when its views changed or the ground may have. */
+	private List<Hanging> hanging(T device, Level level) {
 		List<CableView> views = device.cables();
+		long time = level.getGameTime();
 		Computed known = computed.get(device);
-		if (known == null || !known.views().equals(views)) {
-			known = new Computed(views, compute(views));
+		if (known == null || !known.views().equals(views) || Math.abs(time - known.time()) >= GROUND_TICKS) {
+			known = new Computed(views, time, compute(views, CableGround.of(level)));
 			computed.put(device, known);
 		}
 		return known.cables();
 	}
 
-	private static List<Hanging> compute(List<CableView> views) {
+	private static List<Hanging> compute(List<CableView> views, CableCurve.Ground ground) {
 		List<Hanging> cables = new ArrayList<>();
 		for (CableView view : views) {
 			if (view.draws()) {
 				int color = view.color() == Segment.NO_COLOR ? CableMesh.UNDYED : view.color();
-				cables.add(new Hanging(CableCurve.points(view.from(), view.to()), color, view.from(), view.to(),
+				cables.add(new Hanging(CableCurve.points(view.from(), view.to(), ground), color, view.from(), view.to(),
 						CableDevice.blockPos(view.otherEnd())));
 			}
 		}

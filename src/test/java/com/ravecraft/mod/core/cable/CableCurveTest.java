@@ -52,4 +52,29 @@ class CableCurveTest {
 			CableCurve.points(new Vec(0, 0, 0), end).forEach(p -> assertTrue(Double.isFinite(p.x() + p.y() + p.z())));
 		}
 	}
+
+	/** A floor whose top is at y = 10, solid below it. */
+	private static final CableCurve.Ground FLOOR = (x, y, z) -> y < 10 ? 10 : Double.NaN;
+
+	@Test
+	void restsOnTheGroundInsteadOfCrossingIt() {
+		List<Vec> points = CableCurve.points(new Vec(0, 10.5, 0), new Vec(6, 10.5, 0), FLOOR);
+		points.forEach(p -> assertTrue(p.y() >= 10 + CableCurve.REST - 1e-9, "under the floor: " + p));
+		assertTrue(points.stream().anyMatch(p -> p.y() < 10.1), "the cable should lie on the floor");
+	}
+
+	@Test
+	void keepsItsEndsWhereverTheGroundIs() {
+		Vec a = new Vec(0, 9, 0);
+		Vec b = new Vec(5, 9.5, 0);
+		List<Vec> points = CableCurve.points(a, b, FLOOR);
+		assertEquals(a, points.getFirst());
+		assertEquals(b, points.getLast());
+	}
+
+	@Test
+	void hangsFreelyAboveTheGround() {
+		assertEquals(CableCurve.points(new Vec(0, 15, 0), new Vec(4, 15, 0)),
+				CableCurve.points(new Vec(0, 15, 0), new Vec(4, 15, 0), FLOOR));
+	}
 }

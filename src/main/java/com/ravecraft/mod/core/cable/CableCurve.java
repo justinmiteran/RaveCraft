@@ -4,8 +4,12 @@ import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The shape of a hanging cable: a catenary with a little slack. */
+/** The shape of a hanging cable: a catenary with a little slack, lying on the ground where it would cross it. */
 public final class CableCurve {
+	/** How high a cable lying on the ground keeps its centre above it: half its width, one pixel. */
+	public static final double REST = 0.5 / 16;
+	/** No ground at all: the cable hangs freely. */
+	private static final Ground NO_GROUND = (x, y, z) -> Double.NaN;
 	private static final double SLACK = 1.08;
 	private static final double PIECES_PER_BLOCK = 3;
 	private static final int MIN_PIECES = 4;
@@ -20,14 +24,41 @@ public final class CableCurve {
 	private CableCurve() {
 	}
 
+	/** The solid ground a cable may lie on. */
+	@FunctionalInterface
+	public interface Ground {
+		/**
+		 * The top of the solid surface at the point, when the point is inside something solid.
+		 *
+		 * @param x the point's x
+		 * @param y the point's y
+		 * @param z the point's z
+		 * @return the height of that surface, or NaN when the point is in the open
+		 */
+		double top(double x, double y, double z);
+	}
+
 	/**
-	 * The points of a cable hanging between two sockets, evenly spaced along it.
+	 * The points of a cable hanging freely between two sockets, evenly spaced along it.
 	 *
 	 * @param a one end
 	 * @param b the other end
 	 * @return the points from {@code a} to {@code b}, both included
 	 */
 	public static List<Vec> points(Vec a, Vec b) {
+		return points(a, b, NO_GROUND);
+	}
+
+	/**
+	 * The points of a cable hanging between two sockets, evenly spaced along it: a point that would sink into
+	 * {@code ground} lies on it instead. The ends stay at the sockets.
+	 *
+	 * @param a one end
+	 * @param b the other end
+	 * @param ground what the cable rests on
+	 * @return the points from {@code a} to {@code b}, both included
+	 */
+	public static List<Vec> points(Vec a, Vec b, Ground ground) {
 		double horizontal = Math.hypot(b.x() - a.x(), b.z() - a.z());
 		double chord = SocketSpots.distance(a, b);
 		int pieces = Math.clamp((int) Math.ceil(PIECES_PER_BLOCK * chord), MIN_PIECES, MAX_PIECES);
@@ -38,10 +69,16 @@ public final class CableCurve {
 		for (int i = 1; i < pieces; i++) {
 			double part = (double) i / pieces;
 			Vec point = hang == null ? mix(a, b, part, part * (b.y() - a.y())) : hang.at(a, b, part);
-			points.add(new Vec(point.x(), Math.max(point.y(), floor), point.z()));
+			points.add(onGround(new Vec(point.x(), Math.max(point.y(), floor), point.z()), ground));
 		}
 		points.add(b);
 		return points;
+	}
+
+	/** {@code point}, raised onto {@code ground} when its underside would sink into it. */
+	private static Vec onGround(Vec point, Ground ground) {
+		double top = ground.top(point.x(), point.y() - REST, point.z());
+		return Double.isNaN(top) || top + REST <= point.y() ? point : new Vec(point.x(), top + REST, point.z());
 	}
 
 	/** The point {@code part} of the way from {@code a} to {@code b} seen from above, {@code rise} above {@code a}. */

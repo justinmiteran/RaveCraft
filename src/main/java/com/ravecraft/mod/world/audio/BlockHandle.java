@@ -63,6 +63,12 @@ record BlockHandle(ServerLevel level, BlockPos pos, SpeakerBlockEntity speaker) 
 		return speaker.kind().isPresent() ? SpeakerHandle.super.outputs() : PlayerOutputs.of(level, pos, id());
 	}
 
+	/** The group sizes of the loaded speakers of a media player; a speaker alone is its own group. */
+	@Override
+	public List<Integer> groupSizes() {
+		return speaker.kind().isPresent() ? SpeakerHandle.super.groupSizes() : PlayerOutputs.groupSizes(level, pos, id());
+	}
+
 	/** The players tracking the chunk of the output. */
 	@Override
 	public Collection<ServerPlayer> trackers(SpeakerOutput output) {

@@ -108,12 +108,25 @@ public final class AudioRelay {
 	 * @return the radius, in blocks
 	 */
 	public static double relayRadius(SpeakerHandle speaker, SpeakerKind kind) {
+		return relayRadius(speaker, kind, 1);
+	}
+
+	/**
+	 * How far an output of {@code kind} in a group of {@code count} speakers is relayed, at the volume of
+	 * {@code speaker}. 0 when it is unpowered.
+	 *
+	 * @param speaker the speaker, or media player
+	 * @param kind the kind of the output
+	 * @param count the number of speakers in the output's group
+	 * @return the radius, in blocks
+	 */
+	public static double relayRadius(SpeakerHandle speaker, SpeakerKind kind, int count) {
 		if (!speaker.powered()) {
 			return 0;
 		}
 		double volume = speaker.data().settings().volume() / (double) SpeakerSettings.MAX_VOLUME;
 		AcousticSettings settings = AcousticConfig.get();
-		return Propagation.relayRadius(settings, settings.profile(kind), volume);
+		return Propagation.relayRadius(settings, settings.profile(kind), volume, count);
 	}
 
 	/**
@@ -126,9 +139,13 @@ public final class AudioRelay {
 	 */
 	public static Set<ServerPlayer> listeners(SpeakerHandle speaker, UUID owner) {
 		Set<ServerPlayer> listeners = new LinkedHashSet<>();
-		for (SpeakerOutput output : speaker.outputs()) {
+		List<SpeakerOutput> outputs = speaker.outputs();
+		List<Integer> sizes = speaker.groupSizes();
+		for (int i = 0; i < outputs.size(); i++) {
+			SpeakerOutput output = outputs.get(i);
+			int count = i < sizes.size() ? sizes.get(i) : 1;
 			listeners.addAll(listeners(speaker.level(), output.position(), owner, speaker.trackers(output),
-					relayRadius(speaker, output.kind())));
+					relayRadius(speaker, output.kind(), count)));
 		}
 		return listeners;
 	}

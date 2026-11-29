@@ -3,6 +3,7 @@ package com.ravecraft.mod.gametest;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.network.AudioRelay;
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
 import com.ravecraft.mod.network.payload.StreamOutputsPayload;
@@ -30,6 +31,10 @@ public class StreamOutputsGameTest {
 	private static final BlockPos PLAYER = new BlockPos(1, 2, 1);
 	private static final BlockPos TOP = new BlockPos(7, 2, 1);
 	private static final BlockPos SUB = new BlockPos(7, 2, 4);
+	private static final BlockPos NEXT_TOP = new BlockPos(8, 2, 1);
+	private static final BlockPos FAR_TOP = new BlockPos(10, 2, 1);
+	private static final double TWO_TOPS_RADIUS = 225.9;
+	private static final double TOLERANCE = 0.5;
 	private static final int QUIET = 1;
 
 	private static UUID poweredPlayer(GameTestHelper h) {
@@ -136,5 +141,32 @@ public class StreamOutputsGameTest {
 		h.assertValueEqual(outputs.getFirst().kind(), SpeakerKind.PORTABLE, "its kind");
 		h.assertValueEqual(outputs.getFirst().block(), Optional.of(pos), "its block");
 		SharedQueueGameTest.finish(h, pos, owner);
+	}
+
+	@GameTest(maxTicks = 40)
+	public void twoTouchingTopsRelayFurther(GameTestHelper h) {
+		UUID id = linkedPlayer(h);
+		ServerPlayer owner = Clicks.player(h);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		SpeakerCommands.command(owner, id, Command.VOLUME, Optional.empty(), SpeakerSettings.MAX_VOLUME);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, NEXT_TOP);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, FAR_TOP);
+		CableNetworkGameTest.link(h, TOP, 1, NEXT_TOP, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, NEXT_TOP, 1, FAR_TOP, 0, Segment.NO_COLOR);
+		h.runAfterDelay(3, () -> {
+			SpeakerHandle handle = handle(h, id);
+			List<SpeakerOutput> outputs = handle.outputs();
+			List<Integer> sizes = handle.groupSizes();
+			h.assertValueEqual(sizes.size(), outputs.size(), "one size per output");
+			for (int i = 0; i < outputs.size(); i++) {
+				BlockPos block = outputs.get(i).block().orElseThrow();
+				int expected = block.equals(h.absolutePos(FAR_TOP)) ? 1 : 2;
+				h.assertValueEqual(sizes.get(i), expected, "group size at " + block);
+			}
+			double radius = AudioRelay.relayRadius(handle, SpeakerKind.RUBBER_TOP, 2);
+			h.assertTrue(Math.abs(radius - TWO_TOPS_RADIUS) <= TOLERANCE, "radius of two tops: " + radius);
+			h.assertTrue(radius > AudioRelay.relayRadius(handle, SpeakerKind.RUBBER_TOP), "a group is heard farther");
+			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
+		});
 	}
 }

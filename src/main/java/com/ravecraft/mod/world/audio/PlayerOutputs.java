@@ -1,6 +1,9 @@
 package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
+import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
+import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,20 +21,49 @@ import net.minecraft.world.phys.Vec3;
 final class PlayerOutputs {
 	private static final Map<UUID, Cached> CACHE = new HashMap<>();
 
-	/** The outputs of the player at {@code pos} in {@code dimension}: the same id placed elsewhere is looked up again. */
-	private record Cached(ResourceKey<Level> dimension, BlockPos pos, List<SpeakerOutput> outputs) {}
+	/**
+	 * The outputs of the player at {@code pos} in {@code dimension}, with the size of the group of each: the same id
+	 * placed elsewhere is looked up again.
+	 */
+	private record Cached(ResourceKey<Level> dimension, BlockPos pos, List<SpeakerOutput> outputs, List<Integer> sizes) {}
 
 	private PlayerOutputs() {
 	}
 
 	/** The loaded speakers of the media player {@code id} at {@code pos}, from the cache when it is still valid. */
 	static List<SpeakerOutput> of(ServerLevel level, BlockPos pos, UUID id) {
+		return cached(level, pos, id).outputs();
+	}
+
+	/** For each output of {@link #of}, in the same order, how many speakers touch in its group (1 when alone). */
+	static List<Integer> groupSizes(ServerLevel level, BlockPos pos, UUID id) {
+		return cached(level, pos, id).sizes();
+	}
+
+	private static Cached cached(ServerLevel level, BlockPos pos, UUID id) {
 		Cached cached = CACHE.get(id);
 		if (cached == null || !cached.dimension().equals(level.dimension()) || !cached.pos().equals(pos)) {
-			cached = new Cached(level.dimension(), pos.immutable(), load(level, pos));
+			List<SpeakerOutput> outputs = load(level, pos);
+			cached = new Cached(level.dimension(), pos.immutable(), outputs, sizesOf(outputs));
 			CACHE.put(id, cached);
 		}
-		return cached.outputs();
+		return cached;
+	}
+
+	/** One group size per output; an output without a block counts as alone, and so does a duplicated position. */
+	private static List<Integer> sizesOf(List<SpeakerOutput> outputs) {
+		List<Place> places = new ArrayList<>();
+		for (SpeakerOutput output : outputs) {
+			output.block().ifPresent(block -> places.add(new Place(CableDevice.pos(block), output.kind())));
+		}
+		List<Integer> grouped = SpeakerGroups.sizes(places);
+		List<Integer> sizes = new ArrayList<>();
+		int next = 0;
+		for (SpeakerOutput output : outputs) {
+			Integer size = output.block().isPresent() ? grouped.get(next++) : null;
+			sizes.add(size == null ? 1 : size);
+		}
+		return List.copyOf(sizes);
 	}
 
 	private static List<SpeakerOutput> load(ServerLevel level, BlockPos pos) {

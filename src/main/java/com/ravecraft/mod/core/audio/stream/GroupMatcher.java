@@ -47,6 +47,19 @@ public final class GroupMatcher {
 	 * @return the groups now with their numbers and crossfades, and the numbers left
 	 */
 	public static Result match(List<Numbered> before, List<Group> now) {
+		return match(before, now, 0);
+	}
+
+	/**
+	 * Numbers the groups {@code now} as {@link #match(List, List)} does, but gives no fresh number below
+	 * {@code firstFresh}: numbers still in use elsewhere (outputs fading out) are never handed out again.
+	 *
+	 * @param before the groups last told, with their numbers
+	 * @param now the groups told now, in order
+	 * @param firstFresh the lowest fresh number allowed
+	 * @return the groups now with their numbers and crossfades, and the numbers left
+	 */
+	public static Result match(List<Numbered> before, List<Group> now, int firstFresh) {
 		int[] outputs = new int[now.size()];
 		Arrays.fill(outputs, NONE);
 		List<Numbered> unused = new ArrayList<>(before);
@@ -55,12 +68,13 @@ public final class GroupMatcher {
 		Set<Integer> left = new HashSet<>();
 		before.forEach(b -> left.add(b.output()));
 		Arrays.stream(outputs).forEach(left::remove);
-		return new Result(number(before, now, outputs, left), left);
+		return new Result(number(before, now, outputs, left, firstFresh), left);
 	}
 
 	/** Gives the fresh numbers and decides the crossfades. */
-	private static List<Numbered> number(List<Numbered> before, List<Group> now, int[] outputs, Set<Integer> left) {
-		int fresh = before.stream().mapToInt(Numbered::output).max().orElse(NONE) + 1;
+	private static List<Numbered> number(List<Numbered> before, List<Group> now, int[] outputs, Set<Integer> left,
+		int firstFresh) {
+		int fresh = Math.max(firstFresh, before.stream().mapToInt(Numbered::output).max().orElse(NONE) + 1);
 		List<Numbered> numbered = new ArrayList<>();
 		for (int i = 0; i < outputs.length; i++) {
 			boolean isFresh = outputs[i] == NONE;

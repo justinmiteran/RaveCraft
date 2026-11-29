@@ -26,6 +26,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -92,8 +93,9 @@ final class RenderSession {
 
 	/**
 	 * Client thread: copies where each output is and the speaker's volume and power for the audio thread. A speaker is
-	 * its own single output; a media player sounds from its linked speakers, one output per group of them. An output is silent (volume 0) while
-	 * its host is unknown or not here (another dimension, entity not loaded, block no longer a speaker).
+	 * its own single output; a media player sounds from its linked speakers, one output per group of them. An output
+	 * is silent (volume 0) while its host is unknown or not here (another dimension, entity not loaded, block no longer
+	 * a speaker).
 	 *
 	 * @param level the client's level, or null
 	 */
@@ -173,12 +175,14 @@ final class RenderSession {
 			places.add(new Place(new DevicePos(pos.getX(), pos.getY(), pos.getZ()), output.kind()));
 		}
 		List<Numbered> before = groups.stream().map(Heard::numbered).toList();
-		GroupMatcher.Result result = GroupMatcher.match(before, SpeakerGroups.of(places));
+		// Fresh numbers above every output still here, the fading ones included: a fade-out is never cut short.
+		int firstFresh = outputs.keySet().stream().mapToInt(Integer::intValue).max().orElse(-1) + 1;
+		GroupMatcher.Result result = GroupMatcher.match(before, SpeakerGroups.of(places), firstFresh);
 		told = now;
 		List<Heard> heard = new ArrayList<>();
 		Set<Integer> numbers = new HashSet<>();
 		for (Numbered group : result.now()) {
-			heard.add(Heard.of(group));
+			heard.add(new Heard(group));
 			numbers.add(group.output());
 			keep(group);
 		}
@@ -192,7 +196,10 @@ final class RenderSession {
 		outputs.entrySet().removeIf(entry -> !numbers.contains(entry.getKey()) && !entry.getValue().leaving);
 	}
 
-	/** The output of {@code group}: kept, or a new one in place of none or of one still fading out. */
+	/**
+	 * The output of {@code group}: kept, or a new one in place of none (or, should a number ever be reused, of one
+	 * still fading out).
+	 */
 	private void keep(Numbered group) {
 		RenderOutput output = outputs.get(group.output());
 		if (output == null || output.leaving) {
@@ -210,53 +217,106 @@ final class RenderSession {
 	 */
 	private static void placeLinked(RenderOutput output, Heard heard, @Nullable ClientLevel level,
 			SpeakerHostPayload host) {
-		if (level == null) {
+		if (level == null || !heard.read(level)) {
 			output.mute();
 			return;
 		}
-		List<Place> members = heard.numbered().group().members();
-		List<Oriented> oriented = new ArrayList<>(members.size());
-		for (Place member : members) {
-			Direction facing = facingOf(level, member);
-			if (facing == null) {
-				output.mute();
-				return;
-			}
-			oriented.add(new Oriented(member.pos(), facing.getStepX(), facing.getStepZ()));
-		}
-		SpeakerKind kind = heard.numbered().group().kind();
-		Oriented anchor = oriented.getFirst();
-		output.group(heard.blocks(), oriented.size() == 1 ? null : GroupShape.of(kind, oriented));
-		output.place(heard.centre(), kind, SpeakerAxis.block(anchor.stepX(), anchor.stepZ()), volumeOf(host),
-				host.powered());
-	}
-
-	/** Where the linked speaker at {@code place} faces, or null when {@code level} has not that model there. */
-	private static @Nullable Direction facingOf(ClientLevel level, Place place) {
-		DevicePos pos = place.pos();
-		BlockState state = level.getBlockState(new BlockPos(pos.x(), pos.y(), pos.z()));
-		if (!(state.getBlock() instanceof LinkedSpeakerBlock speaker) || speaker.kind() != place.kind()) {
-			return null;
-		}
-		return state.getValue(LinkedSpeakerBlock.FACING);
+		Direction anchor = heard.anchorFacing();
+		output.group(heard.blocks(), heard.shape());
+		output.place(heard.centre(), heard.numbered().group().kind(),
+				SpeakerAxis.block(anchor.getStepX(), anchor.getStepZ()), volumeOf(host), host.powered());
 	}
 
 	/**
-	 * A numbered group, with what its output is placed from each tick, computed once per notice.
-	 *
-	 * @param numbered the group and its number
-	 * @param centre the centre of the group's box
-	 * @param blocks the centres of its member blocks
+	 * A numbered group, with what its output is placed from: its centre and blocks, computed once per notice, and
+	 * its shape, built again only when a member turns. Client thread only.
 	 */
-	private record Heard(Numbered numbered, Vec3 centre, List<Vec> blocks) {
-		static Heard of(Numbered numbered) {
-			Vec centre = numbered.group().centre();
-			List<Vec> blocks = new ArrayList<>();
+	private static final class Heard {
+		private final Numbered numbered;
+		private final Vec3 centre;
+		private final List<Vec> blocks;
+		/** The facing of each member the shape was built from (null: not read yet). */
+		private final @Nullable Direction[] facings;
+		private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		/** Whether a facing changed since the shape was built. */
+		private boolean turned = true;
+		private @Nullable GroupShape shape;
+
+		Heard(Numbered numbered) {
+			this.numbered = numbered;
+			Vec middle = numbered.group().centre();
+			this.centre = new Vec3(middle.x(), middle.y(), middle.z());
+			List<Vec> centres = new ArrayList<>();
 			for (Place member : numbered.group().members()) {
 				DevicePos pos = member.pos();
-				blocks.add(new Vec(pos.x() + HALF, pos.y() + HALF, pos.z() + HALF));
+				centres.add(new Vec(pos.x() + HALF, pos.y() + HALF, pos.z() + HALF));
 			}
-			return new Heard(numbered, new Vec3(centre.x(), centre.y(), centre.z()), List.copyOf(blocks));
+			this.blocks = List.copyOf(centres);
+			this.facings = new Direction[centres.size()];
+		}
+
+		Numbered numbered() {
+			return numbered;
+		}
+
+		Vec3 centre() {
+			return centre;
+		}
+
+		List<Vec> blocks() {
+			return blocks;
+		}
+
+		/** The shape of the group as last read, or null for a speaker alone. */
+		@Nullable GroupShape shape() {
+			return shape;
+		}
+
+		/** Where the anchor faces, as last read. */
+		Direction anchorFacing() {
+			return Objects.requireNonNull(facings[0]);
+		}
+
+		/**
+		 * Reads where each member faces in {@code level}, building the shape again when one turned.
+		 *
+		 * @return whether every member is that speaker's model
+		 */
+		boolean read(ClientLevel level) {
+			List<Place> members = numbered.group().members();
+			for (int i = 0; i < members.size(); i++) {
+				Direction facing = facingOf(level, members.get(i));
+				if (facing == null) {
+					return false;
+				}
+				turned |= facing != facings[i];
+				facings[i] = facing;
+			}
+			if (turned) {
+				turned = false;
+				shape = members.size() == 1 ? null : GroupShape.of(numbered.group().kind(), oriented(members));
+			}
+			return true;
+		}
+
+		/** The members with their facings, the anchor first. */
+		private List<Oriented> oriented(List<Place> members) {
+			List<Oriented> oriented = new ArrayList<>(members.size());
+			for (int i = 0; i < members.size(); i++) {
+				Direction facing = Objects.requireNonNull(facings[i]);
+				oriented.add(new Oriented(members.get(i).pos(), facing.getStepX(), facing.getStepZ()));
+			}
+			return oriented;
+		}
+
+		/** Where the linked speaker at {@code place} faces, or null when {@code level} has not that model there. */
+		private @Nullable Direction facingOf(ClientLevel level, Place place) {
+			DevicePos pos = place.pos();
+			BlockState state = level.getBlockState(cursor.set(pos.x(), pos.y(), pos.z()));
+			if (!(state.getBlock() instanceof LinkedSpeakerBlock speaker) || speaker.kind() != place.kind()) {
+				return null;
+			}
+			return state.getValue(LinkedSpeakerBlock.FACING);
 		}
 	}
 

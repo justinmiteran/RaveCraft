@@ -69,4 +69,21 @@ class GroupMatcherTest {
 		assertFalse(result.now().get(1).crossfade());
 		assertTrue(result.left().isEmpty());
 	}
+
+	@Test
+	void freshNumbersStartAtTheFloorWhenItIsHigher() {
+		List<Group> before = groups(at(0, 0, 0));
+		List<Group> now = groups(at(0, 0, 0), at(1, 0, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(0, before.get(0), false)), now, 7);
+		assertEquals(List.of(new Numbered(7, now.get(0), true)), result.now());
+		assertEquals(Set.of(0), result.left());
+	}
+
+	@Test
+	void freshNumbersStayAboveTheGroupsBeforeWhenTheFloorIsLower() {
+		List<Group> before = groups(at(0, 0, 0));
+		List<Group> now = groups(at(0, 0, 0), at(1, 0, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(4, before.get(0), false)), now, 2);
+		assertEquals(5, result.now().get(0).output());
+	}
 }

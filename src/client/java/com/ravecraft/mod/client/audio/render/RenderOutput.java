@@ -142,8 +142,8 @@ final class RenderOutput {
 	}
 
 	/**
-	 * Audio thread: the distance from {@code (ex, ey, ez)} to its nearest speaker block, or to where it is placed
-	 * when it has none.
+	 * Any thread, without allocating: the distance from {@code (ex, ey, ez)} to its nearest speaker block, or to
+	 * where it is placed when it has none.
 	 *
 	 * @param ex the x of the ear
 	 * @param ey the y of the ear
@@ -152,16 +152,42 @@ final class RenderOutput {
 	 */
 	double nearest(double ex, double ey, double ez) {
 		List<Vec> blocks = members;
-		if (blocks.isEmpty()) {
+		int i = nearestIndex(blocks, ex, ey, ez);
+		if (i < 0) {
 			return Math.sqrt(square(ex - x) + square(ey - y) + square(ez - z));
 		}
+		Vec block = blocks.get(i);
+		return Math.sqrt(square(ex - block.x()) + square(ey - block.y()) + square(ez - block.z()));
+	}
+
+	/**
+	 * Client thread (the schedulers): where the sound of this output is traced from toward {@code ear}, its speaker
+	 * block nearest the ear, or where it is placed when it has none. A group is never traced from its centre: the ray
+	 * would cross its own speakers.
+	 *
+	 * @param ear the ear
+	 * @return the point, in blocks
+	 */
+	Vec source(Vec3 ear) {
+		List<Vec> blocks = members;
+		int i = nearestIndex(blocks, ear.x, ear.y, ear.z);
+		return i < 0 ? new Vec(x, y, z) : blocks.get(i);
+	}
+
+	/** The index of the block nearest {@code (ex, ey, ez)}, or -1 when there is none; allocation-free. */
+	private static int nearestIndex(List<Vec> blocks, double ex, double ey, double ez) {
+		int nearest = -1;
 		double best = Double.MAX_VALUE;
 		// Indexed, not an iterator: no allocation on the audio thread (the list is an immutable random-access copy).
 		for (int i = 0; i < blocks.size(); i++) {
 			Vec block = blocks.get(i);
-			best = Math.min(best, square(ex - block.x()) + square(ey - block.y()) + square(ez - block.z()));
+			double d = square(ex - block.x()) + square(ey - block.y()) + square(ez - block.z());
+			if (d < best) {
+				best = d;
+				nearest = i;
+			}
 		}
-		return Math.sqrt(best);
+		return nearest;
 	}
 
 	private static double square(double d) {

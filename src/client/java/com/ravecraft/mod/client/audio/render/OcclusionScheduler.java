@@ -263,15 +263,14 @@ public final class OcclusionScheduler {
 
 		@Override
 		public @Nullable Occlusion occlusion(RenderOutput stream, TraceBudget budget) {
-			double sx = stream.x;
-			double sy = stream.y;
-			double sz = stream.z;
-			Occlusion result = pathTracer.occlusion(new Vec(ear.x, ear.y, ear.z), new Vec(sx, sy, sz),
+			// From the speaker nearest the ear: a group's centre may be inside one of its speakers.
+			Vec from = stream.source(ear);
+			Occlusion result = pathTracer.occlusion(new Vec(ear.x, ear.y, ear.z), from,
 					rolloff,
 					range(settings, stream), budget, capture);
 			// Only a finished trace is shown: a budget-out or the direct fallback would draw a partial path.
 			if (capture != null && result != null) {
-				SoundViewSnapshots.putPath(PathView.of(stream.key, stream.label(), new Vec(sx, sy, sz),
+				SoundViewSnapshots.putPath(PathView.of(stream.key, stream.label(), from,
 						new Vec(ear.x, ear.y, ear.z), capture, result));
 			}
 			return result;
@@ -279,8 +278,8 @@ public final class OcclusionScheduler {
 
 		@Override
 		public Occlusion direct(RenderOutput stream) {
-			return OcclusionScheduler.direct(pathTracer, ear, stream.x,
-					stream.y, stream.z);
+			Vec from = stream.source(ear);
+			return OcclusionScheduler.direct(pathTracer, ear, from.x(), from.y(), from.z());
 		}
 
 		@Override
@@ -317,10 +316,8 @@ public final class OcclusionScheduler {
 		if (!stream.powered || stream.volume <= 0) {
 			return false;
 		}
-		double dx = ear.x - stream.x;
-		double dy = ear.y - stream.y;
-		double dz = ear.z - stream.z;
-		return Math.sqrt(dx * dx + dy * dy + dz * dz) < range(settings, stream);
+		// The distance its gain is weighed at: to its nearest speaker.
+		return stream.nearest(ear.x, ear.y, ear.z) < range(settings, stream);
 	}
 
 	private static double range(AcousticSettings settings, RenderOutput stream) {

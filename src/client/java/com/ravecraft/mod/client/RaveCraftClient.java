@@ -20,6 +20,7 @@ import com.ravecraft.mod.client.render.BackSpeakerRenderer;
 import com.ravecraft.mod.client.render.CableRenderer;
 import com.ravecraft.mod.client.render.ClientPendingCables;
 import com.ravecraft.mod.client.render.PendingCableRenderer;
+import com.ravecraft.mod.client.render.SpeakerMeshRefresh;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.client.screen.machine.MachineScreen;
 import com.ravecraft.mod.compat.trinkets.TrinketsClientCompat;
@@ -73,6 +74,7 @@ public class RaveCraftClient implements ClientModInitializer {
 		BlockColorRegistry.register(List.of(new SpeakerFabricTint()),
 				Stream.concat(ModBlocks.speakers().stream(), ModBlocks.linkedSpeakers().stream()).toArray(Block[]::new));
 		BackSpeakerRenderer.register();
+		SpeakerMeshRefresh.register();
 		ClientPendingCables.register();
 		PendingCableRenderer.register();
 		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());

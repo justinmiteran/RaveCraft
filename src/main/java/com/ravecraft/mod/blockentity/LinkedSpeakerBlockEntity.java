@@ -124,7 +124,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 		cables = CableDevice.received(input);
 		// The grille tint is baked into the chunk mesh: rebuild it when the server sends a new colour.
 		if (level != null && level.isClientSide() && !Objects.equals(previous, color)) {
-			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		}
 	}
 

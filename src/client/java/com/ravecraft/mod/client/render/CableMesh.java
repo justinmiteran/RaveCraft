@@ -54,6 +54,10 @@ public final class CableMesh {
 	private static final float VERTICAL = 1.0E-4F;
 	/** Under this squared length, the way across the cable runs too near its tangent to give the section's side. */
 	private static final float LEANING = 0.25F;
+	/** Under this squared distance two points of a cable count as one. */
+	private static final float SAME_POINT = 1.0E-10F;
+	/** How much a section may be stretched at a sharp bend, so that a cable folding back does not spike. */
+	private static final float MAX_MITRE = 3;
 	/** The corners of the square section, turning around the tangent: (side, up) signs. */
 	private static final int[][] CORNERS = {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}};
 
@@ -180,13 +184,45 @@ public final class CableMesh {
 		Vector3f across = across(points);
 		Vector3f side = across;
 		for (int i = 0; i < rings.length; i++) {
-			Vector3f before = local(points.get(Math.max(0, i - 1)), origin);
-			Vector3f after = local(points.get(Math.min(rings.length - 1, i + 1)), origin);
-			Vector3f tangent = after.sub(before).normalize();
+			Vector3f here = local(points.get(i), origin);
+			Vector3f entering = direction(local(points.get(Math.max(0, i - 1)), origin), here);
+			Vector3f leaving = direction(here, local(points.get(Math.min(rings.length - 1, i + 1)), origin));
+			Vector3f tangent = new Vector3f(entering).add(leaving);
+			if (tangent.lengthSquared() < VERTICAL) {
+				tangent.set(leaving.lengthSquared() > 0 ? leaving : entering);
+			}
+			tangent.normalize();
 			side = side(tangent, across, side);
-			rings[i] = ring(local(points.get(i), origin), tangent, side);
+			rings[i] = mitred(ring(here, tangent, side), here, new Vector3f[] {entering, leaving}, tangent);
 		}
 		return rings;
+	}
+
+	/** The unit direction from {@code from} to {@code to}, or nothing when they are the same point. */
+	private static Vector3f direction(Vector3f from, Vector3f to) {
+		Vector3f way = new Vector3f(to).sub(from);
+		return way.lengthSquared() < SAME_POINT ? new Vector3f() : way.normalize();
+	}
+
+	/**
+	 * {@code ring}, stretched across the bend where the tube turns, as a mitre joint: the tube keeps its full width on
+	 * both sides of the bend instead of narrowing and slanting at its corner.
+	 *
+	 * @param ways the unit directions into and out of the bend
+	 */
+	private static Vector3f[] mitred(Vector3f[] ring, Vector3f centre, Vector3f[] ways, Vector3f tangent) {
+		Vector3f bend = square(new Vector3f(ways[1]).sub(ways[0]), tangent);
+		float cosine = ways[0].dot(tangent);
+		if (bend.lengthSquared() < SAME_POINT || cosine <= 0) {
+			return ring;
+		}
+		bend.normalize();
+		float stretch = Math.min(MAX_MITRE, 1 / cosine) - 1;
+		for (Vector3f corner : ring) {
+			float out = new Vector3f(corner).sub(centre).dot(bend);
+			corner.fma(stretch * out, bend);
+		}
+		return ring;
 	}
 
 	/**

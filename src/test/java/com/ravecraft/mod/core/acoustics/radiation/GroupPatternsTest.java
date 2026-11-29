@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -82,5 +84,35 @@ class GroupPatternsTest {
 		runAll();
 		assertNull(patterns.get(shape(0)));
 		assertEquals(0, tasks.size());
+	}
+
+	@Test
+	void reportsAFailureOnce() {
+		IllegalArgumentException failure = new IllegalArgumentException("bad shape");
+		List<RuntimeException> failures = new ArrayList<>();
+		GroupPatterns patterns = new GroupPatterns(tasks::add, s -> {
+			throw failure;
+		}, failures::add);
+		patterns.get(shape(0));
+		runAll();
+		assertEquals(1, failures.size());
+		assertSame(failure, failures.get(0));
+	}
+
+	@Test
+	void aRejectedSubmissionIsRetriedLater() {
+		AtomicInteger calls = new AtomicInteger();
+		GroupPatterns patterns = new GroupPatterns(task -> {
+			if (calls.incrementAndGet() == 1) {
+				throw new RejectedExecutionException("full");
+			}
+			tasks.add(task);
+		}, s -> RadiationPattern.FLAT);
+		assertNull(patterns.get(shape(0)));
+		assertEquals(0, tasks.size());
+		assertNull(patterns.get(shape(0)));
+		assertEquals(1, tasks.size());
+		runAll();
+		assertSame(RadiationPattern.FLAT, patterns.get(shape(0)));
 	}
 }

@@ -3,6 +3,8 @@ package com.ravecraft.mod.core.acoustics.radiation;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
@@ -18,6 +20,7 @@ public final class GroupPatterns {
 
 	private final Executor executor;
 	private final Function<GroupShape, RadiationPattern> compute;
+	private final Consumer<RuntimeException> onFailure;
 	private final Map<GroupShape, State> entries = new LinkedHashMap<>(MAX_SHAPES, LOAD_FACTOR, true) {
 		private static final long serialVersionUID = 1L;
 
@@ -39,8 +42,21 @@ public final class GroupPatterns {
 	 * @param compute computes the pattern of a shape; it may throw, which leaves that shape without a pattern
 	 */
 	public GroupPatterns(Executor executor, Function<GroupShape, RadiationPattern> compute) {
+		this(executor, compute, e -> { });
+	}
+
+	/**
+	 * Creates an empty cache that reports the computations that fail.
+	 *
+	 * @param executor where the patterns are computed
+	 * @param compute computes the pattern of a shape; it may throw, which leaves that shape without a pattern
+	 * @param onFailure told, from the executor's thread, of each computation that threw
+	 */
+	public GroupPatterns(Executor executor, Function<GroupShape, RadiationPattern> compute,
+		Consumer<RuntimeException> onFailure) {
 		this.executor = executor;
 		this.compute = compute;
+		this.onFailure = onFailure;
 	}
 
 	/**
@@ -66,13 +82,21 @@ public final class GroupPatterns {
 		return entry.pattern;
 	}
 
-	private void submit(GroupShape shape, State entry) {
-		executor.execute(() -> {
-			try {
-				entry.pattern = compute.apply(shape);
-			} catch (RuntimeException e) {
-				entry.pattern = null;
+	private void submit(GroupShape shape, State state) {
+		try {
+			executor.execute(() -> run(shape, state));
+		} catch (RejectedExecutionException e) {
+			synchronized (entries) {
+				entries.remove(shape, state);
 			}
-		});
+		}
+	}
+
+	private void run(GroupShape shape, State state) {
+		try {
+			state.pattern = compute.apply(shape);
+		} catch (RuntimeException e) {
+			onFailure.accept(e);
+		}
 	}
 }

@@ -85,7 +85,12 @@ class CableCurveTest {
 
 	/** Every piece of {@code points} stays out of the block at {@code from}, but for a pixel. */
 	private static void staysOutOfTheBlock(List<Vec> points, double from) {
-		double tolerance = 1.0 / 16;
+		staysOutOfTheBlock(points, from, 11);
+	}
+
+	/** Every piece of {@code points} stays out of the blocks at {@code from}, up to {@code top}, but for a pixel. */
+	private static void staysOutOfTheBlock(List<Vec> points, double from, double top) {
+		double tolerance = 0.25 / 16;
 		for (int i = 0; i + 1 < points.size(); i++) {
 			Vec a = points.get(i);
 			Vec b = points.get(i + 1);
@@ -93,7 +98,7 @@ class CableCurveTest {
 				double t = k / 16.0;
 				Vec p = new Vec(a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t, a.z() + (b.z() - a.z()) * t);
 				double depth = Math.min(Math.min(Math.min(p.x() - from, from + 1 - p.x()), Math.min(p.z(), 1 - p.z())),
-						Math.min(11 - p.y(), p.y() - 10));
+						Math.min(top - p.y(), p.y() - 10));
 				assertTrue(depth < tolerance, "through the block at " + p);
 			}
 		}
@@ -115,6 +120,33 @@ class CableCurveTest {
 			double angle = turn * Math.PI / 24;
 			Vec far = new Vec(0.9 + 3 * Math.cos(angle), 10.5, 0.2 + 3 * Math.sin(angle));
 			staysOutOfTheBlock(CableCurve.points(new Vec(0.9, 10.7, 0.2), far, blockOnFloor(1)), 1);
+		}
+	}
+
+	@Test
+	void climbsOverABlockEdgeFromItsSideWithoutCuttingThroughIt() {
+		for (int turn = 0; turn < 12; turn++) {
+			double angle = turn * Math.PI / 12;
+			Vec far = new Vec(1.5 + 1.5 * Math.cos(angle), 10.4, 0.5 + 1.5 * Math.sin(angle));
+			staysOutOfTheBlock(CableCurve.points(new Vec(1.5, 10.3, -0.15), far, blockOnFloor(1)), 1);
+		}
+	}
+
+	/** The floor, with two blocks stacked from x = 1 to 2, z = 0 to 1: each block's top is where it stops. */
+	private static final CableCurve.Ground COLUMN = (x, y, z) -> {
+		boolean inside = x >= 1 && x < 2 && y < 12;
+		if (inside && z >= 0 && z < 1 && y >= 10) {
+			return Math.floor(y) + 1;
+		}
+		return y < 10 ? 10 : Double.NaN;
+	};
+
+	@Test
+	void comesDownTheSideOfAColumnWithoutCuttingThroughIt() {
+		for (int turn = 0; turn < 12; turn++) {
+			double angle = turn * Math.PI / 12;
+			Vec far = new Vec(1.5 + 1.6 * Math.cos(angle), 10.3, 0.5 + 1.6 * Math.sin(angle));
+			staysOutOfTheBlock(CableCurve.points(new Vec(1.5, 12.2, 0.5), far, COLUMN), 1, 12);
 		}
 	}
 

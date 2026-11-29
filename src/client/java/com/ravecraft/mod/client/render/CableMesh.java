@@ -42,7 +42,8 @@ public final class CableMesh {
 	private static final int[] TIP_ALONG = {8, 8, 1, 3};
 	private static final int[] BODY_ACROSS = {1, 2, 3, 1};
 	private static final int[] BODY_ALONG = {6, 1, 1, 3};
-	private static final float SHEATH_V = 0.5F;
+	/** How long the sheath's texture is before it starts again, in texels: one per pixel of cable. */
+	private static final float SHEATH_TEXELS = 8;
 	private static final int SIDES = 4;
 	private static final int OPAQUE = 0xFF;
 	private static final int WHITE = 0xFFFFFFFF;
@@ -51,6 +52,8 @@ public final class CableMesh {
 	private static final int GREEN_SHIFT = 8;
 	/** Below this horizontal length a tangent counts as vertical, and the tube's sides follow the x axis. */
 	private static final float VERTICAL = 1.0E-4F;
+	/** Under this squared length, the way across the cable runs too near its tangent to give the section's side. */
+	private static final float LEANING = 0.25F;
 	/** The corners of the square section, turning around the tangent: (side, up) signs. */
 	private static final int[][] CORNERS = {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}};
 
@@ -86,11 +89,11 @@ public final class CableMesh {
 	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, List<Vec> points, int[] lights,
 			int color, Vec origin) {
 		Vector3f[][] rings = rings(points, origin);
+		float[] along = along(rings);
 		collector.submitCustomGeometry(poseStack, renderType(), (pose, buffer) -> {
 			for (int i = 0; i + 1 < rings.length; i++) {
-				for (int side = 0; side < SIDES; side++) {
-					sideQuad(pose, buffer, rings[i], rings[i + 1], side, new int[] {lights[i], lights[i + 1], color});
-				}
+				piece(pose, buffer, new Span(rings[i], rings[i + 1], along[i], along[i + 1]),
+						new int[] {lights[i], lights[i + 1], color});
 			}
 		});
 	}
@@ -174,23 +177,38 @@ public final class CableMesh {
 	/** The four corners of the tube's section at each point, relative to {@code origin}. */
 	private static Vector3f[][] rings(List<Vec> points, Vec origin) {
 		Vector3f[][] rings = new Vector3f[points.size()][];
-		Vector3f side = new Vector3f();
+		Vector3f across = across(points);
+		Vector3f side = across;
 		for (int i = 0; i < rings.length; i++) {
 			Vector3f before = local(points.get(Math.max(0, i - 1)), origin);
 			Vector3f after = local(points.get(Math.min(rings.length - 1, i + 1)), origin);
 			Vector3f tangent = after.sub(before).normalize();
-			side = side(tangent, side);
+			side = side(tangent, across, side);
 			rings[i] = ring(local(points.get(i), origin), tangent, side);
 		}
 		return rings;
 	}
 
 	/**
-	 * The side of the section square to {@code tangent}: the previous section's side, turned as little as possible so
-	 * that the tube never twists; at the first section, level.
+	 * The level way across the cable, square to the upright plane it hangs in: the sides of its section follow it, so
+	 * that each side of the tube faces the same way all along it.
 	 */
-	private static Vector3f side(Vector3f tangent, Vector3f previous) {
-		Vector3f side = new Vector3f(previous).fma(-previous.dot(tangent), tangent);
+	private static Vector3f across(List<Vec> points) {
+		Vec a = points.getFirst();
+		Vec b = points.getLast();
+		Vector3f across = new Vector3f((float) (a.z() - b.z()), 0, (float) (b.x() - a.x()));
+		return across.lengthSquared() < VERTICAL ? new Vector3f(1, 0, 0) : across.normalize();
+	}
+
+	/**
+	 * The side of the section square to {@code tangent}: the way {@code across} the cable, or where the tangent runs
+	 * nearly that way, as at a plug, the previous section's side turned as little as possible.
+	 */
+	private static Vector3f side(Vector3f tangent, Vector3f across, Vector3f previous) {
+		Vector3f side = square(across, tangent);
+		if (side.lengthSquared() < LEANING) {
+			side = square(previous, tangent);
+		}
 		if (side.lengthSquared() < VERTICAL) {
 			side = new Vector3f(tangent).cross(0, 1, 0);
 		}
@@ -198,6 +216,62 @@ public final class CableMesh {
 			side.set(1, 0, 0);
 		}
 		return side.normalize();
+	}
+
+	/** {@code vector} without its part along the unit {@code tangent}. */
+	private static Vector3f square(Vector3f vector, Vector3f tangent) {
+		return new Vector3f(vector).fma(-vector.dot(tangent), tangent);
+	}
+
+	/** How far along the tube each section is, in pixels. */
+	private static float[] along(Vector3f[][] rings) {
+		float[] along = new float[rings.length];
+		for (int i = 1; i < rings.length; i++) {
+			along[i] = along[i - 1] + centre(rings[i]).distance(centre(rings[i - 1])) / PIXEL;
+		}
+		return along;
+	}
+
+	/**
+	 * A piece of tube between two sections.
+	 *
+	 * @param start the section at its start
+	 * @param end the section at its end
+	 * @param from how far along the tube it starts, in pixels
+	 * @param to how far along the tube it ends, in pixels
+	 */
+	private record Span(Vector3f[] start, Vector3f[] end, float from, float to) {
+	}
+
+	/**
+	 * One piece of tube, one texel of its sheath per pixel: cut where the sheath's texture starts again.
+	 *
+	 * @param shade the light at the piece's start and end, then the cable's colour
+	 */
+	private static void piece(PoseStack.Pose pose, VertexConsumer buffer, Span span, int[] shade) {
+		float from = span.from();
+		Vector3f[] start = span.start();
+		while (from < span.to()) {
+			float base = (float) Math.floor(from / SHEATH_TEXELS) * SHEATH_TEXELS;
+			float cut = Math.min(span.to(), base + SHEATH_TEXELS);
+			Vector3f[] end = cut >= span.to() ? span.end() : between(span, cut);
+			Span part = new Span(start, end, from - base, cut - base);
+			for (int side = 0; side < SIDES; side++) {
+				sideQuad(pose, buffer, part, side, shade);
+			}
+			from = cut;
+			start = end;
+		}
+	}
+
+	/** The section of {@code span} at {@code at} pixels along the tube. */
+	private static Vector3f[] between(Span span, float at) {
+		float part = (at - span.from()) / (span.to() - span.from());
+		Vector3f[] ring = new Vector3f[SIDES];
+		for (int k = 0; k < SIDES; k++) {
+			ring[k] = new Vector3f(span.start()[k]).lerp(span.end()[k], part);
+		}
+		return ring;
 	}
 
 	/** The section's corners around {@code centre}, square to {@code tangent}, with {@code unitSide} as its side. */
@@ -212,23 +286,25 @@ public final class CableMesh {
 	}
 
 	/**
-	 * One side of one piece of tube, counter-clockwise seen from outside.
+	 * One side of one piece of tube, counter-clockwise seen from outside: a column of the sheath, one texel wide.
 	 *
+	 * @param span the piece, from and to in texels down the sheath
 	 * @param shade the light at the piece's start and end, then the cable's colour
 	 */
-	private static void sideQuad(PoseStack.Pose pose, VertexConsumer buffer, Vector3f[] start, Vector3f[] end,
-			int side, int[] shade) {
+	private static void sideQuad(PoseStack.Pose pose, VertexConsumer buffer, Span span, int side, int[] shade) {
+		Vector3f[] start = span.start();
+		Vector3f[] end = span.end();
 		int next = (side + 1) % SIDES;
 		Vector3f normal = new Vector3f(start[side]).add(start[next]).add(end[side]).add(end[next]).mul(1F / SIDES)
 				.sub(centre(start)).normalize();
-		float u0 = (float) side / SIDES;
-		float u1 = (float) (side + 1) / SIDES;
+		float u0 = (side + 1) * TEXEL;
+		float u1 = u0 + TEXEL;
 		Paint atStart = new Paint(shade[0], shade[2], normal);
 		Paint atEnd = new Paint(shade[1], shade[2], normal);
-		vertex(pose, buffer, start[side], u0, 0, atStart);
-		vertex(pose, buffer, end[side], u0, SHEATH_V, atEnd);
-		vertex(pose, buffer, end[next], u1, SHEATH_V, atEnd);
-		vertex(pose, buffer, start[next], u1, 0, atStart);
+		vertex(pose, buffer, start[side], u0, span.from() * TEXEL, atStart);
+		vertex(pose, buffer, end[side], u0, span.to() * TEXEL, atEnd);
+		vertex(pose, buffer, end[next], u1, span.to() * TEXEL, atEnd);
+		vertex(pose, buffer, start[next], u1, span.from() * TEXEL, atStart);
 	}
 
 	private static Vector3f centre(Vector3f[] ring) {

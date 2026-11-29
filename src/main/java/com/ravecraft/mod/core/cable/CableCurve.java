@@ -22,8 +22,12 @@ public final class CableCurve {
 	/** How many times the pieces cutting through the ground are split, and how many points a cable may reach. */
 	private static final int REFINE_ROUNDS = 5;
 	private static final int MAX_POINTS = 96;
-	/** Where each piece is checked for the ground, along it. */
-	private static final double[] SAMPLES = {0.25, 0.5, 0.75};
+	/** How many times each piece is checked for the ground, evenly along it. */
+	private static final int SAMPLES = 8;
+	/** How many halvings find where a piece sinks into the ground: under a thousandth of the piece. */
+	private static final int EDGE_ROUNDS = 10;
+	/** How many blocks stacked under a point the cable may be raised over. */
+	private static final int MAX_STACK = 16;
 	private static final double SOLVER_MAX = 40;
 
 	private CableCurve() {
@@ -81,7 +85,7 @@ public final class CableCurve {
 	}
 
 	/**
-	 * {@code points}, with a point raised onto {@code ground} in the middle of each piece that cuts through it, again
+	 * {@code points}, with the points where each piece goes into {@code ground} raised onto it, again
 	 * on the new pieces, so that a cable climbing onto a block follows its edge instead of crossing its corner.
 	 */
 	private static List<Vec> refined(List<Vec> points, Ground ground) {
@@ -101,24 +105,66 @@ public final class CableCurve {
 		return current;
 	}
 
-	/** The points of the piece from {@code a} to {@code b}, a quarter, half and three quarters along, that sink into
-	 * {@code ground}, raised onto it. */
+	/**
+	 * Where the piece from {@code a} to {@code b} goes into and out of {@code ground}, raised onto it: the cable then
+	 * passes over the very edge of a block it climbs onto instead of cutting its corner.
+	 */
 	private static List<Vec> raisedAlong(Vec a, Vec b, Ground ground) {
-		List<Vec> raised = new ArrayList<>(SAMPLES.length);
-		for (double part : SAMPLES) {
-			Vec point = mix(a, b, part, (b.y() - a.y()) * part);
-			Vec onIt = onGround(point, ground);
-			if (!onIt.equals(point)) {
-				raised.add(onIt);
+		List<Vec> raised = new ArrayList<>();
+		double previous = 0;
+		boolean wasSunk = sunk(a, b, 0, ground);
+		for (int k = 1; k <= SAMPLES; k++) {
+			double part = (double) k / SAMPLES;
+			boolean isSunk = sunk(a, b, part, ground);
+			if (isSunk != wasSunk) {
+				double edge = wasSunk ? edge(a, b, part, previous, ground) : edge(a, b, previous, part, ground);
+				raised.add(onGround(along(a, b, edge), ground));
 			}
+			previous = part;
+			wasSunk = isSunk;
 		}
 		return raised;
 	}
 
-	/** {@code point}, raised onto {@code ground} when its underside would sink into it. */
+	/** Where, between {@code open} and {@code solid} along the piece, it sinks into {@code ground}: just inside. */
+	private static double edge(Vec a, Vec b, double open, double solid, Ground ground) {
+		double out = open;
+		double in = solid;
+		for (int i = 0; i < EDGE_ROUNDS; i++) {
+			double middle = (out + in) / 2;
+			if (sunk(a, b, middle, ground)) {
+				in = middle;
+			} else {
+				out = middle;
+			}
+		}
+		return in;
+	}
+
+	private static boolean sunk(Vec a, Vec b, double part, Ground ground) {
+		Vec point = along(a, b, part);
+		return !onGround(point, ground).equals(point);
+	}
+
+	/** The point {@code part} of the way along the straight piece from {@code a} to {@code b}. */
+	private static Vec along(Vec a, Vec b, double part) {
+		return mix(a, b, part, (b.y() - a.y()) * part);
+	}
+
+	/**
+	 * {@code point}, raised onto {@code ground} when its underside would sink into it: onto the top of the whole stack of
+	 * blocks it sinks into, not just of the lowest one.
+	 */
 	private static Vec onGround(Vec point, Ground ground) {
-		double top = ground.top(point.x(), point.y() - REST, point.z());
-		return Double.isNaN(top) || top + REST <= point.y() ? point : new Vec(point.x(), top + REST, point.z());
+		double y = point.y();
+		for (int i = 0; i < MAX_STACK; i++) {
+			double top = ground.top(point.x(), y - REST, point.z());
+			if (Double.isNaN(top) || top + REST <= y) {
+				break;
+			}
+			y = top + REST;
+		}
+		return y == point.y() ? point : new Vec(point.x(), y, point.z());
 	}
 
 	/** The point {@code part} of the way from {@code a} to {@code b} seen from above, {@code rise} above {@code a}. */

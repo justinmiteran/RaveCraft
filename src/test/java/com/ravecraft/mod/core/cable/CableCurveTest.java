@@ -72,27 +72,49 @@ class CableCurveTest {
 		assertEquals(b, points.getLast());
 	}
 
-	/** The floor, with a block from x = 2 to x = 3 standing on it. */
-	private static final CableCurve.Ground BLOCK_ON_FLOOR = (x, y, z) -> {
-		if (x >= 2 && x < 3 && y < 11) {
-			return 11;
-		}
-		return y < 10 ? 10 : Double.NaN;
-	};
+	/** The floor, with a block from x = {@code from} to x = {@code from + 1}, z = 0 to z = 1, standing on it. */
+	private static CableCurve.Ground blockOnFloor(double from) {
+		return (x, y, z) -> {
+			boolean inside = x >= from && x < from + 1 && y < 11;
+			if (inside && z >= 0 && z < 1) {
+				return 11;
+			}
+			return y < 10 ? 10 : Double.NaN;
+		};
+	}
 
-	@Test
-	void climbsOverABlockWithoutCuttingThroughIt() {
-		List<Vec> points = CableCurve.points(new Vec(0, 10.5, 0), new Vec(5, 10.5, 0), BLOCK_ON_FLOOR);
+	/** Every piece of {@code points} stays out of the block at {@code from}, but for a pixel. */
+	private static void staysOutOfTheBlock(List<Vec> points, double from) {
 		double tolerance = 1.0 / 16;
 		for (int i = 0; i + 1 < points.size(); i++) {
 			Vec a = points.get(i);
 			Vec b = points.get(i + 1);
-			for (int k = 1; k < 8; k++) {
-				double t = k / 8.0;
+			for (int k = 1; k < 16; k++) {
+				double t = k / 16.0;
 				Vec p = new Vec(a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t, a.z() + (b.z() - a.z()) * t);
-				double depth = Math.min(Math.min(p.x() - 2, 3 - p.x()), Math.min(11 - p.y(), p.y() - 10));
+				double depth = Math.min(Math.min(Math.min(p.x() - from, from + 1 - p.x()), Math.min(p.z(), 1 - p.z())),
+						Math.min(11 - p.y(), p.y() - 10));
 				assertTrue(depth < tolerance, "through the block at " + p);
 			}
+		}
+	}
+
+	@Test
+	void climbsOverABlockWithoutCuttingThroughIt() {
+		staysOutOfTheBlock(CableCurve.points(new Vec(0, 10.5, 0.5), new Vec(5, 10.5, 0.5), blockOnFloor(2)), 2);
+	}
+
+	@Test
+	void leavesABlockItLiesOnWithoutCuttingThroughIt() {
+		staysOutOfTheBlock(CableCurve.points(new Vec(0.9, 10.5, 0.5), new Vec(12, 10.5, 0.5), blockOnFloor(1)), 1);
+	}
+
+	@Test
+	void crossesABlockCornerWithoutCuttingThroughIt() {
+		for (int turn = 0; turn < 12; turn++) {
+			double angle = turn * Math.PI / 24;
+			Vec far = new Vec(0.9 + 3 * Math.cos(angle), 10.5, 0.2 + 3 * Math.sin(angle));
+			staysOutOfTheBlock(CableCurve.points(new Vec(0.9, 10.7, 0.2), far, blockOnFloor(1)), 1);
 		}
 	}
 

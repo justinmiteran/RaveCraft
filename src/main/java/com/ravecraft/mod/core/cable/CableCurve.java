@@ -22,7 +22,8 @@ public final class CableCurve {
 	/** How many times the pieces cutting through the ground are split, and how many points a cable may reach. */
 	private static final int REFINE_ROUNDS = 5;
 	private static final int MAX_POINTS = 96;
-	private static final double HALF = 0.5;
+	/** Where each piece is checked for the ground, along it. */
+	private static final double[] SAMPLES = {0.25, 0.5, 0.75};
 	private static final double SOLVER_MAX = 40;
 
 	private CableCurve() {
@@ -89,12 +90,7 @@ public final class CableCurve {
 			List<Vec> next = new ArrayList<>(current.size() * 2);
 			next.add(current.getFirst());
 			for (int i = 1; i < current.size(); i++) {
-				Vec middle = mix(current.get(i - 1), current.get(i), HALF,
-						(current.get(i).y() - current.get(i - 1).y()) * HALF);
-				Vec raised = onGround(middle, ground);
-				if (!raised.equals(middle)) {
-					next.add(raised);
-				}
+				next.addAll(raisedAlong(current.get(i - 1), current.get(i), ground));
 				next.add(current.get(i));
 			}
 			if (next.size() == current.size()) {
@@ -103,6 +99,20 @@ public final class CableCurve {
 			current = next;
 		}
 		return current;
+	}
+
+	/** The points of the piece from {@code a} to {@code b}, a quarter, half and three quarters along, that sink into
+	 * {@code ground}, raised onto it. */
+	private static List<Vec> raisedAlong(Vec a, Vec b, Ground ground) {
+		List<Vec> raised = new ArrayList<>(SAMPLES.length);
+		for (double part : SAMPLES) {
+			Vec point = mix(a, b, part, (b.y() - a.y()) * part);
+			Vec onIt = onGround(point, ground);
+			if (!onIt.equals(point)) {
+				raised.add(onIt);
+			}
+		}
+		return raised;
 	}
 
 	/** {@code point}, raised onto {@code ground} when its underside would sink into it. */

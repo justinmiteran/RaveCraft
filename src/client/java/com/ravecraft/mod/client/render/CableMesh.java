@@ -174,22 +174,35 @@ public final class CableMesh {
 	/** The four corners of the tube's section at each point, relative to {@code origin}. */
 	private static Vector3f[][] rings(List<Vec> points, Vec origin) {
 		Vector3f[][] rings = new Vector3f[points.size()][];
+		Vector3f side = new Vector3f();
 		for (int i = 0; i < rings.length; i++) {
 			Vector3f before = local(points.get(Math.max(0, i - 1)), origin);
 			Vector3f after = local(points.get(Math.min(rings.length - 1, i + 1)), origin);
-			rings[i] = ring(local(points.get(i), origin), after.sub(before));
+			Vector3f tangent = after.sub(before).normalize();
+			side = side(tangent, side);
+			rings[i] = ring(local(points.get(i), origin), tangent, side);
 		}
 		return rings;
 	}
 
-	/** The section's corners around {@code centre}, square to {@code tangent}. */
-	private static Vector3f[] ring(Vector3f centre, Vector3f tangent) {
-		tangent.normalize();
-		Vector3f side = new Vector3f(tangent).cross(0, 1, 0);
+	/**
+	 * The side of the section square to {@code tangent}: the previous section's side, turned as little as possible so
+	 * that the tube never twists; at the first section, level.
+	 */
+	private static Vector3f side(Vector3f tangent, Vector3f previous) {
+		Vector3f side = new Vector3f(previous).fma(-previous.dot(tangent), tangent);
+		if (side.lengthSquared() < VERTICAL) {
+			side = new Vector3f(tangent).cross(0, 1, 0);
+		}
 		if (side.lengthSquared() < VERTICAL) {
 			side.set(1, 0, 0);
 		}
-		side.normalize(HALF_WIDTH);
+		return side.normalize();
+	}
+
+	/** The section's corners around {@code centre}, square to {@code tangent}, with {@code unitSide} as its side. */
+	private static Vector3f[] ring(Vector3f centre, Vector3f tangent, Vector3f unitSide) {
+		Vector3f side = new Vector3f(unitSide).mul(HALF_WIDTH);
 		Vector3f up = new Vector3f(side).cross(tangent).normalize(HALF_WIDTH);
 		Vector3f[] corners = new Vector3f[SIDES];
 		for (int k = 0; k < SIDES; k++) {

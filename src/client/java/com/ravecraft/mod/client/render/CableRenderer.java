@@ -97,19 +97,24 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		long time = level.getGameTime();
 		Computed known = computed.get(device);
 		if (known == null || !known.views().equals(views) || Math.abs(time - known.time()) >= GROUND_TICKS) {
-			known = new Computed(views, time, compute(views, CableGround.of(level)));
+			known = new Computed(views, time, compute(views, level, device.getBlockPos()));
 			computed.put(device, known);
 		}
 		return known.cables();
 	}
 
-	private static List<Hanging> compute(List<CableView> views, CableCurve.Ground ground) {
+	/** Each cable this device draws, from the tip of one plug to the tip of the other, lying on the ground. */
+	private static List<Hanging> compute(List<CableView> views, Level level, BlockPos self) {
+		CableCurve.Ground ground = CableGround.of(level);
+		Optional<Direction> selfOut = back(level, self);
 		List<Hanging> cables = new ArrayList<>();
 		for (CableView view : views) {
 			if (view.draws()) {
 				int color = view.color() == Segment.NO_COLOR ? CableMesh.UNDYED : view.color();
-				cables.add(new Hanging(CableCurve.points(view.from(), view.to(), ground), color, view.from(), view.to(),
-						CableDevice.blockPos(view.otherEnd())));
+				BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
+				List<Vec> points = CableCurve.points(CableMesh.plugTip(view.from(), selfOut),
+						CableMesh.plugTip(view.to(), back(level, otherEnd)), ground);
+				cables.add(new Hanging(points, color, view.from(), view.to(), otherEnd));
 			}
 		}
 		return cables;

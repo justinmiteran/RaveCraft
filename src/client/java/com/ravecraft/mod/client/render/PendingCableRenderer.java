@@ -43,12 +43,13 @@ public final class PendingCableRenderer {
 	/**
 	 * One held cable ready to submit.
 	 *
-	 * @param points its points, in the world
+	 * @param socket the socket it was started at, in the world
+	 * @param points its points, from its plug's tip, in the world
 	 * @param lights the light at each point
 	 * @param color its colour as 0xRRGGBB
 	 * @param out the way out of the started device's back, if known
 	 */
-	private record Drawn(List<Vec> points, int[] lights, int color, Optional<Direction> out) {
+	private record Drawn(Vec socket, List<Vec> points, int[] lights, int color, Optional<Direction> out) {
 	}
 
 	/** Takes the held cables at the end of each extraction and submits them with the frame. */
@@ -75,11 +76,11 @@ public final class PendingCableRenderer {
 		}
 		return device.device().map(found -> {
 			Vec socket = SocketSpots.of(found, CableDevice.pos(start.pos()), start.socket());
-			List<Vec> points = CableCurve.points(socket, hand, CableGround.of(level));
-			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
 			Optional<Direction> out = level.getBlockState(start.pos())
 					.getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
-			return new Drawn(points, CableMesh.lights(points, level), color, out);
+			List<Vec> points = CableCurve.points(CableMesh.plugTip(socket, out), hand, CableGround.of(level));
+			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
+			return new Drawn(socket, points, CableMesh.lights(points, level), color, out);
 		});
 	}
 
@@ -106,7 +107,7 @@ public final class PendingCableRenderer {
 			CableMesh.submit(context.poseStack(), context.submitNodeCollector(), drawn.points(), drawn.lights(),
 					drawn.color(), origin);
 			drawn.out().ifPresent(out -> CableMesh.submitPlug(context.poseStack(), context.submitNodeCollector(),
-					drawn.points().getFirst(), out, CableMesh.plugPaint(drawn.lights()[0], drawn.color()), origin));
+					drawn.socket(), out, CableMesh.plugPaint(drawn.lights()[0], drawn.color()), origin));
 		}
 	}
 }

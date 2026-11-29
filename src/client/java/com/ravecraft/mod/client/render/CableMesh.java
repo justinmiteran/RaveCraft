@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -31,6 +32,8 @@ public final class CableMesh {
 	private static final float PLUG_HALF = 1.5F * PIXEL;
 	/** The depth of each of the plug's two parts, its body and its tip. */
 	private static final float PART_DEPTH = PIXEL;
+	/** How far the plug sticks out of its socket: its body and its tip. */
+	private static final double PLUG_LENGTH = 2 * PART_DEPTH;
 	private static final float TEXEL = 1F / 16;
 	/** Where the texture keeps each face of the plug, in texels: x, y, width, height. */
 	private static final int[] TIP_END = {0, 8, 3, 3};
@@ -125,6 +128,18 @@ public final class CableMesh {
 	 */
 	public static Paint plugPaint(int light, int color) {
 		return new Paint(light, color, new Vector3f());
+	}
+
+	/**
+	 * Where a cable leaves its plug: the end of the plug's tip, or the socket itself when the device has no back.
+	 *
+	 * @param socket the centre of the socket, in the world
+	 * @param out the way out of the device's back, if known
+	 * @return the start of the cable, in the world
+	 */
+	public static Vec plugTip(Vec socket, Optional<Direction> out) {
+		return out.map(way -> new Vec(socket.x() + way.getStepX() * PLUG_LENGTH, socket.y() + way.getStepY() * PLUG_LENGTH,
+				socket.z() + way.getStepZ() * PLUG_LENGTH)).orElse(socket);
 	}
 
 	private static Vector3f along(Vector3f from, Direction out, float distance) {

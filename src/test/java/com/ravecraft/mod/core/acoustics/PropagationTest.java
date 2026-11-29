@@ -4,7 +4,16 @@ import static com.ravecraft.mod.core.acoustics.DeviceProfile.PORTABLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.acoustics.radiation.BandGains;
+import com.ravecraft.mod.core.acoustics.radiation.Cabinet;
+import com.ravecraft.mod.core.acoustics.radiation.Cabinets;
+import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
+import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
+import com.ravecraft.mod.core.acoustics.radiation.RadiationPattern;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -184,5 +193,57 @@ class PropagationTest {
 		DeviceProfile top = DeviceProfiles.DEFAULT.of(SpeakerKind.RUBBER_TOP);
 		assertEquals(217.9 + 8, Propagation.relayRadius(S, top, 1, 2), 0.5);
 		assertEquals(154 + 8, Propagation.relayRadius(S, top, 1, 1), 0.5);
+	}
+
+	@Test
+	void aGroupIsNeverQuieterThanOneSpeakerInAnyBand() {
+		DeviceProfile top = DeviceProfiles.DEFAULT.of(SpeakerKind.RUBBER_TOP);
+		Cabinet single = Cabinets.of(SpeakerKind.RUBBER_TOP);
+		List<Oriented> speakers = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			speakers.add(new Oriented(new DevicePos(i, 0, 0), 0, -1));
+		}
+		GroupShape shape = GroupShape.of(SpeakerKind.RUBBER_TOP, speakers);
+		BandGains groupAxis = RadiationPattern.ofGroup(shape.cabinet(single), shape.members(single), single).at(0, 0);
+		BandGains singleAxis = RadiationPattern.of(single).at(0, 0);
+		for (double distance : new double[] {2, 5, 10, 20, 40}) {
+			BandGains group = Propagation.bandGains(S, top, 1, 8, distance, groupAxis);
+			BandGains alone = Propagation.bandGains(S, top, 1, 1, distance, singleAxis);
+			assertTrue(group.low() >= alone.low() - EPS, "low at " + distance);
+			assertTrue(group.mid() >= alone.mid() - EPS, "mid at " + distance);
+			assertTrue(group.high() >= alone.high() - EPS, "high at " + distance);
+			assertTrue(group.loudest() <= 1, "loudest at " + distance);
+		}
+	}
+
+	@Test
+	void bandGainsNeverExceedOne() {
+		DeviceProfile top = DeviceProfiles.DEFAULT.of(SpeakerKind.RUBBER_TOP);
+		double base = 0.1 * Propagation.force(S, top, 1);
+		BandGains gains = Propagation.bandGains(S, top, 0.1, 1, 1, new BandGains(3.0, 0.5, 0.2));
+		assertEquals(1, gains.low(), EPS);
+		assertEquals(base * 0.5, gains.mid(), EPS);
+		assertEquals(base * 0.2, gains.high(), EPS);
+		assertTrue(gains.mid() <= 1 && gains.high() <= 1);
+	}
+
+	@Test
+	void bandGainsMatchGainForAFlatDirection() {
+		DeviceProfile top = DeviceProfiles.DEFAULT.of(SpeakerKind.RUBBER_TOP);
+		for (int count : new int[] {1, 8}) {
+			for (double distance : new double[] {0.5, 3, 20, 150, 300}) {
+				double expected = Propagation.gain(S, top, 0.7, count, distance, 1);
+				BandGains gains = Propagation.bandGains(S, top, 0.7, count, distance, BandGains.FLAT);
+				assertEquals(expected, gains.low(), EPS);
+				assertEquals(expected, gains.mid(), EPS);
+				assertEquals(expected, gains.high(), EPS);
+			}
+		}
+	}
+
+	@Test
+	void bandGainsAreSilentAtVolumeZero() {
+		DeviceProfile top = DeviceProfiles.DEFAULT.of(SpeakerKind.RUBBER_TOP);
+		assertEquals(new BandGains(0, 0, 0), Propagation.bandGains(S, top, 0, 8, 5, BandGains.FLAT));
 	}
 }

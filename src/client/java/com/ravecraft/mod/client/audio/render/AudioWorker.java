@@ -209,7 +209,8 @@ final class AudioWorker extends Thread {
 
 	/**
 	 * The gain of {@code output} at {@code ear}: its direction and propagation, then its occlusion and the head's.
-	 * The gain is the one of the band its direction keeps loudest; the output's filter brings the others down. A
+	 * Each band is capped on its own; the gain is the loudest band's and the output's filter brings the others down
+	 * (without EFX, the mids' alone), so a group is never quieter than one speaker in any band. A
 	 * group is heard in the direction of its centre, at the distance of its nearest speaker. A leaving output with no
 	 * source has nothing to fade out: it is gone at once, and never gets a source again.
 	 */
@@ -227,11 +228,12 @@ final class AudioWorker extends Thread {
 		double dz = ear.z - output.z;
 		double distance = output.nearest(ear.x, ear.y, ear.z);
 		BandGains heard = output.axis.heard(SpeakerRadiation.pattern(output.kind, output.shape), dx, dy, dz);
+		BandGains bands = Propagation.bandGains(settings, output.profile, output.volume, output.count, distance, heard);
 		boolean filter = AcousticRenderer.efxWanted();
-		output.radiation = filter ? heard.relative() : BandGains.FLAT;
+		output.radiation = filter ? bands.relative() : BandGains.FLAT;
 		output.distance = distance;
-		output.gain = output.powered ? Propagation.gain(settings, output.profile, output.volume, output.count,
-				distance, filter ? heard.loudest() : heard.mid()) : 0;
+		double bandGain = filter ? bands.loudest() : bands.mid();
+		output.gain = output.powered ? bandGain : 0;
 		boolean known = occlude(output, dt);
 		// Before the selection: the sources go to the speakers that are loudest once muffled. An output not
 		// traced yet ranks 0 and gets no source.

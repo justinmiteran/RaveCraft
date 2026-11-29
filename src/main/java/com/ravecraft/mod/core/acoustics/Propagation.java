@@ -1,5 +1,7 @@
 package com.ravecraft.mod.core.acoustics;
 
+import com.ravecraft.mod.core.acoustics.radiation.BandGains;
+
 /**
  * Realistic sound propagation: inverse distance law (−6 dB per doubling with rolloff 1), a range derived from the
  * device's power and sensitivity, a smooth fade over the end of that range, the gain of the listener's direction, and
@@ -143,6 +145,30 @@ public final class Propagation {
 		}
 		double level = Math.min(1, volume * force(settings, profile, count) * distanceGain(settings.rolloff(), distance));
 		return level * fade(distance, range(settings, profile, volume, count), settings.fadeFraction()) * directionGain;
+	}
+
+	/**
+	 * Linear gain of each band at the listener for a group of {@code count} devices, each capped on its own:
+	 * {@code min(1, volume × force / d^rolloff × direction)}, faded over the end of the range. A band the direction
+	 * makes louder than the axis (the bass of a group) never pushes the others down, and no band goes above 1.
+	 *
+	 * @param settings the acoustic settings
+	 * @param profile the device
+	 * @param volume the volume, 0 to 1
+	 * @param count the number of devices in the group
+	 * @param distance the distance, in blocks
+	 * @param direction the gain of each band in the listener's direction, 1 on the device's axis
+	 * @return the linear gain of each band, 0 to 1; all 0 when silent
+	 */
+	public static BandGains bandGains(AcousticSettings settings, DeviceProfile profile, double volume, int count,
+			double distance, BandGains direction) {
+		if (volume <= 0) {
+			return new BandGains(0, 0, 0);
+		}
+		double level = volume * force(settings, profile, count) * distanceGain(settings.rolloff(), distance);
+		double faded = fade(distance, range(settings, profile, volume, count), settings.fadeFraction());
+		return new BandGains(Math.min(1, level * direction.low()) * faded, Math.min(1, level * direction.mid()) * faded,
+				Math.min(1, level * direction.high()) * faded);
 	}
 
 	/**

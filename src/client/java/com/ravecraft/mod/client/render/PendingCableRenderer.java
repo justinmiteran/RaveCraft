@@ -44,7 +44,7 @@ public final class PendingCableRenderer {
 	 * One held cable ready to submit.
 	 *
 	 * @param socket the socket it was started at, in the world
-	 * @param points its points, from its plug's tip, in the world
+	 * @param points its points, from its socket, in the world
 	 * @param lights the light at each point
 	 * @param color its colour as 0xRRGGBB
 	 * @param out the way out of the started device's back, if known
@@ -78,7 +78,8 @@ public final class PendingCableRenderer {
 			Vec socket = SocketSpots.of(found, CableDevice.pos(start.pos()), start.socket());
 			Optional<Direction> out = level.getBlockState(start.pos())
 					.getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
-			List<Vec> points = CableCurve.points(CableMesh.plugTip(socket, out), hand, CableGround.of(level));
+			List<Vec> curve = CableCurve.points(CableMesh.plugTip(socket, out), hand, CableGround.of(level));
+			List<Vec> points = CableMesh.throughPlugs(socket, out, curve, hand, Optional.empty());
 			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
 			return new Drawn(socket, points, CableMesh.lights(points, level), color, out);
 		});

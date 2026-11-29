@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.acoustics.Vec;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -140,6 +141,26 @@ public final class CableMesh {
 	public static Vec plugTip(Vec socket, Optional<Direction> out) {
 		return out.map(way -> new Vec(socket.x() + way.getStepX() * PLUG_LENGTH, socket.y() + way.getStepY() * PLUG_LENGTH,
 				socket.z() + way.getStepZ() * PLUG_LENGTH)).orElse(socket);
+	}
+
+	/**
+	 * A cable's points with its plugged ends drawn from inside their plugs: the curve starts at a plug's tip, so that
+	 * it does not run along the device's back, and the cable goes on through the tip to the socket.
+	 *
+	 * @param from the socket at the curve's start
+	 * @param fromOut the way out of its device's back, if known
+	 * @param curve the curve, from tip to tip
+	 * @param to the socket at the curve's end, if it is plugged
+	 * @param toOut the way out of that device's back, if known
+	 * @return the points to draw, from socket to socket where there are plugs
+	 */
+	public static List<Vec> throughPlugs(Vec from, Optional<Direction> fromOut, List<Vec> curve, Vec to,
+			Optional<Direction> toOut) {
+		List<Vec> points = new ArrayList<>(curve.size() + 2);
+		fromOut.ifPresent(out -> points.add(from));
+		points.addAll(curve);
+		toOut.ifPresent(out -> points.add(to));
+		return points;
 	}
 
 	private static Vector3f along(Vector3f from, Direction out, float distance) {

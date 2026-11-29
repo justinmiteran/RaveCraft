@@ -103,7 +103,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		return known.cables();
 	}
 
-	/** Each cable this device draws, from the tip of one plug to the tip of the other, lying on the ground. */
+	/** Each cable this device draws, shaped from the tip of one plug to the tip of the other, lying on the ground. */
 	private static List<Hanging> compute(List<CableView> views, Level level, BlockPos self) {
 		CableCurve.Ground ground = CableGround.of(level);
 		Optional<Direction> selfOut = back(level, self);
@@ -112,8 +112,10 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 			if (view.draws()) {
 				int color = view.color() == Segment.NO_COLOR ? CableMesh.UNDYED : view.color();
 				BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
-				List<Vec> points = CableCurve.points(CableMesh.plugTip(view.from(), selfOut),
-						CableMesh.plugTip(view.to(), back(level, otherEnd)), ground);
+				Optional<Direction> otherOut = back(level, otherEnd);
+				List<Vec> curve = CableCurve.points(CableMesh.plugTip(view.from(), selfOut),
+						CableMesh.plugTip(view.to(), otherOut), ground);
+				List<Vec> points = CableMesh.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
 				cables.add(new Hanging(points, color, view.from(), view.to(), otherEnd));
 			}
 		}

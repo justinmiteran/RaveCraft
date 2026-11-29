@@ -8,6 +8,7 @@ import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModCreativeTabs;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -129,14 +130,20 @@ public class LinkedSpeakerGameTest {
 		tab.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false,
 				h.getLevel().registryAccess()));
 		List<Item> items = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
-		List<Item> speakers = List.of(ModBlocks.PORTABLE_SPEAKER.asItem(), ModBlocks.PARTY_SPEAKER.asItem(),
-				ModBlocks.MEDIA_PLAYER.asItem(), ModBlocks.RUBBER_TOP.asItem(), ModBlocks.MOLDED_TOP.asItem(),
-				ModBlocks.RUBBER_SUB.asItem(), ModBlocks.MOLDED_SUB.asItem(), ModItems.SPEAKER_GRILLE,
-				ModBlocks.SPEAKER_TRIPOD.asItem(), ModBlocks.SPEAKER_TRUSS.asItem(), ModItems.AUDIO_CABLE);
-		h.assertValueEqual(items.subList(items.size() - speakers.size(), items.size()), speakers, "the speakers");
-		int sheath = items.indexOf(ModItems.SHEATH_MOLD);
-		h.assertValueEqual(items.get(sheath - 1), ModItems.BOARD_MOLD, "the mold before the sheath mold");
-		h.assertValueEqual(items.get(sheath + 1), ModBlocks.machines().getFirst().asItem(), "the molds end there");
+		List<ItemLike> expected = new ArrayList<>(List.of(ModBlocks.PORTABLE_SPEAKER, ModBlocks.PARTY_SPEAKER,
+				ModBlocks.MEDIA_PLAYER, ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
+				ModBlocks.MOLDED_SUB, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS, ModItems.AUDIO_CABLE));
+		expected.addAll(ModBlocks.machines());
+		expected.addAll(ModItems.components());
+		expected.add(ModItems.SPEAKER_GRILLE);
+		expected.add(ModItems.BLANK_MOLD);
+		expected.addAll(ModItems.molds());
+		expected.addAll(List.of(ModItems.BITUMEN, ModItems.RAW_NEODYMIUM, ModBlocks.RAW_NEODYMIUM_BLOCK,
+				ModItems.NEODYMIUM_INGOT, ModBlocks.NEODYMIUM_BLOCK, ModItems.SILICON, ModBlocks.SILICON_BLOCK,
+				ModItems.SILICON_WAFER));
+		expected.addAll(ModBlocks.ores());
+		expected.addAll(ModBlocks.shaleFamily());
+		h.assertValueEqual(items, expected.stream().map(ItemLike::asItem).toList(), "the tab order");
 		h.succeed();
 	}
 

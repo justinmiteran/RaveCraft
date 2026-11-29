@@ -23,14 +23,14 @@ import org.junit.jupiter.api.Test;
 class AcousticSettingsPayloadTest {
 	private static AcousticSettings with(OcclusionSettings occlusion) {
 		AcousticSettings d = AcousticSettings.DEFAULT;
-		return new AcousticSettings(d.rolloff(), d.fadeFraction(), d.audibilityThresholdDb(), d.maxRange(), d.profiles(),
+		return new AcousticSettings(d.rolloff(), d.fadeFraction(), d.audibilityThresholdDb(), d.maxRange(), d.referenceLevelDb(), d.profiles(),
 				occlusion, d.reverb(), d.cables());
 	}
 
 	@Test
 	void codecRoundTrip() {
 		AcousticSettingsPayload payload = new AcousticSettingsPayload(
-				new AcousticSettings(0.5, 0.3, 60, 128,
+				new AcousticSettings(0.5, 0.3, 60, 128, 98,
 						DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(40, 90, -9, 120, 50, 9000)),
 						OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(20, 100)));
 		ByteBuf buf = Unpooled.buffer();
@@ -44,7 +44,7 @@ class AcousticSettingsPayloadTest {
 		DeviceProfile party = new DeviceProfile(200, 90, -3, 100);
 		AcousticSettings d = AcousticSettings.DEFAULT;
 		AcousticSettingsPayload payload = new AcousticSettingsPayload(new AcousticSettings(d.rolloff(),
-				d.fadeFraction(), d.audibilityThresholdDb(), d.maxRange(),
+				d.fadeFraction(), d.audibilityThresholdDb(), d.maxRange(), d.referenceLevelDb(),
 				DeviceProfiles.DEFAULT.with(SpeakerKind.PARTY, party), d.occlusion(), d.reverb(), d.cables()));
 		ByteBuf buf = Unpooled.buffer();
 		AcousticSettingsPayload.CODEC.encode(buf, payload);
@@ -57,7 +57,7 @@ class AcousticSettingsPayloadTest {
 	void aProfileTakesSixValues() {
 		ByteBuf buf = Unpooled.buffer();
 		AcousticSettingsPayload.CODEC.encode(buf, new AcousticSettingsPayload(AcousticSettings.DEFAULT));
-		int header = 4 * Double.BYTES;
+		int header = 5 * Double.BYTES;
 		int partyPower = header + 6 * Double.BYTES;
 		assertEquals(DeviceProfile.PARTY.powerWatts(), buf.getDouble(partyPower));
 	}
@@ -65,7 +65,7 @@ class AcousticSettingsPayloadTest {
 	@Test
 	void decodeBoundsValuesFromServer() {
 		AcousticSettingsPayload payload = new AcousticSettingsPayload(
-				new AcousticSettings(Double.NaN, 0.3, 68, 9999,
+				new AcousticSettings(Double.NaN, 0.3, 68, 9999, 98,
 						DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(20, 85, -9, 30_000)),
 						OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(20, 100)));
 		ByteBuf buf = Unpooled.buffer();
@@ -99,7 +99,7 @@ class AcousticSettingsPayloadTest {
 				new EchoSettings(20, 30, 6, 0.3, 0.4, 0.25, 0.7), media);
 		AcousticSettings d = AcousticSettings.DEFAULT;
 		AcousticSettingsPayload payload = new AcousticSettingsPayload(new AcousticSettings(d.rolloff(),
-				d.fadeFraction(), d.audibilityThresholdDb(), d.maxRange(), d.profiles(), d.occlusion(), custom, d.cables()));
+				d.fadeFraction(), d.audibilityThresholdDb(), d.maxRange(), d.referenceLevelDb(), d.profiles(), d.occlusion(), custom, d.cables()));
 		ByteBuf buf = Unpooled.buffer();
 		AcousticSettingsPayload.CODEC.encode(buf, payload);
 		assertEquals(payload, AcousticSettingsPayload.CODEC.decode(buf));
@@ -129,5 +129,16 @@ class AcousticSettingsPayloadTest {
 		ByteBuf buf = Unpooled.buffer();
 		AcousticSettingsPayload.CODEC.encode(buf, new AcousticSettingsPayload(with(loud)));
 		assertEquals(120, AcousticSettingsPayload.CODEC.decode(buf).settings().occlusion().maxLossDb());
+	}
+
+	@Test
+	void theReferenceLevelRoundTrips() {
+		AcousticSettings d = AcousticSettings.DEFAULT;
+		AcousticSettingsPayload payload = new AcousticSettingsPayload(new AcousticSettings(d.rolloff(),
+				d.fadeFraction(), d.audibilityThresholdDb(), d.maxRange(), 104, d.profiles(), d.occlusion(), d.reverb(),
+				d.cables()));
+		ByteBuf buf = Unpooled.buffer();
+		AcousticSettingsPayload.CODEC.encode(buf, payload);
+		assertEquals(104, AcousticSettingsPayload.CODEC.decode(buf).settings().referenceLevelDb());
 	}
 }

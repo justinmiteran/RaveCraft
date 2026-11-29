@@ -21,15 +21,15 @@ class AcousticSettingsTest {
 	@Test
 	void clampsEveryField() {
 		List<String> warnings = new ArrayList<>();
-		AcousticSettings wild = new AcousticSettings(10, 0, 5, 2000,
+		AcousticSettings wild = new AcousticSettings(10, 0, 5, 2000, 200,
 				DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(0, 200, 5, 1)),
 				OcclusionSettings.DEFAULT,
 				ReverbSettings.DEFAULT, new CableLimits(900, 0));
 		AcousticSettings clamped = wild.clamped(warnings::add);
-		assertEquals(new AcousticSettings(3, 0.05, 30, 512,
+		assertEquals(new AcousticSettings(3, 0.05, 30, 512, 130,
 				DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(0.1, 115, 0, 40)),
 				OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(64, 1)), clamped);
-		assertEquals(10, warnings.size(), warnings.toString());
+		assertEquals(11, warnings.size(), warnings.toString());
 	}
 
 	@Test
@@ -39,7 +39,7 @@ class AcousticSettingsTest {
 				d.interfaceHighRatio(), d.dimensions(), d.materials(), d.detours(), d.bendLossDb(), d.bendHighLossDb());
 		AcousticSettings s = AcousticSettings.DEFAULT;
 		AcousticSettings wild = new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(),
-				s.maxRange(), s.profiles(), loud, s.reverb(), s.cables());
+				s.maxRange(), s.referenceLevelDb(), s.profiles(), loud, s.reverb(), s.cables());
 		assertEquals(120, wild.clamped(w -> { }).occlusion().maxLossDb());
 	}
 

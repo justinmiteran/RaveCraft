@@ -1,10 +1,16 @@
 package com.ravecraft.mod.core.acoustics.radiation;
 
+import static com.ravecraft.mod.core.acoustics.radiation.Driver.tweeter;
+import static com.ravecraft.mod.core.acoustics.radiation.Driver.woofer;
+
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The cabinet of every kind of speaker. */
+/**
+ * The cabinet of every kind of speaker: {@code new Cabinet(width, height, depth, drivers)} in metres, then each
+ * driver as {@code woofer(up, radius, crossoverHz)} or {@code tweeter(up, radius, crossoverHz)}.
+ */
 public final class Cabinets {
 	private static final int PORTABLE_SIDES = 4;
 	private static final double FULL_TURN_DEG = 360;
@@ -15,8 +21,8 @@ public final class Cabinets {
 	private static final Cabinet PORTABLE = new Cabinet(0.875, 0.5625, 0.5625, portableDrivers());
 	/** The party speaker: a woofer under a tweeter, both to the front. */
 	private static final Cabinet PARTY = new Cabinet(0.75, 1, 0.62, List.of(
-			new Driver(0, 0, 0, -0.25, 0, 0.13, 0, 1800),
-			new Driver(0, 0, 0, 0.25, 0, 0.025, 1800, 0)));
+			woofer(-0.25, 0.13, 1800),
+			tweeter(0.25, 0.025, 1800)));
 
 	private Cabinets() {
 	}

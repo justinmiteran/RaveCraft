@@ -576,8 +576,24 @@ def icons():
     return out
 
 
+def cable_entity():
+    """The hanging cable: its sheath above (grey, tinted in game, a light twist every few pixels), its copper plug below."""
+    i = img(16, 16)
+    sheath = [tuple(int(255 * k) for _ in range(3)) for k in (.74, .82, .9, .97)]
+    for y in range(8):
+        for x in range(16):
+            t = 3 if x == 0 else 0 if x == 15 else 2 if (x + 2 * y) % 5 == 0 else 1
+            put(i, x, y, sheath[t])
+    for y in range(8, 16):
+        for x in range(16):
+            k = 4 if x == 0 or y == 8 else 1 if x == 15 or y == 15 else 3 if (x + y) % 4 else 2
+            put(i, x, y, CABLE_COPPER[k])
+    return i
+
+
 BLOCKS = block_textures()
 ITEMS = icons()
+ENTITY = {"cable": cable_entity}
 
 
 def main():

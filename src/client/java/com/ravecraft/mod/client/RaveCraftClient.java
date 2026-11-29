@@ -17,11 +17,14 @@ import com.ravecraft.mod.client.debug.SoundViewRenderer;
 import com.ravecraft.mod.client.item.SpeakerGrille;
 import com.ravecraft.mod.client.item.SpeakerPowered;
 import com.ravecraft.mod.client.render.BackSpeakerRenderer;
+import com.ravecraft.mod.client.render.CableRenderer;
 import com.ravecraft.mod.client.render.ClientPendingCables;
+import com.ravecraft.mod.client.render.PendingCableRenderer;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.client.screen.machine.MachineScreen;
 import com.ravecraft.mod.compat.trinkets.TrinketsClientCompat;
 import com.ravecraft.mod.network.payload.SpeakerClosedPayload;
+import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModMenus;
 import java.util.List;
@@ -32,6 +35,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.world.level.block.Block;
 
 /** Client-only setup: renderers, screens, key mappings, HUD. Never referenced from {@code src/main}. */
@@ -70,6 +74,9 @@ public class RaveCraftClient implements ClientModInitializer {
 				Stream.concat(ModBlocks.speakers().stream(), ModBlocks.linkedSpeakers().stream()).toArray(Block[]::new));
 		BackSpeakerRenderer.register();
 		ClientPendingCables.register();
+		PendingCableRenderer.register();
+		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());
+		BlockEntityRenderers.register(ModBlockEntities.LINKED_SPEAKER, context -> new CableRenderer<>());
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {
 			initTrinkets();
 		}

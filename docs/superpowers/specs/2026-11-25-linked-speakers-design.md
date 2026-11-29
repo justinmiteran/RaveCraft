@@ -126,7 +126,7 @@ Relier les deux chaînes d'un même lecteur est aussi une boucle. Les distances 
 ### 4.3 Serveur
 
 - **`core.cable.CableGraph`** (Java pur) : prises (`SocketRef` : position et numéro 0 ou 1) et segments (deux prises, couleur). Il vérifie un branchement (`connect` renvoie un résultat nommé), débranche, déplace un appareil, retire un appareil, et donne la liste ordonnée des enceintes de chaque sortie d'un lecteur. La nature de chaque appareil (lecteur ou enceinte, modèle) y est mémorisée : un chunk déchargé ne coupe pas la chaîne.
-- **`world.cable.CableNetwork`** : `SavedData` par monde qui porte le graphe. Toute modification marque les appareils touchés : mise à jour de leur block entity (`sendBlockUpdated`), de leur LED et des sorties de la session.
+- **`world.cable.CableNetwork`** : `SavedData` par monde qui porte le graphe. Toute modification marque les appareils touchés : mise à jour de leur block entity (`sendBlockUpdated`), de leur LED et des sorties de la session. Quand un chunk qui porte des appareils se décharge et que les câbles ont changé, le fichier des câbles est enregistré tout de suite, avec les blocs : un serveur coupé sans sauvegarde ne perd plus les câbles branchés depuis la dernière sauvegarde automatique.
 - Un appareil retiré du monde, même par une commande, quitte le graphe ; ses câbles tombent en objets à sa place. Au chargement d'un chunk, un appareil du graphe dont le bloc n'existe plus en est retiré.
 - **`world.cable.PendingCables`** : départs en cours, par joueur, en mémoire seule.
 - Aucun parcours par tick : le graphe ne bouge que sur événement. Seule la distance des départs en cours est vérifiée à chaque tick.

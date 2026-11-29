@@ -175,6 +175,15 @@ public class CableNetworkGameTest {
 	}
 
 	@GameTest
+	public void cablesAreSavedWhenTheirChunkUnloads(GameTestHelper h) {
+		chain(h);
+		h.assertTrue(network(h).isDirty(), "a new cable is to be saved");
+		network(h).chunkUnloaded(ChunkPos.containing(h.absolutePos(TOP)));
+		h.assertFalse(network(h).isDirty(), "the cables were saved with their chunk");
+		h.succeed();
+	}
+
+	@GameTest
 	public void chainSurvivesASave(GameTestHelper h) {
 		chain(h);
 		Tag saved = CableCodecs.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();

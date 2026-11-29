@@ -60,6 +60,7 @@ public final class CableNetwork extends SavedData {
 	public static void init() {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> get(level).flush(level));
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> get(level).chunkLoaded(chunk.getPos()));
+		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> get(level).chunkUnloaded(chunk.getPos()));
 		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register(CableNetwork::seen);
 		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(CableNetwork::seen);
 	}
@@ -272,6 +273,23 @@ public final class CableNetwork extends SavedData {
 	 * @param chunk the chunk
 	 */
 	public void chunkLoaded(ChunkPos chunk) {
+		devicesIn(chunk).forEach(changes::mark);
+	}
+
+	/**
+	 * Saves the cables, when they changed, as a chunk holding devices unloads: its blocks are saved now, and the
+	 * cables must not lag behind them if the server is then stopped without saving.
+	 *
+	 * @param chunk the chunk
+	 */
+	public void chunkUnloaded(ChunkPos chunk) {
+		if (isDirty() && !devicesIn(chunk).isEmpty()) {
+			level().getDataStorage().scheduleSave();
+		}
+	}
+
+	/** The devices of {@code chunk}, from an index made again after each change. */
+	private List<DevicePos> devicesIn(ChunkPos chunk) {
 		if (byChunk == null) {
 			Map<ChunkPos, List<DevicePos>> index = new HashMap<>();
 			for (DevicePos pos : graph.devices().keySet()) {
@@ -279,7 +297,7 @@ public final class CableNetwork extends SavedData {
 			}
 			byChunk = index;
 		}
-		byChunk.getOrDefault(chunk, List.of()).forEach(changes::mark);
+		return byChunk.getOrDefault(chunk, List.of());
 	}
 
 	private void flush(ServerLevel level) {

@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Draws the cables a device hangs: each cable is drawn by one of its two ends only ({@link CableView#draws()}), with
- * a copper plug at both sockets. A cable's points, lying on the ground where they would cross it, are computed again
+ * a plug at both sockets. A cable's points, lying on the ground where they would cross it, are computed again
  * when the device's cables change and once a second for the ground under them; their light is sampled every frame.
  * Drawn off screen too, since a cable leaves its block.
  *
@@ -128,10 +128,10 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 			Hanging cable = drawn.cable();
 			int[] lights = drawn.lights();
 			CableMesh.submit(poseStack, collector, cable.points(), lights, cable.color(), origin);
-			drawn.fromOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.from(), out, lights[0],
-					origin));
+			drawn.fromOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.from(), out,
+					CableMesh.plugPaint(lights[0], cable.color()), origin));
 			drawn.toOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.to(), out,
-					lights[lights.length - 1], origin));
+					CableMesh.plugPaint(lights[lights.length - 1], cable.color()), origin));
 		}
 	}
 

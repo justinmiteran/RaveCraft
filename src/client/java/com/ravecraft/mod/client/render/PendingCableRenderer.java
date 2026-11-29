@@ -106,7 +106,7 @@ public final class PendingCableRenderer {
 			CableMesh.submit(context.poseStack(), context.submitNodeCollector(), drawn.points(), drawn.lights(),
 					drawn.color(), origin);
 			drawn.out().ifPresent(out -> CableMesh.submitPlug(context.poseStack(), context.submitNodeCollector(),
-					drawn.points().getFirst(), out, drawn.lights()[0], origin));
+					drawn.points().getFirst(), out, CableMesh.plugPaint(drawn.lights()[0], drawn.color()), origin));
 		}
 	}
 }

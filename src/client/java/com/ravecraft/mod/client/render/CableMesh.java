@@ -17,9 +17,9 @@ import net.minecraft.world.level.BlockAndLightGetter;
 import org.joml.Vector3f;
 
 /**
- * Draws a cable: a square tube one pixel wide along its points, tinted with its colour, and a copper plug of
- * 3 × 3 × 2 pixels at a socket. Both come from one entity texture: the grey sheath on its upper half, the copper on its
- * lower half.
+ * Draws a cable: a square tube one pixel wide along its points, tinted with its colour, and a plug of 3 × 3 × 2 pixels
+ * at a socket: a body of the cable's colour against the device, then a copper tip with its pin hole. Both come from
+ * one entity texture, one texel per pixel: the grey sheath on its upper half, the copper on its lower half.
  */
 public final class CableMesh {
 	/** The cable's texture. */
@@ -29,7 +29,15 @@ public final class CableMesh {
 	private static final float PIXEL = 1F / 16;
 	private static final float HALF_WIDTH = PIXEL / 2;
 	private static final float PLUG_HALF = 1.5F * PIXEL;
-	private static final float PLUG_DEPTH = 2 * PIXEL;
+	/** The depth of each of the plug's two parts, its body and its tip. */
+	private static final float PART_DEPTH = PIXEL;
+	private static final float TEXEL = 1F / 16;
+	/** Where the texture keeps each face of the plug, in texels: x, y, width, height. */
+	private static final int[] TIP_END = {0, 8, 3, 3};
+	private static final int[] TIP_ACROSS = {4, 8, 3, 1};
+	private static final int[] TIP_ALONG = {8, 8, 1, 3};
+	private static final int[] BODY_ACROSS = {1, 2, 3, 1};
+	private static final int[] BODY_ALONG = {6, 1, 1, 3};
 	private static final float SHEATH_V = 0.5F;
 	private static final int SIDES = 4;
 	private static final int OPAQUE = 0xFF;
@@ -84,25 +92,43 @@ public final class CableMesh {
 	}
 
 	/**
-	 * Submits a copper plug at a socket, sticking out of the device's back.
+	 * Submits a plug at a socket, sticking out of the device's back: its body in the cable's colour, then its copper tip.
 	 *
 	 * @param poseStack the pose, whose origin is {@code origin}
 	 * @param collector where to submit
 	 * @param socket the centre of the socket, in the world
 	 * @param out the way out of the device's back
-	 * @param light the light at the socket
+	 * @param paint the light at the socket and the cable's colour as 0xRRGGBB
 	 * @param origin the world position of the pose's origin
 	 */
 	public static void submitPlug(PoseStack poseStack, SubmitNodeCollector collector, Vec socket, Direction out,
-			int light, Vec origin) {
-		Vector3f centre = local(socket, origin).add(out.getStepX() * PLUG_DEPTH / 2, out.getStepY() * PLUG_DEPTH / 2,
-				out.getStepZ() * PLUG_DEPTH / 2);
-		Vector3f half = new Vector3f(PLUG_HALF).setComponent(out.getAxis().ordinal(), PLUG_DEPTH / 2);
+			Paint paint, Vec origin) {
+		Vector3f half = new Vector3f(PLUG_HALF).setComponent(out.getAxis().ordinal(), PART_DEPTH / 2);
+		Box body = new Box(along(local(socket, origin), out, PART_DEPTH / 2), half, out, paint, BODY_ACROSS, BODY_ALONG,
+				BODY_ACROSS);
+		Box tip = new Box(along(local(socket, origin), out, PART_DEPTH * 3 / 2), half, out,
+				new Paint(paint.light(), WHITE, paint.normal()), TIP_ACROSS, TIP_ALONG, TIP_END);
 		collector.submitCustomGeometry(poseStack, renderType(), (pose, buffer) -> {
 			for (Direction face : Direction.values()) {
-				boxFace(pose, buffer, centre, half, face, light);
+				boxFace(pose, buffer, body, face);
+				boxFace(pose, buffer, tip, face);
 			}
 		});
+	}
+
+	/**
+	 * The paint of a plug.
+	 *
+	 * @param light the light at its socket
+	 * @param color the cable's colour as 0xRRGGBB
+	 * @return how its body is lit and tinted
+	 */
+	public static Paint plugPaint(int light, int color) {
+		return new Paint(light, color, new Vector3f());
+	}
+
+	private static Vector3f along(Vector3f from, Direction out, float distance) {
+		return from.add(out.getStepX() * distance, out.getStepY() * distance, out.getStepZ() * distance);
 	}
 
 	private static RenderType renderType() {
@@ -160,20 +186,38 @@ public final class CableMesh {
 		return new Vector3f(ring[0]).add(ring[2]).mul(0.5F);
 	}
 
-	/** One face of a box of half sizes {@code half} around {@code centre}, counter-clockwise seen from outside. */
-	private static void boxFace(PoseStack.Pose pose, VertexConsumer buffer, Vector3f centre, Vector3f half,
-			Direction face, int light) {
+	/**
+	 * One part of a plug.
+	 *
+	 * @param centre its centre, relative to the pose's origin
+	 * @param half its half sizes
+	 * @param out the way out of the device's back
+	 * @param paint its light and tint
+	 * @param across where the texture keeps a side whose width runs across the plug
+	 * @param along where the texture keeps a side whose width runs along it
+	 * @param end where the texture keeps its outer end
+	 */
+	private record Box(Vector3f centre, Vector3f half, Direction out, Paint paint, int[] across, int[] along,
+			int[] end) {
+	}
+
+	/** One face of {@code box}, counter-clockwise seen from outside, one texel per pixel. */
+	private static void boxFace(PoseStack.Pose pose, VertexConsumer buffer, Box box, Direction face) {
 		Vector3f normal = new Vector3f(face.getStepX(), face.getStepY(), face.getStepZ());
 		Vector3f u = face.getAxis() == Direction.Axis.Y ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
+		boolean uAlong = face.getAxis() != Direction.Axis.Y && box.out().getAxis() == Direction.Axis.Y
+				|| face.getAxis() == Direction.Axis.Y && box.out().getAxis() == Direction.Axis.X;
 		Vector3f v = new Vector3f(normal).cross(u);
-		Vector3f middle = new Vector3f(normal).mul(half).add(centre);
-		u.mul(half);
-		v.mul(half);
-		float[][] spots = {{-1, -1, 0, 1}, {1, -1, 1, 1}, {1, 1, 1, SHEATH_V}, {-1, 1, 0, SHEATH_V}};
-		Paint paint = new Paint(light, WHITE, normal);
+		Vector3f middle = new Vector3f(normal).mul(box.half()).add(box.centre());
+		u.mul(box.half());
+		v.mul(box.half());
+		int[] region = face.getAxis() == box.out().getAxis() ? box.end() : uAlong ? box.along() : box.across();
+		Paint paint = new Paint(box.paint().light(), box.paint().color(), normal);
+		float[][] spots = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
 		for (float[] spot : spots) {
 			Vector3f corner = new Vector3f(middle).fma(spot[0], u).fma(spot[1], v);
-			vertex(pose, buffer, corner, spot[2] * SHEATH_V / 2, spot[3], paint);
+			vertex(pose, buffer, corner, (region[0] + (spot[0] + 1) / 2 * region[2]) * TEXEL,
+					(region[1] + (1 - spot[1]) / 2 * region[3]) * TEXEL, paint);
 		}
 	}
 
@@ -184,7 +228,7 @@ public final class CableMesh {
 	 * @param color its tint as 0xRRGGBB
 	 * @param normal its face's normal
 	 */
-	private record Paint(int light, int color, Vector3f normal) {
+	public record Paint(int light, int color, Vector3f normal) {
 	}
 
 	private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vector3f at, float u, float v, Paint paint) {

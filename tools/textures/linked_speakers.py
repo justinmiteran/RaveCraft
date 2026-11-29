@@ -21,6 +21,10 @@ SCREEN, SCREEN_EDGE = (13, 18, 22), (8, 10, 13)
 GLOW, GLOW_L = (30, 128, 150), (60, 200, 220)
 KEY = (78, 83, 95)
 CABLE_END = [(11, 11, 1), (12, 12, 1)]
+# The tones of vanilla's copper block, darkest first: the plug's tip is plain copper.
+VANILLA_COPPER = [(144, 73, 49), (154, 80, 56), (167, 90, 64), (178, 98, 71), (194, 107, 76), (200, 116, 86),
+                  (214, 123, 91), (227, 130, 108)]
+PIN_HOLE = (24, 22, 24)
 CABLE_COPPER = [(110, 56, 36), (150, 84, 56), (184, 112, 78), (212, 146, 108), (232, 178, 142)]
 LED_LIT, LED_DARK = (90, 230, 120), (38, 62, 46)
 # The same equaliser as the other speakers
@@ -577,17 +581,27 @@ def icons():
 
 
 def cable_entity():
-    """The hanging cable: its sheath above (grey, tinted in game, a light twist every few pixels), its copper plug below."""
+    """The hanging cable: its sheath above (grey, tinted in game, a light twist every few pixels), the copper tip of
+    its plug below, drawn one texel per pixel: the tip's end (3 x 3, its pin hole dark) at (0, 8), its sides as a
+    3 x 1 strip at (4, 8) and a 1 x 3 strip at (8, 8). The plug's body takes the sheath, tinted like the cable."""
     i = img(16, 16)
     sheath = [tuple(int(255 * k) for _ in range(3)) for k in (.74, .82, .9, .97)]
     for y in range(8):
         for x in range(16):
             t = 3 if x == 0 else 0 if x == 15 else 2 if (x + 2 * y) % 5 == 0 else 1
             put(i, x, y, sheath[t])
+    cu = VANILLA_COPPER
     for y in range(8, 16):
         for x in range(16):
-            k = 4 if x == 0 or y == 8 else 1 if x == 15 or y == 15 else 3 if (x + y) % 4 else 2
-            put(i, x, y, CABLE_COPPER[k])
+            put(i, x, y, cu[3 if (x + y) % 3 else 2])
+    end = [[cu[6], cu[7], cu[5]], [cu[5], PIN_HOLE, cu[3]], [cu[4], cu[2], cu[0]]]
+    for y, row in enumerate(end):
+        for x, c in enumerate(row):
+            put(i, x, 8 + y, c)
+    for x, c in enumerate((cu[6], cu[5], cu[3])):
+        put(i, 4 + x, 8, c)
+    for y, c in enumerate((cu[6], cu[4], cu[2])):
+        put(i, 8, 8 + y, c)
     return i
 
 

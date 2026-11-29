@@ -2,6 +2,8 @@ package com.ravecraft.mod.core.acoustics.radiation;
 
 import com.ravecraft.mod.core.acoustics.Decibels;
 import java.util.Arrays;
+import java.util.List;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * How a speaker radiates in every direction, band by band, relative to its axis: a grid computed once from its cabinet
@@ -40,6 +42,43 @@ public final class RadiationPattern {
 	 */
 	public static RadiationPattern of(Cabinet cabinet) {
 		RadiationCalculator calculator = new RadiationCalculator(cabinet);
+		return of(calculator, calculator::power, band -> calculator.power(band, 0, 0));
+	}
+
+	/**
+	 * Computes the pattern of a group of speakers heard as one, relative to the axis of a single one: since the level of
+	 * a group already adds up the power of its speakers, the pattern only keeps what they gain or lose over that. The
+	 * members add in pressure in the bass only; in the mids and highs they add in power, because at these wavelengths
+	 * real speakers side by side do not stay in phase for a listener who moves. Takes a noticeable time: do it once, away
+	 * from the render thread.
+	 *
+	 * @param group the cabinet of the whole group, for the bass
+	 * @param members the cabinet of each member, turned as it is, for the mids and highs; never empty
+	 * @param single the cabinet of one speaker, unturned, whose axis is the reference
+	 * @return its pattern
+	 * @throws IllegalArgumentException if a speaker makes no sound on its axis, or the field cannot be computed
+	 */
+	public static RadiationPattern ofGroup(Cabinet group, List<Cabinet> members, Cabinet single) {
+		RadiationCalculator whole = new RadiationCalculator(group);
+		List<RadiationCalculator> each = members.stream().map(RadiationCalculator::new).toList();
+		RadiationCalculator alone = new RadiationCalculator(single);
+		Field field = (band, azimuthDeg, elevationDeg) -> band == 0
+				? whole.power(band, azimuthDeg, elevationDeg)
+				: each.stream().mapToDouble(member -> member.power(band, azimuthDeg, elevationDeg)).sum();
+		return of(whole, field, band -> members.size() * alone.power(band, 0, 0));
+	}
+
+	/** The power a field sends in {@code band} toward a direction. */
+	@FunctionalInterface
+	private interface Field {
+		double power(int band, double azimuthDeg, double elevationDeg);
+	}
+
+	/**
+	 * The pattern of {@code field}, each band's powers divided by {@code divisor} of that band; the bands played are
+	 * those {@code calculator} is fed.
+	 */
+	private static RadiationPattern of(RadiationCalculator calculator, Field field, IntToDoubleFunction divisor) {
 		double[][][] powers = new double[BANDS][ELEVATIONS][];
 		double[] fed = new double[BANDS];
 		for (int band = 0; band < BANDS; band++) {
@@ -47,7 +86,7 @@ public final class RadiationPattern {
 		}
 		for (int band = 0; band < BANDS; band++) {
 			if (played(band, fed)) {
-				powers[band] = rings(calculator, band);
+				powers[band] = rings(field, band, divisor.applyAsDouble(band));
 			}
 		}
 		for (int band = 0; band < BANDS; band++) {
@@ -76,22 +115,21 @@ public final class RadiationPattern {
 		return nearest;
 	}
 
-	/** The powers of one band in every direction. */
-	private static double[][] rings(RadiationCalculator calculator, int band) {
-		double onAxis = calculator.power(band, 0, 0);
+	/** The powers of one band in every direction, divided by {@code onAxis}. */
+	private static double[][] rings(Field field, int band, double onAxis) {
 		double[][] rings = new double[ELEVATIONS][];
 		for (int i = 0; i < ELEVATIONS; i++) {
-			rings[i] = ring(calculator, band, i * STEP_DEG - POLE_DEG, onAxis);
+			rings[i] = ring(field, band, i * STEP_DEG - POLE_DEG, onAxis);
 		}
 		return rings;
 	}
 
 	/** The powers of one elevation; a pole is the same direction whatever the azimuth. */
-	private static double[] ring(RadiationCalculator calculator, int band, int elevationDeg, double onAxis) {
+	private static double[] ring(Field field, int band, int elevationDeg, double onAxis) {
 		boolean pole = Math.abs(elevationDeg) == POLE_DEG;
 		double[] ring = new double[AZIMUTHS];
 		for (int i = 0; i < AZIMUTHS; i++) {
-			double power = pole && i > 0 ? ring[0] : calculator.power(band, i * STEP_DEG, elevationDeg) / onAxis;
+			double power = pole && i > 0 ? ring[0] : field.power(band, i * STEP_DEG, elevationDeg) / onAxis;
 			if (!Double.isFinite(power)) {
 				throw new IllegalArgumentException("No sound on the axis of the cabinet");
 			}

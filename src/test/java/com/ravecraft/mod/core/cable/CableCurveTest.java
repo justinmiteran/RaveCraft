@@ -72,6 +72,30 @@ class CableCurveTest {
 		assertEquals(b, points.getLast());
 	}
 
+	/** The floor, with a block from x = 2 to x = 3 standing on it. */
+	private static final CableCurve.Ground BLOCK_ON_FLOOR = (x, y, z) -> {
+		if (x >= 2 && x < 3 && y < 11) {
+			return 11;
+		}
+		return y < 10 ? 10 : Double.NaN;
+	};
+
+	@Test
+	void climbsOverABlockWithoutCuttingThroughIt() {
+		List<Vec> points = CableCurve.points(new Vec(0, 10.5, 0), new Vec(5, 10.5, 0), BLOCK_ON_FLOOR);
+		double tolerance = 1.0 / 16;
+		for (int i = 0; i + 1 < points.size(); i++) {
+			Vec a = points.get(i);
+			Vec b = points.get(i + 1);
+			for (int k = 1; k < 8; k++) {
+				double t = k / 8.0;
+				Vec p = new Vec(a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t, a.z() + (b.z() - a.z()) * t);
+				double depth = Math.min(Math.min(p.x() - 2, 3 - p.x()), Math.min(11 - p.y(), p.y() - 10));
+				assertTrue(depth < tolerance, "through the block at " + p);
+			}
+		}
+	}
+
 	@Test
 	void hangsFreelyAboveTheGround() {
 		assertEquals(CableCurve.points(new Vec(0, 15, 0), new Vec(4, 15, 0)),

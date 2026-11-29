@@ -19,6 +19,10 @@ public final class CableCurve {
 	/** How far the cable may hang below its lower end. */
 	private static final double MAX_DROP = 1.5;
 	private static final int SOLVER_ROUNDS = 60;
+	/** How many times the pieces cutting through the ground are split, and how many points a cable may reach. */
+	private static final int REFINE_ROUNDS = 5;
+	private static final int MAX_POINTS = 96;
+	private static final double HALF = 0.5;
 	private static final double SOLVER_MAX = 40;
 
 	private CableCurve() {
@@ -72,7 +76,33 @@ public final class CableCurve {
 			points.add(onGround(new Vec(point.x(), Math.max(point.y(), floor), point.z()), ground));
 		}
 		points.add(b);
-		return points;
+		return refined(points, ground);
+	}
+
+	/**
+	 * {@code points}, with a point raised onto {@code ground} in the middle of each piece that cuts through it, again
+	 * on the new pieces, so that a cable climbing onto a block follows its edge instead of crossing its corner.
+	 */
+	private static List<Vec> refined(List<Vec> points, Ground ground) {
+		List<Vec> current = points;
+		for (int round = 0; round < REFINE_ROUNDS && current.size() < MAX_POINTS; round++) {
+			List<Vec> next = new ArrayList<>(current.size() * 2);
+			next.add(current.getFirst());
+			for (int i = 1; i < current.size(); i++) {
+				Vec middle = mix(current.get(i - 1), current.get(i), HALF,
+						(current.get(i).y() - current.get(i - 1).y()) * HALF);
+				Vec raised = onGround(middle, ground);
+				if (!raised.equals(middle)) {
+					next.add(raised);
+				}
+				next.add(current.get(i));
+			}
+			if (next.size() == current.size()) {
+				return current;
+			}
+			current = next;
+		}
+		return current;
 	}
 
 	/** {@code point}, raised onto {@code ground} when its underside would sink into it. */

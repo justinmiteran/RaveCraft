@@ -52,8 +52,10 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	 * @param from its socket on the drawing device
 	 * @param to its socket on the other device
 	 * @param otherEnd the other device's block
+	 * @param held its clips and how they sit
 	 */
-	private record Hanging(List<Vec> points, int color, Vec from, Vec to, BlockPos otherEnd) {
+	private record Hanging(List<Vec> points, int color, Vec from, Vec to, BlockPos otherEnd,
+			ClippedCable.Held held) {
 	}
 
 	/**
@@ -61,10 +63,12 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	 *
 	 * @param cable the cable
 	 * @param lights the light at each of its points
+	 * @param clipLights the light at each of its clips
 	 * @param fromOut the way out of the drawing device's back, if known
 	 * @param toOut the way out of the other device's back, if known
 	 */
-	record Drawn(Hanging cable, int[] lights, Optional<Direction> fromOut, Optional<Direction> toOut) {
+	record Drawn(Hanging cable, int[] lights, int[] clipLights, Optional<Direction> fromOut,
+			Optional<Direction> toOut) {
 	}
 
 	/** What a device's renderer draws this frame. */
@@ -87,7 +91,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		}
 		for (Hanging cable : hanging(device, level)) {
 			state.cables.add(new Drawn(cable, CableMesh.lights(cable.points(), level),
-					back(level, device.getBlockPos()), back(level, cable.otherEnd())));
+					ClippedCable.lights(cable.held().clips(), level), back(level, device.getBlockPos()), back(level, cable.otherEnd())));
 		}
 	}
 
@@ -113,10 +117,12 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 				int color = view.color() == Segment.NO_COLOR ? CableMesh.UNDYED : view.color();
 				BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
 				Optional<Direction> otherOut = back(level, otherEnd);
-				List<Vec> curve = CableCurve.points(CableMesh.plugTip(view.from(), selfOut),
-						CableMesh.plugTip(view.to(), otherOut), ground);
+				Vec start = CableMesh.plugTip(view.from(), selfOut);
+				Vec end = CableMesh.plugTip(view.to(), otherOut);
+				List<Vec> curve = ClippedCable.curve(start, view.clips(), end, ground);
 				List<Vec> points = CableMesh.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
-				cables.add(new Hanging(points, color, view.from(), view.to(), otherEnd));
+				ClippedCable.Held held = new ClippedCable.Held(view.clips(), ClippedCable.poses(start, view.clips(), end));
+				cables.add(new Hanging(points, color, view.from(), view.to(), otherEnd, held));
 			}
 		}
 		return cables;
@@ -135,6 +141,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 			Hanging cable = drawn.cable();
 			int[] lights = drawn.lights();
 			CableMesh.submit(poseStack, collector, cable.points(), lights, cable.color(), origin);
+			ClippedCable.submit(poseStack, collector, cable.held(), drawn.clipLights(), origin);
 			drawn.fromOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.from(), out,
 					CableMesh.plugPaint(lights[0], cable.color()), origin));
 			drawn.toOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.to(), out,

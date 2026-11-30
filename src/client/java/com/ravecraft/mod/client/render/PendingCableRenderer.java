@@ -2,7 +2,6 @@ package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.CableCurve;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.network.payload.CablePendingPayload;
@@ -48,8 +47,19 @@ public final class PendingCableRenderer {
 	 * @param lights the light at each point
 	 * @param color its colour as 0xRRGGBB
 	 * @param out the way out of the started device's back, if known
+	 * @param clips the clips laid so far, how they sit and the light at each
 	 */
-	private record Drawn(Vec socket, List<Vec> points, int[] lights, int color, Optional<Direction> out) {
+	private record Drawn(Vec socket, List<Vec> points, int[] lights, int color, Optional<Direction> out,
+			Clips clips) {
+	}
+
+	/**
+	 * The clips of a held cable.
+	 *
+	 * @param held the clips and how they sit
+	 * @param lights the light at each
+	 */
+	private record Clips(ClippedCable.Held held, int[] lights) {
 	}
 
 	/** Takes the held cables at the end of each extraction and submits them with the frame. */
@@ -78,10 +88,13 @@ public final class PendingCableRenderer {
 			Vec socket = SocketSpots.of(found, CableDevice.pos(start.pos()), start.socket());
 			Optional<Direction> out = level.getBlockState(start.pos())
 					.getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
-			List<Vec> curve = CableCurve.points(CableMesh.plugTip(socket, out), hand, CableGround.of(level));
+			Vec tip = CableMesh.plugTip(socket, out);
+			List<Vec> curve = ClippedCable.curve(tip, start.clips(), hand, CableGround.of(level));
 			List<Vec> points = CableMesh.throughPlugs(socket, out, curve, hand, Optional.empty());
 			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
-			return new Drawn(socket, points, CableMesh.lights(points, level), color, out);
+			Clips clips = new Clips(new ClippedCable.Held(start.clips(), ClippedCable.poses(tip, start.clips(), hand)),
+					ClippedCable.lights(start.clips(), level));
+			return new Drawn(socket, points, CableMesh.lights(points, level), color, out, clips);
 		});
 	}
 
@@ -107,6 +120,8 @@ public final class PendingCableRenderer {
 		for (Drawn drawn : FRAME) {
 			CableMesh.submit(context.poseStack(), context.submitNodeCollector(), drawn.points(), drawn.lights(),
 					drawn.color(), origin);
+			ClippedCable.submit(context.poseStack(), context.submitNodeCollector(), drawn.clips().held(),
+					drawn.clips().lights(), origin);
 			drawn.out().ifPresent(out -> CableMesh.submitPlug(context.poseStack(), context.submitNodeCollector(),
 					drawn.socket(), out, CableMesh.plugPaint(drawn.lights()[0], drawn.color()), origin));
 		}

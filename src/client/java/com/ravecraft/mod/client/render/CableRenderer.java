@@ -5,6 +5,7 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableCurve;
+import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.Segment;
 import java.util.ArrayList;
 import java.util.List;
@@ -119,7 +120,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 				Optional<Direction> otherOut = back(level, otherEnd);
 				Vec start = CableMesh.plugTip(view.from(), selfOut);
 				Vec end = CableMesh.plugTip(view.to(), otherOut);
-				List<Vec> curve = ClippedCable.curve(start, view.clips(), end, ground);
+				List<Vec> curve = ClippedCurve.points(start, view.clips(), end, ground);
 				List<Vec> points = CableMesh.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
 				ClippedCable.Held held = new ClippedCable.Held(view.clips(), ClippedCable.poses(start, view.clips(), end));
 				cables.add(new Hanging(points, color, view.from(), view.to(), otherEnd, held));

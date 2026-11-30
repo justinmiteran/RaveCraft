@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.network.payload.CablePendingPayload;
@@ -89,7 +90,7 @@ public final class PendingCableRenderer {
 			Optional<Direction> out = level.getBlockState(start.pos())
 					.getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
 			Vec tip = CableMesh.plugTip(socket, out);
-			List<Vec> curve = ClippedCable.curve(tip, start.clips(), hand, CableGround.of(level));
+			List<Vec> curve = ClippedCurve.points(tip, start.clips(), hand, CableGround.of(level));
 			List<Vec> points = CableMesh.throughPlugs(socket, out, curve, hand, Optional.empty());
 			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
 			Clips clips = new Clips(new ClippedCable.Held(start.clips(), ClippedCable.poses(tip, start.clips(), hand)),

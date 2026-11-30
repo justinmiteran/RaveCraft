@@ -36,6 +36,8 @@ import net.minecraft.world.phys.Vec3;
 public final class PendingCables {
 	/** Where a player holds a cable, as a fraction of their height. */
 	private static final double HAND_HEIGHT = 0.6;
+	/** The middle of a block, from its corner. */
+	private static final double CENTRE = 0.5;
 	private static final Map<UUID, Start> STARTS = new HashMap<>();
 
 	private PendingCables() {
@@ -145,15 +147,19 @@ public final class PendingCables {
 	}
 
 	/**
-	 * Where the cable of a player passes last: its latest clip, or else its start socket.
+	 * Where the cable of a player passes last: its latest clip, or else its start socket. When the start's chunk is not
+	 * loaded, its socket is not known: the middle of its block stands for it.
 	 *
 	 * @param level the level
 	 * @param start the started cable
-	 * @return that point, if the start device is still there
+	 * @return that point, empty when the start's chunk is loaded but its device is gone
 	 */
 	static Optional<Vec> last(ServerLevel level, Start start) {
 		if (!start.clips.isEmpty()) {
 			return Optional.of(start.clips.get(start.clips.size() - 1).spot());
+		}
+		if (!CableChanges.loaded(level, start.pos)) {
+			return Optional.of(new Vec(start.pos.getX() + CENTRE, start.pos.getY() + CENTRE, start.pos.getZ() + CENTRE));
 		}
 		return CableChanges.device(level, start.pos)
 				.map(device -> SocketSpots.of(device, CableDevice.pos(start.pos), start.socket));
@@ -204,15 +210,23 @@ public final class PendingCables {
 				.anyMatch(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color);
 	}
 
+	/**
+	 * Whether the cable a player started still reaches their hand. A start whose chunk unloaded is kept: only a device
+	 * really gone lets the cable go.
+	 */
 	private static boolean reaches(ServerPlayer player, Start start) {
-		if (!player.level().dimension().equals(start.level)
-				|| CableChanges.device(player.level(), start.pos).isEmpty()) {
+		if (!player.level().dimension().equals(start.level) || gone(player.level(), start.pos)) {
 			return false;
 		}
 		Optional<Vec> spot = last(player.level(), start);
 		return spot.isPresent() && player.position().add(0, player.getBbHeight() * HAND_HEIGHT, 0)
 				.distanceTo(new Vec3(spot.get().x(), spot.get().y(), spot.get().z()))
 				<= AcousticConfig.get().cables().maxLength();
+	}
+
+	/** Whether the device at {@code pos} was removed: its chunk is loaded and it is not there. */
+	private static boolean gone(ServerLevel level, BlockPos pos) {
+		return CableChanges.loaded(level, pos) && CableChanges.device(level, pos).isEmpty();
 	}
 
 	private static CablePendingPayload payload(ServerPlayer player) {

@@ -33,7 +33,8 @@
 			"com.ravecraft.mod.gametest.CableGestureGameTest",
 			"com.ravecraft.mod.gametest.TripodGameTest",
 			"com.ravecraft.mod.gametest.StreamOutputsGameTest",
-			"com.ravecraft.mod.gametest.RecipeViewerGameTest"
+			"com.ravecraft.mod.gametest.RecipeViewerGameTest",
+			"com.ravecraft.mod.world.cable.PendingCablesGameTest"
 		]
 	},
 	"depends": {

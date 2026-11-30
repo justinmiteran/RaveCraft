@@ -91,9 +91,15 @@ public final class CableGesture {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	/** Lays the started cable at {@code pos}, or lets it go when both sockets of its start were taken meanwhile. */
+	/**
+	 * Lays the started cable at {@code pos}, or lets it go when both sockets of its start were taken meanwhile. A start
+	 * whose chunk is not loaded cannot take a plug: the cable stays started until the player is near enough for it.
+	 */
 	private static InteractionResult end(ServerPlayer player, ItemStack stack, PendingCables.Start start, BlockPos pos,
 			int socket) {
+		if (!CableChanges.loaded(player.level(), start.pos())) {
+			return refuse(player, "start_unloaded");
+		}
 		CableNetwork network = CableNetwork.get(player.level());
 		if (network.graph().freeSocket(CableDevice.pos(start.pos())).isEmpty()) {
 			return letGo(player);

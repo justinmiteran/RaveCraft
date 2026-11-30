@@ -132,6 +132,11 @@ final class CableChanges {
 		}
 	}
 
+	/** Whether the chunk of {@code pos} is loaded, without loading it. */
+	static boolean loaded(ServerLevel level, BlockPos pos) {
+		return chunk(level, pos) != null;
+	}
+
 	/** The device at {@code pos}, when it is loaded. */
 	static Optional<Device> device(ServerLevel level, BlockPos pos) {
 		return blockEntity(level, pos) instanceof CableDevice device ? device.device() : Optional.empty();

@@ -33,7 +33,7 @@ Un lecteur joue un morceau dans plusieurs enceintes reliées par des câbles. To
 | D4 | Deux séries de tête et de caisson, de sons différents | Une seule série |
 | D5 | La grille est un objet qu'on enlève, remet et teint ; un seul objet pour les quatre enceintes ; aucun effet sur le son | Une grille par enceinte ; grille fixe |
 | D6 | Un objet câble par attache, rendu au débranchement | Touret ; longueur payée au bloc |
-| D7 | Le câble est plein : rien ne le coupe | Câble cassé par un bloc ou une explosion |
+| D7 | Le câble est plein : rien ne le coupe, sauf une portée devenue trop longue entre deux attaches (§ 10) | Câble cassé par un bloc ou une explosion |
 | D8 | Le réseau transporte un seul flux ; chaque client le copie vers toutes les sorties | Un flux par enceinte |
 | D9 | Les câbles vivent dans un `SavedData` par monde, seule source de vérité | Liens stockés dans chaque block entity |
 | D10 | Les watts et décibels de la config règlent la portée **et** le volume, avec l'enceinte portable pour repère | Portée seule ; bonus au-dessus de l'enceinte de soirée |
@@ -234,8 +234,8 @@ Exemple : 8 Têtes 1 collées donnent 120,8 dB, portée 256 blocs, plein volume 
 - Clic sur un appareil : le câble est posé, avec toutes ses attaches. Annuler rend les objets déjà consommés.
 - `CableGraph` : un segment porte sa liste d'attaches (position exacte, face), 32 au plus.
 - Débrancher rend un objet par attache et un pour le branchement.
-- Le bloc qui porte une attache disparaît : l'attache aussi, son objet tombe là, et le câble se tend entre ses voisines, même au-delà de la longueur maximale. Il n'est jamais coupé (D7).
-- Rendu : la chaînette du § 4.4 entre attaches voisines, un collier de 1 px par attache.
+- Le bloc qui porte une attache disparaît (cassé, explosion, commande) : l'attache aussi, et son objet tombe là. Si la portée entre ses voisines (attaches ou prises) reste dans la longueur maximale, le câble s'y tend. Sinon **le câble se débranche** : il tombe en objets là où était l'attache disparue (un par attache restante et un pour le branchement), comme un débranchement à la main, et les enceintes en aval quittent la chaîne.
+- Rendu : la chaînette du § 4.4 entre attaches voisines. Chaque attache est une **patte en cuivre** (choisie parmi quatre maquettes) : une plaque de 3 × 3 px et 0,5 px d'épaisseur plaquée contre la face, et un anneau de 1 px de large qui entoure le câble, du même cuivre que les prises.
 
 ## 11. Stéréo (PR 4)
 

@@ -580,10 +580,14 @@ def icons():
     return out
 
 
+# The cable clip's copper, 4 x 4 at (12, 12): copper block tones, lit from the top left.
+CLIP_GRAIN = [[7, 6, 6, 5], [6, 5, 4, 4], [5, 6, 3, 2], [4, 3, 2, 0]]
+
+
 def cable_entity():
     """The hanging cable: its sheath above (grey, tinted in game, a light twist every few pixels), the copper tip of
     its plug below, drawn one texel per pixel: the tip's end (3 x 3, its pin hole dark) at (0, 8), its sides as a
-    3 x 1 strip at (4, 8) and a 1 x 3 strip at (8, 8). The plug's body takes the sheath, tinted like the cable."""
+    3 x 1 strip at (4, 8) and a 1 x 3 strip at (8, 8), and the clips' grained copper (4 x 4) at (12, 12). The plug's body takes the sheath, tinted like the cable."""
     i = img(16, 16)
     sheath = [tuple(int(255 * k) for _ in range(3)) for k in (.74, .82, .9, .97)]
     for y in range(8):
@@ -602,6 +606,9 @@ def cable_entity():
         put(i, 4 + x, 8, c)
     for y, c in enumerate((cu[6], cu[4], cu[2])):
         put(i, 8, 8 + y, c)
+    for y, row in enumerate(CLIP_GRAIN):
+        for x, k in enumerate(row):
+            put(i, 12 + x, 12 + y, cu[k])
     return i
 
 

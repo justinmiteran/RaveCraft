@@ -10,8 +10,10 @@ import org.joml.Vector3f;
 
 /** Draws a clip: a copper plate against the face and a ring around the cable, from the cable's texture. */
 public final class ClipMesh {
-	/** The texel of the copper the clips are made of: the middle of the plug tip's side, with no pin hole. */
-	private static final int[] COPPER = {5, 8};
+	/** The top-left texel of the clips' grained copper, 4 × 4 texels lit from the top left. */
+	private static final int[] COPPER = {12, 12};
+	/** The corners of a face, as signs along its two sides. */
+	private static final float[][] CORNERS = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
 
 	private ClipMesh() {
 	}
@@ -80,7 +82,7 @@ public final class ClipMesh {
 	private record OrientedBox(Vector3f[] axes, Vector3f base, float[] offset, float[] half) {
 	}
 
-	/** The six faces of {@code box}, counter-clockwise seen from outside, each on one copper texel. */
+	/** The six faces of {@code box}, counter-clockwise seen from outside, one texel of copper per pixel. */
 	private static void orientedFaces(PoseStack.Pose pose, VertexConsumer buffer, OrientedBox box, CableMesh.Paint paint) {
 		Vector3f centre = new Vector3f(box.base());
 		for (int i = 0; i < 3; i++) {
@@ -106,11 +108,12 @@ public final class ClipMesh {
 		Vector3f up = new Vector3f(box.axes()[(i + 2) % 3]).mul(box.half()[(i + 2) % 3]);
 		Vector3f middle = new Vector3f(at[0]).fma(box.half()[i], normal);
 		CableMesh.Paint lit = new CableMesh.Paint(paint.light(), paint.color(), normal);
-		float u = (COPPER[0] + 0.5F) * CableMesh.TEXEL;
-		float v = (COPPER[1] + 0.5F) * CableMesh.TEXEL;
-		float[][] spots = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
-		for (float[] spot : spots) {
-			CableMesh.vertex(pose, buffer, new Vector3f(middle).fma(spot[0], across).fma(spot[1], up), u, v, lit);
+		float wide = box.half()[(i + 1) % 3] / CableMesh.PIXEL;
+		float high = box.half()[(i + 2) % 3] / CableMesh.PIXEL;
+		for (float[] corner : CORNERS) {
+			float u = (COPPER[0] + (corner[0] + 1) * wide) * CableMesh.TEXEL;
+			float v = (COPPER[1] + (corner[1] + 1) * high) * CableMesh.TEXEL;
+			CableMesh.vertex(pose, buffer, new Vector3f(middle).fma(corner[0], across).fma(corner[1], up), u, v, lit);
 		}
 	}
 }

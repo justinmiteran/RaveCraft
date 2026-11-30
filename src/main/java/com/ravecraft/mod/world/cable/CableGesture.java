@@ -3,17 +3,25 @@ package com.ravecraft.mod.world.cable;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.CableSpans;
+import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.ModItems;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionResult;
@@ -21,6 +29,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** The clicks that lay and unplug a cable. */
 public final class CableGesture {
@@ -89,13 +98,30 @@ public final class CableGesture {
 		if (network.graph().freeSocket(CableDevice.pos(start.pos())).isEmpty()) {
 			return letGo(player);
 		}
-		ConnectResult result = network.connect(start.pos(), stillFree(network.graph(), start), pos, socket, start.color());
+		List<Clip> kept = keepHeld(player, start);
+		ConnectResult result = network.connect(start.pos(), stillFree(network.graph(), start), pos, socket,
+				start.color(), kept);
 		if (result != ConnectResult.CONNECTED) {
 			return refuse(player, result);
 		}
-		PendingCables.cancel(player);
+		PendingCables.laid(player);
 		stack.consume(1, player);
 		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	/** The clips of a started cable that still hold on a sturdy face; the others are left out and refunded. */
+	private static List<Clip> keepHeld(ServerPlayer player, PendingCables.Start start) {
+		List<Clip> kept = start.clips().stream().filter(clip -> holds(player.level(), clip)).toList();
+		int lost = start.clips().size() - kept.size();
+		if (lost > 0) {
+			PendingCables.prune(player, kept, Math.min(lost, start.paid()));
+		}
+		return kept;
+	}
+
+	private static boolean holds(ServerLevel level, Clip clip) {
+		BlockPos host = CableDevice.blockPos(clip.host());
+		return level.getBlockState(host).isFaceSturdy(level, host, Direction.valueOf(clip.face().name()));
 	}
 
 	/** The socket a cable started from, or the other one when another cable took it meanwhile. */
@@ -112,8 +138,66 @@ public final class CableGesture {
 	}
 
 	private static InteractionResult refuse(Player player, ConnectResult why) {
-		player.sendOverlayMessage(Component.translatable("message.ravecraft.cable." + key(why)));
+		return refuse(player, key(why));
+	}
+
+	private static InteractionResult refuse(Player player, String key) {
+		player.sendOverlayMessage(Component.translatable("message.ravecraft.cable." + key));
 		return InteractionResult.CONSUME;
+	}
+
+	/**
+	 * A click on a block while a cable is started: fixes the cable there with a clip, at the cost of one cable.
+	 *
+	 * @param player the player
+	 * @param stack the cable in hand
+	 * @param pos the clicked block
+	 * @param face the clicked face
+	 * @param hit the clicked point
+	 * @return what the click did; a pass when the player started no cable of this colour
+	 */
+	public static InteractionResult clip(ServerPlayer player, ItemStack stack, BlockPos pos, Direction face,
+			Vec3 hit) {
+		int color = AudioCableItem.color(stack);
+		Optional<PendingCables.Start> start = PendingCables.of(player).filter(started -> started.color() == color
+				&& started.level().equals(player.level().dimension()));
+		if (start.isEmpty()) {
+			return InteractionResult.PASS;
+		}
+		String refusal = refusal(player, stack, start.get(), pos, face);
+		if (refusal != null) {
+			return refuse(player, refusal);
+		}
+		Clip clip = Clip.on(CableDevice.pos(pos), ClipFace.valueOf(face.name()), new Vec(hit.x, hit.y, hit.z));
+		return place(player, stack, start.get(), clip);
+	}
+
+	/** Why a clip cannot go there, as the end of a message key, or null when it can. */
+	private static @Nullable String refusal(ServerPlayer player, ItemStack stack, PendingCables.Start start,
+			BlockPos pos, Direction face) {
+		ServerLevel level = player.level();
+		if (!level.getBlockState(pos).isFaceSturdy(level, pos, face)) {
+			return "no_hold";
+		}
+		if (start.clips().size() >= Segment.MAX_CLIPS) {
+			return "too_many_clips";
+		}
+		return !player.hasInfiniteMaterials() && stack.getCount() < 2 ? "no_spare" : null;
+	}
+
+	/** Fixes {@code clip}, unless its span from the last point is too long. */
+	private static InteractionResult place(ServerPlayer player, ItemStack stack, PendingCables.Start start,
+			Clip clip) {
+		Vec last = PendingCables.last(player.level(), start).orElse(clip.spot());
+		if (!CableSpans.fits(List.of(last, clip.spot()), AcousticConfig.get().cables().maxLength())) {
+			return refuse(player, "too_far");
+		}
+		boolean paid = !player.hasInfiniteMaterials();
+		if (paid) {
+			stack.consume(1, player);
+		}
+		PendingCables.addClip(player, clip, paid);
+		return InteractionResult.SUCCESS_SERVER;
 	}
 
 	private static String key(ConnectResult why) {
@@ -173,7 +257,7 @@ public final class CableGesture {
 			return false;
 		}
 		Optional<ItemStack> cable = CableNetwork.get(player.level()).unplug(pos, aimed.getAsInt())
-				.map(segment -> CableDrops.stack(segment.color()));
+				.map(segment -> CableDrops.stack(segment.color(), segment.clips().size() + 1));
 		cable.ifPresent(stack -> give(player, stack));
 		return cable.isPresent();
 	}

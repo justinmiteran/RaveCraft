@@ -2,6 +2,9 @@ package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
+import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.cable.SocketSpots;
@@ -9,6 +12,8 @@ import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.cable.PendingCables;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -281,7 +286,7 @@ public class CableGestureGameTest {
 		ItemStack stack = cables(1);
 		Clicks.click(h, player, TOP, stack, false);
 		InteractionResult result = Clicks.click(h, player, FLOOR, stack, true);
-		h.assertTrue(result instanceof InteractionResult.Fail, "the click stops at the block");
+		h.assertTrue(result.consumesAction(), "the click stops at the block");
 		PendingCables.tick(h.getLevel().getServer());
 		pending(h, player, true, "after sneaking on a block");
 		SharedQueueGameTest.leave(h, player);
@@ -344,5 +349,105 @@ public class CableGestureGameTest {
 		h.assertValueEqual(carried(player, RED), 1, "red cables carried");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
+	}
+
+	private static Clip clipOn(GameTestHelper h, BlockPos block) {
+		BlockPos at = h.absolutePos(block);
+		return new Clip(CableDevice.pos(at), ClipFace.UP, new Vec(at.getX() + 0.5, at.getY() + 1 + 1.0 / 16, at.getZ() + 0.5));
+	}
+
+	private static void layClips(GameTestHelper h, int color, int count) {
+		List<Clip> clips = Collections.nCopies(count, clipOn(h, FLOOR));
+		ConnectResult result = CableNetworkGameTest.network(h).connect(h.absolutePos(PLAYER), 0, h.absolutePos(TOP), 0,
+				color, clips);
+		h.assertValueEqual(result, ConnectResult.CONNECTED, "cable with clips");
+	}
+
+	@GameTest
+	public void aClipIsFixedToAWallAndUsesOneCable(GameTestHelper h) {
+		devices(h);
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = cables(3);
+		Clicks.click(h, player, PLAYER, stack, false);
+		Clicks.click(h, player, FLOOR, stack, false);
+		h.assertValueEqual(stack.getCount(), 2, "cables after a clip");
+		Clicks.click(h, player, TOP, stack, false);
+		h.assertValueEqual(stack.getCount(), 1, "cables after laying");
+		List<Clip> clips = at(h, TOP, 0).orElseThrow().clips();
+		h.assertValueEqual(clips.size(), 1, "clips");
+		h.assertValueEqual(clips.get(0).host(), CableDevice.pos(h.absolutePos(FLOOR)), "host of the clip");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void cancellingGivesBackTheClips(GameTestHelper h) {
+		devices(h);
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = cables(3);
+		Clicks.click(h, player, PLAYER, stack, false);
+		h.setBlock(FLOOR.east(), Blocks.STONE);
+		Clicks.click(h, player, FLOOR, stack, false);
+		Clicks.click(h, player, FLOOR.east(), stack, false);
+		h.assertValueEqual(stack.getCount(), 1, "cables after two clips");
+		player.setShiftKeyDown(true);
+		player.gameMode.useItem(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+		player.setShiftKeyDown(false);
+		pending(h, player, false, "after cancelling");
+		h.assertValueEqual(carried(player, Segment.NO_COLOR), 3, "cables back");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void aClipOnGlassPaneIsRefused(GameTestHelper h) {
+		devices(h);
+		h.setBlock(FLOOR.east(), Blocks.GLASS_PANE);
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = cables(3);
+		Clicks.click(h, player, PLAYER, stack, false);
+		Clicks.click(h, player, FLOOR.east(), stack, false);
+		h.assertValueEqual(stack.getCount(), 3, "cables after a refused clip");
+		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 0, "clips");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void aClipTooFarFromTheLastPointIsRefused(GameTestHelper h) {
+		devices(h);
+		BlockPos far = SUB.above(TOO_FAR);
+		h.setBlock(far, Blocks.STONE);
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = cables(3);
+		Clicks.click(h, player, PLAYER, stack, false);
+		Clicks.click(h, player, far, stack, false);
+		h.assertValueEqual(stack.getCount(), 3, "cables after a refused clip");
+		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 0, "clips");
+		h.setBlock(far, Blocks.AIR);
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void unplugGivesBackOneItemPerClipAndOne(GameTestHelper h) {
+		devices(h);
+		layClips(h, RED, 2);
+		ServerPlayer player = Clicks.player(h);
+		clickSocket(h, player, PLAYER, 0, ItemStack.EMPTY);
+		h.assertValueEqual(carried(player, RED), 3, "red cables carried");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest(maxTicks = 40)
+	public void breakingADeviceDropsItsClipsToo(GameTestHelper h) {
+		devices(h);
+		layClips(h, RED, 2);
+		h.getLevel().destroyBlock(h.absolutePos(TOP), false);
+		h.runAfterDelay(3, () -> {
+			h.assertValueEqual(CableNetworkGameTest.dropped(h, RED), 3, "red cables dropped");
+			h.succeed();
+		});
 	}
 }

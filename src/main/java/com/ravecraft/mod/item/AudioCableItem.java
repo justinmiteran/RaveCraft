@@ -38,16 +38,28 @@ public class AudioCableItem extends Item {
 		return dye == null ? Segment.NO_COLOR : dye.rgb() & RGB;
 	}
 
-	/** Devices take the cable of a sneaking player too. Another block stops the click, which would cancel the cable. */
+	/**
+	 * Devices take the cable of a sneaking player. Another block takes a clip while a cable is started; otherwise it
+	 * stops a sneaking click, which would cancel the cable.
+	 */
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Player player = context.getPlayer();
-		if (player == null || !player.isSecondaryUseActive()) {
+		if (player == null) {
 			return InteractionResult.PASS;
 		}
-		InteractionResult result = CableGesture.use(player, context.getItemInHand(), context.getClickedPos(),
-				context.getClickLocation());
-		return result == InteractionResult.PASS ? InteractionResult.FAIL : result;
+		if (player.isSecondaryUseActive()) {
+			InteractionResult result = CableGesture.use(player, context.getItemInHand(), context.getClickedPos(),
+					context.getClickLocation());
+			if (result != InteractionResult.PASS) {
+				return result;
+			}
+		}
+		if (player instanceof ServerPlayer server && PendingCables.of(server).isPresent()) {
+			return CableGesture.clip(server, context.getItemInHand(), context.getClickedPos(), context.getClickedFace(),
+					context.getClickLocation());
+		}
+		return player.isSecondaryUseActive() ? InteractionResult.FAIL : InteractionResult.PASS;
 	}
 
 	/** A sneaking click in the air cancels the cable the player started. */

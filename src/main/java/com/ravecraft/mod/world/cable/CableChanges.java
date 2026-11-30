@@ -29,8 +29,8 @@ final class CableChanges {
 	private final Set<DevicePos> resent = new LinkedHashSet<>();
 	private final List<Drop> drops = new ArrayList<>();
 
-	/** A cable to drop where a device was. */
-	private record Drop(DevicePos pos, int color) {
+	/** Cables to drop where a device was. */
+	private record Drop(DevicePos pos, int color, int count) {
 	}
 
 	/** Checks the device at {@code pos} and its system. */
@@ -44,9 +44,9 @@ final class CableChanges {
 		resent.add(pos);
 	}
 
-	/** Drops a cable where a device was. */
-	void drop(DevicePos pos, int color) {
-		drops.add(new Drop(pos, color));
+	/** Drops {@code count} cables where a device was. */
+	void drop(DevicePos pos, int color, int count) {
+		drops.add(new Drop(pos, color, count));
 	}
 
 	/** Applies everything that changed, and tells {@code listener} the players whose system did. */
@@ -55,7 +55,7 @@ final class CableChanges {
 			return;
 		}
 		List.copyOf(marked).forEach(pos -> check(network, level, pos));
-		drops.forEach(drop -> CableDrops.spawn(level, CableDevice.blockPos(drop.pos), drop.color));
+		drops.forEach(drop -> CableDrops.spawn(level, CableDevice.blockPos(drop.pos), drop.color, drop.count));
 		drops.clear();
 		List<DevicePos> touched = List.copyOf(marked);
 		List<DevicePos> sent = List.copyOf(resent);

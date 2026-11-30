@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
@@ -103,12 +104,27 @@ public final class CableNetwork extends SavedData {
 	 * @return {@link ConnectResult#CONNECTED}, or why nothing changed
 	 */
 	public ConnectResult connect(BlockPos a, int socketA, BlockPos b, int socketB, int color) {
+		return connect(a, socketA, b, socketB, color, List.of());
+	}
+
+	/**
+	 * Lays a cable held by clips between two loaded devices, when the rules allow it.
+	 *
+	 * @param a one device
+	 * @param socketA its socket
+	 * @param b the other device
+	 * @param socketB its socket
+	 * @param color the colour of the cable, or {@link Segment#NO_COLOR}
+	 * @param clips the clips, ordered from {@code a} to {@code b}
+	 * @return {@link ConnectResult#CONNECTED}, or why nothing changed
+	 */
+	public ConnectResult connect(BlockPos a, int socketA, BlockPos b, int socketB, int color, List<Clip> clips) {
 		Optional<CableEnd> from = end(a, socketA);
 		Optional<CableEnd> to = end(b, socketB);
 		if (from.isEmpty() || to.isEmpty()) {
 			return ConnectResult.NO_FREE_SOCKET;
 		}
-		ConnectResult result = graph.connect(from.get(), to.get(), color, limits());
+		ConnectResult result = graph.connect(from.get(), to.get(), color, clips, limits());
 		if (result == ConnectResult.CONNECTED) {
 			touched(CableDevice.pos(a));
 			touched(CableDevice.pos(b));
@@ -155,7 +171,7 @@ public final class CableNetwork extends SavedData {
 	}
 
 	/**
-	 * Takes a device that left the world out of the graph. Its cables drop at its place.
+	 * Takes a device that left the world out of the graph. Its cables drop at its place, with their clips.
 	 *
 	 * @param pos where it was
 	 */
@@ -166,7 +182,7 @@ public final class CableNetwork extends SavedData {
 	/** Takes the device at {@code pos} out of the graph and drops its cables. */
 	void removed(DevicePos pos) {
 		for (Segment segment : graph.remove(pos)) {
-			changes.drop(pos, segment.color());
+			changes.drop(pos, segment.color(), segment.clips().size() + 1);
 			touchedEnds(segment);
 		}
 	}

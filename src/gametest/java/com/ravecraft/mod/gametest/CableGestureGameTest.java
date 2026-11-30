@@ -11,6 +11,7 @@ import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.LocalCableStart;
 import com.ravecraft.mod.world.cable.PendingCables;
 import java.util.Collections;
 import java.util.List;
@@ -18,16 +19,20 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Laying a cable with two clicks, cancelling it, and unplugging it. */
@@ -463,6 +468,29 @@ public class CableGestureGameTest {
 		pending(h, player, false, "after the start device broke");
 		h.assertValueEqual(carried(player, Segment.NO_COLOR), 3, "cables back");
 		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	/**
+	 * On the client, a click on a block while a cable is started is the cable's: the other hand must not run too.
+	 *
+	 * @param h the test
+	 */
+	@GameTest
+	public void aClientClipClickLeavesTheOtherHandAlone(GameTestHelper h) {
+		h.setBlock(FLOOR, Blocks.STONE);
+		Player player = h.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, cables(3));
+		BlockPos at = h.absolutePos(FLOOR);
+		UseOnContext click = new UseOnContext(player, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false));
+		try {
+			h.assertValueEqual(ModItems.AUDIO_CABLE.useOn(click), InteractionResult.PASS, "with no cable started");
+			LocalCableStart.set((clicking, color) -> clicking == player && color == Segment.NO_COLOR);
+			h.assertValueEqual(ModItems.AUDIO_CABLE.useOn(click), InteractionResult.SUCCESS, "with a cable started");
+		} finally {
+			LocalCableStart.reset();
+		}
 		h.succeed();
 	}
 }

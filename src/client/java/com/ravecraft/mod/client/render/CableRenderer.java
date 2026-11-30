@@ -5,6 +5,8 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableCurve;
+import com.ravecraft.mod.core.cable.CableSight;
+import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.Segment;
 import java.util.ArrayList;
@@ -29,7 +31,8 @@ import org.jspecify.annotations.Nullable;
  * Draws the cables a device hangs: each cable is drawn by one of its two ends only ({@link CableView#draws()}), with
  * a plug at both sockets. A cable's points, lying on the ground where they would cross it, are computed again
  * when the device's cables change and once a second for the ground under them; their light is sampled every frame.
- * Drawn off screen too, since a cable leaves its block.
+ * Drawn off screen too, since a cable leaves its block, and while the camera is within {@value #VIEW_DISTANCE} blocks
+ * of any part of a cable, not only of the device.
  *
  * @param <T> the device's block entity
  */
@@ -158,5 +161,59 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	@Override
 	public int getViewDistance() {
 		return VIEW_DISTANCE;
+	}
+
+	/**
+	 * Draws the device while the camera is near any part of a cable it draws, not only near the device itself: a
+	 * clipped cable may run far from its drawing end. Allocates nothing.
+	 *
+	 * @param device the device
+	 * @param camera where the camera is
+	 * @return true when the device or one of its cables is in view distance
+	 */
+	@Override
+	public boolean shouldRender(T device, Vec3 camera) {
+		return BlockEntityRenderer.super.shouldRender(device, camera) || anchorsNear(device.cables(), camera)
+				|| curvesNear(computed.get(device), camera);
+	}
+
+	/** Whether a plug or a clip of a cable this device draws is in view distance. */
+	private static boolean anchorsNear(List<CableView> views, Vec3 camera) {
+		for (int i = 0; i < views.size(); i++) {
+			if (views.get(i).draws() && anchorsNear(views.get(i), camera)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean anchorsNear(CableView view, Vec3 camera) {
+		return near(view.from(), camera) || near(view.to(), camera) || clipsNear(view.clips(), camera);
+	}
+
+	private static boolean clipsNear(List<Clip> clips, Vec3 camera) {
+		for (int i = 0; i < clips.size(); i++) {
+			if (near(clips.get(i).spot(), camera)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Whether a point of the cables last computed for the device is in view distance. */
+	private static boolean curvesNear(@Nullable Computed known, Vec3 camera) {
+		if (known == null) {
+			return false;
+		}
+		for (int i = 0; i < known.cables().size(); i++) {
+			if (CableSight.anyNear(known.cables().get(i).points(), camera.x, camera.y, camera.z, VIEW_DISTANCE)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean near(Vec point, Vec3 camera) {
+		return CableSight.near(point, camera.x, camera.y, camera.z, VIEW_DISTANCE);
 	}
 }

@@ -74,13 +74,19 @@ public final class PendingCables {
 	/** Watches the players who started a cable, and tells the others of them. */
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(PendingCables::tick);
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> STARTS.clear());
+		ServerLifecycleEvents.SERVER_STOPPING.register(PendingCables::stopping);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> cancel(handler.getPlayer()));
 		EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
 			if (entity instanceof ServerPlayer player && STARTS.containsKey(player.getUUID())) {
 				Net.send(watcher, payload(player));
 			}
 		});
+	}
+
+	/** Gives the clips back to the online players before their data is saved, then forgets every start. */
+	private static void stopping(MinecraftServer server) {
+		List.copyOf(server.getPlayerList().getPlayers()).forEach(PendingCables::cancel);
+		STARTS.clear();
 	}
 
 	/**
@@ -199,7 +205,8 @@ public final class PendingCables {
 	}
 
 	private static boolean reaches(ServerPlayer player, Start start) {
-		if (!player.level().dimension().equals(start.level)) {
+		if (!player.level().dimension().equals(start.level)
+				|| CableChanges.device(player.level(), start.pos).isEmpty()) {
 			return false;
 		}
 		Optional<Vec> spot = last(player.level(), start);

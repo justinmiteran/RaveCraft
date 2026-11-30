@@ -130,7 +130,7 @@ public final class CableGesture {
 		return graph.at(socket).isEmpty() ? start.socket() : graph.freeSocket(socket.pos()).orElse(start.socket());
 	}
 
-	/** Drops the started cable, whose start socket another cable took meanwhile; it used no item. */
+	/** Drops the started cable, whose start socket another cable took meanwhile; its clips are given back. */
 	private static InteractionResult letGo(ServerPlayer player) {
 		PendingCables.cancel(player);
 		player.sendOverlayMessage(Component.translatable("message.ravecraft.cable.start_taken"));

@@ -450,4 +450,19 @@ public class CableGestureGameTest {
 			h.succeed();
 		});
 	}
+
+	@GameTest
+	public void aVanishedStartGivesBackTheClips(GameTestHelper h) {
+		devices(h);
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = cables(3);
+		Clicks.click(h, player, PLAYER, stack, false);
+		Clicks.click(h, player, FLOOR, stack, false);
+		h.destroyBlock(PLAYER);
+		PendingCables.tick(h.getLevel().getServer());
+		pending(h, player, false, "after the start device broke");
+		h.assertValueEqual(carried(player, Segment.NO_COLOR), 3, "cables back");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
 }

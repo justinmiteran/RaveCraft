@@ -1,13 +1,18 @@
 package com.ravecraft.mod.world.cable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.blockentity.CableView;
+import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
@@ -77,5 +82,38 @@ class CableCodecsTest {
 		CableGraph read = decoded(json);
 		assertEquals(List.of(at(2)), read.output(at(0), 0));
 		assertEquals(Set.of(at(0), at(2)), read.devices().keySet());
+	}
+
+	private static final List<Clip> CLIPS = List.of(
+			new Clip(at(1), ClipFace.UP, new Vec(1.5, -58.9, 7.5)),
+			new Clip(at(1), ClipFace.NORTH, new Vec(1.25, -59.5, 6.9375)));
+
+	@Test
+	void clipsRoundTrip() {
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, TOP), ORANGE, CLIPS, CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+		assertEquals(CLIPS, read.all().iterator().next().clips());
+		assertTrue(encoded(graph).toString().contains("\"face\":\"up\""));
+	}
+
+	@Test
+	void readsCablesSavedBeforeClips() {
+		JsonObject json = encoded(chain()).getAsJsonObject();
+		for (JsonElement cable : json.getAsJsonArray("cables")) {
+			cable.getAsJsonObject().remove("clips");
+		}
+		for (Segment segment : decoded(json).all()) {
+			assertTrue(segment.clips().isEmpty());
+		}
+	}
+
+	@Test
+	void viewsCarryClips() {
+		CableView view = new CableView(1, at(2), new Vec(0, 1, 2), new Vec(3, 4, 5), ORANGE, true, CLIPS);
+		List<CableView> read = CableCodecs.VIEWS.parse(JsonOps.INSTANCE,
+				CableCodecs.VIEWS.encodeStart(JsonOps.INSTANCE, List.of(view)).getOrThrow()).getOrThrow();
+		assertEquals(List.of(view), read);
 	}
 }

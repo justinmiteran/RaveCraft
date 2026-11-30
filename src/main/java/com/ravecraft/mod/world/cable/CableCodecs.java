@@ -9,6 +9,8 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
@@ -31,6 +33,8 @@ public final class CableCodecs {
 	private static final Codec<SpeakerKind> KIND = named(SpeakerKind.values(), SpeakerKind::id);
 	private static final Codec<Facing4> FACING =
 			named(Facing4.values(), facing -> facing.name().toLowerCase(Locale.ROOT));
+	private static final Codec<ClipFace> CLIP_FACE =
+			named(ClipFace.values(), face -> face.name().toLowerCase(Locale.ROOT));
 	private static final Codec<Vec> VEC = Vec3.CODEC.xmap(v -> new Vec(v.x, v.y, v.z),
 			v -> new Vec3(v.x(), v.y(), v.z()));
 
@@ -45,10 +49,17 @@ public final class CableCodecs {
 			POS.fieldOf("pos").forGetter(SocketRef::pos),
 			SOCKET.fieldOf("socket").forGetter(SocketRef::socket)).apply(i, SocketRef::new));
 
+	private static final Codec<Clip> CLIP = RecordCodecBuilder.create(i -> i.group(
+			POS.fieldOf("host").forGetter(Clip::host),
+			CLIP_FACE.fieldOf("face").forGetter(Clip::face),
+			VEC.fieldOf("spot").forGetter(Clip::spot)).apply(i, Clip::new));
+
 	private static final Codec<Segment> SEGMENT = RecordCodecBuilder.create(i -> i.group(
 			SOCKET_REF.fieldOf("a").forGetter(Segment::a),
 			SOCKET_REF.fieldOf("b").forGetter(Segment::b),
-			Codec.INT.optionalFieldOf("color", Segment.NO_COLOR).forGetter(Segment::color)).apply(i, Segment::new));
+			Codec.INT.optionalFieldOf("color", Segment.NO_COLOR).forGetter(Segment::color),
+			Codec.list(CLIP, 0, Segment.MAX_CLIPS).optionalFieldOf("clips", List.of()).forGetter(Segment::clips))
+			.apply(i, Segment::new));
 
 	/** The cables of a level and the devices they link. */
 	public static final Codec<CableGraph> GRAPH = RecordCodecBuilder.create(i -> i.group(
@@ -63,7 +74,8 @@ public final class CableCodecs {
 			VEC.fieldOf("from").forGetter(CableView::from),
 			VEC.fieldOf("to").forGetter(CableView::to),
 			Codec.INT.optionalFieldOf("color", Segment.NO_COLOR).forGetter(CableView::color),
-			Codec.BOOL.fieldOf("draws").forGetter(CableView::draws)).apply(i, CableView::new)).listOf();
+			Codec.BOOL.fieldOf("draws").forGetter(CableView::draws),
+			CLIP.listOf().optionalFieldOf("clips", List.of()).forGetter(CableView::clips)).apply(i, CableView::new)).listOf();
 
 	private CableCodecs() {
 	}

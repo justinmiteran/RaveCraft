@@ -121,7 +121,7 @@ public final class PendingCables {
 
 	private static CablePendingPayload payload(ServerPlayer player) {
 		return new CablePendingPayload(player.getId(),
-				of(player).map(start -> new CablePendingPayload.Start(start.pos, start.socket, start.color)));
+				of(player).map(start -> new CablePendingPayload.Start(start.pos, start.socket, start.color, List.of())));
 	}
 
 	private static void tell(ServerPlayer player) {

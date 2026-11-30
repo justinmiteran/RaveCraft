@@ -250,7 +250,7 @@ public final class CableNetwork extends SavedData {
 	private CableView view(SocketRef near, Segment segment) {
 		SocketRef far = segment.other(near);
 		return new CableView(near.socket(), far.pos(), spot(near), spot(far), segment.color(),
-				near.pos().compareTo(far.pos()) < 0);
+				near.pos().compareTo(far.pos()) < 0, segment.clipsFrom(near));
 	}
 
 	private Vec spot(SocketRef socket) {

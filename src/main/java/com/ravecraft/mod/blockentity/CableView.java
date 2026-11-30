@@ -1,7 +1,9 @@
 package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.DevicePos;
+import java.util.List;
 
 /**
  * A cable as one of its two devices sees it.
@@ -12,6 +14,8 @@ import com.ravecraft.mod.core.cable.DevicePos;
  * @param to where it reaches the other one
  * @param color its colour as 0xRRGGBB, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
  * @param draws whether this end is the one that draws it
+ * @param clips the clips holding it, ordered from {@code from} to {@code to}
  */
-public record CableView(int socket, DevicePos otherEnd, Vec from, Vec to, int color, boolean draws) {
+public record CableView(int socket, DevicePos otherEnd, Vec from, Vec to, int color, boolean draws,
+		List<Clip> clips) {
 }

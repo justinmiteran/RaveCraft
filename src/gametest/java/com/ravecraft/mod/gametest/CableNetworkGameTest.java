@@ -8,9 +8,12 @@ import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
@@ -32,14 +35,17 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 
 /** The cables of a level: what they light, drop, save and send. */
 public class CableNetworkGameTest {
@@ -253,5 +259,84 @@ public class CableNetworkGameTest {
 		h.assertValueEqual(AudioCableItem.color(CableDrops.stack(RED)), RED, "red cable");
 		h.assertValueEqual(AudioCableItem.color(CableDrops.stack(Segment.NO_COLOR)), Segment.NO_COLOR, "undyed cable");
 		h.succeed();
+	}
+
+	/** A cable hung from {@code top} down to a speaker on a column, held by a clip on a stone at {@code hostY}. */
+	private static BlockPos hangClipped(GameTestHelper h, int topY, int hostY) {
+		BlockPos low = new BlockPos(1, 2, 1);
+		BlockPos high = new BlockPos(1, topY, 1);
+		BlockPos host = new BlockPos(1, hostY, 1);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, low);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, high);
+		h.getLevel().setBlock(h.absolutePos(host), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+		BlockPos at = h.absolutePos(host);
+		Clip clip = new Clip(CableDevice.pos(at), ClipFace.UP, new Vec(at.getX() + 0.5, at.getY() + 1 + 1.0 / 16,
+				at.getZ() + 0.5));
+		ConnectResult result = network(h).connect(h.absolutePos(low), 0, h.absolutePos(high), 0, RED, List.of(clip));
+		h.assertValueEqual(result, ConnectResult.CONNECTED, "cable held by a clip");
+		return host;
+	}
+
+	/** How many cables lie around {@code pos}. */
+	private static int cablesAround(GameTestHelper h, BlockPos pos) {
+		return h.getLevel().getEntities(EntityTypes.ITEM, new AABB(h.absolutePos(pos)).inflate(2), Entity::isAlive)
+				.stream().map(ItemEntity::getItem).filter(stack -> stack.is(ModItems.AUDIO_CABLE))
+				.mapToInt(ItemStack::getCount).sum();
+	}
+
+	private static void tightened(GameTestHelper h, BlockPos host, BlockPos low) {
+		Optional<Segment> segment = network(h).graph().at(new SocketRef(core(h, low), 0));
+		h.assertValueEqual(segment.map(s -> s.clips().size()), Optional.of(0), "clips left on the cable");
+		h.assertValueEqual(cablesAround(h, host), 1, "cables dropped at the block");
+	}
+
+	private static void unplugged(GameTestHelper h, BlockPos host, BlockPos low, BlockPos high) {
+		h.assertTrue(network(h).graph().at(new SocketRef(core(h, low), 0)).isEmpty(), "cable unplugged");
+		noCableLeft(h, low, high);
+		h.assertValueEqual(cablesAround(h, host), 2, "cables dropped at the block");
+	}
+
+	@GameTest(maxTicks = 40)
+	public void breakingAClipBlockTightensAShortCable(GameTestHelper h) {
+		BlockPos host = hangClipped(h, 12, 7);
+		h.getLevel().setBlock(h.absolutePos(host), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		h.runAfterDelay(2, () -> {
+			tightened(h, host, new BlockPos(1, 2, 1));
+			h.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void breakingAClipBlockUnplugsALongCable(GameTestHelper h) {
+		BlockPos host = hangClipped(h, 22, 12);
+		h.getLevel().setBlock(h.absolutePos(host), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		h.runAfterDelay(2, () -> {
+			unplugged(h, host, new BlockPos(1, 2, 1), new BlockPos(1, 22, 1));
+			h.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void clipSurvivesWhenItsBlockIsReplacedBySolid(GameTestHelper h) {
+		BlockPos host = hangClipped(h, 22, 12);
+		h.getLevel().setBlock(h.absolutePos(host), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+		h.runAfterDelay(2, () -> {
+			Optional<Segment> segment = network(h).graph().at(new SocketRef(core(h, new BlockPos(1, 2, 1)), 0));
+			h.assertValueEqual(segment.map(s -> s.clips().size()), Optional.of(1), "clips on the cable");
+			h.assertValueEqual(cablesAround(h, host), 0, "cables dropped");
+			h.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anExplodedClipBlockCounts(GameTestHelper h) {
+		BlockPos host = hangClipped(h, 12, 7);
+		BlockPos at = h.absolutePos(host);
+		h.getLevel().explode(null, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 3.0F,
+				Level.ExplosionInteraction.BLOCK);
+		h.runAfterDelay(2, () -> {
+			tightened(h, host, new BlockPos(1, 2, 1));
+			h.succeed();
+		});
 	}
 }

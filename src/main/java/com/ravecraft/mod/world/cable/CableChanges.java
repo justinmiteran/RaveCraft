@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 /** What changed in the cables of a level since the last tick, and what follows from it. */
 final class CableChanges {
 	private final Set<DevicePos> marked = new LinkedHashSet<>();
+	private final Set<DevicePos> clipHosts = new LinkedHashSet<>();
 	private final Set<DevicePos> resent = new LinkedHashSet<>();
 	private final List<Drop> drops = new ArrayList<>();
 
@@ -44,6 +45,11 @@ final class CableChanges {
 		resent.add(pos);
 	}
 
+	/** Judges again, at the end of the tick, the clips fixed to the block at {@code pos}. */
+	void clipHost(DevicePos pos) {
+		clipHosts.add(pos);
+	}
+
 	/** Drops {@code count} cables where a device was. */
 	void drop(DevicePos pos, int color, int count) {
 		drops.add(new Drop(pos, color, count));
@@ -51,9 +57,12 @@ final class CableChanges {
 
 	/** Applies everything that changed, and tells {@code listener} the players whose system did. */
 	void flush(CableNetwork network, ServerLevel level, Consumer<UUID> listener) {
-		if (marked.isEmpty()) {
+		if (marked.isEmpty() && clipHosts.isEmpty()) {
 			return;
 		}
+		List<DevicePos> hosts = List.copyOf(clipHosts);
+		clipHosts.clear();
+		hosts.forEach(network::clipLost);
 		List.copyOf(marked).forEach(pos -> check(network, level, pos));
 		drops.forEach(drop -> CableDrops.spawn(level, CableDevice.blockPos(drop.pos), drop.color, drop.count));
 		drops.clear();

@@ -6,7 +6,8 @@
 		"RecipeBookSettingsAccessor",
 		"RecipeBookSettingsMixin",
 		"RecipeBookTypeAccessor",
-		"RecipeBookTypeMixin"
+		"RecipeBookTypeMixin",
+		"ServerLevelMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

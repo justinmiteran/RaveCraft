@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
 import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipLoss;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
@@ -28,10 +29,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
@@ -82,6 +85,49 @@ public final class CableNetwork extends SavedData {
 		CableNetwork network = level.getDataStorage().computeIfAbsent(TYPE);
 		network.level = level;
 		return network;
+	}
+
+	/**
+	 * Tells the cables of a level that a block changed, when some clip is fixed to it. It costs one lookup when
+	 * not, and nothing before the level has any cable.
+	 *
+	 * @param level the level
+	 * @param pos the block that changed
+	 */
+	public static void blockChanged(ServerLevel level, BlockPos pos) {
+		CableNetwork network = level.getDataStorage().get(TYPE);
+		if (network != null && !network.graph.clipHosts().isEmpty()) {
+			network.level = level;
+			network.blockChanged(pos);
+		}
+	}
+
+	/**
+	 * Tells the cables that a block changed: when a clip is fixed to it, its faces are judged at the end of the tick.
+	 *
+	 * @param pos the block that changed
+	 */
+	public void blockChanged(BlockPos pos) {
+		DevicePos host = CableDevice.pos(pos);
+		if (graph.clipHosts().contains(host)) {
+			changes.clipHost(host);
+		}
+	}
+
+	/**
+	 * Takes the clips out of a block whose faces no longer hold them. A cable whose spans still fit tightens and
+	 * drops the clips; any other unplugs and drops its clips and its connection, all at the block.
+	 */
+	void clipLost(DevicePos host) {
+		BlockPos pos = CableDevice.blockPos(host);
+		BlockState state = level().getBlockState(pos);
+		for (ClipLoss loss : graph.loseClipsAt(host,
+				face -> !state.isFaceSturdy(level(), pos, Direction.valueOf(face.name())), limits())) {
+			Segment before = loss.before();
+			int count = loss.after().isPresent() ? loss.lost() : before.clips().size() + 1;
+			changes.drop(host, before.color(), count);
+			touchedEnds(before);
+		}
 	}
 
 	/**

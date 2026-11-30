@@ -15,8 +15,11 @@ import java.util.List;
 public record Segment(SocketRef a, SocketRef b, int color, List<Clip> clips) {
 	/** The colour of a cable that was never dyed. */
 	public static final int NO_COLOR = -1;
-	/** How many clips one cable may have. */
-	public static final int MAX_CLIPS = 32;
+	/**
+	 * The most clips any cable may have, whatever the server allows: it bounds the network and save codecs.
+	 * Servers choose their own limit below it, see {@link CableLimits#maxClips()}.
+	 */
+	public static final int MAX_CLIPS = 512;
 
 	/**
 	 * Checks and copies the clips.

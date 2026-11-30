@@ -24,12 +24,12 @@ class AcousticSettingsTest {
 		AcousticSettings wild = new AcousticSettings(10, 0, 5, 2000, 200,
 				DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(0, 200, 5, 1)),
 				OcclusionSettings.DEFAULT,
-				ReverbSettings.DEFAULT, new CableLimits(900, 0));
+				ReverbSettings.DEFAULT, new CableLimits(900, 0, -3));
 		AcousticSettings clamped = wild.clamped(warnings::add);
 		assertEquals(new AcousticSettings(3, 0.05, 30, 512, 130,
 				DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(0.1, 115, 0, 40)),
-				OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(64, 1)), clamped);
-		assertEquals(11, warnings.size(), warnings.toString());
+				OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(64, 1, 0)), clamped);
+		assertEquals(12, warnings.size(), warnings.toString());
 	}
 
 	@Test

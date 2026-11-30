@@ -47,7 +47,7 @@ public class CableGestureGameTest {
 	private static final int RED = 0xB02E26;
 	private static final int FULL_STACK = 64;
 
-	private static void devices(GameTestHelper h) {
+	static void devices(GameTestHelper h) {
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_SUB, SUB);
@@ -56,7 +56,7 @@ public class CableGestureGameTest {
 		h.setBlock(FLOOR, Blocks.STONE);
 	}
 
-	private static ItemStack cables(int count) {
+	static ItemStack cables(int count) {
 		return new ItemStack(ModItems.AUDIO_CABLE, count);
 	}
 

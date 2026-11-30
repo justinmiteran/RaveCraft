@@ -15,7 +15,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class CableGraphTest {
-	private static final CableLimits LIMITS = new CableLimits(12, 3);
+	private static final CableLimits LIMITS = new CableLimits(12, 3, Segment.MAX_CLIPS);
 	private final CableGraph graph = new CableGraph();
 
 	private static Device top() {
@@ -129,7 +129,7 @@ class CableGraphTest {
 
 	@Test
 	void moreThan32ClipsAreRejected() {
-		List<Clip> clips = Collections.nCopies(33, clipAt(1, 1.5, ClipFace.UP));
+		List<Clip> clips = Collections.nCopies(Segment.MAX_CLIPS + 1, clipAt(1, 1.5, ClipFace.UP));
 		SocketRef a = new SocketRef(at(0), 0);
 		SocketRef b = new SocketRef(at(4), 0);
 		assertThrows(IllegalArgumentException.class, () -> new Segment(a, b, Segment.NO_COLOR, clips));
@@ -226,7 +226,7 @@ class CableGraphTest {
 	@Test
 	void aShorterMoveIsAcceptedOverTheLimit() {
 		graph.connect(end(0, 0, top()), end(12, 0, top()), Segment.NO_COLOR, LIMITS);
-		assertTrue(graph.canMove(at(12), at(11), new CableLimits(4, 3)));
+		assertTrue(graph.canMove(at(12), at(11), new CableLimits(4, 3, Segment.MAX_CLIPS)));
 	}
 
 	@Test

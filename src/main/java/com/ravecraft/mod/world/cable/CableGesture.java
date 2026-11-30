@@ -10,7 +10,6 @@ import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.item.AudioCableItem;
@@ -185,7 +184,7 @@ public final class CableGesture {
 		if (!level.getBlockState(pos).isFaceSturdy(level, pos, face)) {
 			return "no_hold";
 		}
-		if (start.clips().size() >= Segment.MAX_CLIPS) {
+		if (start.clips().size() >= AcousticConfig.get().cables().maxClips()) {
 			return "too_many_clips";
 		}
 		return !player.hasInfiniteMaterials() && stack.getCount() < 2 ? "no_spare" : null;

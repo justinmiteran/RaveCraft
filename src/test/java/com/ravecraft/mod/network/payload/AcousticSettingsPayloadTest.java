@@ -32,7 +32,7 @@ class AcousticSettingsPayloadTest {
 		AcousticSettingsPayload payload = new AcousticSettingsPayload(
 				new AcousticSettings(0.5, 0.3, 60, 128, 98,
 						DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(40, 90, -9, 120, 50, 9000)),
-						OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(20, 100)));
+						OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(20, 100, 40)));
 		ByteBuf buf = Unpooled.buffer();
 		AcousticSettingsPayload.CODEC.encode(buf, payload);
 		assertEquals(payload, AcousticSettingsPayload.CODEC.decode(buf));
@@ -67,7 +67,7 @@ class AcousticSettingsPayloadTest {
 		AcousticSettingsPayload payload = new AcousticSettingsPayload(
 				new AcousticSettings(Double.NaN, 0.3, 68, 9999, 98,
 						DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(20, 85, -9, 30_000)),
-						OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(20, 100)));
+						OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(20, 100, 40)));
 		ByteBuf buf = Unpooled.buffer();
 		AcousticSettingsPayload.CODEC.encode(buf, payload);
 		AcousticSettings decoded = AcousticSettingsPayload.CODEC.decode(buf).settings();

@@ -18,7 +18,7 @@ import java.util.function.Predicate;
  * line of devices with at most one media player somewhere along it. A device is known only while a cable holds it.
  */
 public final class CableGraph {
-	private static final CableLimits NO_LIMITS = new CableLimits(Double.POSITIVE_INFINITY, Integer.MAX_VALUE);
+	private static final CableLimits NO_LIMITS = new CableLimits(Double.POSITIVE_INFINITY, Integer.MAX_VALUE, Segment.MAX_CLIPS);
 
 	private final Map<DevicePos, Device> devices = new TreeMap<>();
 	private final Map<SocketRef, Segment> sockets = new TreeMap<>();

@@ -121,7 +121,7 @@ Chaque prise reçoit un câble au plus. Un lecteur et ses enceintes forment donc
 | Les deux chaînes mènent à deux lecteurs | Un seul lecteur par système |
 | Plus de `maxLinkedSpeakers` (64) enceintes sur un lecteur | Trop d'enceintes reliées |
 
-Relier les deux chaînes d'un même lecteur est aussi une boucle. Les distances entre deux prises sont mesurées en ligne droite ; un bloc entre les deux ne gêne pas (D7). `maxCableLength` (1 à 64) et `maxLinkedSpeakers` (1 à 256) sont dans `server.json5`.
+Relier les deux chaînes d'un même lecteur est aussi une boucle. Les distances entre deux prises sont mesurées en ligne droite ; un bloc entre les deux ne gêne pas (D7). `maxCableLength` (1 à 64), `maxLinkedSpeakers` (1 à 256) et `maxCableClips` (128 par défaut, 0 à 512) sont dans `server.json5`.
 
 ### 4.3 Serveur
 
@@ -233,7 +233,7 @@ Exemple : 8 Têtes 1 collées donnent 120,8 dB, portée 256 blocs, plein volume 
 - Câble en main et départ en cours, clic droit sur une surface solide (mur, sol, plafond) : une **attache** s'y fixe à l'endroit visé, un objet est consommé et le câble repart de là, dans la même couleur. La longueur maximale vaut entre deux attaches voisines.
 - Clic sur un appareil : le câble est posé, avec toutes ses attaches. Annuler rend les objets déjà consommés.
 - Un départ dont le chunk n'est plus chargé (le joueur s'en est éloigné en posant des attaches) est gardé : la portée se mesure depuis la dernière attache. Seul un appareil vraiment retiré, dans un chunk chargé, annule le départ. Tant que le chunk du départ n'est pas chargé, le câble ne peut pas être branché : le clic sur l'appareil d'arrivée affiche « Le départ du câble est trop loin : rapprochez-vous-en » et le départ reste en cours.
-- `CableGraph` : un segment porte sa liste d'attaches (position exacte, face), 32 au plus.
+- `CableGraph` : un segment porte sa liste d'attaches (position exacte, face), `maxCableClips` au plus (128 par défaut, réglable de 0 à 512).
 - Débrancher rend un objet par attache et un pour le branchement.
 - Le bloc qui porte une attache disparaît (cassé, explosion, commande) : l'attache aussi, et son objet tombe là. Si la portée entre ses voisines (attaches ou prises) reste dans la longueur maximale, le câble s'y tend. Sinon **le câble se débranche** : il tombe en objets là où était l'attache disparue (un par attache restante et un pour le branchement), comme un débranchement à la main, et les enceintes en aval quittent la chaîne.
 - Rendu : la chaînette du § 4.4 entre attaches voisines. Le bloc qui porte une attache ne soulève jamais la portée qui touche cette attache plus haut que la plus haute de ses deux extrémités : un câble qui contourne l'angle d'un bloc, d'une attache sur une face à une attache sur la face voisine, coupe ce petit angle au lieu de monter sur le bloc. Comme au § 4.4, la distance d'affichage de 64 blocs se mesure depuis le point du câble le plus proche, et le câble n'est dessiné que si l'appareil qui le dessine est chargé chez le client. Chaque attache est une **patte en cuivre** (choisie parmi quatre maquettes) : une plaque de 3 × 3 px et 0,5 px d'épaisseur plaquée contre la face, et un anneau de 1 px de large qui entoure le câble, du même cuivre que les prises.

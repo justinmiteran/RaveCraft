@@ -95,6 +95,10 @@ public final class CableNetwork extends SavedData {
 	 * @param pos the block that changed
 	 */
 	public static void blockChanged(ServerLevel level, BlockPos pos) {
+		// World generation changes blocks on worker threads; chunks still being generated hold no clips.
+		if (!level.getServer().isSameThread()) {
+			return;
+		}
 		CableNetwork network = level.getDataStorage().get(TYPE);
 		if (network != null && !network.graph.clipHosts().isEmpty()) {
 			network.level = level;

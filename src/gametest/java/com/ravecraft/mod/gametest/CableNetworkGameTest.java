@@ -5,6 +5,7 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
@@ -13,7 +14,6 @@ import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
@@ -336,6 +336,22 @@ public class CableNetworkGameTest {
 				Level.ExplosionInteraction.BLOCK);
 		h.runAfterDelay(2, () -> {
 			tightened(h, host, new BlockPos(1, 2, 1));
+			h.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void aBlockChangeOffTheServerThreadIsIgnored(GameTestHelper h) throws InterruptedException {
+		BlockPos host = hangClipped(h, 12, 7);
+		BlockPos at = h.absolutePos(host);
+		Thread worker = new Thread(() -> CableNetwork.blockChanged(h.getLevel(), at));
+		worker.start();
+		worker.join();
+		// The block goes without the hook, so only the worker's call could have marked it.
+		h.getLevel().getChunkAt(at).setBlockState(at, Blocks.AIR.defaultBlockState(), 0);
+		h.runAfterDelay(2, () -> {
+			Optional<Segment> segment = network(h).graph().at(new SocketRef(core(h, new BlockPos(1, 2, 1)), 0));
+			h.assertValueEqual(segment.map(s -> s.clips().size()), Optional.of(1), "clips on the cable");
 			h.succeed();
 		});
 	}

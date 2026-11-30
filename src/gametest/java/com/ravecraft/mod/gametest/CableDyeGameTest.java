@@ -1,7 +1,5 @@
 package com.ravecraft.mod.gametest;
 
-import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,7 +19,7 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 
-/** Dyeing one to eight cables at once. */
+/** Dyeing a cable like the speakers and the grille: one cable and one or more dyes. */
 public class CableDyeGameTest {
 	private static final int CELLS = 9;
 	private static final int SIDE = 3;
@@ -30,10 +28,14 @@ public class CableDyeGameTest {
 		return new ItemStack(Items.DYE.pick(color));
 	}
 
+	private static DyedItemColor color(DyedItemColor before, DyeColor... dyes) {
+		return DyedItemColor.applyDyes(before, List.of(dyes));
+	}
+
 	private static ItemStack cable(DyeColor... dyes) {
 		ItemStack stack = new ItemStack(ModItems.AUDIO_CABLE);
 		if (dyes.length > 0) {
-			stack.set(DataComponents.DYED_COLOR, DyedItemColor.applyDyes((DyedItemColor) null, List.of(dyes)));
+			stack.set(DataComponents.DYED_COLOR, color(null, dyes));
 		}
 		return stack;
 	}
@@ -45,28 +47,20 @@ public class CableDyeGameTest {
 		return CraftingInput.of(SIDE, SIDE, cells);
 	}
 
-	private static ItemStack[] with(int cables, ItemStack... others) {
-		List<ItemStack> all = new ArrayList<>(Collections.nCopies(cables, cable()));
-		all.addAll(Arrays.asList(others));
-		return all.toArray(ItemStack[]::new);
-	}
-
 	private static Optional<RecipeHolder<CraftingRecipe>> recipe(GameTestHelper h, CraftingInput input) {
 		return h.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel());
 	}
 
 	private static ItemStack made(GameTestHelper h, ItemStack... stacks) {
 		CraftingInput input = grid(stacks);
-		CraftingRecipe recipe = recipe(h, input).orElseThrow(() -> h.assertionException("no recipe")).value();
-		h.assertTrue(recipe.getRemainingItems(input).stream().allMatch(ItemStack::isEmpty), "nothing left in the grid");
-		return recipe.assemble(input);
+		ItemStack result = recipe(h, input).orElseThrow(() -> h.assertionException("no recipe")).value().assemble(input);
+		h.assertTrue(result.is(ModItems.AUDIO_CABLE), "cable made");
+		h.assertValueEqual(result.getCount(), 1, "one cable made");
+		return result;
 	}
 
-	private static void made(GameTestHelper h, int count, DyedItemColor color, ItemStack... stacks) {
-		ItemStack result = made(h, stacks);
-		h.assertTrue(result.is(ModItems.AUDIO_CABLE), "cables made");
-		h.assertValueEqual(result.getCount(), count, "cables made");
-		h.assertValueEqual(result.get(DataComponents.DYED_COLOR), color, "colour made");
+	private static void made(GameTestHelper h, DyedItemColor color, ItemStack... stacks) {
+		h.assertValueEqual(made(h, stacks).get(DataComponents.DYED_COLOR), color, "colour made");
 	}
 
 	private static void refused(GameTestHelper h, String what, ItemStack... stacks) {
@@ -74,28 +68,21 @@ public class CableDyeGameTest {
 	}
 
 	@GameTest
-	public void dyesOneToEightCables(GameTestHelper h) {
-		DyedItemColor red = DyedItemColor.applyDyes((DyedItemColor) null, List.of(DyeColor.RED));
-		made(h, 1, red, with(1, dye(DyeColor.RED)));
-		made(h, 8, red, with(8, dye(DyeColor.RED)));
-		made(h, 3, DyedItemColor.applyDyes((DyedItemColor) null, List.of(DyeColor.RED, DyeColor.BLUE)),
-				with(3, dye(DyeColor.RED), dye(DyeColor.BLUE)));
-		made(h, 2, DyedItemColor.applyDyes(red, List.of(DyeColor.BLUE)),
-				cable(DyeColor.RED), dye(DyeColor.BLUE), cable(DyeColor.RED));
-		refused(h, "two colours", cable(DyeColor.RED), cable(), dye(DyeColor.BLUE));
-		refused(h, "nine cables", with(CELLS));
-		refused(h, "dyes alone", dye(DyeColor.BLACK), dye(DyeColor.GREEN));
+	public void dyesOneCable(GameTestHelper h) {
+		made(h, color(null, DyeColor.RED), cable(), dye(DyeColor.RED));
+		made(h, color(null, DyeColor.RED, DyeColor.BLUE), dye(DyeColor.RED), cable(), dye(DyeColor.BLUE));
+		made(h, color(color(null, DyeColor.RED), DyeColor.BLUE), cable(DyeColor.RED), dye(DyeColor.BLUE));
+		refused(h, "two cables", cable(), cable(), dye(DyeColor.RED));
+		refused(h, "a cable alone", cable());
 		refused(h, "anything else", cable(), dye(DyeColor.RED), new ItemStack(Items.STONE));
 		h.succeed();
 	}
 
 	@GameTest
-	public void dyeingKeepsTheRestOfTheFirstCable(GameTestHelper h) {
+	public void dyeingKeepsTheRestOfTheCable(GameTestHelper h) {
 		ItemStack named = cable();
 		named.set(DataComponents.CUSTOM_NAME, Component.literal("FOH"));
-		ItemStack result = made(h, named, cable(), dye(DyeColor.RED));
-		h.assertValueEqual(result.getHoverName().getString(), "FOH", "name kept");
-		h.assertFalse(AudioCableItem.color(result) == Segment.NO_COLOR, "dyed");
+		h.assertValueEqual(made(h, named, dye(DyeColor.RED)).getHoverName().getString(), "FOH", "name kept");
 		h.succeed();
 	}
 

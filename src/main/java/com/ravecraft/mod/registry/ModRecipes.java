@@ -1,7 +1,6 @@
 package com.ravecraft.mod.registry;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.recipe.CableDyeRecipe;
 import com.ravecraft.mod.recipe.MachineEnergy;
 import com.ravecraft.mod.recipe.MachineKind;
 import com.ravecraft.mod.recipe.MachineRecipeDisplay;
@@ -50,7 +49,6 @@ public final class ModRecipes {
 		Registry.register(BuiltInRegistries.RECIPE_DISPLAY, RaveCraft.id("machine"), MachineRecipeDisplay.TYPE);
 		Registry.register(BuiltInRegistries.RECIPE_TYPE, RaveCraft.id("machine_energy"), MachineEnergy.TYPE);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, RaveCraft.id("machine_energy"), MachineEnergy.SERIALIZER);
-		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, RaveCraft.id("cable_dye"), CableDyeRecipe.SERIALIZER);
 		RecipeSynchronization.synchronizeRecipeSerializer(MachineEnergy.SERIALIZER);
 		KINDS.forEach(kind -> RecipeSynchronization.synchronizeRecipeSerializer(kind.serializer()));
 	}

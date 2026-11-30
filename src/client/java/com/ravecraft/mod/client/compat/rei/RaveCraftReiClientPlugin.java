@@ -7,14 +7,13 @@ import com.ravecraft.mod.registry.ModRecipes;
 import me.shedaniel.math.Point;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
-import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
 import me.shedaniel.rei.api.client.registry.screen.ClickArea;
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry;
 import me.shedaniel.rei.api.client.registry.transfer.TransferHandlerRegistry;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 
 /**
- * Shows the machine and cable dyeing recipes in REI, when REI is installed: one page per machine, the machine as its workstation, the
+ * Shows the machine recipes in REI, when REI is installed: one page per machine, the machine as its workstation, the
  * screen arrow opening the page and the "+" button filling the machine. Loaded only through the {@code rei_client}
  * entrypoint, so nothing here runs without REI.
  */
@@ -25,11 +24,6 @@ public final class RaveCraftReiClientPlugin implements REIClientPlugin {
 			registry.add(new MachineDisplayCategory(kind));
 			registry.addWorkstations(MachineDisplay.category(kind), EntryStacks.of(kind.machineItem()));
 		}
-	}
-
-	@Override
-	public void registerDisplays(DisplayRegistry registry) {
-		CableDyeDisplays.pages().forEach(registry::add);
 	}
 
 	@Override

@@ -2,7 +2,6 @@ package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.machine.MachineConstants;
-import com.ravecraft.mod.recipe.CableDyeRecipe;
 import com.ravecraft.mod.recipe.MachineEnergy;
 import com.ravecraft.mod.registry.ModBlockFamilies;
 import com.ravecraft.mod.registry.ModBlocks;
@@ -29,7 +28,6 @@ import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.BlockFamily;
 import net.minecraft.data.recipes.CustomCraftingRecipeBuilder;
-import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
@@ -139,9 +137,7 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 					new Key[] {iron(), bars}, "IXI", "X X", "IXI");
 			shapedCraft(RecipeCategory.MISC, ModItems.AUDIO_CABLE, CABLES, "tkw", new Key[] {key(ModItems.CABLE_SHEATH),
 					key(ModItems.MALE_CONNECTOR), key(ModItems.COPPER_WIRE)}, " t ", "kwk");
-			SpecialRecipeBuilder.special(CableDyeRecipe::new)
-					.unlockedBy(getHasName(ModItems.AUDIO_CABLE), has(ModItems.AUDIO_CABLE))
-					.save(output, ResourceKey.create(Registries.RECIPE, RaveCraft.id("cable_dye")));
+			dyedItem(ModItems.AUDIO_CABLE, "audio_cable_dye");
 		}
 
 		private void top(ItemLike top, Key body) {

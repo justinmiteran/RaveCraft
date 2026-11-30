@@ -43,7 +43,7 @@
 | `core/speaker/StackRules`, `core/speaker/Tripod` | What stands on what; height rules |
 | `core/audio/stream/BlockRing`, `SessionSync`, `OutputKey`, `OutputMatcher` | Synchronised playback, without OpenAL |
 | `block/LinkedSpeakerBlock`, `MediaPlayerBlock`, `TripodBlock`, `TrussBlock`; `blockentity/LinkedSpeakerBlockEntity`, `CableDevice`, `CableView`, `FabricTinted` | Blocks |
-| `item/LinkedSpeakerItem`, `MediaPlayerItem`, `AudioCableItem`; `recipe/CableDyeRecipe` | Items |
+| `item/LinkedSpeakerItem`, `MediaPlayerItem`, `AudioCableItem` | Items |
 | `world/cable/CableCodecs`, `CableNetwork`, `CableDrops`, `CableGesture`, `PendingCables`, `TripodLift` | Cables on the server |
 | `world/audio/SpeakerOutput`, `StreamOutputNotices`; `network/payload/StreamOutputsPayload`, `CablePendingPayload` | Session outputs |
 | `client/audio/render/RenderSession`, `RenderOutput`, `ClientStreamOutputs` (replace `RenderStream`) | Synchronised rendering |
@@ -598,8 +598,8 @@ JUnit: the host payload round-trips with an empty and a present kind.
 ### Task 6: Cable network
 
 **Files:**
-- Create: `world/cable/{CableCodecs,CableNetwork,CableDrops}.java`, `item/AudioCableItem.java` (a plain item here), `recipe/CableDyeRecipe.java`, JEI and REI displays `client/compat/{jei,rei}/CableDyeDisplays.java`
-- Modify: both speaker block entities, `registry/*` (item `audio_cable`, serializer `ravecraft:cable_dye`), `datagen/*`, `tools/textures/linked_speakers.py` (cable, two layers), `RaveCraft.java`, lang
+- Create: `world/cable/{CableCodecs,CableNetwork,CableDrops}.java`, `item/AudioCableItem.java` (a plain item here)
+- Modify: both speaker block entities, `registry/*` (item `audio_cable`; its dye recipe is the vanilla `DyeRecipe`, `dyedItem`), `datagen/*`, `tools/textures/linked_speakers.py` (cable, two layers), `RaveCraft.java`, lang
 - Test: `world/cable/CableCodecsTest.java` (JUnit), `CableNetworkGameTest.java`, `CableDyeGameTest.java`
 
 **Interfaces:**
@@ -645,10 +645,9 @@ public class CableNetworkGameTest {
 }
 
 public class CableDyeGameTest {
-	@GameTest public void dyesOneToEightCables(GameTestHelper h);
-	// 1 and 8 undyed cables + 1 red dye → 1 and 8 red cables, remaining slots empty; 3 cables + red + blue → 3 of
-	// DyedItemColor.applyDyes(null, [RED, BLUE]); 2 red cables + blue → applyDyes(red, [BLUE]); a red and an undyed cable
-	// + dye → no match; 9 slots of cables → no match; dyes alone → no match.
+	@GameTest public void dyesOneCable(GameTestHelper h);
+	// the vanilla DyeRecipe, like the speakers: cable + red → one red cable; cable + red + blue →
+	// applyDyes(null, [RED, BLUE]); red cable + blue → applyDyes(red, [BLUE]); two cables + dye → no match.
 }
 ```
 
@@ -659,7 +658,7 @@ public class CableDyeGameTest {
   - `LIT` = the system's player exists and is powered, from the graph's memory: it works with the player's chunk unloaded.
   - `preRemoveSideEffects` of a `CableDevice` calls `removed`. `ServerChunkEvents.CHUNK_LOAD` looks only at the graph's devices of that chunk (index by chunk). `BLOCK_ENTITY_LOAD`/`UNLOAD` of a device mark its system.
   - `getUpdateTag` writes `cables`; nothing of it is saved. `togglePower` calls `powered`.
-  - Cable recipe: `·t·` / `kwk` → 2. Cable icon from `icons4.e_`: layers `audio_cable` (grey wire, tinted, undyed tint black as in `icons4.e_(None)`) and `audio_cable_overlay` (copper). `CableDyeRecipe` keeps the other components of the first cable. JEI and REI: one page per vanilla dye, 8 cables + 1 dye.
+  - Cable recipe: `·t·` / `kwk` → 2. Cable icon from `icons4.e_`: layers `audio_cable` (grey wire, tinted, undyed tint black as in `icons4.e_(None)`) and `audio_cable_overlay` (copper). Dyed by the vanilla `DyeRecipe` (`dyedItem`), which keeps the other components; JEI and REI show it on their own.
 - [ ] **Step 4: Run** `./gradlew build codeQuality </dev/null`. Expected: green.
 - [ ] **Step 5: Commit** — `git commit -m "Save the cables of each level and dye them"`.
 

@@ -1,0 +1,243 @@
+package com.ravecraft.mod.core.cable;
+
+import com.ravecraft.mod.core.acoustics.Vec;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * What the network tester shows of one cable system: its devices with their rank, its cables as anchor points, and a
+ * summary. The lists are capped so the snapshot always fits one packet; the summary counts the whole system.
+ *
+ * @param devices the devices shown: players first, then by rank, then the rest by place; at most {@link #MAX_DEVICES}
+ * @param wires the cables shown, at most {@link #MAX_WIRES} holding {@link #MAX_POINTS} points in all
+ * @param summary the exact counts of the whole system
+ * @param members every device of the system, caps ignored
+ */
+public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summary, Set<DevicePos> members) {
+	/** The most devices a snapshot lists. */
+	public static final int MAX_DEVICES = 64;
+	/** The most cables a snapshot lists. */
+	public static final int MAX_WIRES = 128;
+	/** The most anchor points all the listed cables hold together. */
+	public static final int MAX_POINTS = 4096;
+	/** The rank of a device that is not a speaker behind a media player. */
+	public static final int NO_RANK = 0;
+
+	private static final int SOCKETS = 2;
+	private static final int PLAYER_GROUP = 0;
+	private static final int RANKED_GROUP = 1;
+	private static final int OTHER_GROUP = 2;
+	private static final Comparator<Node> ORDER = Comparator.comparingInt(NetworkSnapshot::group)
+			.thenComparingInt(Node::rank).thenComparing(Node::pos);
+
+	/** Copies the lists and the members. */
+	public NetworkSnapshot {
+		devices = List.copyOf(devices);
+		wires = List.copyOf(wires);
+		members = Collections.unmodifiableSet(new LinkedHashSet<>(members));
+	}
+
+	/**
+	 * A device of the system.
+	 *
+	 * @param pos its block
+	 * @param device what it is
+	 * @param rank 1, 2… for a speaker behind a media player, in the order the sound reaches it; {@link #NO_RANK}
+	 *        otherwise
+	 */
+	public record Node(DevicePos pos, Device device, int rank) {
+	}
+
+	/**
+	 * A cable of the system, as the points it passes through.
+	 *
+	 * @param from the socket it starts from
+	 * @param clips its clips, from {@code from}; for a loose cable the last one is the free end
+	 * @param to the socket it ends at, empty for a loose cable
+	 * @param color its colour as 0xRRGGBB, or {@link Segment#NO_COLOR}
+	 */
+	public record Wire(Vec from, List<Clip> clips, Optional<Vec> to, int color) {
+		/** Copies the clips. */
+		public Wire {
+			clips = List.copyOf(clips);
+		}
+
+		/**
+		 * Whether this cable hangs from one socket only.
+		 *
+		 * @return true when it has no second socket
+		 */
+		public boolean loose() {
+			return to.isEmpty();
+		}
+
+		/**
+		 * How many anchor points the cable has.
+		 *
+		 * @return its clips plus its one or two sockets
+		 */
+		public int points() {
+			return clips.size() + (loose() ? 1 : 2);
+		}
+
+		/** The length of the straight spans between its points, in blocks. */
+		private double length() {
+			double length = 0;
+			Vec last = from;
+			for (Clip clip : clips) {
+				length += SocketSpots.distance(last, clip.spot());
+				last = clip.spot();
+			}
+			Vec end = last;
+			return length + to.map(socket -> SocketSpots.distance(end, socket)).orElse(0.0);
+		}
+	}
+
+	/**
+	 * The exact counts of the whole system.
+	 *
+	 * @param player whether it has a media player
+	 * @param speakers how many speakers it has
+	 * @param loose how many loose cables hang from it
+	 * @param length the length of all its cables, rounded to the block
+	 * @param partial whether some devices or cables were left out of the lists
+	 */
+	public record Summary(boolean player, int speakers, int loose, int length, boolean partial) {
+	}
+
+	/**
+	 * The snapshot of the system a device belongs to.
+	 *
+	 * @param graph the cables of the world
+	 * @param anchor any device of the system
+	 * @return the snapshot, or nothing when no cable holds a device there
+	 */
+	public static Optional<NetworkSnapshot> of(CableGraph graph, DevicePos anchor) {
+		if (graph.device(anchor).isEmpty() || !hasCable(graph, anchor)) {
+			return Optional.empty();
+		}
+		Set<DevicePos> members = walk(graph, anchor);
+		List<Node> nodes = nodes(graph, members);
+		List<Wire> all = wires(graph, members);
+		List<Wire> kept = capped(all);
+		boolean partial = nodes.size() > MAX_DEVICES || kept.size() < all.size();
+		Summary summary = summary(nodes, all, partial);
+		return Optional.of(new NetworkSnapshot(nodes.subList(0, Math.min(nodes.size(), MAX_DEVICES)), kept, summary,
+				members));
+	}
+
+	private static boolean hasCable(CableGraph graph, DevicePos pos) {
+		return !graph.segments(pos).isEmpty() || !looseOf(graph, pos).isEmpty();
+	}
+
+	/** Every device linked to {@code anchor}, breadth first, in the order they are reached. */
+	private static Set<DevicePos> walk(CableGraph graph, DevicePos anchor) {
+		Set<DevicePos> visited = new LinkedHashSet<>();
+		Deque<DevicePos> queue = new ArrayDeque<>();
+		visited.add(anchor);
+		queue.add(anchor);
+		while (!queue.isEmpty()) {
+			DevicePos pos = queue.poll();
+			for (Segment segment : graph.segments(pos)) {
+				DevicePos next = segment.a().pos().equals(pos) ? segment.b().pos() : segment.a().pos();
+				if (visited.add(next)) {
+					queue.add(next);
+				}
+			}
+		}
+		return visited;
+	}
+
+	/** The members as nodes with their rank, in display order. */
+	private static List<Node> nodes(CableGraph graph, Set<DevicePos> members) {
+		Map<DevicePos, Integer> ranks = ranks(graph, members);
+		List<Node> nodes = new ArrayList<>(members.size());
+		for (DevicePos pos : members) {
+			nodes.add(new Node(pos, graph.device(pos).orElseThrow(), ranks.getOrDefault(pos, NO_RANK)));
+		}
+		nodes.sort(ORDER);
+		return nodes;
+	}
+
+	/** The rank of each speaker behind the first media player found, in the order the sound reaches them. */
+	private static Map<DevicePos, Integer> ranks(CableGraph graph, Set<DevicePos> members) {
+		Map<DevicePos, Integer> ranks = new HashMap<>();
+		Optional<DevicePos> player = members.stream()
+				.filter(pos -> graph.device(pos).filter(Device::isPlayer).isPresent()).findFirst();
+		player.ifPresent(found -> {
+			for (DevicePos speaker : graph.speakers(found)) {
+				ranks.putIfAbsent(speaker, ranks.size() + 1);
+			}
+		});
+		return ranks;
+	}
+
+	private static int group(Node node) {
+		if (node.device().isPlayer()) {
+			return PLAYER_GROUP;
+		}
+		return node.rank() == NO_RANK ? OTHER_GROUP : RANKED_GROUP;
+	}
+
+	/** Every cable of the members, each once, then their loose cables. */
+	private static List<Wire> wires(CableGraph graph, Set<DevicePos> members) {
+		Set<SocketRef> seen = new TreeSet<>();
+		List<Wire> wires = new ArrayList<>();
+		Set<DevicePos> sorted = new TreeSet<>(members);
+		for (DevicePos pos : sorted) {
+			for (Segment segment : graph.segments(pos)) {
+				SocketRef first = segment.a().compareTo(segment.b()) < 0 ? segment.a() : segment.b();
+				if (seen.add(first)) {
+					wires.add(new Wire(graph.spot(first), segment.clipsFrom(first),
+							Optional.of(graph.spot(segment.other(first))), segment.color()));
+				}
+			}
+		}
+		for (DevicePos pos : sorted) {
+			for (LooseCable cable : looseOf(graph, pos)) {
+				wires.add(new Wire(graph.spot(cable.socket()), cable.clips(), Optional.empty(), cable.color()));
+			}
+		}
+		return wires;
+	}
+
+	private static List<LooseCable> looseOf(CableGraph graph, DevicePos pos) {
+		List<LooseCable> found = new ArrayList<>(SOCKETS);
+		for (int socket = 0; socket < SOCKETS; socket++) {
+			graph.loose(new SocketRef(pos, socket)).ifPresent(found::add);
+		}
+		return found;
+	}
+
+	/** The first cables, as long as they stay under {@link #MAX_WIRES} and {@link #MAX_POINTS}. */
+	private static List<Wire> capped(List<Wire> all) {
+		List<Wire> kept = new ArrayList<>();
+		int points = 0;
+		for (Wire wire : all) {
+			if (kept.size() >= MAX_WIRES || points + wire.points() > MAX_POINTS) {
+				break;
+			}
+			kept.add(wire);
+			points += wire.points();
+		}
+		return kept;
+	}
+
+	private static Summary summary(List<Node> nodes, List<Wire> all, boolean partial) {
+		boolean player = nodes.stream().anyMatch(node -> node.device().isPlayer());
+		int speakers = (int) nodes.stream().filter(node -> !node.device().isPlayer()).count();
+		int loose = (int) all.stream().filter(Wire::loose).count();
+		double length = all.stream().mapToDouble(Wire::length).sum();
+		return new Summary(player, speakers, loose, (int) Math.round(length), partial);
+	}
+}

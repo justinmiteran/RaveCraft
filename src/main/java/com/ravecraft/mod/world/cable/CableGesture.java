@@ -116,9 +116,16 @@ public final class CableGesture {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	/** The clips of a started cable that still hold on a sturdy face; the others are left out and refunded. */
-	private static List<Clip> keepHeld(ServerPlayer player, PendingCables.Start start) {
-		List<Clip> kept = start.clips().stream().filter(clip -> holds(player.level(), clip)).toList();
+	/**
+	 * The clips of a started cable that still hold on a sturdy face; the others are left out and refunded. A start in a
+	 * level that is gone keeps its clips.
+	 */
+	static List<Clip> keepHeld(ServerPlayer player, PendingCables.Start start) {
+		ServerLevel level = player.level().getServer().getLevel(start.level());
+		if (level == null) {
+			return start.clips();
+		}
+		List<Clip> kept = start.clips().stream().filter(clip -> holds(level, clip)).toList();
 		int lost = start.clips().size() - kept.size();
 		if (lost > 0) {
 			PendingCables.prune(player, kept, Math.min(lost, start.paid()));

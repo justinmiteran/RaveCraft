@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
@@ -82,6 +83,12 @@ public final class PendingCables {
 
 	/** Watches the players who started a cable, and tells the others of them. */
 	public static void init() {
+		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+			if (entity instanceof ServerPlayer player) {
+				pause(player);
+			}
+			return true;
+		});
 		ServerTickEvents.END_SERVER_TICK.register(PendingCables::tick);
 		ServerLifecycleEvents.SERVER_STOPPING.register(PendingCables::stopping);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> pause(handler.getPlayer()));
@@ -110,6 +117,7 @@ public final class PendingCables {
 
 	/** Remembers that a player started a cable. */
 	static void start(ServerPlayer player, BlockPos pos, int socket, int color) {
+		pause(player);
 		STARTS.put(player.getUUID(),
 				new Start(player.level().dimension(), pos.immutable(), socket, color, List.of(), 0, false));
 		tell(player);
@@ -123,6 +131,7 @@ public final class PendingCables {
 	 * @param lay the cable in hand
 	 */
 	public static void startFrom(ServerPlayer player, BlockPos pos, Lay lay) {
+		pause(player);
 		STARTS.put(player.getUUID(), new Start(player.level().dimension(), pos.immutable(), lay.start().socket(),
 				lay.color(), lay.clips(), lay.units(), true));
 		tell(player);
@@ -198,7 +207,8 @@ public final class PendingCables {
 		if (start == null) {
 			return false;
 		}
-		if (start.clips.isEmpty() || !ownPiece(player, start)) {
+		if (start.clips.isEmpty() || CableGesture.keepHeld(player, start).isEmpty() || !ownPiece(player,
+				STARTS.get(player.getUUID()))) {
 			cancel(player);
 			return false;
 		}

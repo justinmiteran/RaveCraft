@@ -25,6 +25,7 @@ public class LooseCableGameTest {
 	private static final BlockPos FLOOR = new BlockPos(5, 1, 4);
 	private static final int STACK = 5;
 	private static final int FULL_STACK = 64;
+	private static final int SPARE_SLOT = 5;
 
 	private static Optional<LooseCable> loose(GameTestHelper h) {
 		var graph = CableNetworkGameTest.network(h).graph();
@@ -146,6 +147,55 @@ public class LooseCableGameTest {
 		h.assertTrue(PendingCables.of(player).orElseThrow().owned(), "owned");
 		PendingCables.cancel(player);
 		h.assertValueEqual(carried(player), 1, "refunded");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	private static int units(GameTestHelper h, ServerPlayer player) {
+		int world = loose(h).map(LooseCable::units).orElse(0);
+		int held = PendingCables.of(player).map(PendingCables.Start::paid).orElse(0);
+		return world + held + carried(player);
+	}
+
+	@GameTest
+	public void startingAnotherColourKeepsTheFirstLay(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		startWithClips(h, player, 1);
+		ItemStack red = CableGestureGameTest.cables(1);
+		red.set(net.minecraft.core.component.DataComponents.DYED_COLOR,
+				new net.minecraft.world.item.component.DyedItemColor(0xB02E26));
+		player.getInventory().setItem(SPARE_SLOT, player.getMainHandItem());
+		player.setItemInHand(InteractionHand.MAIN_HAND, red);
+		int before = units(h, player);
+		Clicks.click(h, player, new BlockPos(3, 2, 4), red, false);
+		h.assertTrue(loose(h).isPresent(), "the first lay became a loose cable");
+		h.assertValueEqual(units(h, player), before, "units in the world and the inventory");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void dyingLeavesALooseEnd(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		startWithClips(h, player, 1);
+		player.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+		player.hurtServer(h.getLevel(), h.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+		h.assertFalse(player.isAlive(), "dead");
+		h.assertValueEqual(loose(h).map(cable -> cable.clips().size()).orElse(0), 1, "clips of the loose cable");
+		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void pausingDropsTheClipsWhoseHostIsGone(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = startWithClips(h, player, 2);
+		h.setBlock(FLOOR.east(), Blocks.AIR);
+		int before = stack.getCount();
+		h.assertTrue(PendingCables.pause(player), "paused");
+		h.assertValueEqual(loose(h).map(cable -> cable.clips().size()).orElse(0), 1, "clips of the loose cable");
+		h.assertValueEqual(before - stack.getCount(), 0, "one refunded, one taken for the piece");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}

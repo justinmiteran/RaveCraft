@@ -117,13 +117,16 @@ public final class LooseCableGesture {
 		List<Clip> kept = CableGesture.keepHeld(player, start);
 		int paid = PendingCables.of(player).map(PendingCables.Start::paid).orElse(start.paid());
 		Lay lay = new Lay(new SocketRef(CableDevice.pos(start.pos()), start.socket()), start.color(), kept);
+		CableUnits.Settle settle = CableUnits.settle(paid + CableUnits.of(cable),
+				kept.size() + cable.clips().size() + 1);
+		if (!player.hasInfiniteMaterials() && settle.consume() > stack.getCount()) {
+			return CableGesture.refuse(player, "no_spare");
+		}
 		ConnectResult result = CableNetwork.get(player.level()).join(start.pos(), start.socket(), lay, cable.socket());
 		if (result != ConnectResult.CONNECTED) {
 			return CableGesture.refuse(player, result);
 		}
 		PendingCables.laid(player);
-		CableUnits.Settle settle = CableUnits.settle(paid + CableUnits.of(cable),
-				kept.size() + cable.clips().size() + 1);
 		if (settle.consume() > 0 && !player.hasInfiniteMaterials()) {
 			stack.consume(settle.consume(), player);
 		}

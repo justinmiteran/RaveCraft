@@ -201,8 +201,7 @@ public final class CableGesture {
 		if (start.clips().size() >= AcousticConfig.get().cables().maxClips()) {
 			return "too_many_clips";
 		}
-		boolean needsSpare = !player.hasInfiniteMaterials() && !start.owned() && stack.getCount() < 2;
-		return needsSpare ? "no_spare" : null;
+		return !player.hasInfiniteMaterials() && stack.getCount() < 2 ? "no_spare" : null;
 	}
 
 	/** Fixes {@code clip}, unless its span from the last point is too long. */

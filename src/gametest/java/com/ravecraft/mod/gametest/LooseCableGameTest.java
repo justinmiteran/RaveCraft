@@ -367,7 +367,7 @@ public class LooseCableGameTest {
 	}
 
 	@GameTest
-	public void anOwnedLayNeedsNoSpareCable(GameTestHelper h) {
+	public void anOwnedLayStillNeedsASpareCable(GameTestHelper h) {
 		ServerPlayer player = Clicks.player(h);
 		CableGestureGameTest.devices(h);
 		List<Clip> clips = threeClips(h);
@@ -376,8 +376,9 @@ public class LooseCableGameTest {
 				new Lay(new SocketRef(CableDevice.pos(top), 0), Segment.NO_COLOR, List.of()));
 		ItemStack stack = hand(player, 1);
 		clickClip(h, player, clips.get(1), stack);
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 1, "the clip is fixed");
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().paid(), 2, "units held");
+		h.assertTrue(PendingCables.of(player).orElseThrow().clips().isEmpty(), "no clip is fixed");
+		h.assertValueEqual(PendingCables.of(player).orElseThrow().paid(), 1, "units held");
+		h.assertValueEqual(stack.getCount(), 1, "the cable in hand");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}

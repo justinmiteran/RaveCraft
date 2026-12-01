@@ -76,14 +76,14 @@ public class AudioCableItem extends Item {
 		return clipsOnClient ? InteractionResult.SUCCESS : InteractionResult.PASS;
 	}
 
-	/** A sneaking click in the air cancels the cable the player started. */
+	/** A sneaking click in the air leaves the cable the player started hanging, or cancels it when it has no clip. */
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (!player.isSecondaryUseActive()) {
 			return InteractionResult.PASS;
 		}
 		if (player instanceof ServerPlayer server) {
-			PendingCables.cancel(server);
+			PendingCables.pause(server);
 		}
 		return InteractionResult.SUCCESS;
 	}

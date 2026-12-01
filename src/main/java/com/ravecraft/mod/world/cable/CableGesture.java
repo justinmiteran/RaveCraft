@@ -110,7 +110,9 @@ public final class CableGesture {
 			return refuse(player, result);
 		}
 		PendingCables.laid(player);
-		stack.consume(1, player);
+		if (!start.owned()) {
+			stack.consume(1, player);
+		}
 		return InteractionResult.SUCCESS_SERVER;
 	}
 

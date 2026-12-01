@@ -136,6 +136,7 @@
   "message.ravecraft.cable.start_unloaded": "Le départ du câble est trop loin : rapprochez-vous-en",
   "message.ravecraft.cable.no_hold": "Rien pour fixer le câble",
   "message.ravecraft.cable.too_many_clips": "Trop d'attaches sur ce câble",
+  "message.ravecraft.cable.left": "Câble laissé en attente",
   "message.ravecraft.cable.no_spare": "Gardez un câble pour finir la pose",
   "message.ravecraft.tripod.at_top": "Hauteur maximale",
   "message.ravecraft.tripod.at_bottom": "Hauteur minimale",

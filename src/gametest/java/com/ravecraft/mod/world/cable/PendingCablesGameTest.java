@@ -99,4 +99,40 @@ public class PendingCablesGameTest {
 		leave(h, player);
 		h.succeed();
 	}
+
+	private static int carried(ServerPlayer player) {
+		return player.getInventory().getNonEquipmentItems().stream()
+				.filter(stack -> stack.is(ModItems.AUDIO_CABLE)).mapToInt(ItemStack::getCount).sum();
+	}
+
+	@GameTest
+	public void stoppingGivesBackTheClipsOfAnUnloadedStart(GameTestHelper h) {
+		h.setBlock(FLOOR, Blocks.STONE);
+		ServerPlayer player = player(h);
+		PendingCables.start(player, farStart(h), 0, Segment.NO_COLOR);
+		PendingCables.addClip(player, clipOnFloor(h), true);
+		int before = carried(player);
+		PendingCables.stopping(h.getLevel().getServer());
+		h.assertFalse(PendingCables.of(player).isPresent(), "the lay is gone");
+		h.assertValueEqual(carried(player), before + 1, "the clip is refunded");
+		leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void stoppingLeavesALooseEndAtALoadedStart(GameTestHelper h) {
+		h.setBlock(FLOOR, Blocks.STONE);
+		h.setBlock(DEVICE.below(), Blocks.STONE);
+		h.setBlock(DEVICE, ModBlocks.RUBBER_TOP);
+		ServerPlayer player = player(h);
+		BlockPos device = h.absolutePos(DEVICE);
+		PendingCables.start(player, device, 0, Segment.NO_COLOR);
+		PendingCables.addClip(player, clipOnFloor(h), true);
+		PendingCables.stopping(h.getLevel().getServer());
+		h.assertFalse(PendingCables.of(player).isPresent(), "the lay is gone");
+		h.assertTrue(CableNetwork.get(h.getLevel()).graph().allLoose().stream()
+				.anyMatch(cable -> cable.socket().pos().equals(CableDevice.pos(device))), "a loose cable");
+		leave(h, player);
+		h.succeed();
+	}
 }

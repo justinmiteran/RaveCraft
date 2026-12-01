@@ -262,9 +262,6 @@ public class CableGestureGameTest {
 			player.gameMode.useItem(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
 			player.setShiftKeyDown(false);
 		});
-		cancelled(h, "putting the cable away", player -> player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
-		cancelled(h, "a cable of another colour",
-				player -> player.setItemInHand(InteractionHand.MAIN_HAND, cables(1)));
 		cancelled(h, "walking away", player -> player.setPos(player.position().add(0, TOO_FAR, 0)));
 		cancelled(h, "death", player -> player.setHealth(0));
 		cancelled(h, "leaving", player -> SharedQueueGameTest.leave(h, player));
@@ -395,9 +392,7 @@ public class CableGestureGameTest {
 		Clicks.click(h, player, FLOOR, stack, false);
 		Clicks.click(h, player, FLOOR.east(), stack, false);
 		h.assertValueEqual(stack.getCount(), 1, "cables after two clips");
-		player.setShiftKeyDown(true);
-		player.gameMode.useItem(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
-		player.setShiftKeyDown(false);
+		PendingCables.cancel(player);
 		pending(h, player, false, "after cancelling");
 		h.assertValueEqual(carried(player, Segment.NO_COLOR), 3, "cables back");
 		SharedQueueGameTest.leave(h, player);

@@ -4,6 +4,8 @@ import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ConnectResult;
+import com.ravecraft.mod.core.cable.Lay;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.network.Net;
@@ -22,6 +24,7 @@ import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -51,9 +54,12 @@ public final class PendingCables {
 	 * @param socket its socket
 	 * @param color the colour of the cable, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
 	 * @param clips the clips fixed so far, from the start
-	 * @param paid how many cable items the clips cost, given back if the cable is cancelled
+	 * @param paid how many cable items the lay holds, given back if the cable is cancelled: its paid clips, plus one when
+	 *        it owns its piece
+	 * @param owned whether the lay owns its piece of cable, because it came from the world
 	 */
-	public record Start(ResourceKey<Level> level, BlockPos pos, int socket, int color, List<Clip> clips, int paid) {
+	public record Start(ResourceKey<Level> level, BlockPos pos, int socket, int color, List<Clip> clips, int paid,
+			boolean owned) {
 		/**
 		 * Copies the clips.
 		 *
@@ -62,14 +68,15 @@ public final class PendingCables {
 		 * @param socket its socket
 		 * @param color the colour of the cable
 		 * @param clips the clips fixed so far
-		 * @param paid the items the clips cost
+		 * @param paid the items the lay holds
+		 * @param owned whether the lay owns its piece
 		 */
 		public Start {
 			clips = List.copyOf(clips);
 		}
 
 		Start with(List<Clip> newClips, int newPaid) {
-			return new Start(level, pos, socket, color, newClips, newPaid);
+			return new Start(level, pos, socket, color, newClips, newPaid, owned);
 		}
 	}
 
@@ -77,7 +84,7 @@ public final class PendingCables {
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(PendingCables::tick);
 		ServerLifecycleEvents.SERVER_STOPPING.register(PendingCables::stopping);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> cancel(handler.getPlayer()));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> pause(handler.getPlayer()));
 		EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
 			if (entity instanceof ServerPlayer player && STARTS.containsKey(player.getUUID())) {
 				Net.send(watcher, payload(player));
@@ -85,9 +92,9 @@ public final class PendingCables {
 		});
 	}
 
-	/** Gives the clips back to the online players before their data is saved, then forgets every start. */
-	private static void stopping(MinecraftServer server) {
-		List.copyOf(server.getPlayerList().getPlayers()).forEach(PendingCables::cancel);
+	/** Leaves the cables of the online players hanging before the levels are saved, then forgets every start. */
+	static void stopping(MinecraftServer server) {
+		List.copyOf(server.getPlayerList().getPlayers()).forEach(PendingCables::pause);
 		STARTS.clear();
 	}
 
@@ -104,7 +111,20 @@ public final class PendingCables {
 	/** Remembers that a player started a cable. */
 	static void start(ServerPlayer player, BlockPos pos, int socket, int color) {
 		STARTS.put(player.getUUID(),
-				new Start(player.level().dimension(), pos.immutable(), socket, color, List.of(), 0));
+				new Start(player.level().dimension(), pos.immutable(), socket, color, List.of(), 0, false));
+		tell(player);
+	}
+
+	/**
+	 * Starts a lay that owns its piece, from a cable taken out of the world: it holds its clips plus one.
+	 *
+	 * @param player the player
+	 * @param pos the device the cable is plugged into
+	 * @param lay the cable in hand
+	 */
+	public static void startFrom(ServerPlayer player, BlockPos pos, Lay lay) {
+		STARTS.put(player.getUUID(), new Start(player.level().dimension(), pos.immutable(), lay.start().socket(),
+				lay.color(), lay.clips(), lay.units(), true));
 		tell(player);
 	}
 
@@ -166,6 +186,59 @@ public final class PendingCables {
 	}
 
 	/**
+	 * Leaves the cable a player started plugged at its start, hanging from its last clip. A lay with no clip is only
+	 * cancelled. A lay that does not own its piece takes one cable of its colour from the inventory (none in creative);
+	 * with none, or when the cable cannot be left, the lay is cancelled and refunded.
+	 *
+	 * @param player the player
+	 * @return whether a loose cable was left
+	 */
+	public static boolean pause(ServerPlayer player) {
+		Start start = STARTS.get(player.getUUID());
+		if (start == null) {
+			return false;
+		}
+		if (start.clips.isEmpty() || !ownPiece(player, start)) {
+			cancel(player);
+			return false;
+		}
+		start = STARTS.get(player.getUUID());
+		ServerLevel level = player.level().getServer().getLevel(start.level);
+		if (level == null || CableNetwork.get(level).leave(start.pos, start.socket, start.color, start.clips)
+				!= ConnectResult.CONNECTED) {
+			cancel(player);
+			return false;
+		}
+		STARTS.remove(player.getUUID());
+		tell(player);
+		player.sendOverlayMessage(Component.translatable("message.ravecraft.cable.left"));
+		return true;
+	}
+
+	/** Makes the lay own its piece, taking a cable for it when it did not; false when the player has none. */
+	private static boolean ownPiece(ServerPlayer player, Start start) {
+		if (start.owned) {
+			return true;
+		}
+		boolean taken = player.hasInfiniteMaterials() || take(player, start.color);
+		if (taken) {
+			STARTS.put(player.getUUID(), new Start(start.level, start.pos, start.socket, start.color, start.clips,
+					start.paid + (player.hasInfiniteMaterials() ? 0 : 1), true));
+		}
+		return taken;
+	}
+
+	/** Takes one cable of {@code color} from the inventory or the off hand; false when there is none. */
+	private static boolean take(ServerPlayer player, int color) {
+		Stream<ItemStack> held = Stream.concat(player.getInventory().getNonEquipmentItems().stream(),
+				Stream.of(player.getOffhandItem()));
+		Optional<ItemStack> cable = held
+				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color).findFirst();
+		cable.ifPresent(stack -> stack.shrink(1));
+		return cable.isPresent();
+	}
+
+	/**
 	 * Forgets the cable a player started, if any.
 	 *
 	 * @param player the player
@@ -190,7 +263,8 @@ public final class PendingCables {
 	}
 
 	/**
-	 * Cancels the cables whose player went away or whose device is gone.
+	 * Pauses the cables whose player died, left their reach or changed dimension, and forgets the ones whose player
+	 * went away.
 	 *
 	 * @param server the server
 	 */
@@ -199,15 +273,10 @@ public final class PendingCables {
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			if (player == null) {
 				STARTS.remove(entry.getKey());
-			} else if (!holds(player, entry.getValue().color) || !reaches(player, entry.getValue())) {
-				cancel(player);
+			} else if (!player.isAlive() || !reaches(player, entry.getValue())) {
+				pause(player);
 			}
 		}
-	}
-
-	private static boolean holds(ServerPlayer player, int color) {
-		return player.isAlive() && Stream.of(player.getMainHandItem(), player.getOffhandItem())
-				.anyMatch(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color);
 	}
 
 	/**

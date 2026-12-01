@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.cable.CableCurve;
 import com.ravecraft.mod.core.cable.CableSight;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClippedCurve;
+import com.ravecraft.mod.core.cable.LooseTail;
 import com.ravecraft.mod.core.cable.Segment;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +61,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	 * @param tail where a loose cable's tail ends and its plug starts, or null when the cable is plugged at both ends
 	 */
 	private record Hanging(List<Vec> points, int color, Vec from, Vec to, BlockPos otherEnd,
-			ClippedCable.Held held, @Nullable Vec tail) {
+			ClippedCable.Held held, @Nullable LooseTail tail) {
 	}
 
 	/**
@@ -136,10 +137,10 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		Vec end = CableMesh.plugTip(view.to(), otherOut);
 		List<Vec> curve = ClippedCurve.points(start, view.clips(), end, ground);
 		List<Vec> points = CableMesh.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
-		Vec tail = null;
+		LooseTail tail = null;
 		if (view.loose()) {
-			tail = LooseEndMesh.tailEnd(view.to(), ground);
-			points.add(tail);
+			tail = LooseTail.of(points.size() > 1 ? points.get(points.size() - 2) : start, view.to(), ground);
+			points.addAll(tail.points());
 		}
 		ClippedCable.Held held = new ClippedCable.Held(view.clips(), ClippedCable.poses(start, view.clips(), end));
 		return new Hanging(points, color, view.from(), view.to(), otherEnd, held, tail);
@@ -164,10 +165,15 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 			drawn.toOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.to(), out,
 					CableMesh.plugPaint(lights[lights.length - 1], cable.color()), origin));
 			if (cable.tail() != null) {
-				CableMesh.submitPlug(poseStack, collector, cable.tail(), Direction.DOWN,
+				CableMesh.submitPlug(poseStack, collector, cable.tail().plug(), way(cable.tail().out()),
 						CableMesh.plugPaint(lights[lights.length - 1], cable.color()), origin);
 			}
 		}
+	}
+
+	/** The block face a unit way along an axis points to. */
+	private static Direction way(Vec out) {
+		return Direction.getApproximateNearest(out.x(), out.y(), out.z());
 	}
 
 	@Override

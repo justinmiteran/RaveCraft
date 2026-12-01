@@ -27,6 +27,9 @@ public final class ClippedCurve {
 		for (int i = 0; i + 1 < anchors.size(); i++) {
 			Vec a = anchors.get(i);
 			Vec b = anchors.get(i + 1);
+			if (a.equals(b)) {
+				continue;
+			}
 			List<DevicePos> hosts = hosts(clips, i);
 			List<Vec> span = CableCurve.points(a, b, capped(ground, hosts, Math.max(a.y(), b.y())));
 			points.addAll(span.subList(1, span.size()));

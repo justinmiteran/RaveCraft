@@ -40,4 +40,13 @@ class ClippedCurveTest {
 		points.stream().filter(p -> p.x() > 0.1 && p.x() < 0.9)
 				.forEach(p -> assertTrue(p.y() >= 11 + CableCurve.REST - 1e-9, "sinks into the top at " + p));
 	}
+
+	@Test
+	void endingOnItsLastClipRepeatsNoPoint() {
+		Clip east = Clip.on(HOST, ClipFace.EAST, new Vec(1, 10.5, 0.5));
+		List<Vec> points = ClippedCurve.points(new Vec(4, 11, 0.5), List.of(east), east.spot(), WALL);
+		for (int i = 1; i < points.size(); i++) {
+			assertTrue(!points.get(i).equals(points.get(i - 1)), "repeats " + points.get(i));
+		}
+	}
 }

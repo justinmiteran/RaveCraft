@@ -10,10 +10,15 @@ import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
 import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
+import com.ravecraft.mod.core.cable.ClipHit;
 import com.ravecraft.mod.core.cable.ClipLoss;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.Cut;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Lay;
+import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.Removal;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
@@ -39,6 +44,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** The cables of one level, saved with it. What a change touches is updated once, at the end of the tick. */
@@ -206,6 +212,94 @@ public final class CableNetwork extends SavedData {
 	}
 
 	/**
+	 * Leaves a cable plugged at a loaded device, hanging from its last clip.
+	 *
+	 * @param device the device
+	 * @param socket its socket
+	 * @param color the colour of the cable, or {@link Segment#NO_COLOR}
+	 * @param clips the clips, ordered from the socket, the last one being the free end
+	 * @return {@link ConnectResult#CONNECTED}, or why nothing changed
+	 */
+	public ConnectResult leave(BlockPos device, int socket, int color, List<Clip> clips) {
+		Optional<CableEnd> start = end(device, socket);
+		if (start.isEmpty()) {
+			return ConnectResult.NO_FREE_SOCKET;
+		}
+		ConnectResult result = graph.leave(start.get(), color, clips, limits());
+		if (result == ConnectResult.CONNECTED) {
+			touched(CableDevice.pos(device));
+		}
+		return result;
+	}
+
+	/**
+	 * Takes a loose cable out of the world, to lay it on.
+	 *
+	 * @param socket the socket it is plugged into
+	 * @return the cable that was there
+	 */
+	public Optional<LooseCable> resume(SocketRef socket) {
+		Optional<LooseCable> resumed = graph.resume(socket);
+		resumed.ifPresent(cable -> touched(socket.pos()));
+		return resumed;
+	}
+
+	/**
+	 * Takes a cable at a clip. See {@link CableGraph#pick}.
+	 *
+	 * @param hit the clip, from {@link #clipAt}
+	 * @return what goes to the hand, what stays and the refund; nothing when that cable is no longer there
+	 */
+	public Optional<Cut> pick(ClipHit hit) {
+		Cut cut;
+		try {
+			cut = graph.pick(hit);
+		} catch (IllegalArgumentException gone) {
+			return Optional.empty();
+		}
+		touched(hit.owner().pos());
+		touched(cut.hand().start().pos());
+		cut.left().ifPresent(cable -> touched(cable.socket().pos()));
+		return Optional.of(cut);
+	}
+
+	/**
+	 * Welds a cable in hand onto a loose end. See {@link CableGraph#join}.
+	 *
+	 * @param start the loaded device the lay is plugged into
+	 * @param socket its socket, which must be the start of {@code lay}
+	 * @param lay the cable in hand
+	 * @param looseSocket the socket of the loose cable aimed at
+	 * @return {@link ConnectResult#CONNECTED}, or why nothing changed
+	 * @throws IllegalArgumentException when the start is not the start of the lay
+	 */
+	public ConnectResult join(BlockPos start, int socket, Lay lay, SocketRef looseSocket) {
+		Optional<CableEnd> from = end(start, socket);
+		if (from.isEmpty()) {
+			return ConnectResult.NO_FREE_SOCKET;
+		}
+		ConnectResult result = graph.join(from.get(), lay, looseSocket, limits());
+		if (result == ConnectResult.CONNECTED) {
+			touched(CableDevice.pos(start));
+			touched(looseSocket.pos());
+		}
+		return result;
+	}
+
+	/**
+	 * The clip a player aims at, on a cable between two sockets or a loose one.
+	 *
+	 * @param host the block aimed at
+	 * @param face the face aimed at
+	 * @param hit the aimed point
+	 * @return the nearest clip of that face within {@link ClipHit#REACH}, if any
+	 */
+	public Optional<ClipHit> clipAt(BlockPos host, Direction face, Vec3 hit) {
+		return graph.clipAt(CableDevice.pos(host), ClipFace.valueOf(face.name()), new Vec(hit.x, hit.y, hit.z),
+				ClipHit.REACH);
+	}
+
+	/**
 	 * Unplugs the cable of a socket, without dropping it.
 	 *
 	 * @param pos the device
@@ -224,7 +318,8 @@ public final class CableNetwork extends SavedData {
 	}
 
 	/**
-	 * Takes a device that left the world out of the graph. Its cables drop at its place, with their clips.
+	 * Takes a device that left the world out of the graph. Each of its cables held by clips stays loose at the other
+	 * device, hanging from the clip nearest the broken one; the others drop at its place.
 	 *
 	 * @param pos where it was
 	 */
@@ -316,15 +411,23 @@ public final class CableNetwork extends SavedData {
 		for (int socket = 0; socket <= 1; socket++) {
 			SocketRef near = new SocketRef(device, socket);
 			graph.at(near).map(segment -> view(near, segment)).ifPresent(views::add);
+			graph.loose(near).map(this::view).ifPresent(views::add);
 		}
 		return views;
+	}
+
+	/** A loose cable seen from its device: it runs through all its clips to the spot of the last one. */
+	private CableView view(LooseCable cable) {
+		SocketRef near = cable.socket();
+		return new CableView(near.socket(), near.pos(), spot(near), cable.end().spot(), cable.color(), true,
+				cable.clips(), true);
 	}
 
 	/** {@code segment} seen from its end {@code near}. The lowest device draws it. */
 	private CableView view(SocketRef near, Segment segment) {
 		SocketRef far = segment.other(near);
 		return new CableView(near.socket(), far.pos(), spot(near), spot(far), segment.color(),
-				near.pos().compareTo(far.pos()) < 0, segment.clipsFrom(near));
+				near.pos().compareTo(far.pos()) < 0, segment.clipsFrom(near), false);
 	}
 
 	private Vec spot(SocketRef socket) {

@@ -319,6 +319,7 @@ public final class CableGraph {
 	 * @param limits the server's limits
 	 * @return {@link ConnectResult#CONNECTED}, or why nothing changed; {@link ConnectResult#NO_FREE_SOCKET} when no
 	 *         loose cable is there
+	 * @throws IllegalArgumentException when {@code start} is not the socket the lay is plugged into
 	 */
 	public ConnectResult join(CableEnd start, Lay lay, SocketRef looseSocket, CableLimits limits) {
 		return CableJoins.join(this, start, lay, looseSocket, limits);

@@ -247,4 +247,33 @@ class CableGraphLooseTest {
 		assertThrows(IllegalArgumentException.class, () -> graph.pick(new ClipHit(a, 3, false)));
 		assertEquals(1, graph.all().size());
 	}
+
+	@Test
+	void removingTheFirstEndOfAClippedCableReversesItsClips() {
+		Clip ten = clipAt(10, 10.5, ClipFace.UP);
+		Clip twenty = clipAt(20, 20.5, ClipFace.UP);
+		graph.connect(end(0, 0, top()), end(30, 0, top()), RED, List.of(ten, twenty), CableLimits.DEFAULT);
+		Removal removal = graph.remove(at(0));
+		assertEquals(List.of(new LooseCable(new SocketRef(at(30), 0), RED, List.of(twenty, ten))), removal.left());
+		assertTrue(removal.drops().isEmpty());
+	}
+
+	@Test
+	void restoreSkipsALooseCableWhoseSocketIsTaken() {
+		Segment segment = new Segment(new SocketRef(at(0), 0), new SocketRef(at(2), 0), RED, List.of());
+		LooseCable taken = new LooseCable(new SocketRef(at(0), 0), RED, List.of(clipAt(1, 1.5, ClipFace.UP)));
+		LooseCable free = new LooseCable(new SocketRef(at(2), 1), RED, List.of(clipAt(3, 3.5, ClipFace.UP)));
+		CableGraph restored = CableGraph.restore(Map.of(at(0), top(), at(2), top()), List.of(segment),
+				List.of(taken, free));
+		assertEquals(List.of(free), List.copyOf(restored.allLoose()));
+		assertEquals(1, restored.all().size());
+	}
+
+	@Test
+	void joiningFromAnotherSocketThanTheLayThrows() {
+		leaveAt(0, 0, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		Lay lay = layFrom(30, RED, clipAt(20, 20.5, ClipFace.UP));
+		assertThrows(IllegalArgumentException.class, () -> joinFrom(31, top(), lay, 0));
+		assertEquals(1, graph.allLoose().size());
+	}
 }

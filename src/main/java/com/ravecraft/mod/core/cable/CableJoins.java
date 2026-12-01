@@ -20,8 +20,12 @@ final class CableJoins {
 	 * @param looseSocket the socket of the loose cable aimed at
 	 * @param limits the server's limits
 	 * @return {@link ConnectResult#CONNECTED}, or why nothing changed
+	 * @throws IllegalArgumentException when {@code start} is not the socket the lay is plugged into
 	 */
 	static ConnectResult join(CableGraph graph, CableEnd start, Lay lay, SocketRef looseSocket, CableLimits limits) {
+		if (!start.socket().equals(lay.start())) {
+			throw new IllegalArgumentException("The start " + start.socket() + " is not the socket of the lay " + lay.start());
+		}
 		Optional<LooseCable> found = graph.loose(looseSocket);
 		Optional<Device> device = graph.device(looseSocket.pos());
 		if (found.isEmpty() || device.isEmpty()) {

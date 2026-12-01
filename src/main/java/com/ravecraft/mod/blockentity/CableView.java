@@ -15,7 +15,9 @@ import java.util.List;
  * @param color its colour as 0xRRGGBB, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
  * @param draws whether this end is the one that draws it
  * @param clips the clips holding it, ordered from {@code from} to {@code to}
+ * @param loose whether it is a loose cable: {@code otherEnd} is then the device itself, {@code to} the spot of its
+ *        free end, and {@code clips} all its clips, the free end last
  */
 public record CableView(int socket, DevicePos otherEnd, Vec from, Vec to, int color, boolean draws,
-		List<Clip> clips) {
+		List<Clip> clips, boolean loose) {
 }

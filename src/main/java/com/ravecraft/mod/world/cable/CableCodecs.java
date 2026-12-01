@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
@@ -14,6 +15,7 @@ import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
+import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -61,10 +63,17 @@ public final class CableCodecs {
 			Codec.list(CLIP, 0, Segment.MAX_CLIPS).optionalFieldOf("clips", List.of()).forGetter(Segment::clips))
 			.apply(i, Segment::new));
 
+	private static final Codec<LooseCable> LOOSE = RecordCodecBuilder.create(i -> i.group(
+			SOCKET_REF.fieldOf("socket").forGetter(LooseCable::socket),
+			Codec.INT.optionalFieldOf("color", Segment.NO_COLOR).forGetter(LooseCable::color),
+			Codec.list(CLIP, 1, Segment.MAX_CLIPS).fieldOf("clips").forGetter(LooseCable::clips))
+			.apply(i, LooseCable::new));
+
 	/** The cables of a level and the devices they link. */
 	public static final Codec<CableGraph> GRAPH = RecordCodecBuilder.create(i -> i.group(
 			readable(PLACED).optionalFieldOf("devices", List.of()).forGetter(CableCodecs::placed),
-			readable(SEGMENT).optionalFieldOf("cables", List.of()).forGetter(graph -> List.copyOf(graph.all())))
+			readable(SEGMENT).optionalFieldOf("cables", List.of()).forGetter(graph -> List.copyOf(graph.all())),
+			readable(LOOSE).optionalFieldOf("loose", List.of()).forGetter(graph -> List.copyOf(graph.allLoose())))
 			.apply(i, CableCodecs::restore));
 
 	/** The cables of one device, as sent to clients. */
@@ -75,7 +84,8 @@ public final class CableCodecs {
 			VEC.fieldOf("to").forGetter(CableView::to),
 			Codec.INT.optionalFieldOf("color", Segment.NO_COLOR).forGetter(CableView::color),
 			Codec.BOOL.fieldOf("draws").forGetter(CableView::draws),
-			CLIP.listOf().optionalFieldOf("clips", List.of()).forGetter(CableView::clips)).apply(i, CableView::new)).listOf();
+			CLIP.listOf().optionalFieldOf("clips", List.of()).forGetter(CableView::clips),
+			Codec.BOOL.optionalFieldOf("loose", false).forGetter(CableView::loose)).apply(i, CableView::new)).listOf();
 
 	private CableCodecs() {
 	}
@@ -88,17 +98,25 @@ public final class CableCodecs {
 		return graph.devices().entrySet().stream().map(e -> new Placed(e.getKey(), e.getValue())).toList();
 	}
 
-	private static CableGraph restore(List<Placed> placed, List<Segment> segments) {
+	private static CableGraph restore(List<Placed> placed, List<Segment> segments, List<LooseCable> loose) {
 		Map<DevicePos, Device> devices = placed.stream()
 				.collect(Collectors.toMap(Placed::pos, Placed::device, (first, second) -> first));
-		return CableGraph.restore(devices, segments);
+		CableGraph graph = CableGraph.restore(devices, segments, loose);
+		if (graph.allLoose().size() < loose.size()) {
+			RaveCraft.LOGGER.warn("Skipped {} loose cables the saved cables cannot hold", loose.size() - graph.allLoose().size());
+		}
+		return graph;
 	}
 
 	/** A list that leaves out the elements it cannot read. */
 	private static <T> Codec<List<T>> readable(Codec<T> element) {
 		return Codec.either(element, Codec.PASSTHROUGH).listOf().xmap(
-				list -> list.stream().flatMap(value -> value.left().stream()).toList(),
+				list -> list.stream().peek(CableCodecs::warnIfUnreadable).flatMap(value -> value.left().stream()).toList(),
 				list -> list.stream().map(value -> Either.<T, Dynamic<?>>left(value)).toList());
+	}
+
+	private static void warnIfUnreadable(Either<?, Dynamic<?>> value) {
+		value.right().ifPresent(dynamic -> RaveCraft.LOGGER.warn("Skipped a cable entry that cannot be read: {}", dynamic));
 	}
 
 	private static <T> Codec<T> named(T[] values, Function<T, String> name) {

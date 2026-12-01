@@ -251,6 +251,7 @@ public final class CableNetwork extends SavedData {
 	 * @return what goes to the hand, what stays and the refund; nothing when that cable is no longer there
 	 */
 	public Optional<Cut> pick(ClipHit hit) {
+		Optional<Segment> laid = hit.loose() ? Optional.empty() : graph.at(hit.owner());
 		Cut cut;
 		try {
 			cut = graph.pick(hit);
@@ -258,6 +259,7 @@ public final class CableNetwork extends SavedData {
 			return Optional.empty();
 		}
 		touched(hit.owner().pos());
+		laid.ifPresent(this::touchedEnds);
 		touched(cut.hand().start().pos());
 		cut.left().ifPresent(cable -> touched(cable.socket().pos()));
 		return Optional.of(cut);

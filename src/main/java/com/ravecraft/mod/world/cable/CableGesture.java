@@ -211,6 +211,7 @@ public final class CableGesture {
 			case ALREADY_LINKED -> "already_linked";
 			case TWO_PLAYERS -> "two_players";
 			case TOO_MANY -> "too_many";
+			case TOO_MANY_CLIPS -> "too_many_clips";
 			default -> "no_free_socket";
 		};
 	}

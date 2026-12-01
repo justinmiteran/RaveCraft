@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.cable;
 
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.List;
+import java.util.stream.Stream;
 
 /** Judges whether the device of a cable graph may move without stretching its cables. */
 final class CableMoves {
@@ -18,7 +19,30 @@ final class CableMoves {
 	 * @return true when no cable would be too long; a cable already over the limit may still get shorter
 	 */
 	static boolean fits(CableGraph graph, DevicePos from, DevicePos to, double maxLength) {
-		return graph.segments(from).stream().noneMatch(segment -> stretched(graph, segment, from, to, maxLength));
+		return graph.segments(from).stream().noneMatch(segment -> stretched(graph, segment, from, to, maxLength))
+				&& hanging(graph, from).noneMatch(cable -> firstSpanStretched(graph, cable, from, to, maxLength));
+	}
+
+	private static Stream<LooseCable> hanging(CableGraph graph, DevicePos pos) {
+		return Stream.of(0, 1).flatMap(socket -> graph.loose(new SocketRef(pos, socket)).stream());
+	}
+
+	/** Whether the span from the socket of a loose cable to its first clip would get too long, and longer. */
+	private static boolean firstSpanStretched(CableGraph graph, LooseCable cable, DevicePos from, DevicePos to,
+			double maxLength) {
+		Vec first = cable.clips().get(0).spot();
+		Device device = graph.device(from).orElseThrow();
+		double before = SocketSpots.distance(SocketSpots.of(device, from, cable.socket().socket()), first);
+		double after = SocketSpots.distance(SocketSpots.of(device, to, cable.socket().socket()), first);
+		return after > maxLength && after > before;
+	}
+
+	/** Plugs the loose cables of the device at {@code from} into the same sockets at {@code to}. */
+	static void carryLoose(CableGraph graph, DevicePos from, DevicePos to) {
+		for (LooseCable cable : hanging(graph, from).toList()) {
+			graph.unplugLoose(cable);
+			graph.plugLoose(new LooseCable(new SocketRef(to, cable.socket().socket()), cable.color(), cable.clips()));
+		}
 	}
 
 	private static boolean stretched(CableGraph graph, Segment segment, DevicePos from, DevicePos to, double maxLength) {

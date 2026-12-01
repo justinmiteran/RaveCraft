@@ -5,6 +5,7 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.CableDrop;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
@@ -13,6 +14,7 @@ import com.ravecraft.mod.core.cable.ClipLoss;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Removal;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.cable.SocketSpots;
@@ -120,7 +122,8 @@ public final class CableNetwork extends SavedData {
 
 	/**
 	 * Takes the clips out of a block whose faces no longer hold them. A cable whose spans still fit tightens and
-	 * drops the clips; any other unplugs and drops its clips and its connection, all at the block.
+	 * drops the clips; any other splits into loose cables hanging from the clips that remain, and what is left of it
+	 * with no clip unplugs and drops, all at the block. See {@link CableGraph#loseClipsAt}.
 	 */
 	void clipLost(DevicePos host) {
 		BlockPos pos = CableDevice.blockPos(host);
@@ -229,12 +232,16 @@ public final class CableNetwork extends SavedData {
 		removed(CableDevice.pos(pos));
 	}
 
-	/** Takes the device at {@code pos} out of the graph and drops its cables. */
+	/** Takes the device at {@code pos} out of the graph: its cables with clips stay loose, the others drop. */
 	void removed(DevicePos pos) {
-		for (Segment segment : graph.remove(pos)) {
-			changes.drop(pos, segment.color(), segment.clips().size() + 1);
-			touchedEnds(segment);
+		List<Segment> held = graph.segments(pos);
+		Removal removal = graph.remove(pos);
+		for (CableDrop drop : removal.drops()) {
+			changes.drop(pos, drop.color(), drop.count());
 		}
+		touched(pos);
+		held.forEach(this::touchedEnds);
+		removal.left().forEach(cable -> touched(cable.socket().pos()));
 	}
 
 	/**
@@ -263,6 +270,7 @@ public final class CableNetwork extends SavedData {
 		DevicePos target = CableDevice.pos(to);
 		graph.move(source, target);
 		graph.segments(target).forEach(this::touchedEnds);
+		touched(target);
 		touched(source);
 		return true;
 	}

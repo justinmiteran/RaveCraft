@@ -62,16 +62,27 @@ final class CableEdits {
 	static Cut pick(CableGraph graph, ClipHit hit) {
 		if (hit.loose()) {
 			LooseCable cable = graph.loose(hit.owner()).orElseThrow(() -> new IllegalArgumentException("No loose cable"));
+			checkIndex(hit, cable.clips().size());
 			graph.unplugLoose(cable);
 			graph.forgetAlone(cable.socket().pos());
 			return CableCuts.rewind(cable, hit.index());
 		}
 		Segment segment = graph.at(hit.owner()).orElseThrow(() -> new IllegalArgumentException("No cable"));
+		if (!segment.a().equals(hit.owner())) {
+			throw new IllegalArgumentException("Not the first socket of the cable: " + hit.owner());
+		}
+		checkIndex(hit, segment.clips().size());
 		Cut cut = CableCuts.cut(segment, hit.index());
 		graph.unplugSegment(segment);
 		cut.left().ifPresent(graph::plugLoose);
 		graph.forgetAlone(segment.a().pos());
 		graph.forgetAlone(segment.b().pos());
 		return cut;
+	}
+
+	private static void checkIndex(ClipHit hit, int clips) {
+		if (hit.index() < 0 || hit.index() >= clips) {
+			throw new IllegalArgumentException("No clip " + hit.index() + " among " + clips);
+		}
 	}
 }

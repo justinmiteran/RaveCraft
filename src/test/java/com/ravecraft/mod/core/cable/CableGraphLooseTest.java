@@ -120,4 +120,131 @@ class CableGraphLooseTest {
 		List<Clip> many = java.util.Collections.nCopies(Segment.MAX_CLIPS + 1, clipAt(1, 1.5, ClipFace.UP));
 		assertThrows(IllegalArgumentException.class, () -> new LooseCable(socket, RED, many));
 	}
+
+	private static Lay layFrom(int x, int color, Clip... clips) {
+		return new Lay(new SocketRef(at(x), 0), color, List.of(clips));
+	}
+
+	private ConnectResult joinFrom(int x, Device device, Lay lay, int looseX) {
+		return graph.join(end(x, 0, device), lay, new SocketRef(at(looseX), 0), LIMITS);
+	}
+
+	@Test
+	void joiningTwoLooseEndsMakesOneCable() {
+		Clip ten = clipAt(10, 10.5, ClipFace.UP);
+		Clip twenty = clipAt(20, 20.5, ClipFace.UP);
+		leaveAt(0, 0, List.of(ten));
+		Lay lay = layFrom(30, RED, twenty);
+		LooseCable cable = graph.loose(new SocketRef(at(0), 0)).orElseThrow();
+		assertEquals(ConnectResult.CONNECTED, joinFrom(30, top(), lay, 0));
+		Segment segment = graph.at(new SocketRef(at(30), 0)).orElseThrow();
+		assertEquals(List.of(twenty, ten), segment.clipsFrom(new SocketRef(at(30), 0)));
+		assertTrue(graph.allLoose().isEmpty());
+		assertEquals(Set.of(at(0), at(30)), graph.devices().keySet());
+		assertEquals(new CableUnits.Settle(0, 1),
+				CableUnits.settle(lay.units() + cable.units(), CableUnits.of(segment)));
+	}
+
+	@Test
+	void joiningTooFarIsRefusedAndChangesNothing() {
+		leaveAt(0, 0, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		assertEquals(ConnectResult.TOO_FAR, joinFrom(40, top(), layFrom(40, RED, clipAt(30, 30.5, ClipFace.UP)), 0));
+		assertEquals(1, graph.allLoose().size());
+		assertTrue(graph.all().isEmpty());
+		assertEquals(Set.of(clipAt(10, 10.5, ClipFace.UP).host()), graph.clipHosts());
+	}
+
+	@Test
+	void joiningTwoPlayersIsRefused() {
+		graph.leave(end(0, 0, player()), RED, List.of(clipAt(10, 10.5, ClipFace.UP)), LIMITS);
+		assertEquals(ConnectResult.TWO_PLAYERS,
+				joinFrom(30, player(), layFrom(30, RED, clipAt(20, 20.5, ClipFace.UP)), 0));
+		assertEquals(1, graph.allLoose().size());
+	}
+
+	@Test
+	void joiningWithoutALooseCableIsRefused() {
+		assertEquals(ConnectResult.NO_FREE_SOCKET, joinFrom(30, top(), layFrom(30, RED), 0));
+	}
+
+	@Test
+	void joiningRefusesMoreClipsThanTheServerAllows() {
+		leaveAt(0, 0, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		CableLimits two = new CableLimits(12, 3, 1);
+		ConnectResult result = graph.join(end(30, 0, top()), layFrom(30, RED, clipAt(20, 20.5, ClipFace.UP)),
+				new SocketRef(at(0), 0), two);
+		assertEquals(ConnectResult.TOO_MANY_CLIPS, result);
+		assertEquals(1, graph.allLoose().size());
+	}
+
+	@Test
+	void joinUsesTheStoredDeviceOfTheLooseEnd() {
+		LooseCable cable = new LooseCable(new SocketRef(at(0), 0), RED, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		CableGraph restored = CableGraph.restore(Map.of(at(0), top()), List.of(), List.of(cable));
+		ConnectResult result = restored.join(end(20, 0, top()), layFrom(20, RED), new SocketRef(at(0), 0), LIMITS);
+		assertEquals(ConnectResult.CONNECTED, result);
+		assertEquals(1, restored.all().size());
+	}
+
+	@Test
+	void removingADeviceLeavesLooseEndsOnTheOtherSide() {
+		List<Clip> clips = List.of(clipAt(10, 10.5, ClipFace.UP), clipAt(20, 20.5, ClipFace.UP));
+		graph.connect(end(0, 0, top()), end(30, 0, top()), RED, clips, LIMITS);
+		Removal removal = graph.remove(at(30));
+		assertEquals(List.of(new LooseCable(new SocketRef(at(0), 0), RED, clips)), removal.left());
+		assertTrue(removal.drops().isEmpty());
+		assertEquals(removal.left(), List.copyOf(graph.allLoose()));
+		assertTrue(graph.all().isEmpty());
+		assertEquals(Set.of(at(0)), graph.devices().keySet());
+	}
+
+	@Test
+	void removingADeviceDropsItsLooseCables() {
+		leaveAt(0, 0, List.of(clipAt(1, 1.5, ClipFace.UP)));
+		graph.leave(end(0, 1, top()), Segment.NO_COLOR, List.of(clipAt(2, 2.5, ClipFace.UP)), LIMITS);
+		Removal removal = graph.remove(at(0));
+		assertEquals(List.of(new CableDrop(RED, 2), new CableDrop(Segment.NO_COLOR, 2)), removal.drops());
+		assertTrue(removal.left().isEmpty());
+		assertTrue(graph.devices().isEmpty());
+		assertTrue(graph.allLoose().isEmpty());
+		assertTrue(graph.clipHosts().isEmpty());
+	}
+
+	@Test
+	void movingADeviceCarriesItsLooseCable() {
+		Clip clip = clipAt(1, 1.5, ClipFace.UP);
+		leaveAt(0, 0, List.of(clip));
+		DevicePos up = new DevicePos(0, 1, 0);
+		assertTrue(graph.canMove(at(0), up, LIMITS));
+		graph.move(at(0), up);
+		assertEquals(Optional.empty(), graph.loose(new SocketRef(at(0), 0)));
+		assertEquals(List.of(clip), graph.loose(new SocketRef(up, 0)).orElseThrow().clips());
+		assertEquals(Set.of(up), graph.devices().keySet());
+	}
+
+	@Test
+	void aMoveThatStretchesTheFirstLooseSpanIsRefused() {
+		leaveAt(0, 0, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		assertTrue(!graph.canMove(at(0), at(-5), LIMITS));
+		assertTrue(graph.canMove(at(0), at(5), LIMITS));
+	}
+
+	@Test
+	void pickingAnOutOfRangeClipThrows() {
+		leaveAt(0, 0, List.of(clipAt(1, 1.5, ClipFace.UP)));
+		SocketRef socket = new SocketRef(at(0), 0);
+		assertThrows(IllegalArgumentException.class, () -> graph.pick(new ClipHit(socket, 1, true)));
+		assertThrows(IllegalArgumentException.class, () -> graph.pick(new ClipHit(socket, -1, true)));
+		assertEquals(1, graph.allLoose().size());
+	}
+
+	@Test
+	void pickingNeedsTheFirstSocketOfACompleteCable() {
+		graph.connect(end(0, 0, top()), end(4, 0, top()), RED, List.of(clipAt(2, 2.5, ClipFace.UP)), LIMITS);
+		SocketRef a = new SocketRef(at(0), 0);
+		SocketRef b = new SocketRef(at(4), 0);
+		assertThrows(IllegalArgumentException.class, () -> graph.pick(new ClipHit(b, 0, false)));
+		assertThrows(IllegalArgumentException.class, () -> graph.pick(new ClipHit(a, 3, false)));
+		assertEquals(1, graph.all().size());
+	}
 }

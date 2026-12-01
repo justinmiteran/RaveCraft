@@ -261,11 +261,10 @@ public final class CableGraph {
 	/**
 	 * Takes a cable at a clip. On a cable between two sockets, the side with the fewer clips goes to the hand and the
 	 * other stays loose; on a loose cable, the clip and those after it are given back. What goes to the hand leaves
-	 * the graph.
+	 * the graph. The clip is pickable only if its cable is still there.
 	 *
 	 * @param hit the clip, from {@link #clipAt}
-	 * @return the hand, the loose cable left behind and the items given back; the clip is pickable only if the cable
-	 *         is still there
+	 * @return the hand, the loose cable left behind and the items given back
 	 * @throws IllegalArgumentException when no such cable holds that clip
 	 */
 	public Cut pick(ClipHit hit) {
@@ -300,15 +299,29 @@ public final class CableGraph {
 	}
 
 	/**
-	 * Takes a device out of the graph with its cables.
+	 * Takes a device out of the graph. Each of its cables with clips stays as a loose cable hanging from the clip
+	 * nearest to it, and the others fall. See {@link CableRemovals}.
 	 *
 	 * @param pos the device
-	 * @return the cables it held
+	 * @return the loose cables left and the items that fall
 	 */
-	public List<Segment> remove(DevicePos pos) {
-		List<Segment> dropped = segments(pos);
-		dropped.forEach(segment -> disconnect(segment.a()));
-		return dropped;
+	public Removal remove(DevicePos pos) {
+		return CableRemovals.remove(this, pos);
+	}
+
+	/**
+	 * Welds a cable in hand onto a loose end. The cable laid is the lay, then the loose cable's clips in reverse, then
+	 * the loose cable's socket; it is checked like {@link #connect}, with the stored device of the loose cable.
+	 *
+	 * @param start the socket the lay is plugged into, and its device
+	 * @param lay the cable in hand
+	 * @param looseSocket the socket of the loose cable
+	 * @param limits the server's limits
+	 * @return {@link ConnectResult#CONNECTED}, or why nothing changed; {@link ConnectResult#NO_FREE_SOCKET} when no
+	 *         loose cable is there
+	 */
+	public ConnectResult join(CableEnd start, Lay lay, SocketRef looseSocket, CableLimits limits) {
+		return CableJoins.join(this, start, lay, looseSocket, limits);
 	}
 
 	/**
@@ -337,6 +350,7 @@ public final class CableGraph {
 		List<Segment> held = segments(from);
 		held.forEach(this::unplugSegment);
 		held.forEach(segment -> plugSegment(CableMoves.moved(segment, from, to)));
+		CableMoves.carryLoose(this, from, to);
 		devices.remove(from);
 		devices.put(to, device);
 	}

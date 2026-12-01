@@ -203,8 +203,10 @@ class CableGraphTest {
 	@Test
 	void removingOneEndFreesTheOther() {
 		chain();
-		assertEquals(2, graph.remove(at(2)).size());
-		assertEquals(List.of(), graph.remove(at(2)));
+		Removal removal = graph.remove(at(2));
+		assertEquals(List.of(new CableDrop(Segment.NO_COLOR, 1), new CableDrop(Segment.NO_COLOR, 1)), removal.drops());
+		assertTrue(removal.left().isEmpty());
+		assertEquals(List.of(), graph.remove(at(2)).drops());
 		assertTrue(graph.all().isEmpty());
 		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 4, 0, top()));
 	}

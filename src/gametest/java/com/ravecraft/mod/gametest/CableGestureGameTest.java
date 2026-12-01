@@ -446,12 +446,14 @@ public class CableGestureGameTest {
 	}
 
 	@GameTest(maxTicks = 40)
-	public void breakingADeviceDropsItsClipsToo(GameTestHelper h) {
+	public void breakingADeviceLeavesItsClipsHanging(GameTestHelper h) {
 		devices(h);
 		layClips(h, RED, 2);
 		h.getLevel().destroyBlock(h.absolutePos(TOP), false);
 		h.runAfterDelay(3, () -> {
-			h.assertValueEqual(CableNetworkGameTest.dropped(h, RED), 3, "red cables dropped");
+			h.assertValueEqual(CableNetworkGameTest.dropped(h, RED), 0, "red cables dropped");
+			var hanging = CableNetworkGameTest.network(h).graph().loose(socket(h, PLAYER, 0));
+			h.assertValueEqual(hanging.map(cable -> cable.clips().size()).orElse(0), 2, "clips left hanging");
 			h.succeed();
 		});
 	}

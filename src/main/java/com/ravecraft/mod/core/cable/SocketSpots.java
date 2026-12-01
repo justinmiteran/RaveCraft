@@ -59,20 +59,11 @@ public final class SocketSpots {
 	 * @return the socket under that point, or nothing when the click is beside both
 	 */
 	public static OptionalInt aimed(Device device, DevicePos pos, Vec hit) {
-		double first = distance(of(device, pos, 0), hit);
-		double second = distance(of(device, pos, 1), hit);
+		double first = of(device, pos, 0).distance(hit);
+		double second = of(device, pos, 1).distance(hit);
 		if (Math.min(first, second) > AIM_RADIUS) {
 			return OptionalInt.empty();
 		}
 		return OptionalInt.of(first <= second ? 0 : 1);
-	}
-
-	/** The straight distance between {@code a} and {@code b}. */
-	static double distance(Vec a, Vec b) {
-		return Math.sqrt(square(a.x() - b.x()) + square(a.y() - b.y()) + square(a.z() - b.z()));
-	}
-
-	private static double square(double value) {
-		return value * value;
 	}
 }

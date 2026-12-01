@@ -1,12 +1,47 @@
 package com.ravecraft.mod.core.cable;
 
 import com.ravecraft.mod.core.acoustics.Vec;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Judges whether the device of a cable graph may move without stretching its cables. */
-final class CableMoves {
-	private CableMoves() {
+/** Edits a cable graph when a device goes: broken, its cables hang where they can; moved, they follow it. */
+final class DeviceEdits {
+	private DeviceEdits() {
+	}
+
+	/**
+	 * Removes a device. Each cable between two sockets that has clips becomes a loose cable on its other socket,
+	 * hanging from the clip nearest the device; one without clips drops. A loose cable plugged into the device drops.
+	 *
+	 * @param graph the graph
+	 * @param pos the device
+	 * @return the loose cables left and the items that fall
+	 */
+	static Removal remove(CableGraph graph, DevicePos pos) {
+		List<LooseCable> left = new ArrayList<>();
+		List<CableDrop> drops = new ArrayList<>();
+		for (Segment segment : graph.segments(pos)) {
+			SocketRef near = segment.a().pos().equals(pos) ? segment.a() : segment.b();
+			SocketRef far = segment.other(near);
+			graph.unplugSegment(segment);
+			if (segment.clips().isEmpty()) {
+				drops.add(new CableDrop(segment.color(), segment.units()));
+			} else {
+				LooseCable cable = new LooseCable(far, segment.color(), segment.clipsFrom(far));
+				graph.plugLoose(cable);
+				left.add(cable);
+			}
+			graph.forgetAlone(far.pos());
+		}
+		for (int socket = 0; socket < 2; socket++) {
+			graph.loose(new SocketRef(pos, socket)).ifPresent(cable -> {
+				graph.unplugLoose(cable);
+				drops.add(new CableDrop(cable.color(), cable.units()));
+			});
+		}
+		graph.forgetAlone(pos);
+		return new Removal(left, drops);
 	}
 
 	/**
@@ -32,8 +67,8 @@ final class CableMoves {
 			double maxLength) {
 		Vec first = cable.clips().get(0).spot();
 		Device device = graph.device(from).orElseThrow();
-		double before = SocketSpots.distance(SocketSpots.of(device, from, cable.socket().socket()), first);
-		double after = SocketSpots.distance(SocketSpots.of(device, to, cable.socket().socket()), first);
+		double before = SocketSpots.of(device, from, cable.socket().socket()).distance(first);
+		double after = SocketSpots.of(device, to, cable.socket().socket()).distance(first);
 		return after > maxLength && after > before;
 	}
 
@@ -61,10 +96,10 @@ final class CableMoves {
 		int last = points.size() - 1;
 		double longest = 0;
 		if (segment.a().pos().equals(device)) {
-			longest = SocketSpots.distance(points.get(0), points.get(1));
+			longest = points.get(0).distance(points.get(1));
 		}
 		if (segment.b().pos().equals(device)) {
-			longest = Math.max(longest, SocketSpots.distance(points.get(last - 1), points.get(last)));
+			longest = Math.max(longest, points.get(last - 1).distance(points.get(last)));
 		}
 		return longest;
 	}

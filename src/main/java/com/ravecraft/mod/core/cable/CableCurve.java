@@ -70,7 +70,7 @@ public final class CableCurve {
 	 */
 	public static List<Vec> points(Vec a, Vec b, Ground ground) {
 		double horizontal = Math.hypot(b.x() - a.x(), b.z() - a.z());
-		double chord = SocketSpots.distance(a, b);
+		double chord = a.distance(b);
 		int pieces = Math.clamp((int) Math.ceil(PIECES_PER_BLOCK * chord), MIN_PIECES, MAX_PIECES);
 		Hang hang = horizontal < STRAIGHT ? null : Hang.between(horizontal, b.y() - a.y(), chord * SLACK);
 		double floor = Math.min(a.y(), b.y()) - MAX_DROP;

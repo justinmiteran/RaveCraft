@@ -3,7 +3,6 @@ package com.ravecraft.mod.gametest;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.CableUnits;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
@@ -288,8 +287,8 @@ public class LooseCableGameTest {
 
 	static int world(GameTestHelper h) {
 		var graph = CableNetworkGameTest.network(h).graph();
-		return graph.all().stream().mapToInt(CableUnits::of).sum()
-				+ graph.allLoose().stream().mapToInt(CableUnits::of).sum();
+		return graph.all().stream().mapToInt(Segment::units).sum()
+				+ graph.allLoose().stream().mapToInt(LooseCable::units).sum();
 	}
 
 	static int everything(GameTestHelper h, ServerPlayer player) {

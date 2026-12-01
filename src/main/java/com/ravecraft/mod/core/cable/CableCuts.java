@@ -25,7 +25,7 @@ final class CableCuts {
 		 * @return their value in cable items
 		 */
 		int units() {
-			return segments.stream().mapToInt(CableUnits::of).sum() + loose.stream().mapToInt(CableUnits::of).sum();
+			return segments.stream().mapToInt(Segment::units).sum() + loose.stream().mapToInt(LooseCable::units).sum();
 		}
 	}
 

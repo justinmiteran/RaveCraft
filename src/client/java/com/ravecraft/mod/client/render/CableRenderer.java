@@ -5,7 +5,6 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableCurve;
-import com.ravecraft.mod.core.cable.CableSight;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.LooseTail;
@@ -229,8 +228,19 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		if (known == null) {
 			return false;
 		}
+		Vec eye = new Vec(camera.x, camera.y, camera.z);
 		for (int i = 0; i < known.cables().size(); i++) {
-			if (CableSight.anyNear(known.cables().get(i).points(), camera.x, camera.y, camera.z, VIEW_DISTANCE)) {
+			if (anyInView(known.cables().get(i).points(), eye)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Whether any point of a cable, not only its ends, is in view distance. Allocates nothing. */
+	private static boolean anyInView(List<Vec> points, Vec eye) {
+		for (int i = 0; i < points.size(); i++) {
+			if (points.get(i).closerThan(eye, VIEW_DISTANCE)) {
 				return true;
 			}
 		}
@@ -238,6 +248,6 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	}
 
 	private static boolean near(Vec point, Vec3 camera) {
-		return CableSight.near(point, camera.x, camera.y, camera.z, VIEW_DISTANCE);
+		return point.closerThan(new Vec(camera.x, camera.y, camera.z), VIEW_DISTANCE);
 	}
 }

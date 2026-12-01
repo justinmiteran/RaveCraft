@@ -32,7 +32,7 @@ public final class LooseAim {
 		List<Vec> points = new ArrayList<>();
 		points.add(end);
 		points.addAll(LooseTail.of(previous, end, ground).points());
-		double best = SocketSpots.distance(end, hit);
+		double best = end.distance(hit);
 		for (int i = 1; i < points.size(); i++) {
 			best = Math.min(best, toPiece(points.get(i - 1), points.get(i), hit));
 		}
@@ -72,7 +72,7 @@ public final class LooseAim {
 	 * @return true when the end may be aimed
 	 */
 	public static boolean near(Vec end, Vec hit) {
-		return SocketSpots.distance(end, hit) <= NEAR;
+		return end.distance(hit) <= NEAR;
 	}
 
 	/**
@@ -110,10 +110,10 @@ public final class LooseAim {
 		double dz = b.z() - a.z();
 		double length = dx * dx + dy * dy + dz * dz;
 		if (length < POINT) {
-			return SocketSpots.distance(a, p);
+			return a.distance(p);
 		}
 		double t = ((p.x() - a.x()) * dx + (p.y() - a.y()) * dy + (p.z() - a.z()) * dz) / length;
 		double along = Math.clamp(t, 0, 1);
-		return SocketSpots.distance(new Vec(a.x() + dx * along, a.y() + dy * along, a.z() + dz * along), p);
+		return new Vec(a.x() + dx * along, a.y() + dy * along, a.z() + dz * along).distance(p);
 	}
 }

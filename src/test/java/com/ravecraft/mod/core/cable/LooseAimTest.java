@@ -29,7 +29,7 @@ class LooseAimTest {
 		Vec end = new Vec(5.5, 1 + Pixels.ONE, 0.5);
 		Vec previous = new Vec(4.5, 1 + Pixels.ONE, 0.5);
 		Vec pastTheTail = new Vec(6.3, 1, 0.5);
-		assertTrue(SocketSpots.distance(end, pastTheTail) > LooseTail.LENGTH);
+		assertTrue(end.distance(pastTheTail) > LooseTail.LENGTH);
 		assertTrue(LooseAim.aims(previous, end, FLOOR, pastTheTail), "the tail trails east, away from the cable");
 		assertFalse(LooseAim.aims(previous, end, FLOOR, new Vec(4.7, 1, 0.5 + 0.55)));
 	}

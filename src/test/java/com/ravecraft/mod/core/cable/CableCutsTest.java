@@ -51,7 +51,7 @@ class CableCutsTest {
 	}
 
 	private int worldUnits() {
-		return graph.all().stream().mapToInt(CableUnits::of).sum() + graph.allLoose().stream().mapToInt(CableUnits::of).sum();
+		return graph.all().stream().mapToInt(Segment::units).sum() + graph.allLoose().stream().mapToInt(LooseCable::units).sum();
 	}
 
 	private List<ClipLoss> lose(int hostX) {
@@ -68,7 +68,7 @@ class CableCutsTest {
 		assertEquals(socket(0), left.socket());
 		assertEquals(clips(8, 16), left.clips());
 		assertEquals(0, cut.refund());
-		assertEquals(5, CableUnits.of(segment));
+		assertEquals(5, segment.units());
 		assertEquals(5, cut.hand().units() + left.units());
 		assertEquals(Optional.of(left), graph.loose(socket(0)));
 		assertTrue(graph.all().isEmpty());
@@ -93,7 +93,7 @@ class CableCutsTest {
 		assertEquals(List.of(), cut.hand().clips());
 		assertEquals(Optional.empty(), cut.left());
 		assertEquals(1, cut.refund());
-		assertEquals(CableUnits.of(segment), cut.hand().units() + cut.refund());
+		assertEquals(segment.units(), cut.hand().units() + cut.refund());
 		assertTrue(graph.all().isEmpty());
 		assertTrue(graph.allLoose().isEmpty());
 		assertTrue(graph.devices().isEmpty());

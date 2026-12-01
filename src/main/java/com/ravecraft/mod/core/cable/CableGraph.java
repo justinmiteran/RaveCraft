@@ -242,7 +242,7 @@ public final class CableGraph {
 	 * @return what became of each cable that lost clips, with the items that fall at the block
 	 */
 	public List<ClipLoss> loseClipsAt(DevicePos host, Predicate<ClipFace> lost, CableLimits limits) {
-		return clipCounts.containsKey(host) ? CableEdits.lose(this, host, lost, limits) : new ArrayList<>();
+		return clipCounts.containsKey(host) ? ClipEdits.lose(this, host, lost, limits) : new ArrayList<>();
 	}
 
 	/**
@@ -255,7 +255,7 @@ public final class CableGraph {
 	 * @return the nearest clip of that block and face within reach, on a cable between two sockets or a loose one
 	 */
 	public Optional<ClipHit> clipAt(DevicePos host, ClipFace face, Vec hit, double reach) {
-		return ClipSearch.nearest(all(), loose.values(), host, face, hit, reach);
+		return ClipEdits.nearest(all(), loose.values(), host, face, hit, reach);
 	}
 
 	/**
@@ -268,7 +268,7 @@ public final class CableGraph {
 	 * @throws IllegalArgumentException when no such cable holds that clip
 	 */
 	public Cut pick(ClipHit hit) {
-		return CableEdits.pick(this, hit);
+		return LayEdits.pick(this, hit);
 	}
 
 	Vec spot(SocketRef socket) {
@@ -300,13 +300,13 @@ public final class CableGraph {
 
 	/**
 	 * Takes a device out of the graph. Each of its cables with clips stays as a loose cable hanging from the clip
-	 * nearest to it, and the others fall. See {@link CableRemovals}.
+	 * nearest to it, and the others fall. See {@link DeviceEdits}.
 	 *
 	 * @param pos the device
 	 * @return the loose cables left and the items that fall
 	 */
 	public Removal remove(DevicePos pos) {
-		return CableRemovals.remove(this, pos);
+		return DeviceEdits.remove(this, pos);
 	}
 
 	/**
@@ -322,7 +322,7 @@ public final class CableGraph {
 	 * @throws IllegalArgumentException when {@code start} is not the socket the lay is plugged into
 	 */
 	public ConnectResult join(CableEnd start, Lay lay, SocketRef looseSocket, CableLimits limits) {
-		return CableJoins.join(this, start, lay, looseSocket, limits);
+		return LayEdits.join(this, start, lay, looseSocket, limits);
 	}
 
 	/**
@@ -334,7 +334,7 @@ public final class CableGraph {
 	 * @return true when no cable would be too long and the place is free
 	 */
 	public boolean canMove(DevicePos from, DevicePos to, CableLimits limits) {
-		return !devices.containsKey(to) && CableMoves.fits(this, from, to, limits.maxLength());
+		return !devices.containsKey(to) && DeviceEdits.fits(this, from, to, limits.maxLength());
 	}
 
 	/**
@@ -350,8 +350,8 @@ public final class CableGraph {
 		}
 		List<Segment> held = segments(from);
 		held.forEach(this::unplugSegment);
-		held.forEach(segment -> plugSegment(CableMoves.moved(segment, from, to)));
-		CableMoves.carryLoose(this, from, to);
+		held.forEach(segment -> plugSegment(DeviceEdits.moved(segment, from, to)));
+		DeviceEdits.carryLoose(this, from, to);
 		devices.remove(from);
 		devices.put(to, device);
 	}

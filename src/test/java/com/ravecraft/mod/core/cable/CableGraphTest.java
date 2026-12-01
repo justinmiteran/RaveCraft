@@ -69,9 +69,9 @@ class CableGraphTest {
 		assertEquals(Set.of(new DevicePos(5, 0, 1)), graph.clipHosts());
 		List<ClipLoss> losses = graph.loseClipsAt(new DevicePos(5, 0, 1), face -> true, LIMITS);
 		assertEquals(1, losses.size());
-		assertEquals(1, losses.get(0).lost());
-		assertEquals(List.of(), losses.get(0).after().orElseThrow().clips());
-		assertEquals(Optional.of(losses.get(0).after().orElseThrow()), graph.at(new SocketRef(at(0), 0)));
+		assertEquals(1, losses.get(0).dropped());
+		assertEquals(List.of(at(0), at(10)), losses.get(0).ends());
+		assertEquals(List.of(), graph.at(new SocketRef(at(0), 0)).orElseThrow().clips());
 		assertTrue(graph.clipHosts().isEmpty());
 	}
 
@@ -80,7 +80,7 @@ class CableGraphTest {
 		linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP)));
 		List<ClipLoss> losses = graph.loseClipsAt(new DevicePos(10, 0, 1), face -> true, LIMITS);
 		assertEquals(1, losses.size());
-		assertEquals(Optional.empty(), losses.get(0).after());
+		assertEquals(2, losses.get(0).dropped());
 		assertEquals(Optional.empty(), graph.at(new SocketRef(at(0), 0)));
 		assertEquals(Optional.empty(), graph.device(at(0)));
 		assertEquals(Optional.empty(), graph.device(at(20)));
@@ -95,8 +95,8 @@ class CableGraphTest {
 				List.of(clipAt(10, 10.5, ClipFace.UP)), LIMITS);
 		List<ClipLoss> losses = graph.loseClipsAt(host, face -> true, LIMITS);
 		assertEquals(2, losses.size());
-		assertEquals(1, losses.stream().filter(loss -> loss.after().isPresent()).count());
-		assertEquals(1, losses.stream().filter(loss -> loss.after().isEmpty()).count());
+		assertEquals(1, losses.stream().filter(loss -> loss.dropped() == 1).count());
+		assertEquals(1, losses.stream().filter(loss -> loss.dropped() == 2).count());
 	}
 
 	@Test
@@ -104,8 +104,9 @@ class CableGraphTest {
 		DevicePos host = new DevicePos(10, 0, 1);
 		linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP), clipAt(10, 10.6, ClipFace.NORTH)));
 		List<ClipLoss> losses = graph.loseClipsAt(host, face -> face == ClipFace.NORTH, LIMITS);
-		assertEquals(1, losses.get(0).lost());
-		assertEquals(List.of(ClipFace.UP), losses.get(0).after().orElseThrow().clips().stream().map(Clip::face).toList());
+		assertEquals(1, losses.get(0).dropped());
+		assertEquals(List.of(ClipFace.UP),
+				graph.at(new SocketRef(at(0), 0)).orElseThrow().clips().stream().map(Clip::face).toList());
 		assertEquals(Set.of(host), graph.clipHosts());
 	}
 

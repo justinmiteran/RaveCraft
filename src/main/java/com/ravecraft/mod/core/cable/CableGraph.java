@@ -233,47 +233,47 @@ public final class CableGraph {
 
 	/**
 	 * Removes the clips a block lost, and judges again each cable that held some there. A cable whose spans still fit
-	 * stays, with the clips that remain; any other unplugs.
+	 * stays, tightened. Any other breaks into loose cables hanging from the clips that remain; a side with no clip
+	 * left unplugs. See {@link CableCuts}.
 	 *
 	 * @param host the block that lost faces
 	 * @param lost whether a face of that block can no longer hold a clip
 	 * @param limits the server's limits
-	 * @return what became of each cable that lost clips
+	 * @return what became of each cable that lost clips, with the items that fall at the block
 	 */
 	public List<ClipLoss> loseClipsAt(DevicePos host, Predicate<ClipFace> lost, CableLimits limits) {
-		List<ClipLoss> losses = new ArrayList<>();
-		if (!clipCounts.containsKey(host)) {
-			return losses;
-		}
-		for (Segment segment : all()) {
-			List<Clip> kept = segment.clips().stream().filter(clip -> !isLost(clip, host, lost)).toList();
-			if (kept.size() < segment.clips().size()) {
-				losses.add(new ClipLoss(segment, retighten(segment, kept, limits), segment.clips().size() - kept.size()));
-			}
-		}
-		return losses;
+		return clipCounts.containsKey(host) ? CableEdits.lose(this, host, lost, limits) : new ArrayList<>();
 	}
 
-	private static boolean isLost(Clip clip, DevicePos host, Predicate<ClipFace> lost) {
-		return clip.host().equals(host) && lost.test(clip.face());
+	/**
+	 * The clip a player aims at.
+	 *
+	 * @param host the block aimed at
+	 * @param face the face aimed at
+	 * @param hit the aimed point, in the world
+	 * @param reach the farthest a clip may be from the point, in blocks
+	 * @return the nearest clip of that block and face within reach, on a cable between two sockets or a loose one
+	 */
+	public Optional<ClipHit> clipAt(DevicePos host, ClipFace face, Vec hit, double reach) {
+		return ClipSearch.nearest(all(), loose.values(), host, face, hit, reach);
 	}
 
-	private Vec spot(SocketRef socket) {
+	/**
+	 * Takes a cable at a clip. On a cable between two sockets, the side with the fewer clips goes to the hand and the
+	 * other stays loose; on a loose cable, the clip and those after it are given back. What goes to the hand leaves
+	 * the graph.
+	 *
+	 * @param hit the clip, from {@link #clipAt}
+	 * @return the hand, the loose cable left behind and the items given back; the clip is pickable only if the cable
+	 *         is still there
+	 * @throws IllegalArgumentException when no such cable holds that clip
+	 */
+	public Cut pick(ClipHit hit) {
+		return CableEdits.pick(this, hit);
+	}
+
+	Vec spot(SocketRef socket) {
 		return SocketSpots.of(devices.get(socket.pos()), socket.pos(), socket.socket());
-	}
-
-	/** Replaces {@code segment} by one with {@code kept} clips when its spans fit, else unplugs it. */
-	private Optional<Segment> retighten(Segment segment, List<Clip> kept, CableLimits limits) {
-		Segment after = new Segment(segment.a(), segment.b(), segment.color(), kept);
-		Vec from = spot(segment.a());
-		Vec to = spot(segment.b());
-		if (!CableSpans.fits(CableSpans.points(from, kept, to), limits.maxLength())) {
-			disconnect(segment.a());
-			return Optional.empty();
-		}
-		unplugSegment(segment);
-		plugSegment(after);
-		return Optional.of(after);
 	}
 
 	/**
@@ -293,7 +293,7 @@ public final class CableGraph {
 		return Optional.of(segment);
 	}
 
-	private void forgetAlone(DevicePos pos) {
+	void forgetAlone(DevicePos pos) {
 		if (segments(pos).isEmpty() && !loose.containsKey(new SocketRef(pos, 0)) && !loose.containsKey(new SocketRef(pos, 1))) {
 			devices.remove(pos);
 		}

@@ -127,10 +127,10 @@ public final class CableNetwork extends SavedData {
 		BlockState state = level().getBlockState(pos);
 		for (ClipLoss loss : graph.loseClipsAt(host,
 				face -> !state.isFaceSturdy(level(), pos, Direction.valueOf(face.name())), limits())) {
-			Segment before = loss.before();
-			int count = loss.after().isPresent() ? loss.lost() : before.clips().size() + 1;
-			changes.drop(host, before.color(), count);
-			touchedEnds(before);
+			if (loss.dropped() > 0) {
+				changes.drop(host, loss.color(), loss.dropped());
+			}
+			loss.ends().forEach(this::touched);
 		}
 	}
 

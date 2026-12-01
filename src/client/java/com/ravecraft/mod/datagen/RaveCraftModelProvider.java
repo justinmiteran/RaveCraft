@@ -5,12 +5,14 @@ import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.client.item.property.HasGrille;
 import com.ravecraft.mod.client.item.property.SpeakerPowered;
+import com.ravecraft.mod.client.render.CableMesh;
 import com.ravecraft.mod.registry.ModBlockFamilies;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.stream.IntStream;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -21,6 +23,7 @@ import net.minecraft.client.color.item.Dye;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelInstance;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplate;
@@ -48,7 +51,6 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static final int NEODYMIUM_VARIANTS = 6;
 	/** Colour of an undyed grille item, lighter than on a speaker so that its holes show. */
 	private static final int GRILLE_ITEM_COLOR = 0x79797C;
-	private static final int CABLE_COLOR = 0x484B56;
 	private static final TextureSlot REAR = TextureSlot.create("rear");
 
 	/**
@@ -140,10 +142,9 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		Identifier on = ModelLocationUtils.getModelLocation(block, "_on");
 		poweredStates(block, BlockModelGenerators.plainVariant(on), BlockModelGenerators.plainVariant(off), generators);
 		Item speaker = block.asItem();
-		Identifier icon = flatIcon(speaker, "", "_overlay", generators);
-		Identifier iconOn = flatIcon(speaker, "_on", "_overlay_on", generators);
-		// Item tints are ARGB: without an opaque alpha the undyed fabric would be invisible.
-		Dye fabricTint = new Dye(ARGB.opaque(SpeakerBlock.DEFAULT_COLOR));
+		Identifier icon = flatIcon(speaker, "", "_overlay", generators.modelOutput);
+		Identifier iconOn = flatIcon(speaker, "_on", "_overlay_on", generators.modelOutput);
+		Dye fabricTint = dyeOr(SpeakerBlock.DEFAULT_COLOR);
 		generators.itemModelOutput.accept(speaker, ItemModelUtils.select(new DisplayContext(),
 				powered(ItemModelUtils.tintedModel(on, fabricTint), ItemModelUtils.tintedModel(off, fabricTint)),
 				ItemModelUtils.when(ItemDisplayContext.GUI,
@@ -192,9 +193,9 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 						.select(false, true, retextured(block, bare, "_bare_lit", REAR, generators)))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item speaker = block.asItem();
-		Identifier icon = flatIcon(speaker, "", "_overlay", generators);
+		Identifier icon = flatIcon(speaker, "", "_overlay", generators.modelOutput);
 		Identifier bareIcon = plainIcon(speaker, "_bare", generators);
-		Dye tint = new Dye(ARGB.opaque(LinkedSpeakerBlock.DEFAULT_COLOR));
+		Dye tint = dyeOr(LinkedSpeakerBlock.DEFAULT_COLOR);
 		generators.itemModelOutput.accept(speaker, ItemModelUtils.select(new DisplayContext(),
 				covered(ItemModelUtils.tintedModel(covered, tint), ItemModelUtils.plainModel(bare)),
 				ItemModelUtils.when(ItemDisplayContext.GUI,
@@ -251,10 +252,20 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(icon))));
 	}
 
-	private static Identifier flatIcon(Item item, String suffix, String overlay, BlockModelGenerators generators) {
+	/** A flat icon of two layers, {@code <item>} under {@code <item><overlay>}, saved as {@code <item><suffix>}. */
+	private static Identifier flatIcon(Item item, String suffix, String overlay,
+			BiConsumer<Identifier, ModelInstance> modelOutput) {
 		return ModelTemplates.TWO_LAYERED_ITEM.create(ModelLocationUtils.getModelLocation(item, suffix),
 				TextureMapping.layered(TextureMapping.getItemTexture(item), TextureMapping.getItemTexture(item, overlay)),
-				generators.modelOutput);
+				modelOutput);
+	}
+
+	/**
+	 * The tint of layer 0: the item's dye colour, or {@code undyed}. Item tints are ARGB: without an opaque alpha the
+	 * undyed item would be invisible.
+	 */
+	private static Dye dyeOr(int undyed) {
+		return new Dye(ARGB.opaque(undyed));
 	}
 
 	private static ItemModel.Unbaked powered(ItemModel.Unbaked onModel, ItemModel.Unbaked offModel) {
@@ -269,14 +280,12 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 			generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
 		}
 		dyed(generators, ModItems.SPEAKER_GRILLE, GRILLE_ITEM_COLOR);
-		dyed(generators, ModItems.AUDIO_CABLE, CABLE_COLOR);
+		dyed(generators, ModItems.AUDIO_CABLE, CableMesh.UNDYED);
 	}
 
 	/** An item of two layers, whose first one takes the dye, or {@code undyed}. */
 	private static void dyed(ItemModelGenerators generators, Item item, int undyed) {
-		Identifier icon = ModelTemplates.TWO_LAYERED_ITEM.create(ModelLocationUtils.getModelLocation(item),
-				TextureMapping.layered(TextureMapping.getItemTexture(item),
-						TextureMapping.getItemTexture(item, "_overlay")), generators.modelOutput);
-		generators.itemModelOutput.accept(item, ItemModelUtils.tintedModel(icon, new Dye(ARGB.opaque(undyed))));
+		Identifier icon = flatIcon(item, "", "_overlay", generators.modelOutput);
+		generators.itemModelOutput.accept(item, ItemModelUtils.tintedModel(icon, dyeOr(undyed)));
 	}
 }

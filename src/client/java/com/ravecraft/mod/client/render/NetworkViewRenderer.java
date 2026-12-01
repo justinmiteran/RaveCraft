@@ -4,6 +4,7 @@ import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableCurve;
 import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.LineBudget;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import com.ravecraft.mod.core.cable.NetworkSummaryText;
 import com.ravecraft.mod.core.cable.WireTrace;
@@ -59,7 +60,7 @@ public final class NetworkViewRenderer {
 	private static long tracedAt;
 	private static List<WireTrace> traces = List.of();
 	/** The lines left to draw this frame. */
-	private static int linesLeft;
+	private static LineBudget budget = new LineBudget(0);
 
 	private NetworkViewRenderer() {
 	}
@@ -80,7 +81,7 @@ public final class NetworkViewRenderer {
 		}
 		try {
 			Vec3 camera = context.camera().position();
-			linesLeft = MAX_LINES;
+			budget = new LineBudget(MAX_LINES);
 			devices(view.get(), camera);
 			wires(view.get(), context.level(), camera);
 		} catch (RuntimeException e) {
@@ -92,7 +93,7 @@ public final class NetworkViewRenderer {
 	private static void devices(NetworkViewPayload.View view, Vec3 camera) {
 		for (NetworkViewPayload.Entry entry : view.devices()) {
 			Vec3 centre = Vec3.atCenterOf(entry.pos());
-			if (centre.distanceToSqr(camera) > DRAW_DISTANCE_SQR) {
+			if (centre.distanceToSqr(camera) > DRAW_DISTANCE_SQR || !budget.take(LineBudget.CUBOID)) {
 				continue;
 			}
 			Gizmos.cuboid(entry.pos(), OUTLINE_PADDING, GizmoStyle.stroke(CYAN)).setAlwaysOnTop();
@@ -145,12 +146,12 @@ public final class NetworkViewRenderer {
 	/** One line per step between neighbouring points; every other step skipped when dashed. */
 	private static void steps(List<Vec> points, int argb, boolean dashed, Vec3 camera) {
 		int stride = dashed ? 2 : 1;
-		for (int i = 0; i + 1 < points.size() && linesLeft > 0; i += stride) {
+		for (int i = 0; i + 1 < points.size() && budget.left() > 0; i += stride) {
 			Vec3 a = vec3(points.get(i));
 			Vec3 b = vec3(points.get(i + 1));
-			if (a.distanceToSqr(camera) <= DRAW_DISTANCE_SQR || b.distanceToSqr(camera) <= DRAW_DISTANCE_SQR) {
+			boolean near = a.distanceToSqr(camera) <= DRAW_DISTANCE_SQR || b.distanceToSqr(camera) <= DRAW_DISTANCE_SQR;
+			if (near && budget.take(1)) {
 				Gizmos.line(a, b, argb, LINE_WIDTH).setAlwaysOnTop();
-				linesLeft--;
 			}
 		}
 	}
@@ -159,7 +160,7 @@ public final class NetworkViewRenderer {
 	private static void clips(NetworkSnapshot.Wire wire, Vec3 camera) {
 		for (Clip clip : wire.clips()) {
 			Vec3 spot = vec3(clip.spot());
-			if (spot.distanceToSqr(camera) <= DRAW_DISTANCE_SQR) {
+			if (spot.distanceToSqr(camera) <= DRAW_DISTANCE_SQR && budget.take(LineBudget.CUBOID)) {
 				Gizmos.cuboid(new AABB(spot.subtract(CLIP_HALF, CLIP_HALF, CLIP_HALF),
 						spot.add(CLIP_HALF, CLIP_HALF, CLIP_HALF)), GizmoStyle.stroke(COPPER)).setAlwaysOnTop();
 			}

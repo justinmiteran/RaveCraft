@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import com.ravecraft.mod.network.Net;
@@ -17,11 +18,13 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -145,11 +148,15 @@ public final class NetworkSelections {
 				&& player.getMainHandItem().is(ModItems.NETWORK_TESTER);
 	}
 
-	/** Rebuilds a selection that changed from its anchor, moved when its device is gone, and sends it. */
+	/**
+	 * Rebuilds a selection that changed from its anchor, and sends it. Only a broken anchor moves to another member;
+	 * an anchor still standing but cut off from every cable clears the selection.
+	 */
 	private static void refresh(ServerPlayer player, Selection selection) {
 		CableGraph graph = CableNetwork.get(player.level()).graph();
-		Optional<NetworkSnapshot> snapshot = graph.device(selection.anchor).isPresent()
-				? NetworkSnapshot.of(graph, selection.anchor) : moved(graph, selection);
+		boolean moves = graph.device(selection.anchor).isEmpty() && broken(player.level(), selection);
+		Optional<NetworkSnapshot> snapshot = moves ? moved(graph, selection)
+				: NetworkSnapshot.of(graph, selection.anchor);
 		if (snapshot.isEmpty()) {
 			clear(player);
 			return;
@@ -158,6 +165,22 @@ public final class NetworkSelections {
 		selection.sent = now(player);
 		selection.dirty = false;
 		send(player, snapshot.get());
+	}
+
+	/**
+	 * Whether the anchor's block is no longer the device it was: broken, replaced, or in a chunk no longer loaded. The
+	 * graph forgets a device left without any cable too, so it cannot tell a cut-off anchor from a broken one.
+	 */
+	private static boolean broken(ServerLevel level, Selection selection) {
+		BlockPos pos = CableDevice.blockPos(selection.anchor);
+		if (!CableChanges.loaded(level, pos)) {
+			return true;
+		}
+		Optional<Device> known = selection.last.devices().stream()
+				.filter(node -> node.pos().equals(selection.anchor)).map(NetworkSnapshot.Node::device).findFirst();
+		BlockState state = level.getBlockState(pos);
+		return known.map(device -> !CableDevice.matches(state, device))
+				.orElseGet(() -> !(level.getBlockEntity(pos) instanceof CableDevice));
 	}
 
 	/** The system of the first other member still linked, which becomes the anchor. */

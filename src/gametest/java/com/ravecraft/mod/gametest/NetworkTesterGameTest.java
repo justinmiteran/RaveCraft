@@ -175,6 +175,21 @@ public class NetworkTesterGameTest {
 	}
 
 	@GameTest(maxTicks = 40)
+	public void cuttingOffTheAnchorClears(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		CableGestureGameTest.devices(h);
+		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, TOP, 1, SUB, 0, Segment.NO_COLOR);
+		Clicks.click(h, player, SUB, tester(), false);
+		h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, SUB)), "anchor");
+		CableNetworkGameTest.network(h).unplug(h.absolutePos(SUB), 0);
+		h.runAfterDelay(LATER, () -> {
+			h.assertTrue(NetworkSelections.anchor(player).isEmpty(), "no anchor");
+			end(h, player);
+		});
+	}
+
+	@GameTest(maxTicks = 40)
 	public void breakingTheAnchorMovesIt(GameTestHelper h) {
 		ServerPlayer player = Clicks.player(h);
 		CableGestureGameTest.devices(h);

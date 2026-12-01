@@ -152,11 +152,11 @@ public final class CableGesture {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	private static InteractionResult refuse(Player player, ConnectResult why) {
+	static InteractionResult refuse(Player player, ConnectResult why) {
 		return refuse(player, key(why));
 	}
 
-	private static InteractionResult refuse(Player player, String key) {
+	static InteractionResult refuse(Player player, String key) {
 		player.sendOverlayMessage(Component.translatable("message.ravecraft.cable." + key));
 		return InteractionResult.CONSUME;
 	}
@@ -179,6 +179,10 @@ public final class CableGesture {
 		if (start.isEmpty()) {
 			return InteractionResult.PASS;
 		}
+		InteractionResult joined = LooseCableGesture.join(player, stack, start.get(), pos, face, hit);
+		if (joined != null) {
+			return joined;
+		}
 		String refusal = refusal(player, stack, start.get(), pos, face);
 		if (refusal != null) {
 			return refuse(player, refusal);
@@ -197,7 +201,8 @@ public final class CableGesture {
 		if (start.clips().size() >= AcousticConfig.get().cables().maxClips()) {
 			return "too_many_clips";
 		}
-		return !player.hasInfiniteMaterials() && stack.getCount() < 2 ? "no_spare" : null;
+		boolean needsSpare = !player.hasInfiniteMaterials() && !start.owned() && stack.getCount() < 2;
+		return needsSpare ? "no_spare" : null;
 	}
 
 	/** Fixes {@code clip}, unless its span from the last point is too long. */
@@ -278,7 +283,8 @@ public final class CableGesture {
 		return cable.isPresent();
 	}
 
-	private static void give(ServerPlayer player, ItemStack stack) {
+	/** Gives a cable back to a player: into the inventory, but not twice into the one of a creative player. */
+	static void give(ServerPlayer player, ItemStack stack) {
 		if (!player.hasInfiniteMaterials() || !player.getInventory().contains(stack)) {
 			player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
 		}

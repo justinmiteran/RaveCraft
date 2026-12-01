@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.network.payload.CablePendingPayload;
+import com.ravecraft.mod.world.cable.LocalCableClips;
 import com.ravecraft.mod.world.cable.LocalCableStart;
 import java.util.HashMap;
 import java.util.Map;
@@ -20,7 +21,10 @@ public final class ClientPendingCables {
 	public static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(CablePendingPayload.TYPE, (payload, context) -> put(payload));
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> STARTS.remove(entity.getId()));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> STARTS.clear());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			STARTS.clear();
+			LocalCableClips.clear();
+		});
 		LocalCableStart.set(ClientPendingCables::started);
 	}
 

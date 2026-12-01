@@ -2,7 +2,9 @@ package com.ravecraft.mod.item;
 
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.world.cable.CableGesture;
+import com.ravecraft.mod.world.cable.LocalCableClips;
 import com.ravecraft.mod.world.cable.LocalCableStart;
+import com.ravecraft.mod.world.cable.LooseCableGesture;
 import com.ravecraft.mod.world.cable.PendingCables;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,22 +59,36 @@ public class AudioCableItem extends Item {
 				return result;
 			}
 		}
-		if (player instanceof ServerPlayer server && PendingCables.of(server).isPresent()) {
-			return CableGesture.clip(server, context.getItemInHand(), context.getClickedPos(), context.getClickedFace(),
-					context.getClickLocation());
+		if (player instanceof ServerPlayer server) {
+			InteractionResult result = onServer(server, context);
+			if (result != InteractionResult.PASS) {
+				return result;
+			}
 		}
-		return elsewhere(player, context.getItemInHand());
+		return elsewhere(player, context);
+	}
+
+	/** The server's side of a click on a block: a clip while a cable is started, else a clip aimed at. */
+	private static InteractionResult onServer(ServerPlayer player, UseOnContext context) {
+		if (PendingCables.of(player).isPresent()) {
+			return CableGesture.clip(player, context.getItemInHand(), context.getClickedPos(),
+					context.getClickedFace(), context.getClickLocation());
+		}
+		return LooseCableGesture.grab(player, context.getItemInHand(), context.getClickedPos(),
+				context.getClickedFace(), context.getClickLocation());
 	}
 
 	/**
 	 * A click that neither takes a device nor fixes a clip on the server: a sneaking one stops there; on the client,
 	 * one the server takes for a clip succeeds, so that the other hand is not tried after it.
 	 */
-	private static InteractionResult elsewhere(Player player, ItemStack stack) {
+	private static InteractionResult elsewhere(Player player, UseOnContext context) {
 		if (player.isSecondaryUseActive()) {
 			return InteractionResult.FAIL;
 		}
-		boolean clipsOnClient = !(player instanceof ServerPlayer) && LocalCableStart.started(player, color(stack));
+		boolean clipsOnClient = !(player instanceof ServerPlayer)
+				&& (LocalCableStart.started(player, color(context.getItemInHand())) || LocalCableClips
+						.near(context.getClickedPos(), context.getClickedFace(), context.getClickLocation()));
 		return clipsOnClient ? InteractionResult.SUCCESS : InteractionResult.PASS;
 	}
 

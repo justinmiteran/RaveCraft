@@ -7,6 +7,7 @@ import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.world.cable.CableCodecs;
 import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.LocalCableClips;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -94,8 +95,11 @@ public interface CableDevice {
 	 * @return its cables
 	 */
 	static List<CableView> cables(BlockEntity device, List<CableView> received) {
-		return device.getLevel() instanceof ServerLevel level
-				? CableNetwork.get(level).views(device.getBlockPos()) : received;
+		if (device.getLevel() instanceof ServerLevel level) {
+			return CableNetwork.get(level).views(device.getBlockPos());
+		}
+		LocalCableClips.received(pos(device.getBlockPos()), received);
+		return received;
 	}
 
 	/**

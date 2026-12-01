@@ -142,7 +142,12 @@ public final class CableGesture {
 	/** The socket a cable started from, or the other one when another cable took it meanwhile. */
 	private static int stillFree(CableGraph graph, PendingCables.Start start) {
 		SocketRef socket = new SocketRef(CableDevice.pos(start.pos()), start.socket());
-		return graph.at(socket).isEmpty() ? start.socket() : graph.freeSocket(socket.pos()).orElse(start.socket());
+		return taken(graph, socket) ? graph.freeSocket(socket.pos()).orElse(start.socket()) : start.socket();
+	}
+
+	/** Whether a cable, laid or loose, is plugged into {@code socket}. */
+	private static boolean taken(CableGraph graph, SocketRef socket) {
+		return graph.at(socket).isPresent() || graph.loose(socket).isPresent();
 	}
 
 	/** Drops the started cable, whose start socket another cable took meanwhile; its clips are given back. */
@@ -234,7 +239,7 @@ public final class CableGesture {
 	private static OptionalInt free(CableGraph graph, Device device, BlockPos pos, Vec3 hit) {
 		OptionalInt aimed = aimed(device, pos, hit);
 		boolean aimedIsFree = aimed.isPresent()
-				&& graph.at(new SocketRef(CableDevice.pos(pos), aimed.getAsInt())).isEmpty();
+				&& !taken(graph, new SocketRef(CableDevice.pos(pos), aimed.getAsInt()));
 		return aimedIsFree ? aimed : graph.freeSocket(CableDevice.pos(pos));
 	}
 

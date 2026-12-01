@@ -133,9 +133,10 @@ public final class CableGesture {
 		return kept;
 	}
 
+	/** Whether a clip still holds; one in an unloaded chunk is kept, as its block must not be loaded for this. */
 	private static boolean holds(ServerLevel level, Clip clip) {
 		BlockPos host = CableDevice.blockPos(clip.host());
-		return level.getBlockState(host).isFaceSturdy(level, host, Direction.valueOf(clip.face().name()));
+		return !CableChanges.loaded(level, host) || level.getBlockState(host).isFaceSturdy(level, host, Direction.valueOf(clip.face().name()));
 	}
 
 	/** The socket a cable started from, or the other one when another cable took it meanwhile. */

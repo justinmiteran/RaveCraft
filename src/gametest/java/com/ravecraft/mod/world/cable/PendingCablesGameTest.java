@@ -135,4 +135,19 @@ public class PendingCablesGameTest {
 		leave(h, player);
 		h.succeed();
 	}
+
+	@GameTest
+	public void aClipInAnUnloadedChunkIsKeptWithoutLoadingIt(GameTestHelper h) {
+		h.setBlock(FLOOR, Blocks.STONE);
+		ServerPlayer player = player(h);
+		BlockPos far = farStart(h);
+		PendingCables.start(player, h.absolutePos(FLOOR), 0, Segment.NO_COLOR);
+		Clip farClip = Clip.on(CableDevice.pos(far), ClipFace.UP, new Vec(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5));
+		PendingCables.addClip(player, farClip, true);
+		var kept = CableGesture.keepHeld(player, PendingCables.of(player).orElseThrow());
+		h.assertValueEqual(kept.size(), 1, "clips kept");
+		h.assertFalse(CableChanges.loaded(h.getLevel(), far), "the chunk was not loaded for it");
+		leave(h, player);
+		h.succeed();
+	}
 }

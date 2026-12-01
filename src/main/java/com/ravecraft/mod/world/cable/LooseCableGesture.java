@@ -115,7 +115,8 @@ public final class LooseCableGesture {
 	}
 
 	/**
-	 * A click with a cable started: when it aims the free end of a loose cable, welds the two into one cable.
+	 * A click with a cable started: when it aims the free end of a loose cable, welds the two into one cable. A clip
+	 * aimed exactly comes first; off any clip, the end is aimed as widely as to resume it (see {@link LooseAim}).
 	 *
 	 * @param player the player
 	 * @param stack the cable in hand
@@ -128,7 +129,9 @@ public final class LooseCableGesture {
 	static @Nullable InteractionResult join(ServerPlayer player, ItemStack stack, PendingCables.Start start,
 			BlockPos pos, Direction face, Vec3 hit) {
 		CableNetwork network = CableNetwork.get(player.level());
-		Optional<ClipHit> aimed = network.clipAt(pos, face, hit).filter(clip -> isEnd(network.graph(), clip));
+		Optional<ClipHit> exact = network.clipAt(pos, face, hit);
+		Optional<ClipHit> aimed = exact.isPresent() ? exact.filter(clip -> isEnd(network.graph(), clip))
+				: looseEndNear(player, network, hit);
 		Optional<LooseCable> cable = aimed.flatMap(clip -> network.graph().loose(clip.owner()));
 		if (cable.isEmpty()) {
 			return null;

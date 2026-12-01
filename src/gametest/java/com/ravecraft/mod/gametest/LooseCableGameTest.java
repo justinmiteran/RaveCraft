@@ -31,6 +31,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pausing a cable: it stays plugged at its start, hanging from its last clip. */
 public class LooseCableGameTest {
+	/** Along the tail that trails east of the floor clip: past the reach of the clip, within the wide aim. */
+	private static final double TAIL_AIM = 0.35;
 	private static final BlockPos TOP = new BlockPos(3, 2, 1);
 	private static final BlockPos FLOOR = new BlockPos(5, 1, 4);
 	private static final int STACK = 5;
@@ -349,6 +351,30 @@ public class LooseCableGameTest {
 		int before = everything(h, player);
 		clickClip(h, player, clips.get(2), stack);
 		clickClip(h, player, clips.get(1), stack);
+		var segment = CableNetworkGameTest.network(h).graph()
+				.at(new SocketRef(CableDevice.pos(h.absolutePos(TOP)), 0)).orElseThrow();
+		var from = new SocketRef(CableDevice.pos(h.absolutePos(PLAYER)), 0);
+		h.assertValueEqual(segment.clipsFrom(from), clips.subList(0, 2), "clips of the cable");
+		h.assertValueEqual(carried(player), 3, "one given back");
+		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertValueEqual(everything(h, player), before, "units");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void rejoiningByTheTailOfTheLooseEnd(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		CableGestureGameTest.devices(h);
+		List<Clip> clips = threeClips(h);
+		laid(h, clips);
+		ItemStack stack = hand(player, 2);
+		int before = everything(h, player);
+		clickClip(h, player, clips.get(2), stack);
+		Clip end = clips.get(1);
+		BlockPos at = CableDevice.blockPos(end.host());
+		Clicks.clickAt(h, player, at, new Vec3(end.spot().x() + TAIL_AIM, at.getY() + 1, end.spot().z()), stack,
+				false);
 		var segment = CableNetworkGameTest.network(h).graph()
 				.at(new SocketRef(CableDevice.pos(h.absolutePos(TOP)), 0)).orElseThrow();
 		var from = new SocketRef(CableDevice.pos(h.absolutePos(PLAYER)), 0);

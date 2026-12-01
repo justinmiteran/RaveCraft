@@ -2,13 +2,25 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.CableEnd;
+import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.CableLimits;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
+import com.ravecraft.mod.core.cable.ConnectResult;
+import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.Facing4;
+import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
+import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -27,6 +39,10 @@ public class PendingCablesGameTest {
 	private static final BlockPos DEVICE = new BlockPos(3, 2, 1);
 	/** How far away the start is: far from every loaded chunk. */
 	private static final int FAR = 100_000;
+	/** Limits that let a cable reach the far start, which the graph itself is given. */
+	private static final CableLimits UNBOUNDED = new CableLimits(Double.POSITIVE_INFINITY, Integer.MAX_VALUE,
+			Segment.MAX_CLIPS);
+	private static final Device FAR_SPEAKER = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
 
 	/** A player standing on the floor, a stack of cables in hand. */
 	private static ServerPlayer player(GameTestHelper h) {
@@ -147,6 +163,67 @@ public class PendingCablesGameTest {
 		var kept = CableGesture.keepHeld(player, PendingCables.of(player).orElseThrow());
 		h.assertValueEqual(kept.size(), 1, "clips kept");
 		h.assertFalse(CableChanges.loaded(h.getLevel(), far), "the chunk was not loaded for it");
+		leave(h, player);
+		h.succeed();
+	}
+
+	/** Two clips, on top of the floor and of the block east of it. */
+	private static List<Clip> twoClips(GameTestHelper h) {
+		h.setBlock(FLOOR, Blocks.STONE);
+		h.setBlock(FLOOR.east(), Blocks.STONE);
+		BlockPos east = h.absolutePos(FLOOR.east());
+		return List.of(clipOnFloor(h), Clip.on(CableDevice.pos(east), ClipFace.UP,
+				new Vec(east.getX() + 0.5, east.getY() + 1, east.getZ() + 0.5)));
+	}
+
+	private static CableGraph graph(GameTestHelper h) {
+		return CableNetwork.get(h.getLevel()).graph();
+	}
+
+	/** Clicks a clip with the cable in hand, and checks that the click is refused and changes nothing. */
+	private static void refusedTowards(GameTestHelper h, ServerPlayer player, Clip clip, BlockPos far) {
+		int before = carried(player);
+		BlockPos at = CableDevice.blockPos(clip.host());
+		InteractionResult result = LooseCableGesture.grab(player, player.getMainHandItem(), at, Direction.UP,
+				new Vec3(clip.spot().x(), at.getY() + 1, clip.spot().z()));
+		h.assertValueEqual(result, InteractionResult.CONSUME, "the click");
+		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertValueEqual(carried(player), before, "nothing given back");
+		h.assertFalse(CableChanges.loaded(h.getLevel(), far), "the chunk was not loaded for it");
+	}
+
+	@GameTest
+	public void aLooseCableOfAnUnloadedDeviceIsNeitherResumedNorRewound(GameTestHelper h) {
+		List<Clip> clips = twoClips(h);
+		ServerPlayer player = player(h);
+		BlockPos far = farStart(h);
+		SocketRef socket = new SocketRef(CableDevice.pos(far), 0);
+		h.assertValueEqual(graph(h).leave(new CableEnd(socket, FAR_SPEAKER), Segment.NO_COLOR, clips, UNBOUNDED),
+				ConnectResult.CONNECTED, "loose cable");
+		refusedTowards(h, player, clips.get(1), far);
+		refusedTowards(h, player, clips.get(0), far);
+		h.assertValueEqual(graph(h).loose(socket).map(LooseCable::clips), Optional.of(clips), "the loose cable stays");
+		graph(h).resume(socket);
+		leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void aCableIsNotCutTowardsAnUnloadedDevice(GameTestHelper h) {
+		List<Clip> clips = twoClips(h);
+		h.setBlock(DEVICE.below(), Blocks.STONE);
+		h.setBlock(DEVICE, ModBlocks.RUBBER_TOP);
+		ServerPlayer player = player(h);
+		BlockPos far = farStart(h);
+		BlockPos device = h.absolutePos(DEVICE);
+		SocketRef farSocket = new SocketRef(CableDevice.pos(far), 0);
+		Device near = CableChanges.device(h.getLevel(), device).orElseThrow();
+		h.assertValueEqual(graph(h).connect(new CableEnd(farSocket, FAR_SPEAKER),
+				new CableEnd(new SocketRef(CableDevice.pos(device), 0), near), Segment.NO_COLOR, clips, UNBOUNDED),
+				ConnectResult.CONNECTED, "cable");
+		refusedTowards(h, player, clips.get(0), far);
+		h.assertValueEqual(graph(h).at(farSocket).map(Segment::clips), Optional.of(clips), "the cable stays");
+		graph(h).disconnect(farSocket);
 		leave(h, player);
 		h.succeed();
 	}

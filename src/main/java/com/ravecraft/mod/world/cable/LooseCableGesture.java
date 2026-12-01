@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.CablePicks;
 import com.ravecraft.mod.core.cable.CableUnits;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipHit;
@@ -47,9 +48,21 @@ public final class LooseCableGesture {
 		if (color.get() != AudioCableItem.color(stack)) {
 			return CableGesture.refuse(player, "other_color");
 		}
+		if (!startLoaded(player, network.graph(), aimed.get())) {
+			return CableGesture.refuse(player, "start_unloaded");
+		}
 		boolean taken = isEnd(network.graph(), aimed.get()) ? resume(player, network, aimed.get())
 				: pick(player, network, aimed.get());
 		return taken ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+	}
+
+	/**
+	 * Whether the device a lay taken at {@code hit} would start from is in a loaded chunk: such a lay could never be
+	 * plugged nor left, so it is not taken. The chunk is never loaded for this.
+	 */
+	private static boolean startLoaded(ServerPlayer player, CableGraph graph, ClipHit hit) {
+		return CablePicks.start(graph, hit)
+				.map(socket -> CableChanges.loaded(player.level(), CableDevice.blockPos(socket.pos()))).orElse(true);
 	}
 
 	private static boolean resume(ServerPlayer player, CableNetwork network, ClipHit hit) {

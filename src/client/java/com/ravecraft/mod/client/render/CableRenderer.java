@@ -57,9 +57,10 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	 * @param to its socket on the other device
 	 * @param otherEnd the other device's block
 	 * @param held its clips and how they sit
+	 * @param tail where a loose cable's tail ends and its plug starts, or null when the cable is plugged at both ends
 	 */
 	private record Hanging(List<Vec> points, int color, Vec from, Vec to, BlockPos otherEnd,
-			ClippedCable.Held held) {
+			ClippedCable.Held held, @Nullable Vec tail) {
 	}
 
 	/**
@@ -95,7 +96,8 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		}
 		for (Hanging cable : hanging(device, level)) {
 			state.cables.add(new Drawn(cable, CableMesh.lights(cable.points(), level),
-					ClippedCable.lights(cable.held().clips(), level), back(level, device.getBlockPos()), back(level, cable.otherEnd())));
+					ClippedCable.lights(cable.held().clips(), level), back(level, device.getBlockPos()),
+						cable.tail() == null ? back(level, cable.otherEnd()) : Optional.empty()));
 		}
 	}
 
@@ -119,17 +121,28 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		for (CableView view : views) {
 			if (view.draws()) {
 				int color = view.color() == Segment.NO_COLOR ? CableMesh.UNDYED : view.color();
-				BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
-				Optional<Direction> otherOut = back(level, otherEnd);
-				Vec start = CableMesh.plugTip(view.from(), selfOut);
-				Vec end = CableMesh.plugTip(view.to(), otherOut);
-				List<Vec> curve = ClippedCurve.points(start, view.clips(), end, ground);
-				List<Vec> points = CableMesh.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
-				ClippedCable.Held held = new ClippedCable.Held(view.clips(), ClippedCable.poses(start, view.clips(), end));
-				cables.add(new Hanging(points, color, view.from(), view.to(), otherEnd, held));
+				cables.add(hang(view, color, selfOut, ground, level));
 			}
 		}
 		return cables;
+	}
+
+	/** One cable as it hangs; a loose one ends at its last clip, then falls in a tail with a plug. */
+	private static Hanging hang(CableView view, int color, Optional<Direction> selfOut, CableCurve.Ground ground,
+			Level level) {
+		BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
+		Optional<Direction> otherOut = view.loose() ? Optional.empty() : back(level, otherEnd);
+		Vec start = CableMesh.plugTip(view.from(), selfOut);
+		Vec end = CableMesh.plugTip(view.to(), otherOut);
+		List<Vec> curve = ClippedCurve.points(start, view.clips(), end, ground);
+		List<Vec> points = CableMesh.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
+		Vec tail = null;
+		if (view.loose()) {
+			tail = LooseEndMesh.tailEnd(view.to(), ground);
+			points.add(tail);
+		}
+		ClippedCable.Held held = new ClippedCable.Held(view.clips(), ClippedCable.poses(start, view.clips(), end));
+		return new Hanging(points, color, view.from(), view.to(), otherEnd, held, tail);
 	}
 
 	/** The way out of the back of the device at {@code pos}, when it has a facing. */

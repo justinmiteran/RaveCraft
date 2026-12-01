@@ -163,6 +163,10 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 					CableMesh.plugPaint(lights[0], cable.color()), origin));
 			drawn.toOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.to(), out,
 					CableMesh.plugPaint(lights[lights.length - 1], cable.color()), origin));
+			if (cable.tail() != null) {
+				CableMesh.submitPlug(poseStack, collector, cable.tail(), Direction.DOWN,
+						CableMesh.plugPaint(lights[lights.length - 1], cable.color()), origin);
+			}
 		}
 	}
 

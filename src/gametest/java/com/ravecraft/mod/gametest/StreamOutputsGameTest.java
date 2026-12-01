@@ -31,6 +31,7 @@ public class StreamOutputsGameTest {
 	private static final BlockPos PLAYER = new BlockPos(1, 2, 1);
 	private static final BlockPos TOP = new BlockPos(7, 2, 1);
 	private static final BlockPos SUB = new BlockPos(7, 2, 4);
+	private static final float MOCK_CHUNKS_PER_TICK = 64F;
 	private static final BlockPos NEXT_TOP = new BlockPos(8, 2, 1);
 	private static final BlockPos FAR_TOP = new BlockPos(10, 2, 1);
 	private static final double TWO_TOPS_RADIUS = 225.9;
@@ -67,6 +68,9 @@ public class StreamOutputsGameTest {
 	private static ServerPlayer at(GameTestHelper h, Vec3 pos) {
 		ServerPlayer player = h.makeMockServerPlayerInLevel();
 		player.setPos(pos);
+		// A mock client never acknowledges its chunks: without this, the server sends it one batch and no more, which
+		// may miss the chunk it stands in depending on where the test runs.
+		player.connection.chunkSender.onChunkBatchReceivedByClient(MOCK_CHUNKS_PER_TICK);
 		return player;
 	}
 

@@ -273,8 +273,8 @@ public final class PendingCables {
 	}
 
 	/**
-	 * Pauses the cables whose player died, left their reach or changed dimension, and forgets the ones whose player
-	 * went away.
+	 * Pauses the cables whose player died, left their reach, changed dimension or put the cable away, and forgets the
+	 * ones whose player went away.
 	 *
 	 * @param server the server
 	 */
@@ -283,10 +283,16 @@ public final class PendingCables {
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			if (player == null) {
 				STARTS.remove(entry.getKey());
-			} else if (!player.isAlive() || !reaches(player, entry.getValue())) {
+			} else if (!player.isAlive() || !holds(player, entry.getValue().color) || !reaches(player, entry.getValue())) {
 				pause(player);
 			}
 		}
+	}
+
+	/** Whether a player holds a cable of {@code color} in either hand: switching to another item pauses the lay. */
+	private static boolean holds(ServerPlayer player, int color) {
+		return Stream.of(player.getMainHandItem(), player.getOffhandItem())
+				.anyMatch(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color);
 	}
 
 	/**

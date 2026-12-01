@@ -37,25 +37,25 @@ public class LooseCableGameTest {
 	private static final int FULL_STACK = 64;
 	private static final int SPARE_SLOT = 5;
 
-	private static Optional<LooseCable> loose(GameTestHelper h) {
+	static Optional<LooseCable> loose(GameTestHelper h) {
 		var graph = CableNetworkGameTest.network(h).graph();
 		var pos = CableDevice.pos(h.absolutePos(TOP));
 		return graph.allLoose().stream().filter(cable -> cable.socket().pos().equals(pos)).findFirst();
 	}
 
-	private static int carried(ServerPlayer player) {
+	static int carried(ServerPlayer player) {
 		return player.getInventory().getNonEquipmentItems().stream()
 				.filter(stack -> stack.is(ModItems.AUDIO_CABLE)).mapToInt(ItemStack::getCount).sum();
 	}
 
-	private static void sneakInTheAir(GameTestHelper h, ServerPlayer player) {
+	static void sneakInTheAir(GameTestHelper h, ServerPlayer player) {
 		player.setShiftKeyDown(true);
 		player.gameMode.useItem(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
 		player.setShiftKeyDown(false);
 	}
 
 	/** Starts at the top and fixes {@code clips} clips on the floor and the block beside it. */
-	private static ItemStack startWithClips(GameTestHelper h, ServerPlayer player, int clips) {
+	static ItemStack startWithClips(GameTestHelper h, ServerPlayer player, int clips) {
 		CableGestureGameTest.devices(h);
 		h.setBlock(FLOOR.east(), Blocks.STONE);
 		ItemStack stack = CableGestureGameTest.cables(STACK);
@@ -121,16 +121,61 @@ public class LooseCableGameTest {
 		h.succeed();
 	}
 
+	/** Puts the cables in hand away in another slot, and {@code held} in the hand instead. */
+	private static void switchTo(ServerPlayer player, ItemStack held) {
+		player.getInventory().setItem(SPARE_SLOT, player.getMainHandItem());
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+	}
+
 	@GameTest
-	public void switchingItemsKeepsTheLay(GameTestHelper h) {
+	public void switchingItemsPausesTheLay(GameTestHelper h) {
 		ServerPlayer player = Clicks.player(h);
 		startWithClips(h, player, 1);
+		int before = units(h, player);
+		switchTo(player, new ItemStack(Items.DIRT));
+		PendingCables.tick(h.getLevel().getServer());
+		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertValueEqual(loose(h).map(cable -> cable.clips().size()).orElse(0), 1, "clips of the loose cable");
+		h.assertValueEqual(units(h, player), before, "units in the world and the inventory");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void switchingToAnotherColourPausesTheLay(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		startWithClips(h, player, 1);
+		ItemStack red = CableGestureGameTest.cables(1);
+		red.set(DataComponents.DYED_COLOR, new DyedItemColor(RED));
+		switchTo(player, red);
+		PendingCables.tick(h.getLevel().getServer());
+		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertTrue(loose(h).isPresent(), "a loose cable");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void switchingItemsWithoutClipsCancelsTheLay(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		startWithClips(h, player, 0);
+		switchTo(player, ItemStack.EMPTY);
+		PendingCables.tick(h.getLevel().getServer());
+		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertTrue(loose(h).isEmpty(), "no loose cable");
+		h.assertValueEqual(carried(player), STACK, "cables");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void theCableInTheOtherHandKeepsTheLay(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		startWithClips(h, player, 1);
+		player.setItemInHand(InteractionHand.OFF_HAND, player.getMainHandItem());
 		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 		PendingCables.tick(h.getLevel().getServer());
 		h.assertTrue(PendingCables.of(player).isPresent(), "the lay is still pending");
-		player.setItemInHand(InteractionHand.MAIN_HAND, CableGestureGameTest.cables(1));
-		PendingCables.tick(h.getLevel().getServer());
-		h.assertTrue(PendingCables.of(player).isPresent(), "the lay survives another colour in hand");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
@@ -215,7 +260,7 @@ public class LooseCableGameTest {
 	private static final BlockPos PLAYER = new BlockPos(1, 2, 1);
 
 	/** Three stone blocks on the floor, a, b and c from the west, whose tops hold the clips. */
-	private static List<Clip> threeClips(GameTestHelper h) {
+	static List<Clip> threeClips(GameTestHelper h) {
 		BlockPos[] blocks = { FLOOR.west(), FLOOR, FLOOR.east() };
 		List<Clip> clips = new ArrayList<>();
 		for (BlockPos block : blocks) {
@@ -227,24 +272,24 @@ public class LooseCableGameTest {
 		return clips;
 	}
 
-	private static ItemStack hand(ServerPlayer player, int count) {
+	static ItemStack hand(ServerPlayer player, int count) {
 		ItemStack stack = CableGestureGameTest.cables(count);
 		player.getInventory().setItem(HAND_SLOT, stack);
 		return stack;
 	}
 
-	private static InteractionResult clickClip(GameTestHelper h, ServerPlayer player, Clip clip, ItemStack stack) {
+	static InteractionResult clickClip(GameTestHelper h, ServerPlayer player, Clip clip, ItemStack stack) {
 		BlockPos at = CableDevice.blockPos(clip.host());
 		return Clicks.clickAt(h, player, at, new Vec3(clip.spot().x(), at.getY() + 1, clip.spot().z()), stack, false);
 	}
 
-	private static int world(GameTestHelper h) {
+	static int world(GameTestHelper h) {
 		var graph = CableNetworkGameTest.network(h).graph();
 		return graph.all().stream().mapToInt(CableUnits::of).sum()
 				+ graph.allLoose().stream().mapToInt(CableUnits::of).sum();
 	}
 
-	private static int everything(GameTestHelper h, ServerPlayer player) {
+	static int everything(GameTestHelper h, ServerPlayer player) {
 		return world(h) + PendingCables.of(player).map(PendingCables.Start::paid).orElse(0) + carried(player);
 	}
 
@@ -253,7 +298,7 @@ public class LooseCableGameTest {
 				Segment.NO_COLOR, clips);
 	}
 
-	private static Optional<LooseCable> looseAt(GameTestHelper h, BlockPos device) {
+	static Optional<LooseCable> looseAt(GameTestHelper h, BlockPos device) {
 		return CableNetworkGameTest.network(h).graph()
 				.loose(new SocketRef(CableDevice.pos(h.absolutePos(device)), 0));
 	}

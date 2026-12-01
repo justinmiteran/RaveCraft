@@ -1,7 +1,8 @@
-package com.ravecraft.mod.client.item;
+package com.ravecraft.mod.client.item.property;
 
 import com.mojang.serialization.MapCodec;
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.registry.ModDataComponents;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
@@ -12,10 +13,10 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-/** Item model condition {@code ravecraft:speaker/grille}: true when the linked speaker item has its grille. */
-public record SpeakerGrille() implements ConditionalItemModelProperty {
-	public static final MapCodec<SpeakerGrille> MAP_CODEC = MapCodec.unit(new SpeakerGrille());
-	public static final Identifier ID = RaveCraft.id("speaker/grille");
+/** Item model condition {@code ravecraft:speaker/powered}: true when the speaker item carries powered settings. */
+public record SpeakerPowered() implements ConditionalItemModelProperty {
+	public static final MapCodec<SpeakerPowered> MAP_CODEC = MapCodec.unit(new SpeakerPowered());
+	public static final Identifier ID = RaveCraft.id("speaker/powered");
 	private static boolean registered;
 
 	/** Registers the property; called by the client and by datagen (which encodes it), safe to call twice. */
@@ -29,11 +30,12 @@ public record SpeakerGrille() implements ConditionalItemModelProperty {
 	@Override
 	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed,
 			ItemDisplayContext displayContext) {
-		return stack.getOrDefault(ModDataComponents.GRILLE, true);
+		SpeakerData data = stack.get(ModDataComponents.SPEAKER);
+		return data != null && data.settings().powered();
 	}
 
 	@Override
-	public MapCodec<SpeakerGrille> type() {
+	public MapCodec<SpeakerPowered> type() {
 		return MAP_CODEC;
 	}
 }

@@ -14,8 +14,8 @@ import com.ravecraft.mod.client.audio.stream.ClientRelay;
 import com.ravecraft.mod.client.debug.AcousticDebugEntry;
 import com.ravecraft.mod.client.debug.SoundViewEntries;
 import com.ravecraft.mod.client.debug.SoundViewRenderer;
-import com.ravecraft.mod.client.item.SpeakerGrille;
-import com.ravecraft.mod.client.item.SpeakerPowered;
+import com.ravecraft.mod.client.item.property.HasGrille;
+import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.BackSpeakerRenderer;
 import com.ravecraft.mod.client.render.CableRenderer;
 import com.ravecraft.mod.client.render.ClientPendingCables;
@@ -44,7 +44,7 @@ public class RaveCraftClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		SpeakerPowered.register();
-		SpeakerGrille.register();
+		HasGrille.register();
 		LocalPlayback.register();
 		MachineLoopSounds.register();
 		ClientRelay.init();

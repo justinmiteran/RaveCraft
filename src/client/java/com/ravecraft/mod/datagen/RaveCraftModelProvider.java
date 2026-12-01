@@ -3,8 +3,8 @@ package com.ravecraft.mod.datagen;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.block.TripodBlock;
-import com.ravecraft.mod.client.item.SpeakerGrille;
-import com.ravecraft.mod.client.item.SpeakerPowered;
+import com.ravecraft.mod.client.item.property.HasGrille;
+import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.registry.ModBlockFamilies;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
@@ -211,7 +211,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	}
 
 	private static ItemModel.Unbaked covered(ItemModel.Unbaked withGrille, ItemModel.Unbaked bare) {
-		return ItemModelUtils.conditional(new SpeakerGrille(), withGrille, bare);
+		return ItemModelUtils.conditional(new HasGrille(), withGrille, bare);
 	}
 
 	/** The truss: one hand-written model, and a flat icon in the inventory. */

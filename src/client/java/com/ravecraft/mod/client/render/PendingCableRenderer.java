@@ -6,6 +6,7 @@ import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.network.payload.CablePendingPayload;
+import com.ravecraft.mod.world.cable.CableGround;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

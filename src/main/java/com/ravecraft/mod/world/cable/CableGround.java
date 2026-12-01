@@ -1,4 +1,4 @@
-package com.ravecraft.mod.client.render;
+package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.core.cable.CableCurve;
 import net.minecraft.core.BlockPos;
@@ -7,9 +7,10 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * The ground a drawn cable lies on: the top of the box of a block's collision shape that a point sinks into, so that a
- * cable passes beside a block narrower than its cube, such as a speaker head, instead of climbing over it.
+ * cable passes beside a block narrower than its cube, such as a speaker head, instead of climbing over it. The
+ * server asks it too, to aim the tail of a loose end where the client draws it.
  */
-final class CableGround {
+public final class CableGround {
 	private CableGround() {
 	}
 
@@ -19,7 +20,7 @@ final class CableGround {
 	 * @param level where the cable hangs
 	 * @return its ground
 	 */
-	static CableCurve.Ground of(BlockGetter level) {
+	public static CableCurve.Ground of(BlockGetter level) {
 		return (x, y, z) -> {
 			BlockPos pos = BlockPos.containing(x, y, z);
 			double inX = x - pos.getX();

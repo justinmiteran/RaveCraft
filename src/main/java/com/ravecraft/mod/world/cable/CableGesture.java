@@ -184,7 +184,13 @@ public final class CableGesture {
 		if (start.isEmpty()) {
 			return InteractionResult.PASS;
 		}
+		if (PendingCables.takeBack(player, start.get(), pos, face, hit)) {
+			return InteractionResult.SUCCESS_SERVER;
+		}
 		InteractionResult joined = LooseCableGesture.join(player, stack, start.get(), pos, face, hit);
+		if (joined == null) {
+			joined = LooseCableGesture.rewindOther(player, stack, pos, face, hit);
+		}
 		if (joined != null) {
 			return joined;
 		}

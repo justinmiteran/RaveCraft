@@ -87,9 +87,14 @@ public class AudioCableItem extends Item {
 			return InteractionResult.FAIL;
 		}
 		boolean clipsOnClient = !(player instanceof ServerPlayer)
-				&& (LocalCableStart.started(player, color(context.getItemInHand())) || LocalCableClips
-						.near(context.getClickedPos(), context.getClickedFace(), context.getClickLocation()));
+				&& (LocalCableStart.started(player, color(context.getItemInHand())) || aimsAClip(context));
 		return clipsOnClient ? InteractionResult.SUCCESS : InteractionResult.PASS;
+	}
+
+	/** Whether a click aims a clip this client knows, or near a loose end, which the server takes as it does. */
+	private static boolean aimsAClip(UseOnContext context) {
+		return LocalCableClips.near(context.getClickedPos(), context.getClickedFace(), context.getClickLocation())
+				|| LocalCableClips.nearLooseEnd(context.getLevel(), context.getClickLocation());
 	}
 
 	/** A sneaking click in the air leaves the cable the player started hanging, or cancels it when it has no clip. */

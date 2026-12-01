@@ -4,8 +4,10 @@ import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Lay;
+import com.ravecraft.mod.core.cable.LayClips;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.network.Net;
@@ -16,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -25,6 +28,7 @@ import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -158,6 +162,29 @@ public final class PendingCables {
 		STARTS.put(player.getUUID(), start.with(kept, start.paid - refunded));
 		refund(player, start.color, refunded);
 		tell(player);
+	}
+
+	/**
+	 * Takes back the clip of a player's lay that a click aims at, with every clip fixed after it: they are refunded,
+	 * and the lay goes on from the clip before, or from its socket.
+	 *
+	 * @param player the player
+	 * @param start the lay
+	 * @param pos the clicked block
+	 * @param face the clicked face
+	 * @param hit the clicked point
+	 * @return whether the click aimed a clip of the lay
+	 */
+	static boolean takeBack(ServerPlayer player, Start start, BlockPos pos, Direction face, Vec3 hit) {
+		OptionalInt aimed = LayClips.aimed(start.clips, CableDevice.pos(pos), ClipFace.valueOf(face.name()),
+				new Vec(hit.x, hit.y, hit.z));
+		if (aimed.isEmpty()) {
+			return false;
+		}
+		int taken = start.clips.size() - aimed.getAsInt();
+		int unpaid = start.paid - (start.owned ? 1 : 0);
+		prune(player, start.clips.subList(0, aimed.getAsInt()), Math.clamp(taken, 0, Math.max(unpaid, 0)));
+		return true;
 	}
 
 	/** Gives {@code count} cables back: into the inventory of a living player, at the feet of a dead one. */

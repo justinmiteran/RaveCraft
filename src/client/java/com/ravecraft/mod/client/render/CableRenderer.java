@@ -10,6 +10,7 @@ import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.LooseTail;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.world.cable.CableGround;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

@@ -1,6 +1,7 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CablePicks;
 import com.ravecraft.mod.core.cable.CableUnits;
@@ -9,6 +10,7 @@ import com.ravecraft.mod.core.cable.ClipHit;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Cut;
 import com.ravecraft.mod.core.cable.Lay;
+import com.ravecraft.mod.core.cable.LooseAim;
 import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.item.AudioCableItem;
@@ -40,7 +42,7 @@ public final class LooseCableGesture {
 	public static InteractionResult grab(ServerPlayer player, ItemStack stack, BlockPos pos, Direction face,
 			Vec3 hit) {
 		CableNetwork network = CableNetwork.get(player.level());
-		Optional<ClipHit> aimed = network.clipAt(pos, face, hit);
+		Optional<ClipHit> aimed = network.clipAt(pos, face, hit).or(() -> looseEndNear(player, network, hit));
 		Optional<Integer> color = aimed.flatMap(clip -> colorOf(network.graph(), clip));
 		if (color.isEmpty()) {
 			return InteractionResult.PASS;
@@ -54,6 +56,15 @@ public final class LooseCableGesture {
 		boolean taken = isEnd(network.graph(), aimed.get()) ? resume(player, network, aimed.get())
 				: pick(player, network, aimed.get());
 		return taken ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+	}
+
+	/**
+	 * The free end of the loose cable a click lands near, on any block, when it aims no clip exactly. See
+	 * {@link LooseAim}.
+	 */
+	private static Optional<ClipHit> looseEndNear(ServerPlayer player, CableNetwork network, Vec3 hit) {
+		return LooseAim.nearest(network.graph(), CableGround.of(player.level()), new Vec(hit.x, hit.y, hit.z))
+				.map(cable -> new ClipHit(cable.socket(), cable.clips().size() - 1, true));
 	}
 
 	/**
@@ -122,6 +133,26 @@ public final class LooseCableGesture {
 			return CableGesture.refuse(player, "start_unloaded");
 		}
 		return weld(player, stack, start, cable.get());
+	}
+
+	/**
+	 * A click with a cable started that aims, exactly, a clip of a loose cable other than its free end: that cable is
+	 * rewound there as if no cable were started, and the lay in hand is paused first. Without this the click would fix
+	 * a new clip over the aimed one, and the rewind would seem to do nothing.
+	 *
+	 * @param player the player
+	 * @param stack the cable in hand
+	 * @param pos the clicked block
+	 * @param face the clicked face
+	 * @param hit the clicked point
+	 * @return what the click did, or null when it aims no such clip, so that it keeps its other meaning
+	 */
+	static @Nullable InteractionResult rewindOther(ServerPlayer player, ItemStack stack, BlockPos pos, Direction face,
+			Vec3 hit) {
+		CableNetwork network = CableNetwork.get(player.level());
+		boolean aimed = network.clipAt(pos, face, hit).filter(clip -> clip.loose() && !isEnd(network.graph(), clip))
+				.isPresent();
+		return aimed ? grab(player, stack, pos, face, hit) : null;
 	}
 
 	/** Welds the lay onto the loose cable, then settles the items the lay held against what the cable is worth. */

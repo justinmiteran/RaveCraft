@@ -34,6 +34,7 @@
 			"com.ravecraft.mod.gametest.CableClipLimitGameTest",
 			"com.ravecraft.mod.gametest.LooseCableGameTest",
 			"com.ravecraft.mod.gametest.LooseCableSocketGameTest",
+			"com.ravecraft.mod.gametest.LayFeedbackGameTest",
 			"com.ravecraft.mod.gametest.TripodGameTest",
 			"com.ravecraft.mod.gametest.StreamOutputsGameTest",
 			"com.ravecraft.mod.gametest.RecipeViewerGameTest",

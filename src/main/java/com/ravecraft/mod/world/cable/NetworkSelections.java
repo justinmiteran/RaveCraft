@@ -45,14 +45,15 @@ public final class NetworkSelections {
 		private final ResourceKey<Level> dimension;
 		private DevicePos anchor;
 		private NetworkSnapshot last;
+		private NetworkSnapshot shown;
 		private long sent;
 		private boolean dirty;
 
-		Selection(ResourceKey<Level> dimension, DevicePos anchor, NetworkSnapshot last, long sent) {
+		Selection(ResourceKey<Level> dimension, DevicePos anchor, NetworkSnapshot last) {
 			this.dimension = dimension;
 			this.anchor = anchor;
 			this.last = last;
-			this.sent = sent;
+			this.shown = last;
 		}
 	}
 
@@ -68,7 +69,8 @@ public final class NetworkSelections {
 	}
 
 	/**
-	 * Selects the system a device belongs to, and sends it to the player.
+	 * Selects the system a device belongs to at once, and sends it to the player, at most once every
+	 * {@link #RESEND_TICKS}: a click that follows another too closely is sent by the tick loop when the window opens.
 	 *
 	 * @param player the player
 	 * @param anchor a device of the system
@@ -80,10 +82,24 @@ public final class NetworkSelections {
 		if (snapshot.isEmpty()) {
 			return false;
 		}
-		Selection selection = new Selection(level.dimension(), anchor, snapshot.get(), now(player));
-		SELECTIONS.put(player.getUUID(), selection);
-		send(player, snapshot.get());
+		Selection selection = new Selection(level.dimension(), anchor, snapshot.get());
+		Selection previous = SELECTIONS.put(player.getUUID(), selection);
+		if (previous != null && now(player) - previous.sent < RESEND_TICKS) {
+			selection.shown = previous.shown;
+			selection.sent = previous.sent;
+			selection.dirty = true;
+		} else {
+			deliver(player, selection, snapshot.get());
+		}
 		return true;
+	}
+
+	/** Sends a snapshot as what the player sees of a selection, and opens a new window. */
+	private static void deliver(ServerPlayer player, Selection selection, NetworkSnapshot snapshot) {
+		selection.shown = snapshot;
+		selection.sent = now(player);
+		selection.dirty = false;
+		send(player, snapshot);
 	}
 
 	/**
@@ -114,7 +130,7 @@ public final class NetworkSelections {
 	 * @return the snapshot, empty without a selection
 	 */
 	public static Optional<NetworkSnapshot> lastSent(ServerPlayer player) {
-		return Optional.ofNullable(SELECTIONS.get(player.getUUID())).map(selection -> selection.last);
+		return Optional.ofNullable(SELECTIONS.get(player.getUUID())).map(selection -> selection.shown);
 	}
 
 	private static long now(ServerPlayer player) {
@@ -162,9 +178,7 @@ public final class NetworkSelections {
 			return;
 		}
 		selection.last = snapshot.get();
-		selection.sent = now(player);
-		selection.dirty = false;
-		send(player, snapshot.get());
+		deliver(player, selection, snapshot.get());
 	}
 
 	/**

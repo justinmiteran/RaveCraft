@@ -40,6 +40,8 @@ public class NetworkTesterGameTest {
 	private static final BlockPos PLAYER = new BlockPos(1, 2, 1);
 	private static final BlockPos TOP = new BlockPos(3, 2, 1);
 	private static final BlockPos SUB = new BlockPos(5, 2, 1);
+	private static final BlockPos OTHER_PLAYER = new BlockPos(1, 2, 4);
+	private static final BlockPos OTHER_TOP = new BlockPos(3, 2, 4);
 	private static final BlockPos AIR = new BlockPos(6, 3, 6);
 	private static final BlockPos[] LOOSE_FLOOR = { new BlockPos(2, 1, 6), new BlockPos(3, 1, 6) };
 	private static final int LATER = NetworkSelections.RESEND_TICKS + 1;
@@ -273,6 +275,25 @@ public class NetworkTesterGameTest {
 		h.assertValueEqual(CableNetworkGameTest.network(h).leave(h.absolutePos(SUB), 0, Segment.NO_COLOR, clips),
 				ConnectResult.CONNECTED, "loose cable");
 		return clips;
+	}
+
+	@GameTest(maxTicks = 40)
+	public void repeatedClicksAreThrottled(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		CableGestureGameTest.devices(h);
+		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, OTHER_PLAYER, 0, OTHER_TOP, 0, Segment.NO_COLOR);
+		Clicks.click(h, player, PLAYER, tester(), false);
+		h.assertValueEqual(members(player), Set.of(at(h, PLAYER), at(h, TOP)), "the first click sends at once");
+		h.runAfterDelay(1, () -> {
+			Clicks.click(h, player, OTHER_PLAYER, tester(), false);
+			h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, OTHER_PLAYER)), "selects at once");
+			h.assertValueEqual(members(player), Set.of(at(h, PLAYER), at(h, TOP)), "the second send waits");
+		});
+		h.runAfterDelay(LATER, () -> {
+			h.assertValueEqual(members(player), Set.of(at(h, OTHER_PLAYER), at(h, OTHER_TOP)), "sent once the window opens");
+			end(h, player);
+		});
 	}
 
 	@GameTest

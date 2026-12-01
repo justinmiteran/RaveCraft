@@ -3,6 +3,7 @@
 	"package": "com.ravecraft.mod.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"BlockItemMixin",
 		"RecipeBookSettingsAccessor",
 		"RecipeBookSettingsMixin",
 		"RecipeBookTypeAccessor",

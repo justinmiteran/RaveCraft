@@ -43,7 +43,7 @@ final class CableEdits {
 	}
 
 	/** Plugs the pieces that replace a cable, forgets devices no cable holds, and counts what falls. */
-	private static ClipLoss settle(CableGraph graph, int color, List<DevicePos> ends, int units,
+	static ClipLoss settle(CableGraph graph, int color, List<DevicePos> ends, int units,
 			CableCuts.Pieces pieces) {
 		pieces.segments().forEach(graph::plugSegment);
 		pieces.loose().forEach(graph::plugLoose);

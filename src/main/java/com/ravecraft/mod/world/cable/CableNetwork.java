@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.cable.CableDrop;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.cable.CableUnclips;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ClipHit;
@@ -312,6 +313,19 @@ public final class CableNetwork extends SavedData {
 		Optional<Segment> unplugged = graph.disconnect(new SocketRef(CableDevice.pos(pos), socket));
 		unplugged.ifPresent(this::touchedEnds);
 		return unplugged;
+	}
+
+	/**
+	 * Takes clips off a cable with an empty hand. See {@link CableUnclips}.
+	 *
+	 * @param hit the clip, from {@link #clipAt}
+	 * @param whole whether the whole cable comes off, or only that clip
+	 * @return what became of the cable, with the items to give back; nothing when it is no longer there
+	 */
+	public Optional<ClipLoss> unclip(ClipHit hit, boolean whole) {
+		Optional<ClipLoss> loss = whole ? CableUnclips.whole(graph, hit) : CableUnclips.one(graph, hit, limits());
+		loss.ifPresent(lost -> lost.ends().forEach(this::touched));
+		return loss;
 	}
 
 	private void touchedEnds(Segment segment) {

@@ -4,6 +4,7 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableCurve;
+import com.ravecraft.mod.core.cable.ClipCover;
 import com.ravecraft.mod.core.cable.ClipHit;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.LooseAim;
@@ -71,6 +72,18 @@ public final class LocalCableClips {
 		Vec aimed = new Vec(hit.x, hit.y, hit.z);
 		return DEVICES.values().stream().flatMap(List::stream).filter(CableView::loose)
 				.anyMatch(view -> LooseAim.aims(LooseAim.previous(view.from(), view.clips()), view.to(), ground, aimed));
+	}
+
+	/**
+	 * Whether a clip known to this client sits in a cell, which a block may then not fill. See {@link ClipCover}.
+	 *
+	 * @param cell the cell
+	 * @return true when a known clip sits in it
+	 */
+	public static boolean covers(BlockPos cell) {
+		DevicePos aimed = CableDevice.pos(cell);
+		return DEVICES.values().stream().flatMap(List::stream).flatMap(view -> view.clips().stream())
+				.anyMatch(clip -> ClipCover.cell(clip).equals(aimed));
 	}
 
 	private static double distance(Vec spot, Vec3 hit) {

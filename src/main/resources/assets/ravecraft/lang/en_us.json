@@ -138,6 +138,7 @@
   "message.ravecraft.cable.too_many_clips": "Too many clips on this cable",
   "message.ravecraft.cable.left": "Cable left hanging",
   "message.ravecraft.cable.other_color": "That cable is another colour",
+  "message.ravecraft.cable.clip_in_the_way": "A cable clip is in the way",
   "message.ravecraft.cable.no_spare": "Keep one cable to finish the line",
   "message.ravecraft.tripod.at_top": "Maximum height",
   "message.ravecraft.tripod.at_bottom": "Minimum height",

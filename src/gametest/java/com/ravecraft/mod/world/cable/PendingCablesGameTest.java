@@ -209,6 +209,25 @@ public class PendingCablesGameTest {
 	}
 
 	@GameTest
+	public void aLooseEndInAnUnloadedChunkIsNeitherAimedNorLoaded(GameTestHelper h) {
+		h.setBlock(FLOOR, Blocks.STONE);
+		ServerPlayer player = player(h);
+		BlockPos far = farStart(h);
+		SocketRef socket = new SocketRef(CableDevice.pos(far), 0);
+		Clip farClip = Clip.on(CableDevice.pos(far), ClipFace.UP,
+				new Vec(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5));
+		h.assertValueEqual(graph(h).leave(new CableEnd(socket, FAR_SPEAKER), Segment.NO_COLOR, List.of(farClip),
+				UNBOUNDED), ConnectResult.CONNECTED, "loose cable");
+		InteractionResult result = LooseCableGesture.grab(player, player.getMainHandItem(), h.absolutePos(FLOOR),
+				Direction.UP, new Vec3(farClip.spot().x(), far.getY() + 1, farClip.spot().z() + 0.3));
+		h.assertValueEqual(result, InteractionResult.PASS, "the click");
+		h.assertFalse(CableChanges.loaded(h.getLevel(), far), "the chunk was not loaded for it");
+		graph(h).resume(socket);
+		leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
 	public void aCableIsNotCutTowardsAnUnloadedDevice(GameTestHelper h) {
 		List<Clip> clips = twoClips(h);
 		h.setBlock(DEVICE.below(), Blocks.STONE);

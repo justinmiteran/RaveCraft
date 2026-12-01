@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.CableCurve;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CablePicks;
 import com.ravecraft.mod.core.cable.CableUnits;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -60,10 +62,15 @@ public final class LooseCableGesture {
 
 	/**
 	 * The free end of the loose cable a click lands near, on any block, when it aims no clip exactly. See
-	 * {@link LooseAim}.
+	 * {@link LooseAim}. Only the loose ends in loaded chunks count, and their tails never load a chunk either.
 	 */
 	private static Optional<ClipHit> looseEndNear(ServerPlayer player, CableNetwork network, Vec3 hit) {
-		return LooseAim.nearest(network.graph(), CableGround.of(player.level()), new Vec(hit.x, hit.y, hit.z))
+		ServerLevel level = player.level();
+		CableCurve.Ground world = CableGround.of(level);
+		CableCurve.Ground ground = (x, y, z) -> CableChanges.loaded(level, BlockPos.containing(x, y, z))
+				? world.top(x, y, z) : Double.NaN;
+		return LooseAim.nearest(network.graph(), ground, new Vec(hit.x, hit.y, hit.z),
+				cable -> CableChanges.loaded(level, CableDevice.blockPos(cable.end().host())))
 				.map(cable -> new ClipHit(cable.socket(), cable.clips().size() - 1, true));
 	}
 

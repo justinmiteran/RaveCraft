@@ -71,6 +71,7 @@ public final class LocalCableClips {
 		CableCurve.Ground ground = CableGround.of(level);
 		Vec aimed = new Vec(hit.x, hit.y, hit.z);
 		return DEVICES.values().stream().flatMap(List::stream).filter(CableView::loose)
+				.filter(view -> LooseAim.near(view.to(), aimed))
 				.anyMatch(view -> LooseAim.aims(LooseAim.previous(view.from(), view.clips()), view.to(), ground, aimed));
 	}
 

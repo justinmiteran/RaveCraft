@@ -4,6 +4,7 @@ import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Aims a loose end widely: a click anywhere within {@link LooseTail#LENGTH} of its last clip or of the tail that hangs
@@ -12,6 +13,8 @@ import java.util.Optional;
 public final class LooseAim {
 	/** Under this squared length a piece of the tail is a point. */
 	private static final double POINT = 1.0E-12;
+	/** How far from its last clip a loose end can be aimed: its tail, its plug and the aim around them. */
+	public static final double NEAR = 1.2;
 
 	private LooseAim() {
 	}
@@ -61,17 +64,35 @@ public final class LooseAim {
 	}
 
 	/**
-	 * The loose cable whose free end a point aims, the nearest one when several do.
+	 * Whether the last clip of a loose cable is near enough a point for its tail to be worth building: no tail
+	 * reaches farther than {@link #NEAR} from its clip, plug and aim included.
+	 *
+	 * @param end the spot of its last clip
+	 * @param hit the aimed point
+	 * @return true when the end may be aimed
+	 */
+	public static boolean near(Vec end, Vec hit) {
+		return SocketSpots.distance(end, hit) <= NEAR;
+	}
+
+	/**
+	 * The loose cable whose free end a point aims, the nearest one when several do. Only the ends {@link #near} the
+	 * point and {@code loaded} have their tail built, so that the ground of a far or unloaded end is never asked.
 	 *
 	 * @param graph the graph
 	 * @param ground what the tails rest on
 	 * @param hit the aimed point
+	 * @param loaded whether the end of a cable is loaded, which must not load it
 	 * @return that cable, or nothing
 	 */
-	public static Optional<LooseCable> nearest(CableGraph graph, CableCurve.Ground ground, Vec hit) {
+	public static Optional<LooseCable> nearest(CableGraph graph, CableCurve.Ground ground, Vec hit,
+			Predicate<LooseCable> loaded) {
 		LooseCable best = null;
 		double distance = LooseTail.LENGTH;
 		for (LooseCable cable : graph.allLoose()) {
+			if (!near(cable.end().spot(), hit) || !loaded.test(cable)) {
+				continue;
+			}
 			Vec previous = previous(graph.spot(cable.socket()), cable.clips());
 			double d = distance(previous, cable.end().spot(), ground, hit);
 			if (d <= distance) {

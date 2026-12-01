@@ -67,6 +67,7 @@ On reprend l'attache n° *i*. Les attaches avant elle forment un côté, celles 
 - Changer d'objet en main **ne fait plus rien** à la pose.
 - S'éloigner au-delà de la longueur maximale, changer de dimension, mourir, se déconnecter ou arrêter le serveur **laisse un bout libre** à la dernière attache. Sans attache, la pose est annulée et remboursée, comme avant.
 - Si l'appareil de départ disparaît, la pose est annulée et remboursée, comme avant.
+- Reprendre, rembobiner ou couper est refusé (message `start_unloaded`) quand l'appareil d'où la pose repartirait est dans un tronçon non chargé : une telle pose ne pourrait ni se brancher ni laisser un bout libre.
 
 ## 5. Casses
 
@@ -77,7 +78,7 @@ On reprend l'attache n° *i*. Les attaches avant elle forment un côté, celles 
   - l'attache disparue ne tombe pas quand elle paie un second morceau (§ 6).
 - **Appareil cassé** : chacun de ses câbles complets devient un câble à bout libre branché à l'autre appareil, qui pend à l'attache la plus proche de l'appareil cassé. Un câble sans attache, ou un câble déjà à bout libre branché à cet appareil, tombe en objets.
 - **Appareil déplacé** (pied) : un câble à bout libre le suit si la portée jusqu'à sa première attache tient, comme un câble complet.
-- **Débrancher à la main** reste comme avant : le câble tombe en objets.
+- **Débrancher à la main** reste comme avant : le câble tombe en objets. Pour un câble à bout libre, cela fait ses attaches plus une.
 
 ## 6. Compte des câbles
 

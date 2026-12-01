@@ -184,15 +184,9 @@ public final class CableGesture {
 		if (start.isEmpty()) {
 			return InteractionResult.PASS;
 		}
-		if (PendingCables.takeBack(player, start.get(), pos, face, hit)) {
-			return InteractionResult.SUCCESS_SERVER;
-		}
-		InteractionResult joined = LooseCableGesture.join(player, stack, start.get(), pos, face, hit);
-		if (joined == null) {
-			joined = LooseCableGesture.rewindOther(player, stack, pos, face, hit);
-		}
-		if (joined != null) {
-			return joined;
+		InteractionResult onCable = onCable(player, stack, start.get(), pos, face, hit);
+		if (onCable != null) {
+			return onCable;
 		}
 		String refusal = refusal(player, stack, start.get(), pos, face);
 		if (refusal != null) {
@@ -200,6 +194,19 @@ public final class CableGesture {
 		}
 		Clip clip = Clip.on(CableDevice.pos(pos), ClipFace.valueOf(face.name()), new Vec(hit.x, hit.y, hit.z));
 		return place(player, stack, start.get(), clip);
+	}
+
+	/**
+	 * A click of a lay on a cable rather than on a bare face: on a clip of the lay, which comes back with the later
+	 * ones; on a loose end, which the lay welds onto; or on a clip of another loose cable, which is rewound instead.
+	 */
+	private static @Nullable InteractionResult onCable(ServerPlayer player, ItemStack stack, PendingCables.Start start,
+			BlockPos pos, Direction face, Vec3 hit) {
+		if (PendingCables.takeBack(player, start, pos, face, hit)) {
+			return InteractionResult.SUCCESS_SERVER;
+		}
+		InteractionResult joined = LooseCableGesture.join(player, stack, start, pos, face, hit);
+		return joined != null ? joined : LooseCableGesture.rewindOther(player, stack, pos, face, hit);
 	}
 
 	/** Why a clip cannot go there, as the end of a message key, or null when it can. */

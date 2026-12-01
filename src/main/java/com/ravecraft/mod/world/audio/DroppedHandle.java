@@ -6,6 +6,7 @@ import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.server.level.ServerLevel;
@@ -21,8 +22,8 @@ record DroppedHandle(ServerLevel level, ItemEntity entity) implements SpeakerHan
 	}
 
 	@Override
-	public SpeakerKind kind() {
-		return SpeakerItem.kindOf(entity.getItem());
+	public Optional<SpeakerKind> kind() {
+		return Optional.of(SpeakerItem.kindOf(entity.getItem()));
 	}
 
 	@Override

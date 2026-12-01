@@ -1,5 +1,6 @@
 package com.ravecraft.mod.datagen;
 
+import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.core.world.OreDrops;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -7,7 +8,9 @@ import com.ravecraft.mod.registry.ModItems;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
@@ -19,6 +22,7 @@ import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 /** Block loot tables: speakers keep their settings, ores drop their material, shale blocks drop themselves. */
@@ -36,7 +40,10 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 
 	@Override
 	public void generate() {
-		ModBlocks.speakers().forEach(this::speaker);
+		ModBlocks.sources().forEach(block -> speaker(block, ModDataComponents.SPEAKER));
+		ModBlocks.linkedSpeakers().forEach(block -> speaker(block, ModDataComponents.GRILLE));
+		dropSelf(ModBlocks.SPEAKER_TRUSS);
+		add(ModBlocks.SPEAKER_TRIPOD, tripod(ModBlocks.SPEAKER_TRIPOD));
 		add(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, createOreDrop(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, ModItems.RAW_NEODYMIUM));
 		add(ModBlocks.OIL_SHALE, oilShale(ModBlocks.OIL_SHALE));
 		ModBlocks.storageBlocks().forEach(this::dropSelf);
@@ -57,14 +64,22 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 				.apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE)))));
 	}
 
-	/** Like vanilla shulker boxes: the dropped item keeps the speaker's identity, settings and dye colour. */
-	private void speaker(Block block) {
+	/** Like vanilla doors: only the lowest part drops the tripod. */
+	private LootTable.Builder tripod(Block block) {
+		return LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+				.setRolls(ContextIntProviders.exactly(1))
+				.add(LootItem.lootTableItem(block).when(MatchBlock.blockMatches(blocks, block,
+						StatePropertiesPredicate.Builder.properties().hasProperty(TripodBlock.PART, 0))))));
+	}
+
+	/** Like vanilla shulker boxes: the dropped item keeps the speaker's own component, dye colour and name. */
+	private void speaker(Block block, DataComponentType<?> component) {
 		add(block, LootTable.lootTable()
 				.withPool(applyExplosionCondition(block, LootPool.lootPool()
 						.setRolls(ContextIntProviders.exactly(1))
 						.add(LootItem.lootTableItem(block)
 								.apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
-										.include(ModDataComponents.SPEAKER)
+										.include(component)
 										.include(DataComponents.DYED_COLOR)
 										.include(DataComponents.CUSTOM_NAME))))));
 	}

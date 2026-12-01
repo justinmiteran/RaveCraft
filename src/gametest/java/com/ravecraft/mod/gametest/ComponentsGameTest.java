@@ -10,6 +10,7 @@ import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.registry.ModRecipes;
 import com.ravecraft.mod.registry.ModTags;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -59,11 +61,61 @@ public class ComponentsGameTest {
 
 	@GameTest
 	public void componentsInTabOrder(GameTestHelper h) {
-		h.assertValueEqual(ModItems.components(), List.of(ModItems.COPPER_WIRE, ModItems.VOICE_COIL,
-				ModItems.IRON_MAGNET, ModItems.MEMBRANE, ModItems.PLASTIC_SHEET, ModItems.PLASTIC_CASING,
-				ModItems.CIRCUIT_BOARD, ModItems.SIMPLE_CIRCUIT, ModItems.SPEAKER_DRIVER, ModItems.NEODYMIUM_MAGNET,
-				ModItems.REINFORCED_MEMBRANE, ModItems.CHIP, ModItems.AMPLIFIER_BOARD, ModItems.WOOFER), "tab order");
+		h.assertValueEqual(ModItems.components(), List.of(
+				ModItems.COPPER_WIRE, ModItems.VOICE_COIL, ModItems.CABLE_SHEATH, ModItems.MALE_CONNECTOR,
+				ModItems.FEMALE_CONNECTOR,
+				ModItems.IRON_MAGNET, ModItems.NEODYMIUM_MAGNET,
+				ModItems.MEMBRANE, ModItems.REINFORCED_MEMBRANE,
+				ModItems.PLASTIC_SHEET, ModItems.PLASTIC_CASING,
+				ModItems.CIRCUIT_BOARD, ModItems.SIMPLE_CIRCUIT, ModItems.CHIP, ModItems.AMPLIFIER_BOARD,
+				ModItems.DISPLAY_SCREEN,
+				ModItems.SPEAKER_DRIVER, ModItems.WOOFER, ModItems.LARGE_WOOFER, ModItems.HORN_DRIVER), "tab order");
+		h.assertValueEqual(ModItems.molds().getLast(), ModItems.SHEATH_MOLD, "last mold");
 		h.succeed();
+	}
+
+	@GameTest
+	public void linkedSpeakerPartsCraft(GameTestHelper h) {
+		crafted(h, "horn_driver", 1, null, ModItems.MEMBRANE, null, Items.IRON_INGOT, ModItems.VOICE_COIL,
+				Items.IRON_INGOT, null, ModItems.NEODYMIUM_MAGNET, null);
+		crafted(h, "large_woofer", 1, null, ModItems.REINFORCED_MEMBRANE, null, Items.IRON_INGOT, ModItems.WOOFER,
+				Items.IRON_INGOT, null, ModItems.NEODYMIUM_MAGNET, null);
+		crafted(h, "male_connector", 4, Items.IRON_NUGGET, Items.COPPER_INGOT, ModItems.CABLE_SHEATH);
+		crafted(h, "female_connector", 4, Items.IRON_NUGGET, Items.COPPER_INGOT, Items.IRON_NUGGET, null,
+				ModItems.PLASTIC_SHEET, null);
+		shapelessIngredients(h, "sheath_mold", shapeless(h, "sheath_mold"), ModItems.BLANK_MOLD, ModItems.COPPER_WIRE);
+		h.succeed();
+	}
+
+	@GameTest
+	public void sheathAndScreenAreMadeByMachines(GameTestHelper h) {
+		machine(h, "cable_sheath_from_extruding", ModItems.CABLE_SHEATH, 2);
+		machine(h, "display_screen_from_etching", ModItems.DISPLAY_SCREEN, 1);
+		h.assertTrue(new ItemStack(ModItems.SHEATH_MOLD).is(ModTags.Items.MOLDS), "the sheath mold is a mold");
+		h.succeed();
+	}
+
+	private static void machine(GameTestHelper h, String name, Item result, int count) {
+		ItemStack made = MachineGameTest.recipe(h, name).result().create();
+		h.assertTrue(made.is(result), name + " result");
+		h.assertValueEqual(made.getCount(), count, name + " count");
+	}
+
+	/**
+	 * Checks a shaped recipe cell by cell, then crafts it.
+	 *
+	 * @param h the test helper
+	 * @param name the recipe path, also the path of what it makes
+	 * @param count how many it makes
+	 * @param items the expected item of each cell, row by row; null for an empty cell
+	 */
+	static void crafted(GameTestHelper h, String name, int count, ItemLike... items) {
+		ShapedRecipe recipe = shaped(h, name);
+		cells(h, name, recipe, items);
+		List<ItemStack> grid = Arrays.stream(items).map(i -> i == null ? ItemStack.EMPTY : new ItemStack(i)).toList();
+		ItemStack made = recipe.assemble(CraftingInput.of(recipe.getWidth(), recipe.getHeight(), grid));
+		h.assertValueEqual(BuiltInRegistries.ITEM.getKey(made.getItem()), RaveCraft.id(name), name + " result");
+		h.assertValueEqual(made.getCount(), count, name + " count");
 	}
 
 	@GameTest

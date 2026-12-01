@@ -45,7 +45,7 @@ public class PartySpeakerGameTest {
 		h.setBlock(pos, ModBlocks.PARTY_SPEAKER);
 		SpeakerBlockEntity speaker = h.getBlockEntity(pos, SpeakerBlockEntity.class);
 		h.assertTrue(speaker.data() != null && speaker.data().id() != null, "speaker identity assigned");
-		h.assertValueEqual(speaker.kind(), SpeakerKind.PARTY, "kind");
+		h.assertValueEqual(speaker.kind(), Optional.of(SpeakerKind.PARTY), "kind");
 		h.succeed();
 	}
 

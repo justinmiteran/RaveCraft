@@ -5,6 +5,7 @@ import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.HostTracker;
+import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -141,13 +142,17 @@ public final class SpeakerHosts {
 
 	/**
 	 * {@code player} carries {@code stack} this tick, at {@code place}: in a hand, in its inventory or on its back.
-	 * Called every tick for each carried speaker; a fresh stack gets its identity here, a copy a new one.
+	 * Called every tick for each carried speaker; a fresh stack gets its identity here, a copy a new one. Items that
+	 * do not play while carried (a media player) are ignored.
 	 *
 	 * @param player the player
 	 * @param stack the speaker item
 	 * @param place where it is carried: in a hand, in the inventory or on the back
 	 */
 	public static void carried(ServerPlayer player, ItemStack stack, CarryPlace place) {
+		if (!(stack.getItem() instanceof SpeakerItem)) {
+			return;
+		}
 		ServerLevel level = player.level();
 		long tick = level.getServer().getTickCount();
 		SpeakerData data = stack.get(ModDataComponents.SPEAKER);
@@ -175,7 +180,8 @@ public final class SpeakerHosts {
 	}
 
 	/**
-	 * A speaker item entity was added to or loaded in a level. Items without a speaker identity are ignored.
+	 * A speaker item entity was added to or loaded in a level. Items without a speaker identity, or that do
+	 * not play on the ground (a media player), are ignored.
 	 *
 	 * @param item the item entity
 	 */
@@ -188,7 +194,7 @@ public final class SpeakerHosts {
 	/** Places {@code item} as a dropped host; returns true when it met a live placed host and should be retried. */
 	private static boolean placeDropped(ServerLevel level, ItemEntity item, boolean retry) {
 		SpeakerData data = item.getItem().get(ModDataComponents.SPEAKER);
-		if (data == null || item.isRemoved()) {
+		if (data == null || item.isRemoved() || !(item.getItem().getItem() instanceof SpeakerItem)) {
 			return false;
 		}
 		long tick = level.getServer().getTickCount();

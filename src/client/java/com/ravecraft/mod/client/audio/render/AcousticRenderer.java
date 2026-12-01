@@ -7,7 +7,9 @@ import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbParams;
 import com.ravecraft.mod.core.audio.stream.StreamPlayout;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * sources are deleted before its OpenAL context goes away and recreated when it starts again.
  */
 public final class AcousticRenderer {
-	private static final Map<Integer, RenderStream> STREAMS = new ConcurrentHashMap<>();
+	private static final Map<Integer, RenderSession> SESSIONS = new ConcurrentHashMap<>();
 
 	// Published by the client and render threads, read by the audio thread.
 	private static volatile Vec3 listener = Vec3.ZERO;
@@ -67,13 +69,13 @@ public final class AcousticRenderer {
 	 * @param alive false once the stream must stop
 	 */
 	public static void attach(int sessionId, UUID speakerId, StreamPlayout playout, BooleanSupplier alive) {
-		STREAMS.compute(sessionId, (id, old) -> {
+		SESSIONS.compute(sessionId, (id, old) -> {
 			if (old != null && old.playout == playout) {
 				return old;
 			}
-			RenderStream stream = new RenderStream(id, speakerId, playout, alive, Util.getMillis());
-			stream.refresh(Minecraft.getInstance().level);
-			return stream;
+			RenderSession session = new RenderSession(id, speakerId, playout, alive, Util.getMillis());
+			session.refresh(Minecraft.getInstance().level);
+			return session;
 		});
 	}
 
@@ -83,12 +85,12 @@ public final class AcousticRenderer {
 	 * @param sessionId the session to stop
 	 */
 	public static void detach(int sessionId) {
-		STREAMS.remove(sessionId);
+		SESSIONS.remove(sessionId);
 	}
 
 	/** Stops rendering every session. */
 	public static void detachAll() {
-		STREAMS.clear();
+		SESSIONS.clear();
 	}
 
 	// --- vanilla sound engine hooks (SoundEngineMixin) ---
@@ -128,20 +130,34 @@ public final class AcousticRenderer {
 		listener = camera;
 	}
 
-	/** The attached streams, for the occlusion scheduler (client thread). */
-	static Iterable<RenderStream> streams() {
-		return STREAMS.values();
+	/** The attached sessions (client thread). */
+	static Iterable<RenderSession> sessions() {
+		return SESSIONS.values();
+	}
+
+	/** The outputs of every attached session, for the schedulers (client thread). */
+	static List<RenderOutput> outputs() {
+		List<RenderOutput> outputs = new ArrayList<>();
+		for (RenderSession session : SESSIONS.values()) {
+			outputs.addAll(session.outputs());
+		}
+		return outputs;
 	}
 
 	/**
-	 * Client thread: the gain each attached stream is heard at, by session id (0: silent or not traced yet).
+	 * Client thread: the gain each attached session is heard at, its loudest output's, by session id (0: silent or
+	 * not traced yet).
 	 *
 	 * @return the heard gain of each session
 	 */
 	public static Map<Integer, Double> heard() {
 		Map<Integer, Double> gains = new HashMap<>();
-		for (RenderStream stream : STREAMS.values()) {
-			gains.put(stream.sessionId, stream.heardGain);
+		for (RenderSession session : SESSIONS.values()) {
+			double loudest = 0;
+			for (RenderOutput output : session.outputs()) {
+				loudest = Math.max(loudest, output.heardGain);
+			}
+			gains.put(session.sessionId, loudest);
 		}
 		return gains;
 	}
@@ -205,9 +221,9 @@ public final class AcousticRenderer {
 		return stepMaxMs;
 	}
 
-	/** The attached streams by session id, for the audio thread. */
-	static Map<Integer, RenderStream> attached() {
-		return STREAMS;
+	/** The attached sessions by id, for the audio thread. */
+	static Map<Integer, RenderSession> attached() {
+		return SESSIONS;
 	}
 
 	static float playerVolume() {
@@ -242,10 +258,10 @@ public final class AcousticRenderer {
 
 	/** Client thread, every tick: speaker states and the player's volume settings. */
 	private static void clientTick(Minecraft minecraft) {
-		// Also done by the audio thread, which may never run (no sound device): ended streams must not pile up.
-		STREAMS.values().removeIf(stream -> !stream.alive.getAsBoolean());
-		for (RenderStream stream : STREAMS.values()) {
-			stream.refresh(minecraft.level);
+		// Also done by the audio thread, which may never run (no sound device): ended sessions must not pile up.
+		SESSIONS.values().removeIf(session -> !session.alive.getAsBoolean());
+		for (RenderSession session : SESSIONS.values()) {
+			session.refresh(minecraft.level);
 		}
 		playerVolume = (float) (minecraft.options.getFinalSoundSourceVolume(SoundSource.RECORDS)
 				* RaveCraftOptions.volume().get());

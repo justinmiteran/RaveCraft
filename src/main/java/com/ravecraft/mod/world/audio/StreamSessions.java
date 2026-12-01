@@ -123,7 +123,7 @@ public final class StreamSessions {
 			}
 		}
 		Set<ServerPlayer> hearers = new LinkedHashSet<>();
-		SpeakerHosts.handle(server, session.key()).ifPresent(handle -> hearers.addAll(handle.trackers()));
+		SpeakerHosts.handle(server, session.key()).ifPresent(handle -> hearers.addAll(SpeakerHostNotices.hearers(handle)));
 		for (UUID id : told) {
 			ServerPlayer player = server.getPlayerList().getPlayer(id);
 			if (player != null) {

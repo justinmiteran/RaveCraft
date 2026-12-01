@@ -14,6 +14,9 @@ import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.registry.ModMenus;
 import com.ravecraft.mod.registry.ModRecipes;
 import com.ravecraft.mod.registry.ModSounds;
+import com.ravecraft.mod.world.audio.StreamOutputNotices;
+import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.PendingCables;
 import com.ravecraft.mod.world.gen.ModWorldgen;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -43,6 +46,9 @@ public class RaveCraft implements ModInitializer {
 		AcousticConfig.init();
 		AudioRelay.init();
 		SpeakerNetwork.init();
+		CableNetwork.init();
+		StreamOutputNotices.init();
+		PendingCables.init();
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {
 			initTrinkets();
 		}

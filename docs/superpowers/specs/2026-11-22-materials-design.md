@@ -240,7 +240,7 @@ Légende : `I` lingot de fer, `C` lingot de cuivre, `R` poudre de redstone.
 
 ### 6.4 Onglet créatif et traductions
 
-- Onglet RaveCraft, dans l'ordre de la chaîne : minerais, famille du schiste, matières, composants du palier 1, du palier 2, moule vierge, moules, machines, puis les enceintes (déjà présentes).
+- Onglet RaveCraft, dans l'ordre de la chaîne : minerais, famille du schiste, matières, composants du palier 1, du palier 2, moule vierge, moules, machines, puis les enceintes (déjà présentes). Remplacé depuis par l'ordre « matériel d'abord » de la spec des enceintes reliées (§ 12.4).
 - Tous les noms et lignes en `en_us.json` et `fr_fr.json`.
 
 ## 7. Architecture du code

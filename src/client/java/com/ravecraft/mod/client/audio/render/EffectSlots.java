@@ -141,21 +141,21 @@ final class EffectSlots {
 	}
 
 	/**
-	 * The stream's sends: send 0 into the reverb slot of its space (faded across slot changes), send 1 into the
+	 * The output's sends: send 0 into the reverb slot of its space (faded across slot changes), send 1 into the
 	 * echo. All detached while reverb is off, and a send whose slot is missing stays detached.
 	 */
-	void route(RenderStream stream, AlSource source, boolean reverb, double dt) {
+	void route(RenderOutput output, AlSource source, boolean reverb, double dt) {
 		if (sends < 1) {
 			return;
 		}
-		int target = stream.reverbSlot;
-		stream.route.step(target >= 0 && target < REVERB_SLOTS ? target : SendRoute.LISTENER, dt);
+		int target = output.reverbSlot;
+		output.route.step(target >= 0 && target < REVERB_SLOTS ? target : SendRoute.LISTENER, dt);
 		if (!reverb) {
 			source.detachSends();
 			return;
 		}
-		Efx.Slot slot = reverbSlots[stream.route.slot()];
-		source.send(0, slot == null ? 0 : slot.slot(), (float) stream.route.gain());
+		Efx.Slot slot = reverbSlots[output.route.slot()];
+		source.send(0, slot == null ? 0 : slot.slot(), (float) output.route.gain());
 		if (sends >= 2) {
 			Efx.Slot echo = echoSlot;
 			source.send(1, echo == null ? 0 : echo.slot(), 1f);

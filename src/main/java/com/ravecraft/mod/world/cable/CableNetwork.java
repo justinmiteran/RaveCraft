@@ -1,0 +1,306 @@
+package com.ravecraft.mod.world.cable;
+
+import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.blockentity.CableView;
+import com.ravecraft.mod.config.AcousticConfig;
+import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.CableEnd;
+import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.cable.ConnectResult;
+import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.cable.SocketSpots;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jspecify.annotations.Nullable;
+
+/** The cables of one level, saved with it. What a change touches is updated once, at the end of the tick. */
+public final class CableNetwork extends SavedData {
+	private static final SavedDataType<CableNetwork> TYPE = new SavedDataType<>(RaveCraft.id("cables"),
+			CableNetwork::new, CableCodecs.GRAPH.xmap(CableNetwork::new, CableNetwork::graph),
+			DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+	private static final List<BiConsumer<ServerLevel, UUID>> LISTENERS = new CopyOnWriteArrayList<>();
+
+	private final CableGraph graph;
+	private final CableChanges changes = new CableChanges();
+	/** The devices of each chunk, or null since the last change. */
+	private @Nullable Map<ChunkPos, List<DevicePos>> byChunk;
+	private @Nullable ServerLevel level;
+
+	private CableNetwork() {
+		this(new CableGraph());
+	}
+
+	private CableNetwork(CableGraph graph) {
+		this.graph = graph;
+	}
+
+	/** Follows the devices as they load, unload and change. */
+	public static void init() {
+		ServerTickEvents.END_LEVEL_TICK.register(level -> get(level).flush(level));
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> get(level).chunkLoaded(chunk.getPos()));
+		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> get(level).chunkUnloaded(chunk.getPos()));
+		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register(CableNetwork::seen);
+		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(CableNetwork::seen);
+	}
+
+	private static void seen(BlockEntity blockEntity, ServerLevel level) {
+		if (blockEntity instanceof CableDevice device && device.device().isPresent()) {
+			get(level).changes.mark(CableDevice.pos(blockEntity.getBlockPos()));
+		}
+	}
+
+	/**
+	 * The cables of a level.
+	 *
+	 * @param level the level
+	 * @return its cables
+	 */
+	public static CableNetwork get(ServerLevel level) {
+		CableNetwork network = level.getDataStorage().computeIfAbsent(TYPE);
+		network.level = level;
+		return network;
+	}
+
+	/**
+	 * Adds a listener called once per tick for each media player whose cables, speakers or power changed.
+	 *
+	 * @param listener told of the level and the speaker id of the player, when the player is loaded
+	 */
+	public static void onSystemChanged(BiConsumer<ServerLevel, UUID> listener) {
+		LISTENERS.add(listener);
+	}
+
+	/**
+	 * Lays a cable between two loaded devices, when the rules allow it.
+	 *
+	 * @param a one device
+	 * @param socketA its socket
+	 * @param b the other device
+	 * @param socketB its socket
+	 * @param color the colour of the cable, or {@link Segment#NO_COLOR}
+	 * @return {@link ConnectResult#CONNECTED}, or why nothing changed
+	 */
+	public ConnectResult connect(BlockPos a, int socketA, BlockPos b, int socketB, int color) {
+		Optional<CableEnd> from = end(a, socketA);
+		Optional<CableEnd> to = end(b, socketB);
+		if (from.isEmpty() || to.isEmpty()) {
+			return ConnectResult.NO_FREE_SOCKET;
+		}
+		ConnectResult result = graph.connect(from.get(), to.get(), color, limits());
+		if (result == ConnectResult.CONNECTED) {
+			touched(CableDevice.pos(a));
+			touched(CableDevice.pos(b));
+		}
+		return result;
+	}
+
+	private static CableLimits limits() {
+		return AcousticConfig.get().cables();
+	}
+
+	private Optional<CableEnd> end(BlockPos pos, int socket) {
+		return CableChanges.device(level(), pos)
+				.map(device -> new CableEnd(new SocketRef(CableDevice.pos(pos), socket), device));
+	}
+
+	private ServerLevel level() {
+		return Objects.requireNonNull(level, "level");
+	}
+
+	/** Saves the graph and updates the device at {@code pos} at the end of the tick. */
+	private void touched(DevicePos pos) {
+		byChunk = null;
+		setDirty();
+		changes.resend(pos);
+	}
+
+	/**
+	 * Unplugs the cable of a socket, without dropping it.
+	 *
+	 * @param pos the device
+	 * @param socket its socket
+	 * @return the cable that was there
+	 */
+	public Optional<Segment> unplug(BlockPos pos, int socket) {
+		Optional<Segment> unplugged = graph.disconnect(new SocketRef(CableDevice.pos(pos), socket));
+		unplugged.ifPresent(this::touchedEnds);
+		return unplugged;
+	}
+
+	private void touchedEnds(Segment segment) {
+		touched(segment.a().pos());
+		touched(segment.b().pos());
+	}
+
+	/**
+	 * Takes a device that left the world out of the graph. Its cables drop at its place.
+	 *
+	 * @param pos where it was
+	 */
+	public void removed(BlockPos pos) {
+		removed(CableDevice.pos(pos));
+	}
+
+	/** Takes the device at {@code pos} out of the graph and drops its cables. */
+	void removed(DevicePos pos) {
+		for (Segment segment : graph.remove(pos)) {
+			changes.drop(pos, segment.color());
+			touchedEnds(segment);
+		}
+	}
+
+	/**
+	 * Whether a device may move with its cables.
+	 *
+	 * @param from where the device is
+	 * @param to where it would go
+	 * @return false when a cable would be too long
+	 */
+	public boolean canMove(BlockPos from, BlockPos to) {
+		return graph.canMove(CableDevice.pos(from), CableDevice.pos(to), limits());
+	}
+
+	/**
+	 * Moves a device with its cables, when none of them would be too long.
+	 *
+	 * @param from where the device is
+	 * @param to where it goes
+	 * @return false when a cable refuses, and nothing changed
+	 */
+	public boolean move(BlockPos from, BlockPos to) {
+		if (!canMove(from, to)) {
+			return false;
+		}
+		DevicePos source = CableDevice.pos(from);
+		DevicePos target = CableDevice.pos(to);
+		graph.move(source, target);
+		graph.segments(target).forEach(this::touchedEnds);
+		touched(source);
+		return true;
+	}
+
+	/**
+	 * Remembers whether a media player is on.
+	 *
+	 * @param pos the media player
+	 * @param on whether it is on
+	 */
+	public void powered(BlockPos pos, boolean on) {
+		powered(CableDevice.pos(pos), on);
+	}
+
+	/** Remembers whether the media player at {@code pos} is on. */
+	void powered(DevicePos pos, boolean on) {
+		if (graph.setPowered(pos, on)) {
+			setDirty();
+			changes.mark(pos);
+		}
+	}
+
+	/**
+	 * The speakers of a media player that are loaded.
+	 *
+	 * @param player the media player
+	 * @return its loaded speakers: those of output 0, then those of output 1, nearest first
+	 */
+	public List<BlockPos> loadedSpeakers(BlockPos player) {
+		return graph.speakers(CableDevice.pos(player)).stream().map(CableDevice::blockPos)
+				.filter(pos -> CableChanges.device(level(), pos).isPresent()).toList();
+	}
+
+	/**
+	 * The cables of a device, as clients see them.
+	 *
+	 * @param pos the device
+	 * @return its cables, socket 0 first
+	 */
+	public List<CableView> views(BlockPos pos) {
+		DevicePos device = CableDevice.pos(pos);
+		List<CableView> views = new ArrayList<>();
+		for (int socket = 0; socket <= 1; socket++) {
+			SocketRef near = new SocketRef(device, socket);
+			graph.at(near).map(segment -> view(near, segment)).ifPresent(views::add);
+		}
+		return views;
+	}
+
+	/** {@code segment} seen from its end {@code near}. The lowest device draws it. */
+	private CableView view(SocketRef near, Segment segment) {
+		SocketRef far = segment.other(near);
+		return new CableView(near.socket(), far.pos(), spot(near), spot(far), segment.color(),
+				near.pos().compareTo(far.pos()) < 0);
+	}
+
+	private Vec spot(SocketRef socket) {
+		Device device = graph.device(socket.pos()).orElseThrow();
+		return SocketSpots.of(device, socket.pos(), socket.socket());
+	}
+
+	/**
+	 * The graph itself.
+	 *
+	 * @return the cables and the devices they link
+	 */
+	public CableGraph graph() {
+		return graph;
+	}
+
+	/**
+	 * Checks the devices of a chunk that just loaded: those whose block is gone leave the graph.
+	 *
+	 * @param chunk the chunk
+	 */
+	public void chunkLoaded(ChunkPos chunk) {
+		devicesIn(chunk).forEach(changes::mark);
+	}
+
+	/**
+	 * Saves the cables, when they changed, as a chunk holding devices unloads: its blocks are saved now, and the
+	 * cables must not lag behind them if the server is then stopped without saving.
+	 *
+	 * @param chunk the chunk
+	 */
+	public void chunkUnloaded(ChunkPos chunk) {
+		if (isDirty() && !devicesIn(chunk).isEmpty()) {
+			level().getDataStorage().scheduleSave();
+		}
+	}
+
+	/** The devices of {@code chunk}, from an index made again after each change. */
+	private List<DevicePos> devicesIn(ChunkPos chunk) {
+		if (byChunk == null) {
+			Map<ChunkPos, List<DevicePos>> index = new HashMap<>();
+			for (DevicePos pos : graph.devices().keySet()) {
+				index.computeIfAbsent(ChunkPos.containing(CableDevice.blockPos(pos)), c -> new ArrayList<>()).add(pos);
+			}
+			byChunk = index;
+		}
+		return byChunk.getOrDefault(chunk, List.of());
+	}
+
+	private void flush(ServerLevel level) {
+		changes.flush(this, level, id -> LISTENERS.forEach(listener -> listener.accept(level, id)));
+	}
+}

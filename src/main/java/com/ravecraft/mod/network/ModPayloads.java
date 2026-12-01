@@ -2,6 +2,7 @@ package com.ravecraft.mod.network;
 
 import com.ravecraft.mod.network.payload.AcousticSettingsPayload;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
+import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.network.payload.QueueAddPayload;
 import com.ravecraft.mod.network.payload.RelayedChunkPayload;
 import com.ravecraft.mod.network.payload.SessionEndPayload;
@@ -15,6 +16,7 @@ import com.ravecraft.mod.network.payload.StreamOrderPayload;
 import com.ravecraft.mod.network.payload.StreamResultPayload;
 import com.ravecraft.mod.network.payload.StreamStartedPayload;
 import com.ravecraft.mod.network.payload.NowPlayingPayload;
+import com.ravecraft.mod.network.payload.StreamOutputsPayload;
 import com.ravecraft.mod.network.payload.TrackRemovedPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
@@ -40,6 +42,8 @@ public final class ModPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(TrackRemovedPayload.TYPE, TrackRemovedPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(NowPlayingPayload.TYPE, NowPlayingPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpeakerHostPayload.TYPE, SpeakerHostPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(StreamOutputsPayload.TYPE, StreamOutputsPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CablePendingPayload.TYPE, CablePendingPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AcousticSettingsPayload.TYPE, AcousticSettingsPayload.CODEC);
 	}
 }

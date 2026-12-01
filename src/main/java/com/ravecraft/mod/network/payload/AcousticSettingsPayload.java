@@ -10,7 +10,10 @@ import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
+import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import io.netty.buffer.ByteBuf;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,11 +33,16 @@ public record AcousticSettingsPayload(AcousticSettings settings) implements Cust
 			ByteBufCodecs.DOUBLE, DeviceProfile::sensitivityDb,
 			ByteBufCodecs.DOUBLE, DeviceProfile::bassCutDb,
 			ByteBufCodecs.DOUBLE, DeviceProfile::bassCutHz,
+			ByteBufCodecs.DOUBLE, DeviceProfile::lowCutHz,
+			ByteBufCodecs.DOUBLE, DeviceProfile::highCutHz,
 			DeviceProfile::new);
-	private static final StreamCodec<ByteBuf, DeviceProfiles> PROFILES = StreamCodec.composite(
-			PROFILE, DeviceProfiles::portable,
-			PROFILE, DeviceProfiles::party,
-			DeviceProfiles::new);
+	/** One profile per kind of speaker, in the order of the kinds. */
+	private static final StreamCodec<ByteBuf, DeviceProfiles> PROFILES = StreamCodec.of(
+			AcousticSettingsPayload::encodeProfiles, AcousticSettingsPayload::decodeProfiles);
+	private static final StreamCodec<ByteBuf, CableLimits> CABLES = StreamCodec.composite(
+			ByteBufCodecs.DOUBLE, CableLimits::maxLength,
+			ByteBufCodecs.VAR_INT, CableLimits::maxSpeakers,
+			CableLimits::new);
 	private static final StreamCodec<ByteBuf, AcousticMaterial> MATERIAL = StreamCodec.composite(
 			ByteBufCodecs.stringUtf8(OcclusionSettings.MAX_NAME), AcousticMaterial::name,
 			ByteBufCodecs.DOUBLE, AcousticMaterial::lossDb,
@@ -111,9 +119,24 @@ public record AcousticSettingsPayload(AcousticSettings settings) implements Cust
 			PROFILES, p -> p.settings().profiles(),
 			OCCLUSION, p -> p.settings().occlusion(),
 			REVERB, p -> p.settings().reverb(),
-			(rolloff, fade, threshold, maxRange, profiles, occlusion, reverb) -> new AcousticSettingsPayload(
-					new AcousticSettings(rolloff, fade, threshold, maxRange, profiles, occlusion, reverb)
+			CABLES, p -> p.settings().cables(),
+			(rolloff, fade, threshold, maxRange, profiles, occlusion, reverb, cables) -> new AcousticSettingsPayload(
+					new AcousticSettings(rolloff, fade, threshold, maxRange, profiles, occlusion, reverb, cables)
 							.clamped(RaveCraft.LOGGER::warn)));
+
+	private static void encodeProfiles(ByteBuf buf, DeviceProfiles profiles) {
+		for (SpeakerKind kind : SpeakerKind.values()) {
+			PROFILE.encode(buf, profiles.of(kind));
+		}
+	}
+
+	private static DeviceProfiles decodeProfiles(ByteBuf buf) {
+		Map<SpeakerKind, DeviceProfile> all = new EnumMap<>(SpeakerKind.class);
+		for (SpeakerKind kind : SpeakerKind.values()) {
+			all.put(kind, PROFILE.decode(buf));
+		}
+		return new DeviceProfiles(all);
+	}
 
 	@Override
 	public Type<AcousticSettingsPayload> type() {

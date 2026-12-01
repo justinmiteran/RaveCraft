@@ -17,6 +17,7 @@ import com.ravecraft.mod.core.acoustics.occlusion.OcclusionTracer;
 import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
 import com.ravecraft.mod.core.acoustics.occlusion.PathLoss;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
+import com.ravecraft.mod.core.audio.stream.OutputKey;
 import com.ravecraft.mod.world.acoustics.BlockAcoustics;
 import com.ravecraft.mod.world.acoustics.MediumResolver;
 import java.util.ArrayList;
@@ -42,25 +43,25 @@ import org.jspecify.annotations.Nullable;
  */
 public final class OcclusionScheduler {
 	/** On the snapshot taken before sorting: the audio thread rewrites {@code heardGain} during the sort. */
-	private static final Comparator<RenderStream> LOUDEST_FIRST =
-			Comparator.comparingDouble((RenderStream stream) -> stream.sortGain).reversed();
+	private static final Comparator<RenderOutput> LOUDEST_FIRST =
+			Comparator.comparingDouble((RenderOutput stream) -> stream.sortGain).reversed();
 
 	/** Voxels the last tick's traces used, and the budget they had (debug screen). */
 	private static int lastVoxels;
 	private static int lastBudget;
-	private static final OcclusionRota ROTA = new OcclusionRota();
-	private static final List<RenderStream> AUDIBLE = new ArrayList<>();
-	private static final List<Integer> AUDIBLE_IDS = new ArrayList<>();
-	private static final List<RenderStream> DUE = new ArrayList<>();
+	private static final OcclusionRota<OutputKey> ROTA = new OcclusionRota<>();
+	private static final List<RenderOutput> AUDIBLE = new ArrayList<>();
+	private static final List<OutputKey> AUDIBLE_IDS = new ArrayList<>();
+	private static final List<RenderOutput> DUE = new ArrayList<>();
 	/** Sessions whose trace already failed once: each is logged once. */
-	private static final Set<Integer> FAILED_SESSIONS = new HashSet<>();
+	private static final Set<OutputKey> FAILED_SESSIONS = new HashSet<>();
 	/** Logs an unexpected failure of the whole tick at most once a minute. */
 	private static final long TICK_FAILURE_LOG_MS = 60_000;
 	private static long lastTickFailureLog = Long.MIN_VALUE;
-	private static final Set<Integer> ALIVE = new HashSet<>();
-	private static Map<Integer, RenderStream> byId = new HashMap<>();
+	private static final Set<OutputKey> ALIVE = new HashSet<>();
+	private static Map<OutputKey, RenderOutput> byId = new HashMap<>();
 	/** Last tick's audible streams, to notice a session that restarted with a new stream under the same id. */
-	private static Map<Integer, RenderStream> previousById = new HashMap<>();
+	private static Map<OutputKey, RenderOutput> previousById = new HashMap<>();
 
 	/** Set when the client received new tags: the block materials are measured again. */
 	private static volatile boolean tagsReloaded;
@@ -161,7 +162,7 @@ public final class OcclusionScheduler {
 		grid = null;
 		tracer = null;
 		AcousticRenderer.headPerception(ListenerPerception.NONE);
-		for (RenderStream stream : AcousticRenderer.streams()) {
+		for (RenderOutput stream : AcousticRenderer.outputs()) {
 			stream.occlusionKnown = false;
 		}
 		ROTA.forget(Set.of());
@@ -189,7 +190,7 @@ public final class OcclusionScheduler {
 	 */
 	private static void sortAudible(AcousticSettings settings, Vec3 ear) {
 		AUDIBLE.clear();
-		for (RenderStream stream : AcousticRenderer.streams()) {
+		for (RenderOutput stream : AcousticRenderer.outputs()) {
 			if (isAudible(settings, stream, ear)) {
 				stream.sortGain = stream.heardGain;
 				AUDIBLE.add(stream);
@@ -200,18 +201,18 @@ public final class OcclusionScheduler {
 		AUDIBLE.sort(LOUDEST_FIRST);
 		AUDIBLE_IDS.clear();
 		ALIVE.clear();
-		Map<Integer, RenderStream> swap = previousById;
+		Map<OutputKey, RenderOutput> swap = previousById;
 		previousById = byId;
 		byId = swap;
 		byId.clear();
-		for (RenderStream stream : AUDIBLE) {
-			AUDIBLE_IDS.add(stream.sessionId);
-			byId.put(stream.sessionId, stream);
-			RenderStream previous = previousById.get(stream.sessionId);
+		for (RenderOutput stream : AUDIBLE) {
+			AUDIBLE_IDS.add(stream.key);
+			byId.put(stream.key, stream);
+			RenderOutput previous = previousById.get(stream.key);
 			// A stream that replaced another one under the same id is left out once, so that it comes back as new
 			// and is traced at once instead of waiting for the old one's slot.
 			if (previous == null || previous == stream) {
-				ALIVE.add(stream.sessionId);
+				ALIVE.add(stream.key);
 			}
 		}
 		ROTA.forget(ALIVE);
@@ -221,7 +222,7 @@ public final class OcclusionScheduler {
 	private static void publishUnoccluded() {
 		lastVoxels = 0;
 		SoundViewSnapshots.clearPaths();
-		for (RenderStream stream : AUDIBLE) {
+		for (RenderOutput stream : AUDIBLE) {
 			publish(stream, 0, 0);
 		}
 	}
@@ -229,7 +230,7 @@ public final class OcclusionScheduler {
 	/** Traces the streams the rota picks this tick, within the player's voxel budget. */
 	private static void trace(TraceOps ops) {
 		DUE.clear();
-		for (Integer id : ROTA.pick(AUDIBLE_IDS, tick)) {
+		for (OutputKey id : ROTA.pick(AUDIBLE_IDS, tick)) {
 			DUE.add(byId.get(id));
 		}
 		lastBudget = RaveCraftOptions.occlusionQuality().get().voxelsPerTick();
@@ -239,7 +240,7 @@ public final class OcclusionScheduler {
 	}
 
 	/** How a tick's pass traces a stream, publishes the result and reports failures. */
-	private static final class TraceOps implements OcclusionPass.Ops<RenderStream> {
+	private static final class TraceOps implements OcclusionPass.Ops<RenderOutput> {
 		private final OcclusionTracer pathTracer;
 		private final AcousticSettings settings;
 		private final Vec3 ear;
@@ -256,12 +257,12 @@ public final class OcclusionScheduler {
 		}
 
 		@Override
-		public boolean known(RenderStream stream) {
+		public boolean known(RenderOutput stream) {
 			return stream.occlusionKnown;
 		}
 
 		@Override
-		public @Nullable Occlusion occlusion(RenderStream stream, TraceBudget budget) {
+		public @Nullable Occlusion occlusion(RenderOutput stream, TraceBudget budget) {
 			double sx = stream.x;
 			double sy = stream.y;
 			double sz = stream.z;
@@ -270,33 +271,33 @@ public final class OcclusionScheduler {
 					range(settings, stream), budget, capture);
 			// Only a finished trace is shown: a budget-out or the direct fallback would draw a partial path.
 			if (capture != null && result != null) {
-				SoundViewSnapshots.putPath(PathView.of(stream.sessionId, new Vec(sx, sy, sz),
+				SoundViewSnapshots.putPath(PathView.of(stream.key, stream.label(), new Vec(sx, sy, sz),
 						new Vec(ear.x, ear.y, ear.z), capture, result));
 			}
 			return result;
 		}
 
 		@Override
-		public Occlusion direct(RenderStream stream) {
+		public Occlusion direct(RenderOutput stream) {
 			return OcclusionScheduler.direct(pathTracer, ear, stream.x,
 					stream.y, stream.z);
 		}
 
 		@Override
-		public void publish(RenderStream stream, Occlusion occlusion) {
+		public void publish(RenderOutput stream, Occlusion occlusion) {
 			OcclusionScheduler.publish(stream, occlusion.lossDb(), occlusion.highLossDb());
 		}
 
 		@Override
-		public void unfinished(RenderStream stream) {
-			ROTA.unfinished(stream.sessionId);
+		public void unfinished(RenderOutput stream) {
+			ROTA.unfinished(stream.key);
 		}
 
 		@Override
-		public void failed(RenderStream stream, RuntimeException e) {
-			if (FAILED_SESSIONS.add(stream.sessionId)) {
-				RaveCraft.LOGGER.error("Occlusion trace failed for speaker session {} at {}; it keeps its"
-						+ " last value", stream.sessionId, stream.speakerId, e);
+		public void failed(RenderOutput stream, RuntimeException e) {
+			if (FAILED_SESSIONS.add(stream.key)) {
+				RaveCraft.LOGGER.error("Occlusion trace failed for speaker output {}; it keeps its last value",
+						stream.label(), e);
 			}
 		}
 	}
@@ -312,7 +313,7 @@ public final class OcclusionScheduler {
 	}
 
 	/** Whether the stream plays and the listener is within its range. */
-	static boolean isAudible(AcousticSettings settings, RenderStream stream, Vec3 ear) {
+	static boolean isAudible(AcousticSettings settings, RenderOutput stream, Vec3 ear) {
 		if (!stream.powered || stream.volume <= 0) {
 			return false;
 		}
@@ -322,7 +323,7 @@ public final class OcclusionScheduler {
 		return Math.sqrt(dx * dx + dy * dy + dz * dz) < range(settings, stream);
 	}
 
-	private static double range(AcousticSettings settings, RenderStream stream) {
+	private static double range(AcousticSettings settings, RenderOutput stream) {
 		return Propagation.range(settings, stream.profile, stream.volume);
 	}
 
@@ -337,7 +338,7 @@ public final class OcclusionScheduler {
 	}
 
 	/** Both losses first, then the flag: the audio thread never sees a known stream with stale losses. */
-	private static void publish(RenderStream stream, double lossDb, double highLossDb) {
+	private static void publish(RenderOutput stream, double lossDb, double highLossDb) {
 		stream.occlusionLossDb = lossDb;
 		stream.occlusionHighLossDb = highLossDb;
 		stream.occlusionKnown = true;

@@ -42,7 +42,7 @@ public final class ModRecipes {
 	}
 
 	/**
-	 * Registers the shared display type and the machine energy recipes, and sends machine and energy recipes to
+	 * Registers the shared display type, the machine energy recipes and the cable dyeing recipe, and sends machine and energy recipes to
 	 * clients (energy slot, recipe viewers); the kinds register when the class loads.
 	 */
 	public static void init() {

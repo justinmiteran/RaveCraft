@@ -8,15 +8,16 @@ import java.util.List;
 import com.ravecraft.mod.core.acoustics.occlusion.Occlusion;
 import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
 import com.ravecraft.mod.core.acoustics.occlusion.PathLoss;
+import com.ravecraft.mod.core.audio.stream.OutputKey;
 
 /**
- * What the sound view shows of one source: the occlusion heard, the blocks the direct path loses in (source to
+ * What the sound view shows of one output, named by its label: the occlusion heard, the blocks the direct path loses in (source to
  * listener, with the loss accumulated from the source), how many were left out, and the detours summed with it.
  * {@code mute} is the combined occlusion; {@code directMute} says the straight path alone is mute (a detour may still
  * carry the sound), its muting block being then the crossing with an infinite loss.
  */
-public record PathView(int sessionId, Vec source, Vec listener, double lossDb, double highLossDb, boolean mute,
-		boolean directMute, List<Crossing> crossings, int truncated, List<Detour> detours) {
+public record PathView(OutputKey key, String label, Vec source, Vec listener, double lossDb, double highLossDb,
+		boolean mute, boolean directMute, List<Crossing> crossings, int truncated, List<Detour> detours) {
 	/** Copies the lists, so the view never changes. */
 	public PathView {
 		crossings = List.copyOf(crossings);
@@ -24,7 +25,8 @@ public record PathView(int sessionId, Vec source, Vec listener, double lossDb, d
 	}
 
 	/** The view of {@code capture}, filled by the occlusion trace that gave {@code occlusion}. */
-	public static PathView of(int sessionId, Vec source, Vec listener, PathCapture capture, Occlusion occlusion) {
+	public static PathView of(OutputKey key, String label, Vec source, Vec listener, PathCapture capture,
+			Occlusion occlusion) {
 		List<PathCapture.Step> steps = capture.steps();
 		List<Crossing> crossings = new ArrayList<>(steps.size());
 		double cumulative = 0;
@@ -42,7 +44,7 @@ public record PathView(int sessionId, Vec source, Vec listener, double lossDb, d
 			detours.add(new Detour(points, captured.lossDb()));
 		}
 		PathLoss direct = capture.direct();
-		return new PathView(sessionId, source, listener, occlusion.lossDb(), occlusion.highLossDb(), occlusion.mute(),
+		return new PathView(key, label, source, listener, occlusion.lossDb(), occlusion.highLossDb(), occlusion.mute(),
 				direct != null && direct.mute(), crossings, capture.truncated(), detours);
 	}
 }

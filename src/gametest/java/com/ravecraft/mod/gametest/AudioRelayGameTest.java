@@ -6,6 +6,7 @@ import com.ravecraft.mod.core.acoustics.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.DeviceProfiles;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.network.AudioRelay;
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
 import com.ravecraft.mod.network.payload.SpeakerHostPayload;
@@ -196,9 +197,9 @@ public class AudioRelayGameTest {
 			// Four times the power doubles the range: about 32 blocks at half volume.
 			AcousticConfig.set(new AcousticSettings(defaults.rolloff(), defaults.fadeFraction(),
 					defaults.audibilityThresholdDb(), defaults.maxRange(),
-					new DeviceProfiles(new DeviceProfile(80, 85, -6, 150), DeviceProfile.PARTY),
+					DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(80, 85, -6, 150)),
 					defaults.occlusion(),
-					defaults.reverb()));
+					defaults.reverb(), defaults.cables()));
 			h.assertTrue(hears(h, pos, playerAt(h, 1), playerAt(h, 30)), "heard with 80 W at half volume");
 		} finally {
 			AcousticConfig.set(defaults);

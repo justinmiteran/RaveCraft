@@ -4,8 +4,10 @@ import com.ravecraft.mod.core.audio.stream.StreamFormat;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.openal.AL10;
+import org.lwjgl.openal.AL11;
 import org.lwjgl.openal.EXTEfx;
 import org.lwjgl.openal.EXTSourceRadius;
 
@@ -27,7 +29,8 @@ final class AlSource {
 	/** Whether the driver has AL_EXT_SOURCE_RADIUS (OpenAL Soft does): without it, no blur of direction. */
 	private final boolean radius;
 	private final Deque<Integer> free = new ArrayDeque<>();
-	private boolean paused;
+	/** Whether it played since it was last cleared. */
+	private boolean started;
 	private float lastHighGain = -1;
 	private float lastRadius = 0;
 	/** Per auxiliary send: its low-pass filter (only its overall gain is used; 0 if none), slot and gain. */
@@ -102,16 +105,67 @@ final class AlSource {
 		return BUFFERS - free.size();
 	}
 
-	/** Stops, detaches the sends and empties the queue, ready for another stream. */
+	/** Stops, detaches the sends and empties the queue, ready for another output. */
 	void reset() {
 		detachSends();
+		stopAndClear();
+	}
+
+	/** Stops and empties the queue; it has not played since. */
+	void stopAndClear() {
 		AL10.alSourceStop(source);
+		// Back to the initial state, so a sample offset set before the next play is kept.
+		AL10.alSourceRewind(source);
 		AL10.alSourcei(source, AL10.AL_BUFFER, 0);
 		free.clear();
 		for (int buffer : buffers) {
 			free.add(buffer);
 		}
-		paused = false;
+		started = false;
+	}
+
+	/** Whether it played since it was last cleared. */
+	boolean started() {
+		return started;
+	}
+
+	/** Whether it stopped: once started, it ran out of blocks. */
+	boolean stopped() {
+		return AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_STOPPED;
+	}
+
+	/** The sample it plays, counted from the start of its first block still queued; read {@link #pendingBlocks()} first. */
+	int sampleOffset() {
+		return AL10.alGetSourcei(source, AL11.AL_SAMPLE_OFFSET);
+	}
+
+	/** Where it starts playing, counted from the start of its first block, before {@link #playAll}. */
+	void sampleOffset(int offset) {
+		AL10.alSourcei(source, AL11.AL_SAMPLE_OFFSET, offset);
+	}
+
+	/** Starts, or resumes, every source of {@code sources} in one call, so they play in step. */
+	static void playAll(List<AlSource> sources) {
+		if (sources.isEmpty()) {
+			return;
+		}
+		AL10.alSourcePlayv(names(sources));
+		sources.forEach(s -> s.started = true);
+	}
+
+	/** Pauses every source of {@code sources} in one call. */
+	static void pauseAll(List<AlSource> sources) {
+		if (!sources.isEmpty()) {
+			AL10.alSourcePausev(names(sources));
+		}
+	}
+
+	private static int[] names(List<AlSource> sources) {
+		int[] names = new int[sources.size()];
+		for (int i = 0; i < names.length; i++) {
+			names[i] = sources.get(i).source;
+		}
+		return names;
 	}
 
 	/** Whether a buffer is free for the next block, after taking back the ones already played. */
@@ -119,14 +173,11 @@ final class AlSource {
 		return pendingBlocks() < BUFFERS;
 	}
 
-	/** Queues one block of 16-bit mono PCM and (re)starts playback if the source ran dry. */
+	/** Queues one block of 16-bit mono PCM; {@link #playAll} starts it. */
 	void queue(ByteBuffer pcm) {
 		int buffer = free.removeFirst();
 		AL10.alBufferData(buffer, AL10.AL_FORMAT_MONO16, pcm, StreamFormat.SAMPLE_RATE);
 		AL10.alSourceQueueBuffers(source, buffer);
-		if (!paused && AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) != AL10.AL_PLAYING) {
-			AL10.alSourcePlay(source);
-		}
 	}
 
 	void place(double x, double y, double z) {
@@ -206,18 +257,6 @@ final class AlSource {
 	void detachSends() {
 		for (int i = 0; i < SENDS; i++) {
 			send(i, 0, 0f);
-		}
-	}
-
-	void pause() {
-		paused = true;
-		AL10.alSourcePause(source);
-	}
-
-	void resume() {
-		paused = false;
-		if (AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_PAUSED) {
-			AL10.alSourcePlay(source);
 		}
 	}
 

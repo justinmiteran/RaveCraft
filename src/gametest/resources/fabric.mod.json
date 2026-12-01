@@ -15,6 +15,8 @@
 			"com.ravecraft.mod.gametest.RoomProbeGameTest",
 			"com.ravecraft.mod.gametest.CarriedSpeakerGameTest",
 			"com.ravecraft.mod.gametest.PartySpeakerGameTest",
+			"com.ravecraft.mod.gametest.LinkedSpeakerGameTest",
+			"com.ravecraft.mod.gametest.MediaPlayerGameTest",
 			"com.ravecraft.mod.gametest.MaterialsGameTest",
 			"com.ravecraft.mod.gametest.MachineGameTest",
 			"com.ravecraft.mod.gametest.MachineRecipesGameTest",
@@ -26,6 +28,11 @@
 			"com.ravecraft.mod.gametest.MachineEnergyGameTest",
 			"com.ravecraft.mod.gametest.MachineBookGameTest",
 			"com.ravecraft.mod.gametest.MachineFillGameTest",
+			"com.ravecraft.mod.gametest.CableNetworkGameTest",
+			"com.ravecraft.mod.gametest.CableDyeGameTest",
+			"com.ravecraft.mod.gametest.CableGestureGameTest",
+			"com.ravecraft.mod.gametest.TripodGameTest",
+			"com.ravecraft.mod.gametest.StreamOutputsGameTest",
 			"com.ravecraft.mod.gametest.RecipeViewerGameTest"
 		]
 	},

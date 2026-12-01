@@ -13,6 +13,7 @@ import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
+import com.ravecraft.mod.core.cable.CableLimits;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.ArrayList;
@@ -158,6 +159,23 @@ class AcousticSettingsJsonTest {
 	}
 
 	@Test
+	void writtenFileIsIndentedByNesting() {
+		StringWriter out = new StringWriter();
+		AcousticSettingsJson.write(AcousticSettings.DEFAULT, out);
+		int depth = 0;
+		for (String line : out.toString().split("\n")) {
+			String trimmed = line.strip();
+			String code = trimmed.startsWith("//") ? "" : trimmed.replaceAll("\"[^\"]*\"", "");
+			int closing = code.startsWith("}") ? 1 : 0;
+			if (!trimmed.isEmpty() && depth > 0) {
+				assertEquals(2 * (depth - closing), line.length() - line.stripLeading().length(), line);
+			}
+			depth += code.chars().filter(c -> c == '{').count() - code.chars().filter(c -> c == '}').count();
+		}
+		assertEquals(0, depth);
+	}
+
+	@Test
 	void writtenDefaultsAreComplete() {
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(AcousticSettings.DEFAULT, out);
@@ -178,7 +196,7 @@ class AcousticSettingsJsonTest {
 				d.bendHighLossDb());
 		AcousticSettings s = AcousticSettings.DEFAULT;
 		AcousticSettings withCustom = new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(),
-				s.maxRange(), s.profiles(), custom, s.reverb());
+				s.maxRange(), s.profiles(), custom, s.reverb(), s.cables());
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(withCustom, out);
 		AcousticSettingsJson.Result r = result(out.toString());
@@ -194,7 +212,7 @@ class AcousticSettingsJsonTest {
 				new EchoSettings(20, 30, 6, 0.3, 0.4, 0.25, 0.7), media);
 		AcousticSettings s = AcousticSettings.DEFAULT;
 		AcousticSettings withCustom = new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(),
-				s.maxRange(), s.profiles(), s.occlusion(), custom);
+				s.maxRange(), s.profiles(), s.occlusion(), custom, s.cables());
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(withCustom, out);
 		AcousticSettingsJson.Result r = result(out.toString());
@@ -220,5 +238,31 @@ class AcousticSettingsJsonTest {
 		assertEquals(0.02, material(o, "stone").absorption());
 		assertEquals(0.01, o.medium("water").surfaceAbsorption());
 		assertFalse(r.complete());
+	}
+
+	@Test
+	void anOldFileTakesTheNewDefaults() {
+		AcousticSettingsJson.Result result = result("{\"profiles\": {\"portable\": {\"powerWatts\": 20}}}");
+		assertFalse(result.complete());
+		assertEquals(new CableLimits(12, 64), result.settings().cables());
+		assertEquals(70, result.settings().profile(SpeakerKind.RUBBER_TOP).lowCutHz());
+	}
+
+	@Test
+	void newSettingsAreClamped() {
+		AcousticSettings s = read("{\"maxCableLength\": 900, \"maxLinkedSpeakers\": 0, \"profiles\": {\"rubber_sub\": "
+				+ "{\"lowCutHz\": 5, \"highCutHz\": 90000}}}");
+		assertEquals(new CableLimits(64, 1), s.cables());
+		assertEquals(20, s.profile(SpeakerKind.RUBBER_SUB).lowCutHz());
+		assertEquals(20_000, s.profile(SpeakerKind.RUBBER_SUB).highCutHz());
+	}
+
+	@Test
+	void writtenDefaultsReadBackWhole() {
+		StringWriter out = new StringWriter();
+		AcousticSettingsWriter.write(AcousticSettings.DEFAULT, out);
+		AcousticSettingsJson.Result result = result(out.toString());
+		assertTrue(result.complete());
+		assertEquals(AcousticSettings.DEFAULT, result.settings());
 	}
 }

@@ -11,13 +11,15 @@ import java.util.Set;
  * Which streams get their occlusion traced on a tick: each stream is refreshed every {@value #PERIOD} ticks, on a
  * slot handed out round-robin when it is first seen. A new stream is traced at once, and a stream whose trace ran out
  * of budget goes first on the next tick. Not thread-safe.
+ *
+ * @param <K> the key of a stream
  */
-public final class OcclusionRota {
+public final class OcclusionRota<K> {
 	/** Ticks between two traces of the same stream. */
 	public static final int PERIOD = 5;
 
-	private final Map<Integer, Integer> slots = new HashMap<>();
-	private final Set<Integer> unfinished = new LinkedHashSet<>();
+	private final Map<K, Integer> slots = new HashMap<>();
+	private final Set<K> unfinished = new LinkedHashSet<>();
 	private int nextSlot;
 
 	/**
@@ -28,24 +30,24 @@ public final class OcclusionRota {
 	 * @param tick the current tick
 	 * @return the ids to trace this tick
 	 */
-	public List<Integer> pick(List<Integer> audibleByGain, long tick) {
-		Set<Integer> due = new LinkedHashSet<>();
-		for (Integer id : audibleByGain) {
+	public List<K> pick(List<K> audibleByGain, long tick) {
+		Set<K> due = new LinkedHashSet<>();
+		for (K id : audibleByGain) {
 			if (!slots.containsKey(id)) {
 				slots.put(id, nextSlot);
 				nextSlot = (nextSlot + 1) % PERIOD;
 				due.add(id);
 			}
 		}
-		Set<Integer> audible = Set.copyOf(audibleByGain);
-		for (Integer id : unfinished) {
+		Set<K> audible = Set.copyOf(audibleByGain);
+		for (K id : unfinished) {
 			if (audible.contains(id)) {
 				due.add(id);
 			}
 		}
 		unfinished.clear();
 		int slot = (int) Math.floorMod(tick, (long) PERIOD);
-		for (Integer id : audibleByGain) {
+		for (K id : audibleByGain) {
 			if (slots.get(id) == slot) {
 				due.add(id);
 			}
@@ -58,7 +60,7 @@ public final class OcclusionRota {
 	 *
 	 * @param id the stream's id
 	 */
-	public void unfinished(int id) {
+	public void unfinished(K id) {
 		unfinished.add(id);
 	}
 
@@ -67,7 +69,7 @@ public final class OcclusionRota {
 	 *
 	 * @param alive the ids still audible
 	 */
-	public void forget(Set<Integer> alive) {
+	public void forget(Set<K> alive) {
 		slots.keySet().retainAll(alive);
 		unfinished.retainAll(alive);
 	}

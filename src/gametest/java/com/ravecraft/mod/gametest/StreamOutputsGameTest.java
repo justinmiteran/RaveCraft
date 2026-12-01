@@ -1,0 +1,140 @@
+package com.ravecraft.mod.gametest;
+
+import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.network.AudioRelay;
+import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.network.payload.StreamOutputsPayload;
+import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.audio.SpeakerCommands;
+import com.ravecraft.mod.world.audio.SpeakerHandle;
+import com.ravecraft.mod.world.audio.SpeakerHostNotices;
+import com.ravecraft.mod.world.audio.SpeakerHosts;
+import com.ravecraft.mod.world.audio.SpeakerOutput;
+import com.ravecraft.mod.world.audio.StreamOutputNotices;
+import com.ravecraft.mod.world.audio.StreamSessions;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+
+/** What a playing media player tells clients: the speakers its sound comes out of. */
+public class StreamOutputsGameTest {
+	private static final BlockPos PLAYER = new BlockPos(1, 2, 1);
+	private static final BlockPos TOP = new BlockPos(7, 2, 1);
+	private static final BlockPos SUB = new BlockPos(7, 2, 4);
+	private static final int QUIET = 1;
+
+	private static UUID poweredPlayer(GameTestHelper h) {
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
+		h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).togglePower();
+		return h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).data().id();
+	}
+
+	/** A powered player linked to a top. */
+	private static UUID linkedPlayer(GameTestHelper h) {
+		UUID id = poweredPlayer(h);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
+		return id;
+	}
+
+	private static SpeakerHandle handle(GameTestHelper h, UUID id) {
+		return SpeakerHosts.handle(h.getLevel().getServer(), id).orElseThrow();
+	}
+
+	private static int session(UUID id) {
+		return StreamSessions.table().byKey(id).orElseThrow().id();
+	}
+
+	private static List<BlockPos> outputs(int session) {
+		return StreamOutputNotices.noticeOf(session).orElseThrow().outputs().stream()
+				.map(StreamOutputsPayload.Output::pos).toList();
+	}
+
+	private static ServerPlayer at(GameTestHelper h, Vec3 pos) {
+		ServerPlayer player = h.makeMockServerPlayerInLevel();
+		player.setPos(pos);
+		return player;
+	}
+
+	@GameTest(maxTicks = 40)
+	public void playerRelaysFromItsSpeakers(GameTestHelper h) {
+		UUID id = linkedPlayer(h);
+		ServerPlayer owner = Clicks.player(h);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		SpeakerCommands.command(owner, id, Command.VOLUME, Optional.empty(), QUIET);
+		double radius = AudioRelay.relayRadius(handle(h, id), SpeakerKind.RUBBER_TOP);
+		h.assertTrue(radius > 0, "a quiet top is still heard");
+		Vec3 top = Vec3.atCenterOf(h.absolutePos(TOP));
+		ServerPlayer far = at(h, top.add(radius - 2, 0, 0));
+		ServerPlayer near = at(h, top.add(-(radius + 2), 0, 0));
+		h.runAfterDelay(3, () -> {
+			Set<ServerPlayer> listeners = AudioRelay.listeners(handle(h, id), owner.getUUID());
+			h.assertTrue(listeners.contains(far), "heard near the top, far from the player");
+			h.assertFalse(listeners.contains(near), "not heard near the player, out of reach of the top");
+			h.assertFalse(listeners.contains(owner), "the owner plays it itself");
+			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner, far, near);
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void outputsFollowTheGraph(GameTestHelper h) {
+		UUID id = poweredPlayer(h);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		ServerPlayer owner = Clicks.player(h);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		int session = session(id);
+		h.assertValueEqual(outputs(session), List.of(), "no speaker yet");
+		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
+		h.runAfterDelay(2, () -> {
+			h.assertValueEqual(outputs(session), List.of(h.absolutePos(TOP)), "the new top");
+			CableNetworkGameTest.network(h).unplug(h.absolutePos(TOP), 0);
+		});
+		h.runAfterDelay(4, () -> {
+			h.assertValueEqual(outputs(session), List.of(), "unplugged");
+			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void aListenerGetsTheOutputsBeforeItsFirstChunk(GameTestHelper h) {
+		UUID id = linkedPlayer(h);
+		ServerPlayer owner = Clicks.player(h);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		int session = session(id);
+		ServerPlayer listener = (ServerPlayer) h.makeMockServerPlayer(GameType.SURVIVAL);
+		h.assertTrue(SpeakerHostNotices.tellHost(listener, session), "host told");
+		h.assertTrue(StreamOutputNotices.tellOutputs(listener, session), "outputs told");
+		h.assertFalse(StreamOutputNotices.tellOutputs(listener, session), "not told twice");
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_SUB, SUB);
+		CableNetworkGameTest.link(h, TOP, 1, SUB, 0, Segment.NO_COLOR);
+		h.runAfterDelay(2, () -> {
+			h.assertTrue(StreamOutputNotices.tellOutputs(listener, session), "told again after a change");
+			h.assertFalse(StreamOutputNotices.tellOutputs(listener, session), "once per change");
+			h.assertValueEqual(outputs(session).size(), 2, "top and sub");
+			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
+		});
+	}
+
+	@GameTest
+	public void standaloneSpeakerSendsNoOutputs(GameTestHelper h) {
+		BlockPos pos = SharedQueueGameTest.poweredSpeaker(h);
+		ServerPlayer owner = SharedQueueGameTest.online(h, 2);
+		UUID id = Speakers.idAt(h, pos);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		h.assertTrue(StreamOutputNotices.noticeOf(session(id)).isEmpty(), "no outputs notice");
+		List<SpeakerOutput> outputs = handle(h, id).outputs();
+		h.assertValueEqual(outputs.size(), 1, "itself");
+		h.assertValueEqual(outputs.getFirst().kind(), SpeakerKind.PORTABLE, "its kind");
+		h.assertValueEqual(outputs.getFirst().block(), Optional.of(pos), "its block");
+		SharedQueueGameTest.finish(h, pos, owner);
+	}
+}

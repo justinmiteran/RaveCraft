@@ -1,11 +1,13 @@
 package com.ravecraft.mod.network;
 
 import com.ravecraft.mod.config.AcousticConfig;
+import com.ravecraft.mod.core.acoustics.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.Propagation;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import com.ravecraft.mod.core.audio.stream.StreamFormat;
 import com.ravecraft.mod.core.audio.stream.TokenBucket;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
 import com.ravecraft.mod.network.payload.RelayedChunkPayload;
 import com.ravecraft.mod.world.audio.NowPlaying;
@@ -13,14 +15,18 @@ import com.ravecraft.mod.network.payload.StreamClosePayload;
 import com.ravecraft.mod.world.audio.SpeakerHandle;
 import com.ravecraft.mod.world.audio.SpeakerHostNotices;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
+import com.ravecraft.mod.world.audio.SpeakerOutput;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
+import com.ravecraft.mod.world.audio.StreamOutputNotices;
 import com.ravecraft.mod.world.audio.StreamSessions;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -73,10 +79,10 @@ public final class AudioRelay {
 		}
 		SpeakerHandle speaker = host.get();
 		RelayedChunkPayload relayed = new RelayedChunkPayload(chunk.sessionId(), speaker.id(), chunk.seq(), chunk.frames());
-		for (ServerPlayer listener : listeners(speaker.level(), speaker.position(), session.owner(), speaker.trackers(),
-				relayRadius(speaker))) {
+		for (ServerPlayer listener : listeners(speaker, session.owner())) {
 			// Where it plays and what, before the first chunk: a listener walking into range mid-track learns both.
 			SpeakerHostNotices.tellHost(listener, chunk.sessionId());
+			StreamOutputNotices.tellOutputs(listener, chunk.sessionId());
 			NowPlaying.tell(listener, chunk.sessionId());
 			Net.send(listener, relayed);
 		}
@@ -90,11 +96,41 @@ public final class AudioRelay {
 	 * @return the radius, in blocks
 	 */
 	public static double relayRadius(SpeakerHandle speaker) {
+		return speaker.kind().map(kind -> relayRadius(speaker, kind)).orElse(0.0);
+	}
+
+	/**
+	 * How far an output of {@code kind} of {@code speaker} is relayed, at the volume of {@code speaker}: for a media
+	 * player, its volume and power drive every speaker linked to it. 0 when it is unpowered.
+	 *
+	 * @param speaker the speaker, or media player
+	 * @param kind the kind of the output
+	 * @return the radius, in blocks
+	 */
+	public static double relayRadius(SpeakerHandle speaker, SpeakerKind kind) {
 		if (!speaker.powered()) {
 			return 0;
 		}
 		double volume = speaker.data().settings().volume() / (double) SpeakerSettings.MAX_VOLUME;
-		return Propagation.relayRadius(AcousticConfig.get(), AcousticConfig.get().profile(speaker.kind()), volume);
+		AcousticSettings settings = AcousticConfig.get();
+		return Propagation.relayRadius(settings, settings.profile(kind), volume);
+	}
+
+	/**
+	 * The players who hear {@code speaker}: those tracking one of its outputs and within its relay radius, owner
+	 * excluded.
+	 *
+	 * @param speaker the speaker, or media player
+	 * @param owner the player streaming
+	 * @return the players to relay to
+	 */
+	public static Set<ServerPlayer> listeners(SpeakerHandle speaker, UUID owner) {
+		Set<ServerPlayer> listeners = new LinkedHashSet<>();
+		for (SpeakerOutput output : speaker.outputs()) {
+			listeners.addAll(listeners(speaker.level(), output.position(), owner, speaker.trackers(output),
+					relayRadius(speaker, output.kind())));
+		}
+		return listeners;
 	}
 
 	/**

@@ -4,6 +4,8 @@ import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.BlockPos;
@@ -19,7 +21,7 @@ record BlockHandle(ServerLevel level, BlockPos pos, SpeakerBlockEntity speaker) 
 	}
 
 	@Override
-	public SpeakerKind kind() {
+	public Optional<SpeakerKind> kind() {
 		return speaker.kind();
 	}
 
@@ -53,5 +55,17 @@ record BlockHandle(ServerLevel level, BlockPos pos, SpeakerBlockEntity speaker) 
 	@Override
 	public Collection<ServerPlayer> trackers() {
 		return PlayerLookup.tracking(level, pos);
+	}
+
+	/** A media player sounds from its loaded speakers, a speaker from itself. */
+	@Override
+	public List<SpeakerOutput> outputs() {
+		return speaker.kind().isPresent() ? SpeakerHandle.super.outputs() : PlayerOutputs.of(level, pos, id());
+	}
+
+	/** The players tracking the chunk of the output. */
+	@Override
+	public Collection<ServerPlayer> trackers(SpeakerOutput output) {
+		return output.block().map(block -> PlayerLookup.tracking(level, block)).orElseGet(this::trackers);
 	}
 }

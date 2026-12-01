@@ -52,13 +52,13 @@ public final class AcousticDebugInfo {
 		AcousticSettings settings = AcousticSettingsClient.get();
 		Vec3 ear = AcousticRenderer.listener();
 		List<SpeakerRow> rows = new ArrayList<>();
-		for (RenderStream stream : AcousticRenderer.streams()) {
-			if (!OcclusionScheduler.isAudible(settings, stream, ear)) {
+		for (RenderOutput output : AcousticRenderer.outputs()) {
+			if (!OcclusionScheduler.isAudible(settings, output, ear)) {
 				continue;
 			}
-			double distance = ear.distanceTo(new Vec3(stream.x, stream.y, stream.z));
-			rows.add(new SpeakerRow(stream.sessionId, distance, stream.heardGain, stream.sounding,
-					stream.occlusionKnown, stream.occlusionLossDb, stream.occlusionHighLossDb, stream.reverbSlot));
+			double distance = ear.distanceTo(new Vec3(output.x, output.y, output.z));
+			rows.add(new SpeakerRow(output.label(), distance, output.heardGain, output.sounding,
+					output.occlusionKnown, output.occlusionLossDb, output.occlusionHighLossDb, output.reverbSlot));
 		}
 		return AcousticDebug.speakers(rows, AcousticRenderer.maxSources(), SHOWN_SPEAKERS);
 	}
@@ -92,12 +92,12 @@ public final class AcousticDebugInfo {
 	public static List<String> streams() {
 		long now = Util.getMillis();
 		ClientLevel level = Minecraft.getInstance().level;
-		List<RenderStream> streams = new ArrayList<>();
-		AcousticRenderer.streams().forEach(streams::add);
+		List<RenderSession> streams = new ArrayList<>();
+		AcousticRenderer.sessions().forEach(streams::add);
 		streams.sort(Comparator.comparingInt(stream -> stream.sessionId));
 		List<StreamRow> rows = new ArrayList<>();
 		Map<Integer, Rate> seen = new HashMap<>();
-		for (RenderStream stream : streams) {
+		for (RenderSession stream : streams) {
 			PlayoutStats stats = stream.playout.stats();
 			Rate rate = RATES.get(stream.sessionId);
 			if (rate == null || stats.receivedBytes() < rate.bytes) {
@@ -128,7 +128,7 @@ public final class AcousticDebugInfo {
 	}
 
 	/** The track the speaker of {@code stream} is playing, when it is a block whose block entity knows it. */
-	private static Optional<QueueEntry> current(@Nullable ClientLevel level, RenderStream stream) {
+	private static Optional<QueueEntry> current(@Nullable ClientLevel level, RenderSession stream) {
 		Optional<BlockPos> block = ClientSpeakerHosts.get(stream.speakerId).flatMap(SpeakerHostPayload::block);
 		if (level != null && block.isPresent() && level.getBlockEntity(block.get()) instanceof SpeakerBlockEntity speaker
 				&& speaker.data().id().equals(stream.speakerId)) {

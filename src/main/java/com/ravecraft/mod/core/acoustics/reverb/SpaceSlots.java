@@ -1,8 +1,10 @@
 package com.ravecraft.mod.core.acoustics.reverb;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /** Chooses which speakers' spaces occupy the two speaker-reverb slots (S1, S2). */
 public final class SpaceSlots {
@@ -12,54 +14,49 @@ public final class SpaceSlots {
 	}
 
 	/**
-	 * Returns a new array of length {@link #SLOTS} holding the loudest session ids with gain above
-	 * zero. An id present in {@code previous} and still selected keeps its index; the others fill the
-	 * free indexes in loudness order. Ties are broken by the smaller session id.
+	 * The loudest keys with a gain above zero, one per slot: a key of {@code previous} still selected keeps its slot;
+	 * the others fill the free slots in loudness order. Ties go to the smaller key.
 	 *
-	 * @param outsideGains the gain of each session outside the listener's space
-	 * @param previous the last assignment
-	 * @return the session id of each slot, or null
+	 * @param <K> the key of a session, or of one output of a session
+	 * @param outsideGains the gain of each key outside the listener's space
+	 * @param previous the last assignment, possibly shorter than {@link #SLOTS}
+	 * @return the key of each slot, or null, {@link #SLOTS} long
 	 */
-	public static Integer[] assign(Map<Integer, Double> outsideGains, Integer[] previous) {
-		List<Integer> ranked = ranked(outsideGains);
-		Integer[] result = new Integer[SLOTS];
-		List<Integer> unplaced = new ArrayList<>(ranked);
-		if (previous != null) {
-			for (int i = 0; i < Math.min(SLOTS, previous.length); i++) {
-				Integer p = previous[i];
-				if (p != null && unplaced.remove(p)) {
-					result[i] = p;
-				}
+	public static <K extends Comparable<K>> List<@Nullable K> assign(Map<K, Double> outsideGains,
+			List<@Nullable K> previous) {
+		List<K> unplaced = ranked(outsideGains);
+		List<@Nullable K> result = new ArrayList<>(Collections.<@Nullable K>nCopies(SLOTS, null));
+		for (int i = 0; i < Math.min(SLOTS, previous.size()); i++) {
+			K p = previous.get(i);
+			if (p != null && unplaced.remove(p)) {
+				result.set(i, p);
 			}
 		}
 		int free = 0;
-		for (Integer id : unplaced) {
-			while (result[free] != null) {
+		for (K key : unplaced) {
+			while (result.get(free) != null) {
 				free++;
 			}
-			result[free] = id;
+			result.set(free, key);
 		}
 		return result;
 	}
 
-	/** The ids with a gain above zero, loudest first and the smaller id first on a tie, at most {@link #SLOTS}. */
-	private static List<Integer> ranked(Map<Integer, Double> outsideGains) {
-		List<Map.Entry<Integer, Double>> ranked = new ArrayList<>();
-		for (Map.Entry<Integer, Double> e : outsideGains.entrySet()) {
+	/** The keys with a gain above zero, loudest first then smallest, at most one per slot. */
+	private static <K extends Comparable<K>> List<K> ranked(Map<K, Double> outsideGains) {
+		List<Map.Entry<K, Double>> ranked = new ArrayList<>();
+		for (Map.Entry<K, Double> e : outsideGains.entrySet()) {
 			Double g = e.getValue();
 			if (g != null && g > 0 && !Double.isNaN(g)) {
 				ranked.add(e);
 			}
 		}
-		ranked.sort((a, b) -> {
-			int c = Double.compare(b.getValue(), a.getValue());
-			return c != 0 ? c : Integer.compare(a.getKey(), b.getKey());
-		});
-		List<Integer> ids = new ArrayList<>();
+		ranked.sort(Map.Entry.<K, Double>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()));
+		List<K> keys = new ArrayList<>();
 		for (int j = 0; j < Math.min(SLOTS, ranked.size()); j++) {
-			ids.add(ranked.get(j).getKey());
+			keys.add(ranked.get(j).getKey());
 		}
-		return ids;
+		return keys;
 	}
 
 	/**

@@ -1,12 +1,14 @@
 package com.ravecraft.mod.registry;
 
+import com.mojang.serialization.Codec;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.component.SpeakerData;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 
-/** Data components: the speaker's data carried by its item. */
+/** Data components: a speaker's data, and whether a linked speaker has its grille. */
 public final class ModDataComponents {
 	public static final DataComponentType<SpeakerData> SPEAKER = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
@@ -14,6 +16,15 @@ public final class ModDataComponents {
 			DataComponentType.<SpeakerData>builder()
 					.persistent(SpeakerData.CODEC)
 					.networkSynchronized(SpeakerData.STREAM_CODEC)
+					.build());
+
+	/** Whether a top or a sub has its grille. */
+	public static final DataComponentType<Boolean> GRILLE = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			RaveCraft.id("grille"),
+			DataComponentType.<Boolean>builder()
+					.persistent(Codec.BOOL)
+					.networkSynchronized(ByteBufCodecs.BOOL)
 					.build());
 
 	private ModDataComponents() {

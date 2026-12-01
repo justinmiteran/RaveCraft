@@ -64,7 +64,7 @@ public class MachineRecipesGameTest {
 
 	@GameTest
 	public void moldsAreToolsInTheTag(GameTestHelper h) {
-		h.assertValueEqual(ModItems.molds().size(), 4, "four molds");
+		h.assertValueEqual(ModItems.molds().size(), 5, "five molds");
 		for (Item mold : ModItems.molds()) {
 			ItemStack stack = new ItemStack(mold);
 			h.assertValueEqual(stack.getMaxStackSize(), 1, mold + " stack size");
@@ -77,7 +77,7 @@ public class MachineRecipesGameTest {
 	@GameTest
 	public void moldCraftsExist(GameTestHelper h) {
 		List<Item> shapes = List.of(Items.HEAVY_WEIGHTED_PRESSURE_PLATE, Items.IRON_BLOCK, ModItems.MEMBRANE,
-				ModItems.PLASTIC_SHEET);
+				ModItems.PLASTIC_SHEET, ModItems.COPPER_WIRE);
 		for (int i = 0; i < shapes.size(); i++) {
 			Item mold = ModItems.molds().get(i);
 			String name = mold.builtInRegistryHolder().key().identifier().getPath();

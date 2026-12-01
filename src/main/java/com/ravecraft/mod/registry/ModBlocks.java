@@ -4,9 +4,16 @@ import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.block.CoilWinderBlock;
 import com.ravecraft.mod.block.EtcherBlock;
 import com.ravecraft.mod.block.ExtruderBlock;
+import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.MagnetizerBlock;
+import com.ravecraft.mod.block.MediaPlayerBlock;
 import com.ravecraft.mod.block.PartySpeakerBlock;
 import com.ravecraft.mod.block.PortableSpeakerBlock;
+import com.ravecraft.mod.block.TripodBlock;
+import com.ravecraft.mod.block.TrussBlock;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.item.LinkedSpeakerItem;
+import com.ravecraft.mod.item.MediaPlayerItem;
 import com.ravecraft.mod.item.SpeakerItem;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -32,6 +39,9 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Blocks and their block items. */
 public final class ModBlocks {
@@ -51,6 +61,28 @@ public final class ModBlocks {
 			SpeakerItem::new, new Item.Properties().stacksTo(1)
 					// Worn on the back in the chest slot; no asset id, so no armor model: BackSpeakerRenderer draws it.
 					.component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.CHEST).build()));
+
+	public static final Block MEDIA_PLAYER = register("media_player", MediaPlayerBlock::new,
+			BlockBehaviour.Properties.of()
+					.mapColor(MapColor.COLOR_GRAY)
+					.sound(SoundType.METAL)
+					.strength(1.0F)
+					.noOcclusion(),
+			MediaPlayerItem::new, new Item.Properties().stacksTo(1));
+
+	public static final Block RUBBER_TOP = linkedSpeaker("rubber_top", SpeakerKind.RUBBER_TOP,
+			Shapes.or(Block.box(2, 0, 3, 14, 16, 14), Block.box(2, 0, 2, 14, 16, 3)));
+	public static final Block MOLDED_TOP = linkedSpeaker("molded_top", SpeakerKind.MOLDED_TOP,
+			Block.box(1, 0, 2, 15, 16, 14));
+	public static final Block RUBBER_SUB = linkedSpeaker("rubber_sub", SpeakerKind.RUBBER_SUB, Shapes.block());
+	public static final Block MOLDED_SUB = linkedSpeaker("molded_sub", SpeakerKind.MOLDED_SUB,
+			Block.box(0, 0, 1, 16, 16, 16));
+	public static final Block SPEAKER_TRIPOD = registerSimple("speaker_tripod", TripodBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL).strength(1.0F)
+					.noOcclusion().pushReaction(PushReaction.POPPED));
+	public static final Block SPEAKER_TRUSS = registerSimple("speaker_truss", TrussBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL).strength(1.0F)
+					.noOcclusion());
 
 	public static final Block OIL_SHALE = registerSimple("oil_shale",
 			p -> new DropExperienceBlock(UniformInt.of(0, 2), p),
@@ -106,13 +138,31 @@ public final class ModBlocks {
 	}
 
 	/**
-	 * Every speaker block, whatever its kind: the blocks the speaker block entity type covers, in creative tab
-	 * order.
+	 * Every speaker block with its own queue, whatever its kind, in creative tab order.
 	 *
 	 * @return the speaker blocks
 	 */
 	public static List<Block> speakers() {
 		return List.of(PORTABLE_SPEAKER, PARTY_SPEAKER);
+	}
+
+	/**
+	 * Every block with a queue, in creative tab order: the speakers, then the media player. The blocks the speaker
+	 * block entity type covers.
+	 *
+	 * @return the blocks that play
+	 */
+	public static List<Block> sources() {
+		return List.of(PORTABLE_SPEAKER, PARTY_SPEAKER, MEDIA_PLAYER);
+	}
+
+	/**
+	 * The tops then the subs: the blocks the linked speaker block entity type covers.
+	 *
+	 * @return the linked speaker blocks
+	 */
+	public static List<Block> linkedSpeakers() {
+		return List.of(RUBBER_TOP, MOLDED_TOP, RUBBER_SUB, MOLDED_SUB);
 	}
 
 	/**
@@ -179,6 +229,17 @@ public final class ModBlocks {
 	/** Registers stairs shaped after {@code base}. */
 	private static Block stairs(String name, Block base, SoundType sound) {
 		return registerSimple(name, p -> new StairBlock(base.defaultBlockState(), p), shale(sound));
+	}
+
+	/** Registers a top or a sub, its grille on, outlined by {@code north} when it faces north. */
+	private static Block linkedSpeaker(String name, SpeakerKind kind, VoxelShape north) {
+		return register(name, p -> new LinkedSpeakerBlock(p, kind, north),
+				BlockBehaviour.Properties.of()
+						.mapColor(MapColor.COLOR_GRAY)
+						.sound(SoundType.METAL)
+						.strength(1.0F)
+						.noOcclusion(),
+				LinkedSpeakerItem::new, new Item.Properties().component(ModDataComponents.GRILLE, true));
 	}
 
 	/** Registers a block with a plain {@link BlockItem}. */

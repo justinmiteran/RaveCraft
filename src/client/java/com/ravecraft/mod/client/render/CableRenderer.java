@@ -1,0 +1,154 @@
+package com.ravecraft.mod.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.blockentity.CableView;
+import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.CableCurve;
+import com.ravecraft.mod.core.cable.Segment;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Draws the cables a device hangs: each cable is drawn by one of its two ends only ({@link CableView#draws()}), with
+ * a plug at both sockets. A cable's points, lying on the ground where they would cross it, are computed again
+ * when the device's cables change and once a second for the ground under them; their light is sampled every frame.
+ * Drawn off screen too, since a cable leaves its block.
+ *
+ * @param <T> the device's block entity
+ */
+public final class CableRenderer<T extends BlockEntity & CableDevice>
+		implements BlockEntityRenderer<T, CableRenderer.State> {
+	private static final int VIEW_DISTANCE = 64;
+	/** How often, in ticks, the cables look again at the ground under them. */
+	private static final long GROUND_TICKS = 20;
+	/** The cables last computed for each device; render states are made afresh every frame. */
+	private final Map<BlockEntity, Computed> computed = new WeakHashMap<>();
+
+	/** The views a device's cables were computed from, when, and those cables. */
+	private record Computed(List<CableView> views, long time, List<Hanging> cables) {
+	}
+
+	/**
+	 * One cable as it hangs.
+	 *
+	 * @param points its points, in the world
+	 * @param color its colour as 0xRRGGBB
+	 * @param from its socket on the drawing device
+	 * @param to its socket on the other device
+	 * @param otherEnd the other device's block
+	 */
+	private record Hanging(List<Vec> points, int color, Vec from, Vec to, BlockPos otherEnd) {
+	}
+
+	/**
+	 * One cable ready to submit.
+	 *
+	 * @param cable the cable
+	 * @param lights the light at each of its points
+	 * @param fromOut the way out of the drawing device's back, if known
+	 * @param toOut the way out of the other device's back, if known
+	 */
+	record Drawn(Hanging cable, int[] lights, Optional<Direction> fromOut, Optional<Direction> toOut) {
+	}
+
+	/** What a device's renderer draws this frame. */
+	public static final class State extends BlockEntityRenderState {
+		final List<Drawn> cables = new ArrayList<>();
+	}
+
+	@Override
+	public State createRenderState() {
+		return new State();
+	}
+
+	@Override
+	public void extractRenderState(T device, State state, float partialTicks, Vec3 cameraPosition,
+			ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+		BlockEntityRenderState.extractBase(device, state, breakProgress);
+		Level level = device.getLevel();
+		if (level == null) {
+			return;
+		}
+		for (Hanging cable : hanging(device, level)) {
+			state.cables.add(new Drawn(cable, CableMesh.lights(cable.points(), level),
+					back(level, device.getBlockPos()), back(level, cable.otherEnd())));
+		}
+	}
+
+	/** The cables {@code device} draws, computed again when its views changed or the ground may have. */
+	private List<Hanging> hanging(T device, Level level) {
+		List<CableView> views = device.cables();
+		long time = level.getGameTime();
+		Computed known = computed.get(device);
+		if (known == null || !known.views().equals(views) || Math.abs(time - known.time()) >= GROUND_TICKS) {
+			known = new Computed(views, time, compute(views, level, device.getBlockPos()));
+			computed.put(device, known);
+		}
+		return known.cables();
+	}
+
+	/** Each cable this device draws, shaped from the tip of one plug to the tip of the other, lying on the ground. */
+	private static List<Hanging> compute(List<CableView> views, Level level, BlockPos self) {
+		CableCurve.Ground ground = CableGround.of(level);
+		Optional<Direction> selfOut = back(level, self);
+		List<Hanging> cables = new ArrayList<>();
+		for (CableView view : views) {
+			if (view.draws()) {
+				int color = view.color() == Segment.NO_COLOR ? CableMesh.UNDYED : view.color();
+				BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
+				Optional<Direction> otherOut = back(level, otherEnd);
+				List<Vec> curve = CableCurve.points(CableMesh.plugTip(view.from(), selfOut),
+						CableMesh.plugTip(view.to(), otherOut), ground);
+				List<Vec> points = CableMesh.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
+				cables.add(new Hanging(points, color, view.from(), view.to(), otherEnd));
+			}
+		}
+		return cables;
+	}
+
+	/** The way out of the back of the device at {@code pos}, when it has a facing. */
+	private static Optional<Direction> back(Level level, BlockPos pos) {
+		return level.getBlockState(pos).getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
+	}
+
+	@Override
+	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		BlockPos pos = state.blockPos;
+		Vec origin = new Vec(pos.getX(), pos.getY(), pos.getZ());
+		for (Drawn drawn : state.cables) {
+			Hanging cable = drawn.cable();
+			int[] lights = drawn.lights();
+			CableMesh.submit(poseStack, collector, cable.points(), lights, cable.color(), origin);
+			drawn.fromOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.from(), out,
+					CableMesh.plugPaint(lights[0], cable.color()), origin));
+			drawn.toOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.to(), out,
+					CableMesh.plugPaint(lights[lights.length - 1], cable.color()), origin));
+		}
+	}
+
+	@Override
+	public boolean shouldRenderOffScreen() {
+		return true;
+	}
+
+	@Override
+	public int getViewDistance() {
+		return VIEW_DISTANCE;
+	}
+}

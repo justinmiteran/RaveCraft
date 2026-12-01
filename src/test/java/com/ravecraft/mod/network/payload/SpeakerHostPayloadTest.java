@@ -34,14 +34,14 @@ class SpeakerHostPayloadTest {
 	@Test
 	void roundTripsKindAndPlace() {
 		SpeakerHostPayload carried = new SpeakerHostPayload(SPEAKER, OVERWORLD, Optional.empty(), 17,
-				SpeakerKind.PARTY, Optional.of(CarryPlace.BACK), 55, true);
+				Optional.of(SpeakerKind.PARTY), Optional.of(CarryPlace.BACK), 55, true);
 		assertEquals(carried, roundTrip(carried));
 	}
 
 	@Test
-	void roundTripsBlockWithoutPlace() {
+	void roundTripsBlockWithoutKindNorPlace() {
 		SpeakerHostPayload block = new SpeakerHostPayload(SPEAKER, OVERWORLD, Optional.of(new BlockPos(1, 2, 3)),
-				SpeakerHostPayload.NO_ENTITY, SpeakerKind.PORTABLE, Optional.empty(), 0, false);
+				SpeakerHostPayload.NO_ENTITY, Optional.empty(), Optional.empty(), 0, false);
 		assertEquals(block, roundTrip(block));
 	}
 

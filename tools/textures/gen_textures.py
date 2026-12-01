@@ -19,6 +19,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import cable_parts  # sibling module: parts of the linked speakers and their cables
+import linked_speakers  # sibling module: tops, subs, their grille and the stands
 import machines  # sibling module: coil winder, its products and the machine screen
 import materials  # sibling module: shale family, ores, raw materials
 
@@ -29,6 +31,7 @@ BLOCK_DIR = ASSETS / "textures/block"
 ITEM_DIR = ASSETS / "textures/item"
 GUI_DIR = ASSETS / "textures/gui/sprites"
 CONTAINER_DIR = ASSETS / "textures/gui/container"
+ENTITY_DIR = ASSETS / "textures/entity"
 ICON = ASSETS / "icon.png"
 PREVIEW = ROOT / "art/textures/preview.png"
 S = 16
@@ -405,6 +408,9 @@ ITEMS.update(materials.ITEMS)
 BLOCKS.update(machines.BLOCKS)
 ANIMATED.update(machines.ANIMATED)
 ITEMS.update(machines.ITEMS)
+ITEMS.update(cable_parts.ITEMS)
+ITEMS.update(linked_speakers.ITEMS)
+BLOCKS.update(linked_speakers.BLOCKS)
 
 
 # ---------------------------------------------------------------- GUI sprites (speaker screen)
@@ -769,6 +775,11 @@ def main():
         if args.only and args.only != name:
             continue
         img = fn(); save_gui(name, img, scaling); tiles.append((name, img))
+    for name, fn in linked_speakers.ENTITY.items():
+        if args.only and args.only != name:
+            continue
+        ENTITY_DIR.mkdir(parents=True, exist_ok=True)
+        img = fn(); img.save(ENTITY_DIR / f"{name}.png"); tiles.append((name, img))
     for name, fn in machines.CONTAINERS.items():
         if args.only and args.only != name:
             continue

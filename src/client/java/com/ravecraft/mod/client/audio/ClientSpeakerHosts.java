@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.audio;
 
+import com.ravecraft.mod.client.audio.render.ClientStreamOutputs;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.network.payload.SpeakerHostPayload;
 import java.util.Iterator;
@@ -89,8 +90,9 @@ public final class ClientSpeakerHosts {
 		return entity == null ? null : entity.position();
 	}
 
-	/** Forgets every host. */
+	/** Forgets every host, and the outputs of every media player. */
 	public static void clear() {
 		HOSTS.clear();
+		ClientStreamOutputs.clear();
 	}
 }

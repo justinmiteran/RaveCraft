@@ -35,6 +35,8 @@ public class LayFeedbackGameTest {
 	private static final int REPEAT = 4;
 	/** How long a clip just fixed or reached stays out of reach of a take-back. */
 	private static final int SETTLED = 10;
+	/** How long a click is held down, in ticks. */
+	private static final int HELD = 40;
 
 	/** Three stone blocks in a row, west to east, and the devices. */
 	private static void blocks(GameTestHelper h) {
@@ -186,10 +188,33 @@ public class LayFeedbackGameTest {
 			h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 1, "the clip stays");
 			h.assertValueEqual(stack.getCount(), fixed, "nothing refunded, nothing spent");
 		});
-		h.runAfterDelay(SETTLED, () -> {
+		h.runAfterDelay(REPEAT + SETTLED, () -> {
 			click(h, player, WEST, onTop(h, WEST, 0, 0), stack);
 			h.assertTrue(PendingCables.of(player).orElseThrow().clips().isEmpty(), "taken back once settled");
 			h.assertValueEqual(stack.getCount(), fixed + 1, "refunded");
+			SharedQueueGameTest.leave(h, player);
+			h.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 80)
+	public void aClickHeldLongTakesNothingBack(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		blocks(h);
+		ItemStack stack = CableGestureGameTest.cables(STACK);
+		Clicks.click(h, player, TOP, stack, false);
+		click(h, player, WEST, onTop(h, WEST, 0, 0), stack);
+		for (int tick = REPEAT; tick <= HELD; tick += REPEAT) {
+			h.runAfterDelay(tick, () -> {
+				click(h, player, WEST, onTop(h, WEST, 0, 0), stack);
+				h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 1, "the clip stays");
+				h.assertValueEqual(stack.getCount(), STACK - 1, "one cable charged");
+			});
+		}
+		h.runAfterDelay(HELD + SETTLED + 2, () -> {
+			click(h, player, WEST, onTop(h, WEST, 0, 0), stack);
+			h.assertTrue(PendingCables.of(player).orElseThrow().clips().isEmpty(), "taken back by a new click");
+			h.assertValueEqual(stack.getCount(), STACK, "refunded");
 			SharedQueueGameTest.leave(h, player);
 			h.succeed();
 		});
@@ -205,7 +230,7 @@ public class LayFeedbackGameTest {
 			click(h, player, MIDDLE, onTop(h, MIDDLE, 0, 0), stack);
 			h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 2, "the end stays");
 		});
-		h.runAfterDelay(SETTLED, () -> {
+		h.runAfterDelay(REPEAT + SETTLED, () -> {
 			click(h, player, MIDDLE, onTop(h, MIDDLE, 0, 0), stack);
 			h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 1, "taken back once settled");
 			SharedQueueGameTest.leave(h, player);

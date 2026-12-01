@@ -64,8 +64,9 @@ public final class PendingCables {
 	 * @param paid how many cable items the lay holds, given back if the cable is cancelled: its paid clips, plus one when
 	 *        it owns its piece
 	 * @param owned whether the lay owns its piece of cable, because it came from the world
-	 * @param settled the server tick its end was last fixed or reached: until {@link #SETTLE_TICKS} later, a click on
-	 *        a clip of the lay is a held click repeating, which takes nothing back
+	 * @param settled the server tick its end was last fixed or reached, or a click on its clips last held: until
+	 *        {@link #SETTLE_TICKS} later, a click on a clip of the lay is a held click repeating, which takes nothing
+	 *        back
 	 */
 	public record Start(ResourceKey<Level> level, BlockPos pos, int socket, int color, List<Clip> clips, int paid,
 			boolean owned, long settled) {
@@ -190,7 +191,8 @@ public final class PendingCables {
 	 * @param face the clicked face
 	 * @param hit the clicked point
 	 * @return whether the click aimed a clip of the lay; a held click repeating on a clip just fixed or reached takes
-	 *         nothing back but is still used up, so that it fixes no clip over it either
+	 *         nothing back but is still used up, so that it fixes no clip over it either, and keeps the lay settled:
+	 *         only a new click, {@link #SETTLE_TICKS} after the last one, takes clips back
 	 */
 	static boolean takeBack(ServerPlayer player, Start start, BlockPos pos, Direction face, Vec3 hit) {
 		OptionalInt aimed = LayClips.aimed(start.clips, CableDevice.pos(pos), ClipFace.valueOf(face.name()),
@@ -199,6 +201,7 @@ public final class PendingCables {
 			return false;
 		}
 		if (now(player) - start.settled < SETTLE_TICKS) {
+			STARTS.put(player.getUUID(), start.with(start.clips, start.paid, now(player)));
 			return true;
 		}
 		int taken = start.clips.size() - aimed.getAsInt();

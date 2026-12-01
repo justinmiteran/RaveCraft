@@ -145,3 +145,17 @@ Ce compte est une fonction du cœur, et chaque geste a un test qui vérifie que 
 - Glisser une attache d'un bloc à un autre sans couper le câble.
 - Reprendre une attache la main vide.
 - Ressouder deux bouts libres sans pose en cours.
+
+## 10. Retours des essais en jeu
+
+Ces règles remplacent celles qui précèdent quand elles se contredisent.
+
+| # | Règle |
+|---|---|
+| R1 | Changer d'objet en main pendant une pose **met la pose en pause** (bout libre à la dernière attache ; sans attache, annulée et remboursée). Remplace L1 sur ce point et la première ligne du § 4.3. |
+| R2 | Un bout libre se vise largement : un clic sur n'importe quelle face de bloc à moins d'un demi-bloc (`LooseTail.LENGTH`) de sa dernière attache, ou de son bout qui traîne, le reprend. Les attaches visées exactement (§ 4, 3 px) passent avant. La pose repart toujours de la dernière attache. |
+| R3 | Main vide, clic sur une attache : elle revient dans l'inventaire (une unité). Le câble se tend si la portée tient, sinon il se coupe comme au § 5 (bloc d'attache disparu). Une attache seule d'un câble à bout libre : le câble n'a plus d'attache et tombe en objets. |
+| R4 | Accroupi, main vide, clic sur une attache : tout le câble revient dans l'inventaire (ses attaches plus une). |
+| R5 | Un joueur ne peut pas poser un bloc dans la case qui couvrirait une attache (case voisine de la face qui la porte). Les autres causes (chute de sable, piston, eau) ne sont pas bloquées. |
+| R6 | Pendant une pose, un clic sur une attache **de cette pose** l'enlève avec toutes celles posées après elle ; elles sont rendues, et la pose repart de l'attache d'avant, ou de la prise. |
+| R7 | Le rembobinage (essai 9) doit marcher en jeu par le vrai chemin du clic, pas seulement dans le cœur : un GameTest le vérifie en passant par l'objet en main. |

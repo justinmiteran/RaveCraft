@@ -22,6 +22,7 @@ public final class CableGraph {
 
 	private final Map<DevicePos, Device> devices = new TreeMap<>();
 	private final Map<SocketRef, Segment> sockets = new TreeMap<>();
+	private final Map<SocketRef, LooseCable> loose = new TreeMap<>();
 	/** How many clips each block holds, for the blocks that hold some. */
 	private final Map<DevicePos, Integer> clipCounts = new TreeMap<>();
 
@@ -33,6 +34,18 @@ public final class CableGraph {
 	 * @return the graph of the valid ones
 	 */
 	public static CableGraph restore(Map<DevicePos, Device> devices, List<Segment> segments) {
+		return restore(devices, segments, List.of());
+	}
+
+	/**
+	 * Rebuilds a saved graph with its loose cables. Anything the rules refuse, or whose device is missing, is left out.
+	 *
+	 * @param devices the saved devices
+	 * @param segments the saved cables
+	 * @param loose the saved loose cables
+	 * @return the graph of the valid ones
+	 */
+	public static CableGraph restore(Map<DevicePos, Device> devices, List<Segment> segments, List<LooseCable> loose) {
 		CableGraph graph = new CableGraph();
 		for (Segment segment : segments) {
 			Device a = devices.get(segment.a().pos());
@@ -40,6 +53,12 @@ public final class CableGraph {
 			if (a != null && b != null) {
 				graph.connect(new CableEnd(segment.a(), a), new CableEnd(segment.b(), b), segment.color(), segment.clips(),
 						NO_LIMITS);
+			}
+		}
+		for (LooseCable cable : loose) {
+			Device device = devices.get(cable.socket().pos());
+			if (device != null) {
+				graph.leave(new CableEnd(cable.socket(), device), cable.color(), cable.clips(), NO_LIMITS);
 			}
 		}
 		return graph;
@@ -74,7 +93,7 @@ public final class CableGraph {
 		if (result == ConnectResult.CONNECTED) {
 			devices.put(a.socket().pos(), a.device());
 			devices.put(b.socket().pos(), b.device());
-			plug(new Segment(a.socket(), b.socket(), color, clips));
+			plugSegment(new Segment(a.socket(), b.socket(), color, clips));
 		}
 		return result;
 	}
@@ -85,7 +104,7 @@ public final class CableGraph {
 		if (!CableSpans.fits(CableSpans.points(from, clips, to), limits.maxLength())) {
 			return ConnectResult.TOO_FAR;
 		}
-		if (sockets.containsKey(a.socket()) || sockets.containsKey(b.socket())) {
+		if (taken(a.socket()) || taken(b.socket())) {
 			return ConnectResult.NO_FREE_SOCKET;
 		}
 		return checkSystems(a, b, limits.maxSpeakers());
@@ -117,13 +136,87 @@ public final class CableGraph {
 		return found;
 	}
 
-	private void plug(Segment segment) {
+	/**
+	 * Leaves a cable plugged at one socket, hanging from its last clip.
+	 *
+	 * @param start the socket and its device
+	 * @param color the colour of the cable, or {@link Segment#NO_COLOR}
+	 * @param clips the clips, ordered from the socket, the last one being the free end
+	 * @param limits the server's limits
+	 * @return {@link ConnectResult#CONNECTED}, {@link ConnectResult#NO_FREE_SOCKET} when the socket is taken, or
+	 *         {@link ConnectResult#TOO_FAR} when some span is longer than the limit
+	 */
+	public ConnectResult leave(CableEnd start, int color, List<Clip> clips, CableLimits limits) {
+		LooseCable cable = new LooseCable(start.socket(), color, clips);
+		if (taken(start.socket())) {
+			return ConnectResult.NO_FREE_SOCKET;
+		}
+		Vec from = SocketSpots.of(start.device(), start.socket().pos(), start.socket().socket());
+		List<Vec> points = CableSpans.points(from, clips.subList(0, clips.size() - 1), cable.end().spot());
+		if (!CableSpans.fits(points, limits.maxLength())) {
+			return ConnectResult.TOO_FAR;
+		}
+		devices.put(start.socket().pos(), start.device());
+		plugLoose(cable);
+		return ConnectResult.CONNECTED;
+	}
+
+	private boolean taken(SocketRef socket) {
+		return sockets.containsKey(socket) || loose.containsKey(socket);
+	}
+
+	/**
+	 * The loose cable plugged at a socket.
+	 *
+	 * @param socket the socket
+	 * @return its loose cable, or nothing
+	 */
+	public Optional<LooseCable> loose(SocketRef socket) {
+		return Optional.ofNullable(loose.get(socket));
+	}
+
+	/**
+	 * Every loose cable.
+	 *
+	 * @return a view of them, in socket order
+	 */
+	public Collection<LooseCable> allLoose() {
+		return Collections.unmodifiableCollection(loose.values());
+	}
+
+	/**
+	 * Takes a loose cable back, to lay it on.
+	 *
+	 * @param socket the socket it is plugged into
+	 * @return the cable that was there
+	 */
+	public Optional<LooseCable> resume(SocketRef socket) {
+		LooseCable cable = loose.get(socket);
+		if (cable == null) {
+			return Optional.empty();
+		}
+		unplugLoose(cable);
+		forgetAlone(socket.pos());
+		return Optional.of(cable);
+	}
+
+	void plugLoose(LooseCable cable) {
+		loose.put(cable.socket(), cable);
+		cable.clips().forEach(clip -> clipCounts.merge(clip.host(), 1, Integer::sum));
+	}
+
+	void unplugLoose(LooseCable cable) {
+		loose.remove(cable.socket());
+		cable.clips().forEach(clip -> clipCounts.computeIfPresent(clip.host(), (host, n) -> n > 1 ? n - 1 : null));
+	}
+
+	void plugSegment(Segment segment) {
 		sockets.put(segment.a(), segment);
 		sockets.put(segment.b(), segment);
 		segment.clips().forEach(clip -> clipCounts.merge(clip.host(), 1, Integer::sum));
 	}
 
-	private void unplug(Segment segment) {
+	void unplugSegment(Segment segment) {
 		sockets.remove(segment.a());
 		sockets.remove(segment.b());
 		segment.clips().forEach(clip -> clipCounts.computeIfPresent(clip.host(), (host, n) -> n > 1 ? n - 1 : null));
@@ -165,17 +258,21 @@ public final class CableGraph {
 		return clip.host().equals(host) && lost.test(clip.face());
 	}
 
+	private Vec spot(SocketRef socket) {
+		return SocketSpots.of(devices.get(socket.pos()), socket.pos(), socket.socket());
+	}
+
 	/** Replaces {@code segment} by one with {@code kept} clips when its spans fit, else unplugs it. */
 	private Optional<Segment> retighten(Segment segment, List<Clip> kept, CableLimits limits) {
 		Segment after = new Segment(segment.a(), segment.b(), segment.color(), kept);
-		Vec from = spot(segment.a(), segment.a().pos(), segment.a().pos());
-		Vec to = spot(segment.b(), segment.b().pos(), segment.b().pos());
+		Vec from = spot(segment.a());
+		Vec to = spot(segment.b());
 		if (!CableSpans.fits(CableSpans.points(from, kept, to), limits.maxLength())) {
 			disconnect(segment.a());
 			return Optional.empty();
 		}
-		unplug(segment);
-		plug(after);
+		unplugSegment(segment);
+		plugSegment(after);
 		return Optional.of(after);
 	}
 
@@ -190,14 +287,14 @@ public final class CableGraph {
 		if (segment == null) {
 			return Optional.empty();
 		}
-		unplug(segment);
+		unplugSegment(segment);
 		forgetAlone(segment.a().pos());
 		forgetAlone(segment.b().pos());
 		return Optional.of(segment);
 	}
 
 	private void forgetAlone(DevicePos pos) {
-		if (segments(pos).isEmpty()) {
+		if (segments(pos).isEmpty() && !loose.containsKey(new SocketRef(pos, 0)) && !loose.containsKey(new SocketRef(pos, 1))) {
 			devices.remove(pos);
 		}
 	}
@@ -223,44 +320,7 @@ public final class CableGraph {
 	 * @return true when no cable would be too long and the place is free
 	 */
 	public boolean canMove(DevicePos from, DevicePos to, CableLimits limits) {
-		return !devices.containsKey(to)
-				&& segments(from).stream().noneMatch(segment -> stretched(segment, from, to, limits.maxLength()));
-	}
-
-	private boolean stretched(Segment segment, DevicePos from, DevicePos to, double maxLength) {
-		double before = touching(segment, from, from, from);
-		double after = touching(moved(segment, from, to), from, to, to);
-		return after > maxLength && after > before;
-	}
-
-	/**
-	 * The longest span of {@code segment} that ends at the device standing at {@code device}, where the device of
-	 * {@code from} stands at {@code to}.
-	 */
-	private double touching(Segment segment, DevicePos from, DevicePos to, DevicePos device) {
-		List<Vec> points = CableSpans.points(spot(segment.a(), from, to), segment.clips(), spot(segment.b(), from, to));
-		int last = points.size() - 1;
-		double longest = 0;
-		if (segment.a().pos().equals(device)) {
-			longest = SocketSpots.distance(points.get(0), points.get(1));
-		}
-		if (segment.b().pos().equals(device)) {
-			longest = Math.max(longest, SocketSpots.distance(points.get(last - 1), points.get(last)));
-		}
-		return longest;
-	}
-
-	private Vec spot(SocketRef socket, DevicePos from, DevicePos to) {
-		Device device = devices.get(socket.pos().equals(to) ? from : socket.pos());
-		return SocketSpots.of(device, socket.pos(), socket.socket());
-	}
-
-	private static Segment moved(Segment segment, DevicePos from, DevicePos to) {
-		return new Segment(moved(segment.a(), from, to), moved(segment.b(), from, to), segment.color(), segment.clips());
-	}
-
-	private static SocketRef moved(SocketRef socket, DevicePos from, DevicePos to) {
-		return socket.pos().equals(from) ? new SocketRef(to, socket.socket()) : socket;
+		return !devices.containsKey(to) && CableMoves.fits(this, from, to, limits.maxLength());
 	}
 
 	/**
@@ -275,8 +335,8 @@ public final class CableGraph {
 			return;
 		}
 		List<Segment> held = segments(from);
-		held.forEach(this::unplug);
-		held.forEach(segment -> plug(moved(segment, from, to)));
+		held.forEach(this::unplugSegment);
+		held.forEach(segment -> plugSegment(CableMoves.moved(segment, from, to)));
 		devices.remove(from);
 		devices.put(to, device);
 	}
@@ -396,10 +456,10 @@ public final class CableGraph {
 	 * @return its first free socket, or nothing when both are taken
 	 */
 	public OptionalInt freeSocket(DevicePos pos) {
-		if (!sockets.containsKey(new SocketRef(pos, 0))) {
+		if (!taken(new SocketRef(pos, 0))) {
 			return OptionalInt.of(0);
 		}
-		return sockets.containsKey(new SocketRef(pos, 1)) ? OptionalInt.empty() : OptionalInt.of(1);
+		return taken(new SocketRef(pos, 1)) ? OptionalInt.empty() : OptionalInt.of(1);
 	}
 
 	/**

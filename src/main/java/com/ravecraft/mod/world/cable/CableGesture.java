@@ -269,7 +269,7 @@ public final class CableGesture {
 	}
 
 	/**
-	 * Unplugs the cable a click lands on and gives it back to the player.
+	 * Unplugs the cable a click lands on, laid or loose, and gives it back to the player.
 	 *
 	 * @param player the player
 	 * @param pos the device
@@ -281,8 +281,11 @@ public final class CableGesture {
 		if (aimed.isEmpty()) {
 			return false;
 		}
-		Optional<ItemStack> cable = CableNetwork.get(player.level()).unplug(pos, aimed.getAsInt())
-				.map(segment -> CableDrops.stack(segment.color(), segment.clips().size() + 1));
+		CableNetwork network = CableNetwork.get(player.level());
+		SocketRef socket = new SocketRef(CableDevice.pos(pos), aimed.getAsInt());
+		Optional<ItemStack> cable = network.unplug(pos, socket.socket())
+				.map(segment -> CableDrops.stack(segment.color(), segment.clips().size() + 1))
+				.or(() -> network.resume(socket).map(loose -> CableDrops.stack(loose.color(), loose.units())));
 		cable.ifPresent(stack -> give(player, stack));
 		return cable.isPresent();
 	}

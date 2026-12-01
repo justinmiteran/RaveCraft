@@ -104,6 +104,20 @@ public class LooseCableSocketGameTest {
 		h.succeed();
 	}
 
+	@GameTest
+	public void unpluggingALooseCableGivesItBack(GameTestHelper h) {
+		CableGestureGameTest.devices(h);
+		leaveAtTop(h, RED);
+		ServerPlayer player = Clicks.player(h);
+		int before = world(h) + carried(player, RED);
+		clickSocket(h, player, TOP, 0, ItemStack.EMPTY);
+		h.assertTrue(CableNetworkGameTest.network(h).graph().loose(socket(h, TOP, 0)).isEmpty(), "loose cable gone");
+		h.assertValueEqual(carried(player, RED), 2, "red cables carried: one clip and one piece");
+		h.assertValueEqual(world(h) + carried(player, RED), before, "units");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
 	@GameTest(maxTicks = 40)
 	public void cuttingAtTheOnlyClipRefreshesBothEnds(GameTestHelper h) {
 		CableGestureGameTest.devices(h);

@@ -159,6 +159,23 @@ class AcousticSettingsJsonTest {
 	}
 
 	@Test
+	void writtenFileIsIndentedByNesting() {
+		StringWriter out = new StringWriter();
+		AcousticSettingsJson.write(AcousticSettings.DEFAULT, out);
+		int depth = 0;
+		for (String line : out.toString().split("\n")) {
+			String trimmed = line.strip();
+			String code = trimmed.startsWith("//") ? "" : trimmed.replaceAll("\"[^\"]*\"", "");
+			int closing = code.startsWith("}") ? 1 : 0;
+			if (!trimmed.isEmpty() && depth > 0) {
+				assertEquals(2 * (depth - closing), line.length() - line.stripLeading().length(), line);
+			}
+			depth += code.chars().filter(c -> c == '{').count() - code.chars().filter(c -> c == '}').count();
+		}
+		assertEquals(0, depth);
+	}
+
+	@Test
 	void writtenDefaultsAreComplete() {
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(AcousticSettings.DEFAULT, out);

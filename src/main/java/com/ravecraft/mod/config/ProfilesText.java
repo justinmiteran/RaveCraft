@@ -8,7 +8,10 @@ import java.util.stream.Collectors;
 
 /** The {@code profiles} section of the commented settings file. */
 final class ProfilesText {
-	/** The first profile, which explains every setting. */
+	/**
+	 * The first profile, which explains every setting. The closing quotes sit on their own line, to the left of the
+	 * text, so that the profile keeps its indentation; the backslash before them leaves out the last line break.
+	 */
 	private static final String COMMENTED = """
 			    "%s": {
 			      // Amplifier power, in watts. Bounds: 0.1 to 100000.
@@ -28,7 +31,8 @@ final class ProfilesText {
 			      // octave). 0 = no cut. Bounds: 0, or 20 to 20000.
 			      "lowCutHz": %s,
 			      "highCutHz": %s
-			    }""";
+			    }\
+			""";
 	/** The others, with the same settings. */
 	private static final String SHORT = """
 			    "%s": {
@@ -38,7 +42,8 @@ final class ProfilesText {
 			      "bassCutHz": %s,
 			      "lowCutHz": %s,
 			      "highCutHz": %s
-			    }""";
+			    }\
+			""";
 
 	private ProfilesText() {
 	}

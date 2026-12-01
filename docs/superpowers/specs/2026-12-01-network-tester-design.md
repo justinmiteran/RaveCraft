@@ -50,7 +50,7 @@ Tant que le testeur est en main et qu'un système est sélectionné, pour ce jou
 - **Bouts libres** : la portée qui finit sur le bout libre et sa queue en rouge, en pointillés.
 - **Étiquette au-dessus de chaque appareil**, tournée vers le joueur :
   - le lecteur : « Lecteur » ;
-  - une enceinte derrière un lecteur : son rang dans la chaîne et son nom, « 1 · Tête série 2 », « 2 · Caisson série 1 »… (le nom traduit du bloc) Le rang suit l'ordre où le son arrive : parcours en largeur depuis le lecteur, sorties dans l'ordre de leurs prises ;
+  - une enceinte derrière un lecteur : son rang dans la chaîne et son nom, « 1 · Tête série 2 », « 2 · Caisson série 1 »… (le nom traduit du bloc) Le rang suit l'ordre où le son arrive : toute la chaîne de la sortie 1, puis celle de la sortie 2 (l'ordre de `CableGraph.speakers`) ;
   - un système sans lecteur : le nom seul.
 - **Résumé** en haut de la barre d'objets (élément du HUD, pas le message de la barre d'action qui s'efface), par exemple :
   - « Lecteur · 3 enceintes · 1 bout libre · 42 blocs de câble » ;
@@ -74,7 +74,7 @@ Tant que le testeur est en main et qu'un système est sélectionné, pour ce jou
   - `NetworkSnapshot` : à partir d'un `CableGraph` et d'une ancre, construit les appareils avec leur rang, les câbles avec leurs points et le résumé ; applique les plafonds.
   - les rangs (parcours depuis le lecteur) et la longueur.
 - `world` : `NetworkSelections` (ancre par joueur, marquage, envoi limité), branché sur les événements de `CableNetwork` et sur les départs/morts/changements de dimension.
-- `item` : `NetworkTesterItem` (gestes du §3, réutilise `ClipHit` et `LooseAim`).
+- `item` : `NetworkTesterItem` (clic dans le vide) ; les clics sur un bloc passent par `NetworkTesterGesture` (`world`, `UseBlockCallback`, comme `HandClipGesture`), qui réutilise `ClipHit` et la visée large de `LooseAim`.
 - `network` : `NetworkViewPayload` et son `StreamCodec`.
 - client : `NetworkViewRenderer` (même technique de dessin à travers les blocs que `SoundViewRenderer`), étiquettes, résumé dans le HUD, état effacé quand le testeur quitte la main ou au changement de monde.
 - Texture, modèle, recette, tags, traductions `en_us` et `fr_fr`.

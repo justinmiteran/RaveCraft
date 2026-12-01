@@ -1,5 +1,7 @@
 package com.ravecraft.mod.item;
 
+import com.ravecraft.mod.world.cable.NetworkSelections;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -17,9 +19,12 @@ public class NetworkTesterItem extends Item {
 		super(properties);
 	}
 
-	/** A click in the air: nothing is aimed at, so it only ends a selection (added with the selections). */
+	/** A click in the air: nothing is aimed at, so it only ends the selection. */
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (player instanceof ServerPlayer server) {
+			NetworkSelections.clear(server);
+		}
 		return InteractionResult.SUCCESS;
 	}
 }

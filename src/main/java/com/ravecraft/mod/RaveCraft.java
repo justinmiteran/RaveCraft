@@ -17,6 +17,8 @@ import com.ravecraft.mod.registry.ModSounds;
 import com.ravecraft.mod.world.audio.StreamOutputNotices;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import com.ravecraft.mod.world.cable.HandClipGesture;
+import com.ravecraft.mod.world.cable.NetworkSelections;
+import com.ravecraft.mod.world.cable.NetworkTesterGesture;
 import com.ravecraft.mod.world.cable.PendingCables;
 import com.ravecraft.mod.world.gen.ModWorldgen;
 import net.fabricmc.api.ModInitializer;
@@ -51,6 +53,8 @@ public class RaveCraft implements ModInitializer {
 		StreamOutputNotices.init();
 		PendingCables.init();
 		HandClipGesture.init();
+		NetworkSelections.init();
+		NetworkTesterGesture.init();
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {
 			initTrinkets();
 		}

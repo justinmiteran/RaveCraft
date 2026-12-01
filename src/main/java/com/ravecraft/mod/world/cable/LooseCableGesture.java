@@ -64,7 +64,7 @@ public final class LooseCableGesture {
 	 * The free end of the loose cable a click lands near, on any block, when it aims no clip exactly. See
 	 * {@link LooseAim}. Only the loose ends in loaded chunks count, and their tails never load a chunk either.
 	 */
-	private static Optional<ClipHit> looseEndNear(ServerPlayer player, CableNetwork network, Vec3 hit) {
+	static Optional<ClipHit> looseEndNear(ServerPlayer player, CableNetwork network, Vec3 hit) {
 		ServerLevel level = player.level();
 		CableCurve.Ground world = CableGround.of(level);
 		CableCurve.Ground ground = (x, y, z) -> CableChanges.loaded(level, BlockPos.containing(x, y, z))

@@ -31,6 +31,10 @@ public class LayFeedbackGameTest {
 	private static final BlockPos EAST = new BlockPos(6, 1, 4);
 	private static final int STACK = 10;
 	private static final double PIXEL = 1.0 / 16;
+	/** A held right-click repeats every 4 ticks. */
+	private static final int REPEAT = 4;
+	/** How long a clip just fixed or reached stays out of reach of a take-back. */
+	private static final int SETTLED = 10;
 
 	/** Three stone blocks in a row, west to east, and the devices. */
 	private static void blocks(GameTestHelper h) {
@@ -146,22 +150,67 @@ public class LayFeedbackGameTest {
 		return stack;
 	}
 
-	@GameTest
+	@GameTest(maxTicks = 60)
 	public void aClickOnAClipOfTheLayTakesItAndTheLaterOnesBack(GameTestHelper h) {
 		ServerPlayer player = Clicks.player(h);
 		ItemStack stack = layThroughThree(h, player);
-		int before = LooseCableGameTest.everything(h, player);
-		click(h, player, MIDDLE, onTop(h, MIDDLE, PIXEL, 0), stack);
-		PendingCables.Start start = PendingCables.of(player).orElseThrow();
-		h.assertValueEqual(start.clips().size(), 1, "lay clips");
-		h.assertValueEqual(CableDevice.blockPos(start.clips().get(0).host()), h.absolutePos(WEST), "the west clip stays");
-		h.assertValueEqual(stack.getCount(), STACK - 1, "two refunded");
-		h.assertValueEqual(LooseCableGameTest.everything(h, player), before, "units");
+		h.runAfterDelay(SETTLED, () -> {
+			int before = LooseCableGameTest.everything(h, player);
+			click(h, player, MIDDLE, onTop(h, MIDDLE, PIXEL, 0), stack);
+			PendingCables.Start start = PendingCables.of(player).orElseThrow();
+			h.assertValueEqual(start.clips().size(), 1, "lay clips");
+			h.assertValueEqual(CableDevice.blockPos(start.clips().get(0).host()), h.absolutePos(WEST),
+					"the west clip stays");
+			h.assertValueEqual(stack.getCount(), STACK - 1, "two refunded");
+			h.assertValueEqual(LooseCableGameTest.everything(h, player), before, "units");
+		});
+		h.runAfterDelay(2 * SETTLED, () -> {
+			click(h, player, WEST, onTop(h, WEST, 0, 0), stack);
+			h.assertTrue(PendingCables.of(player).orElseThrow().clips().isEmpty(), "the lay goes on from its socket");
+			h.assertValueEqual(stack.getCount(), STACK, "every clip refunded");
+			SharedQueueGameTest.leave(h, player);
+			h.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void aHeldClickDoesNotTakeBackTheClipJustFixed(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		blocks(h);
+		ItemStack stack = CableGestureGameTest.cables(STACK);
+		Clicks.click(h, player, TOP, stack, false);
 		click(h, player, WEST, onTop(h, WEST, 0, 0), stack);
-		h.assertTrue(PendingCables.of(player).orElseThrow().clips().isEmpty(), "the lay goes on from its socket");
-		h.assertValueEqual(stack.getCount(), STACK, "every clip refunded");
-		SharedQueueGameTest.leave(h, player);
-		h.succeed();
+		int fixed = stack.getCount();
+		h.runAfterDelay(REPEAT, () -> {
+			click(h, player, WEST, onTop(h, WEST, 0, 0), stack);
+			h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 1, "the clip stays");
+			h.assertValueEqual(stack.getCount(), fixed, "nothing refunded, nothing spent");
+		});
+		h.runAfterDelay(SETTLED, () -> {
+			click(h, player, WEST, onTop(h, WEST, 0, 0), stack);
+			h.assertTrue(PendingCables.of(player).orElseThrow().clips().isEmpty(), "taken back once settled");
+			h.assertValueEqual(stack.getCount(), fixed + 1, "refunded");
+			SharedQueueGameTest.leave(h, player);
+			h.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void aHeldClickDoesNotTakeBackTheEndJustReached(GameTestHelper h) {
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = looseEndOnTheMiddle(h, player);
+		click(h, player, MIDDLE, onTop(h, MIDDLE, 0, 0), stack);
+		h.assertValueEqual(PendingCables.of(player).map(start -> start.clips().size()).orElse(-1), 2, "resumed");
+		h.runAfterDelay(REPEAT, () -> {
+			click(h, player, MIDDLE, onTop(h, MIDDLE, 0, 0), stack);
+			h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 2, "the end stays");
+		});
+		h.runAfterDelay(SETTLED, () -> {
+			click(h, player, MIDDLE, onTop(h, MIDDLE, 0, 0), stack);
+			h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 1, "taken back once settled");
+			SharedQueueGameTest.leave(h, player);
+			h.succeed();
+		});
 	}
 
 	/** Starts at the top, clips the west, middle and east blocks off their middles, and pauses. */

@@ -128,7 +128,7 @@ public class PendingCablesGameTest {
 		PendingCables.start(player, farStart(h), 0, Segment.NO_COLOR);
 		PendingCables.addClip(player, clipOnFloor(h), true);
 		int before = carried(player);
-		PendingCables.stopping(h.getLevel().getServer());
+		PendingCables.stopping(List.of(player));
 		h.assertFalse(PendingCables.of(player).isPresent(), "the lay is gone");
 		h.assertValueEqual(carried(player), before + 1, "the clip is refunded");
 		leave(h, player);
@@ -144,7 +144,7 @@ public class PendingCablesGameTest {
 		BlockPos device = h.absolutePos(DEVICE);
 		PendingCables.start(player, device, 0, Segment.NO_COLOR);
 		PendingCables.addClip(player, clipOnFloor(h), true);
-		PendingCables.stopping(h.getLevel().getServer());
+		PendingCables.stopping(List.of(player));
 		h.assertFalse(PendingCables.of(player).isPresent(), "the lay is gone");
 		h.assertTrue(CableNetwork.get(h.getLevel()).graph().allLoose().stream()
 				.anyMatch(cable -> cable.socket().pos().equals(CableDevice.pos(device))), "a loose cable");

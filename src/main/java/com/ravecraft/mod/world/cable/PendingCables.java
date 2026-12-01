@@ -42,6 +42,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** The cables players started and did not plug at the other end yet. Nothing is saved; the clips cost items, given back on cancel. */
 public final class PendingCables {
+	/** How long a clip just fixed or reached stays out of reach of a take-back: longer than a held click repeats. */
+	public static final int SETTLE_TICKS = 10;
 	/** Where a player holds a cable, as a fraction of their height. */
 	private static final double HAND_HEIGHT = 0.6;
 	/** The middle of a block, from its corner. */
@@ -62,9 +64,11 @@ public final class PendingCables {
 	 * @param paid how many cable items the lay holds, given back if the cable is cancelled: its paid clips, plus one when
 	 *        it owns its piece
 	 * @param owned whether the lay owns its piece of cable, because it came from the world
+	 * @param settled the server tick its end was last fixed or reached: until {@link #SETTLE_TICKS} later, a click on
+	 *        a clip of the lay is a held click repeating, which takes nothing back
 	 */
 	public record Start(ResourceKey<Level> level, BlockPos pos, int socket, int color, List<Clip> clips, int paid,
-			boolean owned) {
+			boolean owned, long settled) {
 		/**
 		 * Copies the clips.
 		 *
@@ -75,13 +79,14 @@ public final class PendingCables {
 		 * @param clips the clips fixed so far
 		 * @param paid the items the lay holds
 		 * @param owned whether the lay owns its piece
+		 * @param settled the tick its end was last fixed or reached
 		 */
 		public Start {
 			clips = List.copyOf(clips);
 		}
 
-		Start with(List<Clip> newClips, int newPaid) {
-			return new Start(level, pos, socket, color, newClips, newPaid, owned);
+		Start with(List<Clip> newClips, int newPaid, long newSettled) {
+			return new Start(level, pos, socket, color, newClips, newPaid, owned, newSettled);
 		}
 	}
 
@@ -105,8 +110,19 @@ public final class PendingCables {
 
 	/** Leaves the cables of the online players hanging before the levels are saved, then forgets every start. */
 	static void stopping(MinecraftServer server) {
-		List.copyOf(server.getPlayerList().getPlayers()).forEach(PendingCables::pause);
+		stopping(List.copyOf(server.getPlayerList().getPlayers()));
 		STARTS.clear();
+	}
+
+	/** Leaves the cables of {@code players} hanging, as when the server stops, and forgets their starts. */
+	static void stopping(List<ServerPlayer> players) {
+		players.forEach(PendingCables::pause);
+		players.forEach(player -> STARTS.remove(player.getUUID()));
+	}
+
+	/** The server tick, which {@link Start#settled} counts in. */
+	private static long now(ServerPlayer player) {
+		return player.level().getServer().getTickCount();
 	}
 
 	/**
@@ -123,7 +139,7 @@ public final class PendingCables {
 	static void start(ServerPlayer player, BlockPos pos, int socket, int color) {
 		pause(player);
 		STARTS.put(player.getUUID(),
-				new Start(player.level().dimension(), pos.immutable(), socket, color, List.of(), 0, false));
+				new Start(player.level().dimension(), pos.immutable(), socket, color, List.of(), 0, false, now(player)));
 		tell(player);
 	}
 
@@ -137,7 +153,7 @@ public final class PendingCables {
 	public static void startFrom(ServerPlayer player, BlockPos pos, Lay lay) {
 		pause(player);
 		STARTS.put(player.getUUID(), new Start(player.level().dimension(), pos.immutable(), lay.start().socket(),
-				lay.color(), lay.clips(), lay.units(), true));
+				lay.color(), lay.clips(), lay.units(), true, now(player)));
 		tell(player);
 	}
 
@@ -149,7 +165,7 @@ public final class PendingCables {
 		}
 		List<Clip> clips = new ArrayList<>(start.clips);
 		clips.add(clip);
-		STARTS.put(player.getUUID(), start.with(clips, start.paid + (paid ? 1 : 0)));
+		STARTS.put(player.getUUID(), start.with(clips, start.paid + (paid ? 1 : 0), now(player)));
 		tell(player);
 	}
 
@@ -159,7 +175,7 @@ public final class PendingCables {
 		if (start == null) {
 			return;
 		}
-		STARTS.put(player.getUUID(), start.with(kept, start.paid - refunded));
+		STARTS.put(player.getUUID(), start.with(kept, start.paid - refunded, now(player)));
 		refund(player, start.color, refunded);
 		tell(player);
 	}
@@ -173,13 +189,17 @@ public final class PendingCables {
 	 * @param pos the clicked block
 	 * @param face the clicked face
 	 * @param hit the clicked point
-	 * @return whether the click aimed a clip of the lay
+	 * @return whether the click aimed a clip of the lay; a held click repeating on a clip just fixed or reached takes
+	 *         nothing back but is still used up, so that it fixes no clip over it either
 	 */
 	static boolean takeBack(ServerPlayer player, Start start, BlockPos pos, Direction face, Vec3 hit) {
 		OptionalInt aimed = LayClips.aimed(start.clips, CableDevice.pos(pos), ClipFace.valueOf(face.name()),
 				new Vec(hit.x, hit.y, hit.z));
 		if (aimed.isEmpty()) {
 			return false;
+		}
+		if (now(player) - start.settled < SETTLE_TICKS) {
+			return true;
 		}
 		int taken = start.clips.size() - aimed.getAsInt();
 		int unpaid = start.paid - (start.owned ? 1 : 0);
@@ -260,7 +280,7 @@ public final class PendingCables {
 		boolean taken = player.hasInfiniteMaterials() || take(player, start.color);
 		if (taken) {
 			STARTS.put(player.getUUID(), new Start(start.level, start.pos, start.socket, start.color, start.clips,
-					start.paid + (player.hasInfiniteMaterials() ? 0 : 1), true));
+					start.paid + (player.hasInfiniteMaterials() ? 0 : 1), true, start.settled));
 		}
 		return taken;
 	}

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
@@ -15,19 +16,18 @@ class LooseAimTest {
 	/** A floor whose top is at y = 1, everywhere. */
 	private static final CableCurve.Ground FLOOR = (x, y, z) -> y < 1 ? 1 : Double.NaN;
 	private static final CableCurve.Ground AIR = (x, y, z) -> Double.NaN;
-	private static final double PIXEL = 1.0 / 16;
 
 	@Test
 	void aPointNearTheLastClipAimsIt() {
-		Vec end = new Vec(5.5, 1 + PIXEL, 0.5);
-		assertTrue(LooseAim.aims(new Vec(4.5, 1 + PIXEL, 0.5), end, FLOOR, new Vec(5.5, 1, 0.9)));
-		assertFalse(LooseAim.aims(new Vec(4.5, 1 + PIXEL, 0.5), end, FLOOR, new Vec(5.5, 1, 1.1)));
+		Vec end = new Vec(5.5, 1 + Pixels.ONE, 0.5);
+		assertTrue(LooseAim.aims(new Vec(4.5, 1 + Pixels.ONE, 0.5), end, FLOOR, new Vec(5.5, 1, 0.9)));
+		assertFalse(LooseAim.aims(new Vec(4.5, 1 + Pixels.ONE, 0.5), end, FLOOR, new Vec(5.5, 1, 1.1)));
 	}
 
 	@Test
 	void aPointNearTheTrailingTailAimsIt() {
-		Vec end = new Vec(5.5, 1 + PIXEL, 0.5);
-		Vec previous = new Vec(4.5, 1 + PIXEL, 0.5);
+		Vec end = new Vec(5.5, 1 + Pixels.ONE, 0.5);
+		Vec previous = new Vec(4.5, 1 + Pixels.ONE, 0.5);
 		Vec pastTheTail = new Vec(6.3, 1, 0.5);
 		assertTrue(SocketSpots.distance(end, pastTheTail) > LooseTail.LENGTH);
 		assertTrue(LooseAim.aims(previous, end, FLOOR, pastTheTail), "the tail trails east, away from the cable");
@@ -54,8 +54,8 @@ class LooseAimTest {
 	void theNearestLooseEndOfTheGraphIsFound() {
 		CableGraph graph = new CableGraph();
 		Device top = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
-		Clip near = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1 + PIXEL, 1.5));
-		Clip far = new Clip(new DevicePos(2, 0, 4), ClipFace.UP, new Vec(2.5, 1 + PIXEL, 4.5));
+		Clip near = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1 + Pixels.ONE, 1.5));
+		Clip far = new Clip(new DevicePos(2, 0, 4), ClipFace.UP, new Vec(2.5, 1 + Pixels.ONE, 4.5));
 		graph.leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top), 0, List.of(near), LIMITS);
 		graph.leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 1), top), 0, List.of(far), LIMITS);
 		assertEquals(Optional.of(List.of(near)),
@@ -67,7 +67,7 @@ class LooseAimTest {
 	private static CableGraph oneLooseEnd() {
 		CableGraph graph = new CableGraph();
 		Device top = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
-		Clip clip = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1 + PIXEL, 1.5));
+		Clip clip = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1 + Pixels.ONE, 1.5));
 		graph.leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top), 0, List.of(clip), LIMITS);
 		return graph;
 	}

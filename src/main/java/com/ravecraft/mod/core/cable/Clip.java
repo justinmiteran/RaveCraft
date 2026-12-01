@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 
 /**
@@ -10,13 +11,13 @@ import com.ravecraft.mod.core.acoustics.Vec;
  * @param spot where the cable passes, in the world
  */
 public record Clip(DevicePos host, ClipFace face, Vec spot) {
-	/** The grid a clip snaps to inside its face: 1/16 of a block. */
-	private static final int GRID = 16;
+	/** The grid a clip snaps to inside its face: one pixel. */
+	private static final int GRID = Pixels.PER_BLOCK;
 	/** How far the cable passes off the face: 1 px. */
-	private static final double OFFSET = 1.0 / GRID;
+	private static final double OFFSET = Pixels.ONE;
 
 	/**
-	 * A clip fixed where a block face was clicked: the point is snapped to the 1/16 grid within the face, then moved
+	 * A clip fixed where a block face was clicked: the point is snapped to the pixel grid within the face, then moved
 	 * out of it by one pixel.
 	 *
 	 * @param host the block clicked

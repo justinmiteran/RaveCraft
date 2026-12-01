@@ -1,30 +1,29 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 
 /**
  * How a clip sits on its face: the face's normal, the way the cable runs along the face, and the way across it. The
- * three are unit vectors square to one another. Sizes are in blocks, one pixel being 1/16.
+ * three are unit vectors square to one another. Sizes are in blocks.
  *
  * @param normal the direction out of the face
  * @param along the way the cable runs, in the face's plane
  * @param across the way square to both, {@code normal × along}
  */
 public record ClipPose(Vec normal, Vec along, Vec across) {
-	/** One pixel, in blocks. */
-	public static final double PIXEL = 1.0 / 16;
 	/** Half the side of the plate: 3 px wide. */
-	public static final double PLATE_HALF = 1.5 * PIXEL;
+	public static final double PLATE_HALF = Pixels.of(1.5);
 	/** How far the plate stands off the face. */
-	public static final double PLATE_DEPTH = 0.5 * PIXEL;
+	public static final double PLATE_DEPTH = Pixels.of(0.5);
 	/** Where the ring ends, off the face. */
-	public static final double RING_TOP = 1.75 * PIXEL;
+	public static final double RING_TOP = Pixels.of(1.75);
 	/** Half the ring's opening: the 1 px cable and 0.25 px of clearance on each side. */
-	public static final double RING_OPENING_HALF = 0.75 * PIXEL;
+	public static final double RING_OPENING_HALF = Pixels.of(0.75);
 	/** The thickness of the ring's walls. */
-	public static final double RING_WALL = 0.25 * PIXEL;
+	public static final double RING_WALL = Pixels.of(0.25);
 	/** Half the ring's length along the cable: 1 px long. */
-	public static final double RING_HALF_LENGTH = 0.5 * PIXEL;
+	public static final double RING_HALF_LENGTH = Pixels.of(0.5);
 	/** Under this length the cable's direction counts as square to the face. */
 	private static final double LEAVING = 1e-6;
 

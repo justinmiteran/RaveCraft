@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,13 +17,12 @@ import java.util.List;
 public record LooseTail(List<Vec> points, Vec plug, Vec out) {
 	/** How long the tail is, in blocks. */
 	public static final double LENGTH = 0.5;
-	private static final double PIXEL = 1.0 / 16;
 	/** How far the plug reaches past the tail: its body and its tip, one pixel each. */
-	private static final double PLUG_LENGTH = 2 * PIXEL;
+	private static final double PLUG_LENGTH = Pixels.of(2);
 	/** Half the height of the plug lying on the ground. */
-	private static final double PLUG_HALF = 1.5 * PIXEL;
+	private static final double PLUG_HALF = Pixels.of(1.5);
 	/** The shortest part of the tail that trails on the ground. */
-	private static final double MIN_TRAIL = 4 * PIXEL;
+	private static final double MIN_TRAIL = Pixels.of(4);
 	/** Below this, a way across is no way: the cable comes straight down. */
 	private static final double FLAT = 1.0E-6;
 	private static final Vec DOWN = new Vec(0, -1, 0);
@@ -49,7 +49,7 @@ public record LooseTail(List<Vec> points, Vec plug, Vec out) {
 		double rest = floor + CableCurve.REST;
 		double drop = clip.y() - rest;
 		List<Vec> points = new ArrayList<>(2);
-		if (drop > PIXEL) {
+		if (drop > Pixels.ONE) {
 			points.add(new Vec(clip.x(), rest, clip.z()));
 		}
 		Vec way = away(previous, clip);

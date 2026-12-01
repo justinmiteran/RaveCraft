@@ -3,6 +3,7 @@ package com.ravecraft.mod.gametest;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableUnits;
 import com.ravecraft.mod.core.cable.Clip;
@@ -40,7 +41,7 @@ public class LooseCableSocketGameTest {
 	private static Clip floorClip(GameTestHelper h) {
 		BlockPos at = h.absolutePos(FLOOR);
 		return new Clip(CableDevice.pos(at), ClipFace.UP,
-				new Vec(at.getX() + 0.5, at.getY() + 1 + 1.0 / 16, at.getZ() + 0.5));
+				new Vec(at.getX() + 0.5, at.getY() + 1 + Pixels.ONE, at.getZ() + 0.5));
 	}
 
 	/** A loose cable at socket 0 of the top, hanging from one clip on the floor. */

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.EnumMap;
@@ -8,8 +9,7 @@ import java.util.OptionalInt;
 
 /** Where the two sockets of each device are, to the pixel. */
 public final class SocketSpots {
-	private static final double PIXELS = 16;
-	private static final double AIM_RADIUS = 2.5 / PIXELS;
+	private static final double AIM_RADIUS = Pixels.of(2.5);
 	private static final Spots PLAYER = new Spots(4.5, 11.5, 2.5, 15);
 	private static final Map<SpeakerKind, Spots> SPEAKERS = new EnumMap<>(Map.of(
 			SpeakerKind.RUBBER_TOP, new Spots(5.5, 10.5, 7.5, 14),
@@ -41,12 +41,12 @@ public final class SocketSpots {
 	/** The point {@code x} pixels along the back of a device looking towards {@code facing}. */
 	private static Vec turned(Facing4 facing, DevicePos pos, double x, Spots spots) {
 		double z = spots.z;
-		double y = pos.y() + spots.y / PIXELS;
+		double y = pos.y() + Pixels.of(spots.y);
 		return switch (facing) {
-			case NORTH -> new Vec(pos.x() + x / PIXELS, y, pos.z() + z / PIXELS);
-			case EAST -> new Vec(pos.x() + (PIXELS - z) / PIXELS, y, pos.z() + x / PIXELS);
-			case SOUTH -> new Vec(pos.x() + (PIXELS - x) / PIXELS, y, pos.z() + (PIXELS - z) / PIXELS);
-			case WEST -> new Vec(pos.x() + z / PIXELS, y, pos.z() + (PIXELS - x) / PIXELS);
+			case NORTH -> new Vec(pos.x() + Pixels.of(x), y, pos.z() + Pixels.of(z));
+			case EAST -> new Vec(pos.x() + Pixels.of(Pixels.PER_BLOCK - z), y, pos.z() + Pixels.of(x));
+			case SOUTH -> new Vec(pos.x() + Pixels.of(Pixels.PER_BLOCK - x), y, pos.z() + Pixels.of(Pixels.PER_BLOCK - z));
+			case WEST -> new Vec(pos.x() + Pixels.of(z), y, pos.z() + Pixels.of(Pixels.PER_BLOCK - x));
 		};
 	}
 

@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.cable;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Arrays;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class CableCutsTest {
 	private static final CableLimits LIMITS = new CableLimits(12, 3, Segment.MAX_CLIPS);
 	private static final int RED = 0xFF0000;
-	private static final double THREE_PIXELS = 3.0 / 16;
+	private static final double THREE_PIXELS = Pixels.of(3);
 	private final CableGraph graph = new CableGraph();
 
 	private static Device top() {
@@ -194,11 +195,11 @@ class CableCutsTest {
 		Segment segment = lay(0, 20, clips(10));
 		DevicePos host = new DevicePos(10, 0, 1);
 		Vec spot = clipAt(10).spot();
-		Optional<ClipHit> found = graph.clipAt(host, ClipFace.UP, new Vec(spot.x() + 2.0 / 16, spot.y(), spot.z()),
+		Optional<ClipHit> found = graph.clipAt(host, ClipFace.UP, new Vec(spot.x() + Pixels.of(2), spot.y(), spot.z()),
 				THREE_PIXELS);
 		assertEquals(Optional.of(new ClipHit(segment.a(), 0, false)), found);
 		assertEquals(Optional.empty(),
-				graph.clipAt(host, ClipFace.UP, new Vec(spot.x() + 4.0 / 16, spot.y(), spot.z()), THREE_PIXELS));
+				graph.clipAt(host, ClipFace.UP, new Vec(spot.x() + Pixels.of(4), spot.y(), spot.z()), THREE_PIXELS));
 		assertEquals(Optional.empty(), graph.clipAt(host, ClipFace.DOWN, spot, THREE_PIXELS));
 	}
 

@@ -3,6 +3,7 @@ package com.ravecraft.mod.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,13 +29,15 @@ public final class CableMesh {
 	public static final Identifier TEXTURE = RaveCraft.id("textures/entity/cable.png");
 	/** The colour of a cable that was never dyed, as its icon shows it. */
 	public static final int UNDYED = 0x484B56;
-	static final float PIXEL = 1F / 16;
+	/** One pixel, in blocks. */
+	static final float PIXEL = (float) Pixels.ONE;
 	private static final float HALF_WIDTH = PIXEL / 2;
 	private static final float PLUG_HALF = 1.5F * PIXEL;
 	/** The depth of each of the plug's two parts, its body and its tip. */
 	private static final float PART_DEPTH = PIXEL;
 	/** How far the plug sticks out of its socket: its body and its tip. */
 	private static final double PLUG_LENGTH = 2 * PART_DEPTH;
+	/** One texel, in texture coordinates: the texture is 16 texels wide. */
 	static final float TEXEL = 1F / 16;
 	/** Where the texture keeps each face of the plug, in texels: x, y, width, height. */
 	private static final int[] TIP_END = {0, 8, 3, 3};

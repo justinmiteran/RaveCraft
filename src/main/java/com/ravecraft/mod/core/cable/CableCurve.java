@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.ArrayList;
 import java.util.List;
@@ -7,7 +8,7 @@ import java.util.List;
 /** The shape of a hanging cable: a catenary with a little slack, lying on the ground where it would cross it. */
 public final class CableCurve {
 	/** How high a cable lying on the ground keeps its centre above it: half its width, one pixel. */
-	public static final double REST = 0.5 / 16;
+	public static final double REST = Pixels.of(0.5);
 	/** No ground at all: the cable hangs freely. */
 	private static final Ground NO_GROUND = (x, y, z) -> Double.NaN;
 	private static final double SLACK = 1.08;

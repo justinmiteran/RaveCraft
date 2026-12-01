@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.cable;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -90,7 +91,7 @@ class CableCurveTest {
 
 	/** Every piece of {@code points} stays out of the blocks at {@code from}, up to {@code top}, but for a pixel. */
 	private static void staysOutOfTheBlock(List<Vec> points, double from, double top) {
-		double tolerance = 0.25 / 16;
+		double tolerance = Pixels.of(0.25);
 		for (int i = 0; i + 1 < points.size(); i++) {
 			Vec a = points.get(i);
 			Vec b = points.get(i + 1);

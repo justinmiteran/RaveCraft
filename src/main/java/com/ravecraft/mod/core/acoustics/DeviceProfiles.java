@@ -14,10 +14,10 @@ public record DeviceProfiles(Map<SpeakerKind, DeviceProfile> byKind) {
 	private static final Map<SpeakerKind, DeviceProfile> DEFAULTS = Map.of(
 			SpeakerKind.PORTABLE, DeviceProfile.PORTABLE,
 			SpeakerKind.PARTY, DeviceProfile.PARTY,
-			SpeakerKind.RUBBER_TOP, new DeviceProfile(150, 90, 0, 80, 70, 0),
-			SpeakerKind.RUBBER_SUB, new DeviceProfile(300, 88, 0, 80, 40, 120),
-			SpeakerKind.MOLDED_TOP, new DeviceProfile(100, 93, 0, 80, 90, 0),
-			SpeakerKind.MOLDED_SUB, new DeviceProfile(350, 86, 0, 80, 30, 100));
+			SpeakerKind.RUBBER_TOP, DeviceProfile.RUBBER_TOP,
+			SpeakerKind.RUBBER_SUB, DeviceProfile.RUBBER_SUB,
+			SpeakerKind.MOLDED_TOP, DeviceProfile.MOLDED_TOP,
+			SpeakerKind.MOLDED_SUB, DeviceProfile.MOLDED_SUB);
 	/** The data sheets of a server that changed nothing. */
 	public static final DeviceProfiles DEFAULT = new DeviceProfiles(DEFAULTS);
 

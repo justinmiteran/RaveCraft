@@ -2,9 +2,12 @@ package com.ravecraft.mod.core.cable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,7 +15,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class CableGraphTest {
-	private static final CableLimits LIMITS = new CableLimits(12, 3);
+	private static final CableLimits LIMITS = new CableLimits(12, 3, Segment.MAX_CLIPS);
 	private final CableGraph graph = new CableGraph();
 
 	private static Device top() {
@@ -39,6 +42,98 @@ class CableGraphTest {
 	private void chain() {
 		link(0, 0, player(), 2, 0, top());
 		link(2, 1, top(), 4, 0, top());
+	}
+
+	private static Clip clipAt(int hostX, double x, ClipFace face) {
+		return new Clip(new DevicePos(hostX, 0, 1), face, new Vec(x, 0.5, 0.5));
+	}
+
+	private ConnectResult linkClipped(int x0, int x1, List<Clip> clips) {
+		return graph.connect(end(x0, 0, top()), end(x1, 0, top()), Segment.NO_COLOR, clips, LIMITS);
+	}
+
+	@Test
+	void aClipLetsACableReachTwiceAsFar() {
+		assertEquals(ConnectResult.CONNECTED, linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP))));
+	}
+
+	@Test
+	void aSpanOverTheLimitIsRefused() {
+		assertEquals(ConnectResult.TOO_FAR, linkClipped(0, 20, List.of(clipAt(13, 13.5, ClipFace.UP))));
+		assertTrue(graph.all().isEmpty());
+	}
+
+	@Test
+	void losingAClipTightensWhenTheSpanFits() {
+		linkClipped(0, 10, List.of(clipAt(5, 5.5, ClipFace.UP)));
+		assertEquals(Set.of(new DevicePos(5, 0, 1)), graph.clipHosts());
+		List<ClipLoss> losses = graph.loseClipsAt(new DevicePos(5, 0, 1), face -> true, LIMITS);
+		assertEquals(1, losses.size());
+		assertEquals(1, losses.get(0).dropped());
+		assertEquals(List.of(at(0), at(10)), losses.get(0).ends());
+		assertEquals(List.of(), graph.at(new SocketRef(at(0), 0)).orElseThrow().clips());
+		assertTrue(graph.clipHosts().isEmpty());
+	}
+
+	@Test
+	void losingAClipUnplugsWhenTheSpanIsTooLong() {
+		linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		List<ClipLoss> losses = graph.loseClipsAt(new DevicePos(10, 0, 1), face -> true, LIMITS);
+		assertEquals(1, losses.size());
+		assertEquals(2, losses.get(0).dropped());
+		assertEquals(Optional.empty(), graph.at(new SocketRef(at(0), 0)));
+		assertEquals(Optional.empty(), graph.device(at(0)));
+		assertEquals(Optional.empty(), graph.device(at(20)));
+		assertTrue(graph.clipHosts().isEmpty());
+	}
+
+	@Test
+	void twoCablesClippedToOneBlockAreJudgedApart() {
+		DevicePos host = new DevicePos(10, 0, 1);
+		linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		graph.connect(end(8, 0, top()), end(14, 0, top()), Segment.NO_COLOR,
+				List.of(clipAt(10, 10.5, ClipFace.UP)), LIMITS);
+		List<ClipLoss> losses = graph.loseClipsAt(host, face -> true, LIMITS);
+		assertEquals(2, losses.size());
+		assertEquals(1, losses.stream().filter(loss -> loss.dropped() == 1).count());
+		assertEquals(1, losses.stream().filter(loss -> loss.dropped() == 2).count());
+	}
+
+	@Test
+	void onlyClipsOnLostFacesAreRemoved() {
+		DevicePos host = new DevicePos(10, 0, 1);
+		linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP), clipAt(10, 10.6, ClipFace.NORTH)));
+		List<ClipLoss> losses = graph.loseClipsAt(host, face -> face == ClipFace.NORTH, LIMITS);
+		assertEquals(1, losses.get(0).dropped());
+		assertEquals(List.of(ClipFace.UP),
+				graph.at(new SocketRef(at(0), 0)).orElseThrow().clips().stream().map(Clip::face).toList());
+		assertEquals(Set.of(host), graph.clipHosts());
+	}
+
+	@Test
+	void canMoveMeasuresOnlyTheSpansTouchingTheDevice() {
+		linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		assertTrue(graph.canMove(at(20), new DevicePos(20, 1, 0), LIMITS));
+		assertFalse(graph.canMove(at(20), at(23), LIMITS));
+	}
+
+	@Test
+	void clipsFromReadsBackwardsFromB() {
+		Clip first = clipAt(1, 1.5, ClipFace.UP);
+		Clip second = clipAt(2, 2.5, ClipFace.UP);
+		SocketRef a = new SocketRef(at(0), 0);
+		SocketRef b = new SocketRef(at(4), 0);
+		Segment segment = new Segment(a, b, Segment.NO_COLOR, List.of(first, second));
+		assertEquals(List.of(first, second), segment.clipsFrom(a));
+		assertEquals(List.of(second, first), segment.clipsFrom(b));
+	}
+
+	@Test
+	void moreThan32ClipsAreRejected() {
+		List<Clip> clips = Collections.nCopies(Segment.MAX_CLIPS + 1, clipAt(1, 1.5, ClipFace.UP));
+		SocketRef a = new SocketRef(at(0), 0);
+		SocketRef b = new SocketRef(at(4), 0);
+		assertThrows(IllegalArgumentException.class, () -> new Segment(a, b, Segment.NO_COLOR, clips));
 	}
 
 	@Test
@@ -108,8 +203,10 @@ class CableGraphTest {
 	@Test
 	void removingOneEndFreesTheOther() {
 		chain();
-		assertEquals(2, graph.remove(at(2)).size());
-		assertEquals(List.of(), graph.remove(at(2)));
+		Removal removal = graph.remove(at(2));
+		assertEquals(List.of(new CableDrop(Segment.NO_COLOR, 1), new CableDrop(Segment.NO_COLOR, 1)), removal.drops());
+		assertTrue(removal.left().isEmpty());
+		assertEquals(List.of(), graph.remove(at(2)).drops());
 		assertTrue(graph.all().isEmpty());
 		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 4, 0, top()));
 	}
@@ -132,7 +229,7 @@ class CableGraphTest {
 	@Test
 	void aShorterMoveIsAcceptedOverTheLimit() {
 		graph.connect(end(0, 0, top()), end(12, 0, top()), Segment.NO_COLOR, LIMITS);
-		assertTrue(graph.canMove(at(12), at(11), new CableLimits(4, 3)));
+		assertTrue(graph.canMove(at(12), at(11), new CableLimits(4, 3, Segment.MAX_CLIPS)));
 	}
 
 	@Test

@@ -244,15 +244,16 @@ class AcousticSettingsJsonTest {
 	void anOldFileTakesTheNewDefaults() {
 		AcousticSettingsJson.Result result = result("{\"profiles\": {\"portable\": {\"powerWatts\": 20}}}");
 		assertFalse(result.complete());
-		assertEquals(new CableLimits(12, 64), result.settings().cables());
+		assertEquals(new CableLimits(12, 64, 128), result.settings().cables());
 		assertEquals(70, result.settings().profile(SpeakerKind.RUBBER_TOP).lowCutHz());
 	}
 
 	@Test
 	void newSettingsAreClamped() {
-		AcousticSettings s = read("{\"maxCableLength\": 900, \"maxLinkedSpeakers\": 0, \"profiles\": {\"rubber_sub\": "
+		AcousticSettings s = read("{\"maxCableLength\": 900, \"maxLinkedSpeakers\": 0, \"maxCableClips\": 9000, "
+				+ "\"profiles\": {\"rubber_sub\": "
 				+ "{\"lowCutHz\": 5, \"highCutHz\": 90000}}}");
-		assertEquals(new CableLimits(64, 1), s.cables());
+		assertEquals(new CableLimits(64, 1, 512), s.cables());
 		assertEquals(20, s.profile(SpeakerKind.RUBBER_SUB).lowCutHz());
 		assertEquals(20_000, s.profile(SpeakerKind.RUBBER_SUB).highCutHz());
 	}

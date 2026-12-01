@@ -31,9 +31,15 @@
 			"com.ravecraft.mod.gametest.CableNetworkGameTest",
 			"com.ravecraft.mod.gametest.CableDyeGameTest",
 			"com.ravecraft.mod.gametest.CableGestureGameTest",
+			"com.ravecraft.mod.gametest.CableClipLimitGameTest",
+			"com.ravecraft.mod.gametest.LooseCableGameTest",
+			"com.ravecraft.mod.gametest.LooseCableSocketGameTest",
+			"com.ravecraft.mod.gametest.LayFeedbackGameTest",
+			"com.ravecraft.mod.gametest.HandClipGameTest",
 			"com.ravecraft.mod.gametest.TripodGameTest",
 			"com.ravecraft.mod.gametest.StreamOutputsGameTest",
-			"com.ravecraft.mod.gametest.RecipeViewerGameTest"
+			"com.ravecraft.mod.gametest.RecipeViewerGameTest",
+			"com.ravecraft.mod.world.cable.PendingCablesGameTest"
 		]
 	},
 	"depends": {

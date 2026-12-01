@@ -42,6 +42,7 @@ public record AcousticSettingsPayload(AcousticSettings settings) implements Cust
 	private static final StreamCodec<ByteBuf, CableLimits> CABLES = StreamCodec.composite(
 			ByteBufCodecs.DOUBLE, CableLimits::maxLength,
 			ByteBufCodecs.VAR_INT, CableLimits::maxSpeakers,
+			ByteBufCodecs.VAR_INT, CableLimits::maxClips,
 			CableLimits::new);
 	private static final StreamCodec<ByteBuf, AcousticMaterial> MATERIAL = StreamCodec.composite(
 			ByteBufCodecs.stringUtf8(OcclusionSettings.MAX_NAME), AcousticMaterial::name,

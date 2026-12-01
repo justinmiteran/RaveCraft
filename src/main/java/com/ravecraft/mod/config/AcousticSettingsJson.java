@@ -101,7 +101,8 @@ public final class AcousticSettingsJson {
 					readOcclusion(r, o, d.occlusion(), warn),
 					readReverb(r, o, d.reverb()),
 					new CableLimits(r.number(o, "maxCableLength", d.cables().maxLength()),
-							(int) r.number(o, "maxLinkedSpeakers", d.cables().maxSpeakers())));
+							(int) r.number(o, "maxLinkedSpeakers", d.cables().maxSpeakers()),
+							(int) r.number(o, "maxCableClips", d.cables().maxClips())));
 			if (o.has(OLD_AIR_KEY)) {
 				r.complete = false;
 			}

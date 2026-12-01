@@ -22,17 +22,28 @@ public final class CableDrops {
 	 * @return the item
 	 */
 	public static ItemStack stack(int color) {
-		ItemStack stack = new ItemStack(ModItems.AUDIO_CABLE);
+		return stack(color, 1);
+	}
+
+	/**
+	 * Some cables as one stack.
+	 *
+	 * @param color their colour as 0xRRGGBB, or {@link Segment#NO_COLOR}
+	 * @param count how many
+	 * @return the stack
+	 */
+	public static ItemStack stack(int color, int count) {
+		ItemStack stack = new ItemStack(ModItems.AUDIO_CABLE, count);
 		if (color != Segment.NO_COLOR) {
 			stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color));
 		}
 		return stack;
 	}
 
-	/** Drops one cable at the centre of {@code pos}. */
-	static void spawn(ServerLevel level, BlockPos pos, int color) {
+	/** Drops {@code count} cables at the centre of {@code pos}. */
+	static void spawn(ServerLevel level, BlockPos pos, int color, int count) {
 		Vec3 centre = Vec3.atCenterOf(pos);
-		ItemEntity item = new ItemEntity(level, centre.x, centre.y, centre.z, stack(color));
+		ItemEntity item = new ItemEntity(level, centre.x, centre.y, centre.z, stack(color, count));
 		item.setDefaultPickUpDelay();
 		level.addFreshEntity(item);
 	}

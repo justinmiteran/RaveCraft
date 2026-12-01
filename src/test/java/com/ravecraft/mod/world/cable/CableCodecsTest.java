@@ -1,13 +1,19 @@
 package com.ravecraft.mod.world.cable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.blockentity.CableView;
+import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
@@ -77,5 +83,103 @@ class CableCodecsTest {
 		CableGraph read = decoded(json);
 		assertEquals(List.of(at(2)), read.output(at(0), 0));
 		assertEquals(Set.of(at(0), at(2)), read.devices().keySet());
+	}
+
+	private static final List<Clip> CLIPS = List.of(
+			new Clip(at(1), ClipFace.UP, new Vec(1.5, -58.9, 7.5)),
+			new Clip(at(1), ClipFace.NORTH, new Vec(1.25, -59.5, 6.9375)));
+
+	@Test
+	void clipsRoundTrip() {
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, TOP), ORANGE, CLIPS, CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+		assertEquals(CLIPS, read.all().iterator().next().clips());
+		assertTrue(encoded(graph).toString().contains("\"face\":\"up\""));
+	}
+
+	@Test
+	void readsCablesSavedBeforeClips() {
+		JsonObject json = encoded(chain()).getAsJsonObject();
+		for (JsonElement cable : json.getAsJsonArray("cables")) {
+			cable.getAsJsonObject().remove("clips");
+		}
+		for (Segment segment : decoded(json).all()) {
+			assertTrue(segment.clips().isEmpty());
+		}
+	}
+
+	@Test
+	void viewsCarryClips() {
+		CableView view = new CableView(1, at(2), new Vec(0, 1, 2), new Vec(3, 4, 5), ORANGE, true, CLIPS, false);
+		List<CableView> read = CableCodecs.VIEWS.parse(JsonOps.INSTANCE,
+				CableCodecs.VIEWS.encodeStart(JsonOps.INSTANCE, List.of(view)).getOrThrow()).getOrThrow();
+		assertEquals(List.of(view), read);
+	}
+
+	@Test
+	void aSaveWithoutLooseCablesLoads() {
+		JsonObject json = encoded(chain()).getAsJsonObject();
+		json.remove("loose");
+		CableGraph read = decoded(json);
+		assertEquals(Set.copyOf(chain().all()), Set.copyOf(read.all()));
+		assertTrue(read.allLoose().isEmpty());
+	}
+
+	@Test
+	void looseCablesSurviveASave() {
+		CableGraph graph = chain();
+		graph.leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(List.copyOf(graph.allLoose()), List.copyOf(read.allLoose()));
+		assertEquals(1, read.allLoose().size());
+		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+	}
+
+	@Test
+	void aCorruptLooseCableIsSkippedAndTheRestLoads() {
+		CableGraph graph = chain();
+		graph.leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
+		JsonObject json = encoded(graph).getAsJsonObject();
+		JsonObject empty = new JsonObject();
+		empty.add("socket", json.getAsJsonArray("loose").get(0).getAsJsonObject().get("socket"));
+		empty.add("clips", new com.google.gson.JsonArray());
+		json.getAsJsonArray("loose").add(empty);
+		CableGraph read = decoded(json);
+		assertEquals(1, read.allLoose().size());
+		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+	}
+
+	@Test
+	void aLooseCableOnATakenSocketIsSkipped() {
+		CableGraph graph = chain();
+		JsonObject json = encoded(graph).getAsJsonObject();
+		graph.leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
+		JsonObject loose = encoded(graph).getAsJsonObject().getAsJsonArray("loose").get(0).getAsJsonObject();
+		loose.add("socket", json.getAsJsonArray("cables").get(0).getAsJsonObject().get("a"));
+		com.google.gson.JsonArray array = new com.google.gson.JsonArray();
+		array.add(loose);
+		json.add("loose", array);
+		CableGraph read = decoded(json);
+		assertTrue(read.allLoose().isEmpty());
+		assertEquals(2, read.all().size());
+	}
+
+	@Test
+	void aLooseViewRoundTrips() {
+		CableView view = new CableView(0, at(2), new Vec(0, 1, 2), new Vec(1.5, -58.9, 7.5), ORANGE, true, CLIPS, true);
+		List<CableView> read = CableCodecs.VIEWS.parse(JsonOps.INSTANCE,
+				CableCodecs.VIEWS.encodeStart(JsonOps.INSTANCE, List.of(view)).getOrThrow()).getOrThrow();
+		assertEquals(List.of(view), read);
+		assertTrue(read.get(0).loose());
+	}
+
+	@Test
+	void aViewSavedWithoutTheFlagIsNotLoose() {
+		JsonElement json = CableCodecs.VIEWS.encodeStart(JsonOps.INSTANCE, List.of(
+				new CableView(0, at(2), new Vec(0, 1, 2), new Vec(3, 4, 5), ORANGE, true, List.of(), false))).getOrThrow();
+		json.getAsJsonArray().get(0).getAsJsonObject().remove("loose");
+		assertFalse(CableCodecs.VIEWS.parse(JsonOps.INSTANCE, json).getOrThrow().get(0).loose());
 	}
 }

@@ -1,6 +1,7 @@
 package com.ravecraft.mod.world.acoustics;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMedium;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
@@ -27,8 +28,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class BlockAcoustics {
 	/** A thin panel (2/16 to 4/16: glass pane, door, trapdoor) that spans the voxel seals it entirely. */
-	private static final double SEALING_THICKNESS = 2.0 / 16.0;
-	private static final double MAX_PANEL_THICKNESS = 4.0 / 16.0;
+	private static final double SEALING_THICKNESS = Pixels.of(2);
+	private static final double MAX_PANEL_THICKNESS = Pixels.of(4);
 	private static final double EPSILON = 1e-6;
 
 	private static final Map<SoundType, String> BY_SOUND = new HashMap<>();

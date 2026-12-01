@@ -33,7 +33,7 @@ Un lecteur joue un morceau dans plusieurs enceintes reliées par des câbles. To
 | D4 | Deux séries de tête et de caisson, de sons différents | Une seule série |
 | D5 | La grille est un objet qu'on enlève, remet et teint ; un seul objet pour les quatre enceintes ; aucun effet sur le son | Une grille par enceinte ; grille fixe |
 | D6 | Un objet câble par attache, rendu au débranchement | Touret ; longueur payée au bloc |
-| D7 | Le câble est plein : rien ne le coupe | Câble cassé par un bloc ou une explosion |
+| D7 | Le câble est plein : rien ne le coupe, sauf une portée devenue trop longue entre deux attaches : il se coupe alors en bouts libres (§ 10) | Câble cassé par un bloc ou une explosion |
 | D8 | Le réseau transporte un seul flux ; chaque client le copie vers toutes les sorties | Un flux par enceinte |
 | D9 | Les câbles vivent dans un `SavedData` par monde, seule source de vérité | Liens stockés dans chaque block entity |
 | D10 | Les watts et décibels de la config règlent la portée **et** le volume, avec l'enceinte portable pour repère | Portée seule ; bonus au-dessus de l'enceinte de soirée |
@@ -71,7 +71,7 @@ Chaque icône d'enceinte existe avec grille (teintée) et sans grille. Les compo
 - Aucun écran. Une LED à l'arrière s'allume quand l'enceinte est reliée à un lecteur allumé (état de bloc `lit`).
 - Deux prises identiques à l'arrière : l'entrée et la sortie ne se distinguent pas, le jeu trouve le sens.
 - **Pose** : une tête se pose au sol, sur une tête, sur un caisson ou sur un pied ; un caisson au sol ou sur un caisson. Un caisson est refusé sur une tête et sur un pied, avec un message. Les deux séries se mélangent.
-- Casser une enceinte (ou un lecteur) débranche ses câbles, qui tombent en objets. La grille reste sur l'objet enceinte.
+- Casser une enceinte (ou un lecteur) laisse ses câbles en bouts libres à l'attache la plus proche ; un câble sans attache tombe en objets (spec des bouts libres, § 5). La grille reste sur l'objet enceinte.
 - Étanches (`waterlogged`) comme les enceintes existantes.
 
 ### 3.3 Grille
@@ -121,7 +121,7 @@ Chaque prise reçoit un câble au plus. Un lecteur et ses enceintes forment donc
 | Les deux chaînes mènent à deux lecteurs | Un seul lecteur par système |
 | Plus de `maxLinkedSpeakers` (64) enceintes sur un lecteur | Trop d'enceintes reliées |
 
-Relier les deux chaînes d'un même lecteur est aussi une boucle. Les distances entre deux prises sont mesurées en ligne droite ; un bloc entre les deux ne gêne pas (D7). `maxCableLength` (1 à 64) et `maxLinkedSpeakers` (1 à 256) sont dans `server.json5`.
+Relier les deux chaînes d'un même lecteur est aussi une boucle. Les distances entre deux prises sont mesurées en ligne droite ; un bloc entre les deux ne gêne pas (D7). `maxCableLength` (1 à 64), `maxLinkedSpeakers` (1 à 256) et `maxCableClips` (128 par défaut, 0 à 512) sont dans `server.json5`.
 
 ### 4.3 Serveur
 
@@ -135,7 +135,7 @@ Relier les deux chaînes d'un même lecteur est aussi une boucle. Les distances 
 
 - La block entity d'un appareil synchronise ses segments (autre bout, position exacte des deux prises, couleur). Le bout dont la position est la plus petite (y, puis z, puis x) dessine le segment, une seule fois.
 - **`core.cable.CableCurve`** (Java pur) : points d'une chaînette entre deux prises, avec un mou fixe de 8 % et au plus 24 morceaux. Les côtés de la section carrée du tube suivent l'horizontale perpendiculaire au plan vertical où pend le câble (ou, quand le câble part dans ce sens, comme à une prise, l'orientation de la section précédente) : le câble ne se tord pas et chaque face garde la même teinte tout du long. La gaine est plaquée à un texel par pixel le long du câble, une colonne de texture par face. La courbe ne traverse pas le sol sous sa corde : un point plus bas que les deux prises de plus de 1,5 bloc est ramené à cette hauteur. Côté client, un point qui entrerait dans une des boîtes de la forme de collision d'un bloc (pas dans tout son cube : le câble passe à côté d'une tête plus étroite que son bloc) se pose sur le dessus de cette boîte, et de toute la pile de blocs au-dessus (le câble repose sur le sol), et un morceau qui couperait un bloc, contrôlé en 8 endroits, y reçoit les points où il y entre et en sort, posés dessus, cinq fois au plus et jusqu'à 96 points, pour que le câble longe l'arête au lieu de la traverser ; la courbe du câble dessiné part du bout de chaque prise, 2 pixels derrière l’appareil, pour ne pas longer sa face arrière, et le câble traverse ce bout jusqu’à la prise pour en sortir visiblement ; ce sol est relu une fois par seconde.
-- Tube carré de 1 px, éclairé par la lumière de chaque point, prise de cuivre à chaque bout. Distance d'affichage : 64 blocs.
+- Tube carré de 1 px, éclairé par la lumière de chaque point, prise de cuivre à chaque bout. Distance d'affichage : 64 blocs, mesurée depuis le point du câble le plus proche (prise, attache ou point de la courbe), et non depuis l'appareil qui le dessine. Un câble n'est dessiné que si l'appareil qui le dessine est chargé chez le client : quand le chunk de cet appareil n'est pas chargé, le câble n'apparaît pas, même si le reste du câble est tout près.
 - `CablePendingPayload` (S→C) : joueur, prise de départ et couleur, ou rien ; envoyé à ceux qui voient le joueur.
 
 ## 5. Session et réseau (PR 2a)
@@ -232,10 +232,11 @@ Exemple : 8 Têtes 1 collées donnent 120,8 dB, portée 256 blocs, plein volume 
 
 - Câble en main et départ en cours, clic droit sur une surface solide (mur, sol, plafond) : une **attache** s'y fixe à l'endroit visé, un objet est consommé et le câble repart de là, dans la même couleur. La longueur maximale vaut entre deux attaches voisines.
 - Clic sur un appareil : le câble est posé, avec toutes ses attaches. Annuler rend les objets déjà consommés.
-- `CableGraph` : un segment porte sa liste d'attaches (position exacte, face), 32 au plus.
+- Un départ dont le chunk n'est plus chargé (le joueur s'en est éloigné en posant des attaches) est gardé : la portée se mesure depuis la dernière attache. Seul un appareil vraiment retiré, dans un chunk chargé, annule le départ. Tant que le chunk du départ n'est pas chargé, le câble ne peut pas être branché : le clic sur l'appareil d'arrivée affiche « Le départ du câble est trop loin : rapprochez-vous-en » et le départ reste en cours.
+- `CableGraph` : un segment porte sa liste d'attaches (position exacte, face), `maxCableClips` au plus (128 par défaut, réglable de 0 à 512).
 - Débrancher rend un objet par attache et un pour le branchement.
-- Le bloc qui porte une attache disparaît : l'attache aussi, son objet tombe là, et le câble se tend entre ses voisines, même au-delà de la longueur maximale. Il n'est jamais coupé (D7).
-- Rendu : la chaînette du § 4.4 entre attaches voisines, un collier de 1 px par attache.
+- Le bloc qui porte une attache disparaît (cassé, explosion, commande) : l'attache aussi, et son objet tombe là. Si la portée entre ses voisines (attaches ou prises) reste dans la longueur maximale, le câble s'y tend. Sinon **le câble se coupe en deux bouts libres**, chacun pendant à la dernière attache de son côté, et les enceintes en aval quittent la chaîne (voir [2026-12-01-loose-cable-ends-design.md](2026-12-01-loose-cable-ends-design.md), § 5). Un côté sans attache se débranche et rend son unité ; débrancher à la main fait toujours tomber le câble en objets.
+- Rendu : la chaînette du § 4.4 entre attaches voisines. Le bloc qui porte une attache ne soulève jamais la portée qui touche cette attache plus haut que la plus haute de ses deux extrémités : un câble qui contourne l'angle d'un bloc, d'une attache sur une face à une attache sur la face voisine, coupe ce petit angle au lieu de monter sur le bloc. Comme au § 4.4, la distance d'affichage de 64 blocs se mesure depuis le point du câble le plus proche, et le câble n'est dessiné que si l'appareil qui le dessine est chargé chez le client. Chaque attache est une **patte en cuivre** (choisie parmi quatre maquettes) : une plaque de 3 × 3 px et 0,5 px d'épaisseur plaquée contre la face, et un anneau de 1 px de large qui entoure le câble, du même cuivre que les prises.
 
 ## 11. Stéréo (PR 4)
 

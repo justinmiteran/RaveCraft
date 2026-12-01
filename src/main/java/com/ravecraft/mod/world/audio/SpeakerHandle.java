@@ -97,6 +97,15 @@ public interface SpeakerHandle {
 	}
 
 	/**
+	 * How many speakers touch in the group of each of {@link #outputs()}, in the same order.
+	 *
+	 * @return one size per output, 1 for a speaker alone
+	 */
+	default List<Integer> groupSizes() {
+		return outputs().stream().map(output -> 1).toList();
+	}
+
+	/**
 	 * Players who should hear one of its outputs.
 	 *
 	 * @param output one of {@link #outputs()}

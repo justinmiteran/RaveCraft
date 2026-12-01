@@ -1,0 +1,89 @@
+package com.ravecraft.mod.core.audio.stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
+import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
+import com.ravecraft.mod.core.audio.stream.GroupMatcher.Result;
+import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
+import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class GroupMatcherTest {
+	private static Place at(int x, int y, int z) {
+		return new Place(new DevicePos(x, y, z), SpeakerKind.RUBBER_TOP);
+	}
+
+	private static List<Group> groups(Place... places) {
+		return SpeakerGroups.of(List.of(places));
+	}
+
+	@Test
+	void anUnchangedGroupKeepsItsNumber() {
+		List<Group> row = groups(at(0, 0, 0), at(1, 0, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(3, row.get(0), false)), row);
+		assertEquals(List.of(new Numbered(3, row.get(0), false)), result.now());
+		assertTrue(result.left().isEmpty());
+	}
+
+	@Test
+	void aRaisedSingleKeepsItsNumber() {
+		List<Group> before = groups(at(0, 0, 0));
+		List<Group> now = groups(at(0, 1, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(0, before.get(0), false)), now);
+		assertEquals(List.of(new Numbered(0, now.get(0), false)), result.now());
+		assertTrue(result.left().isEmpty());
+	}
+
+	@Test
+	void joiningAGroupCrossfades() {
+		List<Group> before = groups(at(0, 0, 0));
+		List<Group> now = groups(at(0, 0, 0), at(1, 0, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(0, before.get(0), false)), now);
+		assertEquals(List.of(new Numbered(1, now.get(0), true)), result.now());
+		assertEquals(Set.of(0), result.left());
+	}
+
+	@Test
+	void splittingARowCrossfadesBothHalves() {
+		List<Group> before = groups(at(0, 0, 0), at(1, 0, 0), at(2, 0, 0));
+		List<Group> now = groups(at(0, 0, 0), at(2, 0, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(4, before.get(0), false)), now);
+		assertEquals(List.of(new Numbered(5, now.get(0), true), new Numbered(6, now.get(1), true)), result.now());
+		assertEquals(Set.of(4), result.left());
+	}
+
+	@Test
+	void aNewSpeakerAloneDoesNotCrossfade() {
+		List<Group> before = groups(at(0, 0, 0));
+		List<Group> now = groups(at(0, 0, 0), at(9, 0, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(0, before.get(0), false)), now);
+		assertEquals(0, result.now().get(0).output());
+		assertEquals(1, result.now().get(1).output());
+		assertFalse(result.now().get(1).crossfade());
+		assertTrue(result.left().isEmpty());
+	}
+
+	@Test
+	void freshNumbersStartAtTheFloorWhenItIsHigher() {
+		List<Group> before = groups(at(0, 0, 0));
+		List<Group> now = groups(at(0, 0, 0), at(1, 0, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(0, before.get(0), false)), now, 7);
+		assertEquals(List.of(new Numbered(7, now.get(0), true)), result.now());
+		assertEquals(Set.of(0), result.left());
+	}
+
+	@Test
+	void freshNumbersStayAboveTheGroupsBeforeWhenTheFloorIsLower() {
+		List<Group> before = groups(at(0, 0, 0));
+		List<Group> now = groups(at(0, 0, 0), at(1, 0, 0));
+		Result result = GroupMatcher.match(List.of(new Numbered(4, before.get(0), false)), now, 2);
+		assertEquals(5, result.now().get(0).output());
+	}
+}

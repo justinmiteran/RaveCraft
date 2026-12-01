@@ -96,6 +96,7 @@ public final class AcousticSettingsJson {
 					r.number(o, "fadeFraction", d.fadeFraction()),
 					r.number(o, "audibilityThresholdDb", d.audibilityThresholdDb()),
 					r.number(o, "maxRange", d.maxRange()),
+					r.number(o, "referenceLevelDb", d.referenceLevelDb()),
 					readProfiles(r, o, d.profiles()),
 					readOcclusion(r, o, d.occlusion(), warn),
 					readReverb(r, o, d.reverb()),

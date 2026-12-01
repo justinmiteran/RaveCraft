@@ -11,19 +11,21 @@ import java.util.function.Consumer;
 /**
  * The server's acoustic model, shared by every player so they all hear by the same rules: distance law exponent,
  * share of the range used to fade out, air absorption of the highs, the level below which a device is no longer
- * heard, the longest range allowed, the profile of each kind of speaker, the occlusion model (which also holds the air
+ * heard, the longest range allowed, the level a speaker's sensitivity is
+ * measured against, the profile of each kind of speaker, the occlusion model (which also holds the air
  * absorption of the highs), the reverb model, and the limits on cables.
  */
 public record AcousticSettings(double rolloff, double fadeFraction, double audibilityThresholdDb, double maxRange,
-		DeviceProfiles profiles, OcclusionSettings occlusion, ReverbSettings reverb, CableLimits cables) {
+		double referenceLevelDb, DeviceProfiles profiles, OcclusionSettings occlusion, ReverbSettings reverb, CableLimits cables) {
 	public static final AcousticSettings DEFAULT =
-			new AcousticSettings(1.0, 0.2, 68, 256, DeviceProfiles.DEFAULT, OcclusionSettings.DEFAULT,
+			new AcousticSettings(1.0, 0.2, 68, 256, 98, DeviceProfiles.DEFAULT, OcclusionSettings.DEFAULT,
 					ReverbSettings.DEFAULT, CableLimits.DEFAULT);
 
 	private static final Bound ROLLOFF = new Bound(0.25, 3);
 	private static final Bound FADE_FRACTION = new Bound(0.05, 0.5);
 	private static final Bound AUDIBILITY_DB = new Bound(30, 100);
 	private static final Bound MAX_RANGE = new Bound(16, 512);
+	private static final Bound REFERENCE_DB = new Bound(70, 130);
 	private static final Bound POWER_WATTS = new Bound(0.1, 100_000);
 	private static final Bound SENSITIVITY_DB = new Bound(70, 115);
 	private static final Bound BASS_CUT_DB = new Bound(-24, 0);
@@ -49,6 +51,7 @@ public record AcousticSettings(double rolloff, double fadeFraction, double audib
 				FADE_FRACTION.apply("fadeFraction", fadeFraction, warn),
 				AUDIBILITY_DB.apply("audibilityThresholdDb", audibilityThresholdDb, warn),
 				MAX_RANGE.apply("maxRange", maxRange, warn),
+				REFERENCE_DB.apply("referenceLevelDb", referenceLevelDb, warn),
 				clampedProfiles(warn),
 				occlusion.clamped(warn),
 				reverb.clamped(warn),

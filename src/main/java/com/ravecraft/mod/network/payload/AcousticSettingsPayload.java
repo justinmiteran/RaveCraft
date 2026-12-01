@@ -116,12 +116,14 @@ public record AcousticSettingsPayload(AcousticSettings settings) implements Cust
 			ByteBufCodecs.DOUBLE, p -> p.settings().fadeFraction(),
 			ByteBufCodecs.DOUBLE, p -> p.settings().audibilityThresholdDb(),
 			ByteBufCodecs.DOUBLE, p -> p.settings().maxRange(),
+			ByteBufCodecs.DOUBLE, p -> p.settings().referenceLevelDb(),
 			PROFILES, p -> p.settings().profiles(),
 			OCCLUSION, p -> p.settings().occlusion(),
 			REVERB, p -> p.settings().reverb(),
 			CABLES, p -> p.settings().cables(),
-			(rolloff, fade, threshold, maxRange, profiles, occlusion, reverb, cables) -> new AcousticSettingsPayload(
-					new AcousticSettings(rolloff, fade, threshold, maxRange, profiles, occlusion, reverb, cables)
+			(rolloff, fade, threshold, maxRange, referenceLevel, profiles, occlusion, reverb, cables) ->
+					new AcousticSettingsPayload(new AcousticSettings(rolloff, fade, threshold, maxRange, referenceLevel,
+							profiles, occlusion, reverb, cables)
 							.clamped(RaveCraft.LOGGER::warn)));
 
 	private static void encodeProfiles(ByteBuf buf, DeviceProfiles profiles) {

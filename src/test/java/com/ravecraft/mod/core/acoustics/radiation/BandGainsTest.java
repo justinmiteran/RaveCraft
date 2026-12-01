@@ -21,4 +21,9 @@ class BandGainsTest {
 		assertEquals(gains, gains.near(1));
 		assertEquals(gains, gains.near(30));
 	}
+
+	@Test
+	void relativeOfSilenceIsFlat() {
+		assertEquals(BandGains.FLAT, new BandGains(0, 0, 0).relative());
+	}
 }

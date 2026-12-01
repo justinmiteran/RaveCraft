@@ -196,7 +196,7 @@ class AcousticSettingsJsonTest {
 				d.bendHighLossDb());
 		AcousticSettings s = AcousticSettings.DEFAULT;
 		AcousticSettings withCustom = new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(),
-				s.maxRange(), s.profiles(), custom, s.reverb(), s.cables());
+				s.maxRange(), s.referenceLevelDb(), s.profiles(), custom, s.reverb(), s.cables());
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(withCustom, out);
 		AcousticSettingsJson.Result r = result(out.toString());
@@ -212,7 +212,7 @@ class AcousticSettingsJsonTest {
 				new EchoSettings(20, 30, 6, 0.3, 0.4, 0.25, 0.7), media);
 		AcousticSettings s = AcousticSettings.DEFAULT;
 		AcousticSettings withCustom = new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(),
-				s.maxRange(), s.profiles(), s.occlusion(), custom, s.cables());
+				s.maxRange(), s.referenceLevelDb(), s.profiles(), s.occlusion(), custom, s.cables());
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(withCustom, out);
 		AcousticSettingsJson.Result r = result(out.toString());
@@ -264,5 +264,34 @@ class AcousticSettingsJsonTest {
 		AcousticSettingsJson.Result result = result(out.toString());
 		assertTrue(result.complete());
 		assertEquals(AcousticSettings.DEFAULT, result.settings());
+	}
+
+	@Test
+	void anOldFileTakesTheDefaultReferenceLevel() {
+		assertEquals(98, read("{\"maxRange\": 200}").referenceLevelDb());
+	}
+
+	@Test
+	void readsTheReferenceLevel() {
+		assertEquals(105, read("{referenceLevelDb: 105}").referenceLevelDb());
+	}
+
+	@Test
+	void clampsTheReferenceLevel() {
+		assertEquals(70, read("{referenceLevelDb: 60}").referenceLevelDb());
+		assertEquals(1, warnings.stream().filter(w -> w.contains("referenceLevelDb")).count(), warnings.toString());
+		warnings.clear();
+		assertEquals(130, read("{referenceLevelDb: 140}").referenceLevelDb());
+		assertEquals(1, warnings.stream().filter(w -> w.contains("referenceLevelDb")).count(), warnings.toString());
+	}
+
+	@Test
+	void writesTheReferenceLevel() {
+		AcousticSettings d = AcousticSettings.DEFAULT;
+		AcousticSettings loud = new AcousticSettings(d.rolloff(), d.fadeFraction(), d.audibilityThresholdDb(),
+				d.maxRange(), 110, d.profiles(), d.occlusion(), d.reverb(), d.cables());
+		StringWriter out = new StringWriter();
+		AcousticSettingsJson.write(loud, out);
+		assertEquals(110, read(out.toString()).referenceLevelDb());
 	}
 }

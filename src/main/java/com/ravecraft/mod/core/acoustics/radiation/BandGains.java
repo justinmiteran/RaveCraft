@@ -25,10 +25,13 @@ public record BandGains(double low, double mid, double high) {
 	/**
 	 * These gains brought down so that the loudest band is untouched.
 	 *
-	 * @return the gains relative to the loudest one, all at most 1
+	 * @return the gains relative to the loudest one, all at most 1; flat when nothing is heard
 	 */
 	public BandGains relative() {
 		double loudest = loudest();
+		if (loudest <= 0) {
+			return FLAT;
+		}
 		return new BandGains(low / loudest, mid / loudest, high / loudest);
 	}
 

@@ -291,7 +291,7 @@ public final class ReverbScheduler {
 			stream.reverbSlot = slotOf(assigned, stream.key);
 		}
 		for (int i = 0; i < SpaceSlots.SLOTS; i++) {
-			updateSlot(i, assigned.get(i), pass);
+			updateSlot(i, assigned.get(i), ear, pass);
 		}
 		slotSessions = assigned;
 	}
@@ -311,9 +311,10 @@ public final class ReverbScheduler {
 
 	/**
 	 * Slot {@code i} now holds {@code session}, or nothing. A speaker entering the slot is measured at once, even if
-	 * the previous one's probe was running; the slot keeps its last value until the probe ends.
+	 * the previous one's probe was running; the slot keeps its last value until the probe ends. A group is probed
+	 * from its speaker nearest {@code ear}.
 	 */
-	private static void updateSlot(int i, @Nullable OutputKey session, Pass pass) {
+	private static void updateSlot(int i, @Nullable OutputKey session, Vec3 ear, Pass pass) {
 		if (session == null) {
 			SLOT_RUNNING[i] = false;
 			SLOT_PARAMS[i] = ReverbParams.SILENT;
@@ -326,9 +327,11 @@ public final class ReverbScheduler {
 		if (entered || !SLOT_RUNNING[i] && tick - SLOT_START_TICK[i] >= SPEAKER_PERIOD) {
 			RenderOutput stream = Objects.requireNonNull(BY_ID.get(session));
 			double[] origin = SLOT_ORIGINS[i];
-			origin[0] = stream.x;
-			origin[1] = stream.y;
-			origin[2] = stream.z;
+			// A group's room is probed from its speaker nearest the listener, never from inside one of them.
+			Vec from = stream.source(ear);
+			origin[0] = from.x();
+			origin[1] = from.y();
+			origin[2] = from.z();
 			SLOT_PROBES[i].start(origin[0], origin[1], origin[2], pass.rays(), pass.rayLength());
 			SLOT_START_TICK[i] = tick;
 			SLOT_RUNNING[i] = true;

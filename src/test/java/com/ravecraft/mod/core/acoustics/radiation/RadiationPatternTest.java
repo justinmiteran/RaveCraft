@@ -3,10 +3,14 @@ package com.ravecraft.mod.core.acoustics.radiation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.acoustics.Decibels;
+import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -131,5 +135,55 @@ class RadiationPatternTest {
 		double molded = RadiationPattern.of(Cabinets.of(SpeakerKind.MOLDED_TOP)).at(60, 0).high();
 		double rubber = RadiationPattern.of(Cabinets.of(SpeakerKind.RUBBER_TOP)).at(60, 0).high();
 		assertTrue(molded < rubber);
+	}
+
+	@Test
+	void twoTouchingSubsGainSixDecibelsInTheLows() {
+		double total = Decibels.fromAmplitude(group(SpeakerKind.RUBBER_SUB, 2).at(0, 0).low()) + 10 * Math.log10(2);
+		assertEquals(6, total, 1);
+	}
+
+	@Test
+	void twoTouchingTopsGainTwoToFourDecibelsInTheHighs() {
+		double total = Decibels.fromAmplitude(group(SpeakerKind.RUBBER_TOP, 2).at(0, 0).high()) + 10 * Math.log10(2);
+		assertTrue(total >= 2 && total <= 4, () -> "highs gain " + total + " dB");
+	}
+
+	@Test
+	void aGroupOfOneIsTheSpeakerItself() {
+		Cabinet single = Cabinets.of(SpeakerKind.RUBBER_TOP);
+		RadiationPattern group = RadiationPattern.ofGroup(single, List.of(single), single);
+		RadiationPattern alone = RadiationPattern.of(single);
+		for (double[] direction : new double[][] {{0, 0}, {45, 0}, {135, -20}, {-90, 30}, {180, 60}}) {
+			BandGains a = group.at(direction[0], direction[1]);
+			BandGains b = alone.at(direction[0], direction[1]);
+			assertEquals(b.low(), a.low(), 1e-9);
+			assertEquals(b.mid(), a.mid(), 1e-9);
+			assertEquals(b.high(), a.high(), 1e-9);
+		}
+	}
+
+	@Test
+	void aRowOfEightTopsComputesInTime() {
+		RadiationPattern pattern =
+				assertTimeoutPreemptively(Duration.ofSeconds(30), () -> group(SpeakerKind.RUBBER_TOP, 8));
+		assertTrue(Double.isFinite(pattern.at(0, 0).high()));
+	}
+
+	@Test
+	void aRowOfEightTopsAddsUpInPowerInTheHighs() {
+		double total = Decibels.fromAmplitude(group(SpeakerKind.RUBBER_TOP, 8).at(0, 0).high()) + 10 * Math.log10(8);
+		assertEquals(9.03, total, 0.5);
+	}
+
+	/** {@code count} speakers of {@code kind} side by side, all facing north. */
+	private static RadiationPattern group(SpeakerKind kind, int count) {
+		List<Oriented> speakers = new ArrayList<>();
+		for (int i = 0; i < count; i++) {
+			speakers.add(new Oriented(new DevicePos(i, 0, 0), 0, -1));
+		}
+		Cabinet single = Cabinets.of(kind);
+		GroupShape shape = GroupShape.of(kind, speakers);
+		return RadiationPattern.ofGroup(shape.cabinet(single), shape.members(single), single);
 	}
 }

@@ -1,0 +1,103 @@
+package com.ravecraft.mod.core.acoustics.radiation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
+import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
+import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+
+class SpeakerGroupsTest {
+	private static Place at(int x, int y, int z, SpeakerKind kind) {
+		return new Place(new DevicePos(x, y, z), kind);
+	}
+
+	private static Place sub(int x, int y, int z) {
+		return at(x, y, z, SpeakerKind.RUBBER_SUB);
+	}
+
+	private static List<Integer> counts(List<Group> groups) {
+		return groups.stream().map(Group::count).toList();
+	}
+
+	private static List<Place> row(int length) {
+		List<Place> places = new ArrayList<>();
+		for (int x = 0; x < length; x++) {
+			places.add(at(x, 0, 0, SpeakerKind.RUBBER_TOP));
+		}
+		return places;
+	}
+
+	@Test
+	void touchingSpeakersFormOneGroup() {
+		List<Group> groups = SpeakerGroups.of(List.of(sub(0, 0, 0), sub(1, 0, 0), sub(1, 1, 0)));
+		assertEquals(List.of(3), counts(groups));
+	}
+
+	@Test
+	void cornersAndGapsDoNotTouch() {
+		assertEquals(2, SpeakerGroups.of(List.of(sub(0, 0, 0), sub(1, 1, 0))).size());
+		assertEquals(2, SpeakerGroups.of(List.of(sub(0, 0, 0), sub(2, 0, 0))).size());
+	}
+
+	@Test
+	void differentModelsNeverGroup() {
+		List<Group> groups = SpeakerGroups.of(List.of(
+			sub(0, 0, 0), at(0, 1, 0, SpeakerKind.RUBBER_TOP), at(1, 1, 0, SpeakerKind.MOLDED_TOP)));
+		assertEquals(List.of(1, 1, 1), counts(groups));
+	}
+
+	@Test
+	void aGroupFitsInABoxOfEight() {
+		assertEquals(List.of(8, 2), counts(SpeakerGroups.of(row(10))));
+		List<Place> slab = new ArrayList<>();
+		for (int x = 0; x < 9; x++) {
+			for (int z = 0; z < 9; z++) {
+				slab.add(sub(x, 0, z));
+			}
+		}
+		List<Group> groups = SpeakerGroups.of(slab);
+		int total = 0;
+		for (Group group : groups) {
+			total += group.count();
+			int width = group.members().stream().mapToInt(p -> p.pos().x()).max().orElseThrow()
+				- group.members().stream().mapToInt(p -> p.pos().x()).min().orElseThrow() + 1;
+			int depth = group.members().stream().mapToInt(p -> p.pos().z()).max().orElseThrow()
+				- group.members().stream().mapToInt(p -> p.pos().z()).min().orElseThrow() + 1;
+			assertTrue(width <= SpeakerGroups.MAX_SIDE && depth <= SpeakerGroups.MAX_SIDE);
+		}
+		assertEquals(81, total);
+	}
+
+	@Test
+	void theOrderOfPlacingDoesNotMatter() {
+		List<Place> l = List.of(sub(0, 0, 0), sub(1, 0, 0), sub(2, 0, 0), sub(0, 1, 0), sub(0, 2, 0));
+		for (List<Place> shape : List.of(row(10), l)) {
+			List<Group> expected = SpeakerGroups.of(shape);
+			for (int seed = 0; seed < 20; seed++) {
+				List<Place> shuffled = new ArrayList<>(shape);
+				Collections.shuffle(shuffled, new Random(seed));
+				assertEquals(expected, SpeakerGroups.of(shuffled));
+			}
+		}
+	}
+
+	@Test
+	void measuresFromTheNearestMember() {
+		Group group = SpeakerGroups.of(List.of(sub(0, 0, 0), sub(1, 0, 0), sub(2, 0, 0), sub(3, 0, 0))).get(0);
+		assertEquals(new Vec(2, 0.5, 0.5), group.centre());
+		assertEquals(5.0, group.nearest(new Vec(3.5, 0.5, 5.5)), 1e-9);
+	}
+
+	@Test
+	void sizesFollowTheGivenOrder() {
+		assertEquals(List.of(2, 1, 2), SpeakerGroups.sizes(List.of(sub(0, 0, 0), sub(5, 0, 0), sub(1, 0, 0))));
+	}
+}

@@ -152,12 +152,19 @@ final class SessionMixer {
 		return block;
 	}
 
-	/** Places the output's source, at its gain faded in, through the air's shelf, the head's blur and its sends. */
+	/**
+	 * Places the output's source, at its gain faded in (and out once leaving: gone at 0), through the air's shelf,
+	 * the head's blur and its sends.
+	 */
 	private void place(RenderOutput output, StepMix mix) {
 		AlSource source = Objects.requireNonNull(output.source);
 		source.place(output.x, output.y, output.z);
-		output.fade = Math.min(1, output.fade + mix.dt() / RenderOutput.FADE_IN_MS);
-		source.gain((float) (output.gain * mix.volume() * output.fade));
+		output.fade = Math.min(1, output.fade + mix.dt() / output.fadeInMs);
+		if (output.leaving) {
+			output.leave = Math.max(0, output.leave - mix.dt() / RenderOutput.CROSSFADE_MS);
+			output.gone = output.leave <= 0;
+		}
+		source.gain((float) (output.gain * mix.volume() * output.fade * output.leave));
 		// The EFX shelf only cuts the top octaves: it carries the air's absorption, while occlusion's treble
 		// loss goes through the output's own low-pass (block), which reaches down into the mids.
 		source.highGain(mix.filter() ? (float) Propagation.highFrequencyGain(mix.settings().airAbsorptionDbPerBlock(),

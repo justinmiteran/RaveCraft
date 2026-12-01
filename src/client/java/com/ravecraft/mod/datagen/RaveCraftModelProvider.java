@@ -274,7 +274,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 
 	@Override
 	public void generateItemModels(ItemModelGenerators generators) {
-		for (Item item : Stream.of(ModItems.materials(), ModItems.components(), List.of(ModItems.BLANK_MOLD),
+		for (Item item : Stream.of(ModItems.materials(), ModItems.components(), List.of(ModItems.BLANK_MOLD, ModItems.NETWORK_TESTER),
 				ModItems.molds()).flatMap(List::stream)
 				.toList()) {
 			generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);

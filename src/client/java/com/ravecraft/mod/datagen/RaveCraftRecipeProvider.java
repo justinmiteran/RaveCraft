@@ -194,6 +194,8 @@ public class RaveCraftRecipeProvider extends FabricRecipeProvider {
 					iron(), key(ModItems.VOICE_COIL), key(ModItems.NEODYMIUM_MAGNET)}, " M ", "IVI", " G ");
 			Key wire = key(ModItems.COPPER_WIRE);
 			shapelessCraft(ModItems.AMPLIFIER_BOARD, 1, key(ModItems.CHIP), key(ModItems.SIMPLE_CIRCUIT), wire, wire);
+			shapelessCraft(ModItems.NETWORK_TESTER, 1, key(ModItems.PLASTIC_CASING), key(ModItems.DISPLAY_SCREEN),
+					key(ModItems.SIMPLE_CIRCUIT), wire);
 			linkedSpeakerParts();
 		}
 

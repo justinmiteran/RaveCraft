@@ -12,6 +12,8 @@ public final class AudioParts {
 	private final AudioNotices notices;
 	private final SpeakerHosts hosts;
 	private final StreamSessions sessions;
+	private final PlayingSpeakers playing;
+	private final SpeakerTransport transport;
 	private final SpeakerPlayback playback;
 	private final SpeakerWatchers watchers;
 	private final PlayerOutputs outputs;
@@ -30,6 +32,8 @@ public final class AudioParts {
 		this.notices = notices;
 		this.hosts = new SpeakerHosts(this);
 		this.sessions = new StreamSessions(this);
+		this.playing = new PlayingSpeakers();
+		this.transport = new SpeakerTransport(this);
 		this.playback = new SpeakerPlayback(this);
 		this.watchers = new SpeakerWatchers(this);
 		this.outputs = new PlayerOutputs();
@@ -62,6 +66,14 @@ public final class AudioParts {
 
 	StreamSessions sessions() {
 		return sessions;
+	}
+
+	PlayingSpeakers playing() {
+		return playing;
+	}
+
+	SpeakerTransport transport() {
+		return transport;
 	}
 
 	SpeakerPlayback playback() {

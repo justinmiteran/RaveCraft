@@ -60,7 +60,7 @@ public final class SpeakerCommands {
 		for (NewEntry entry : added) {
 			entries.add(new QueueEntry(entry.entryId(), player.getUUID(), name, entry.title()));
 		}
-		playback(speaker).update(speaker, playback(speaker).queueOf(speaker).add(entries, SpeakerPlayback.RNG));
+		speaker.setQueue(speaker.queue().add(entries, SpeakerTransport.RNG));
 	}
 
 	/**
@@ -121,11 +121,11 @@ public final class SpeakerCommands {
 	private static Map<Command, Handler> handlers() {
 		Map<Command, Handler> h = new EnumMap<>(Command.class);
 		h.put(Command.PLAY, (s, id, v) -> play(s));
-		h.put(Command.PAUSE, (s, id, v) -> playback(s).pause(s));
-		h.put(Command.NEXT, (s, id, v) -> playback(s).advance(s, false));
-		h.put(Command.PREVIOUS, (s, id, v) -> playback(s).previous(s));
-		h.put(Command.REMOVE, (s, id, v) -> queued(s, id).ifPresent(e -> playback(s).removeEntry(s, e, false)));
-		h.put(Command.CLEAR, (s, id, v) -> playback(s).clear(s));
+		h.put(Command.PAUSE, (s, id, v) -> transport(s).pause(s));
+		h.put(Command.NEXT, (s, id, v) -> transport(s).advance(s, false));
+		h.put(Command.PREVIOUS, (s, id, v) -> transport(s).previous(s));
+		h.put(Command.REMOVE, (s, id, v) -> queued(s, id).ifPresent(e -> transport(s).removeEntry(s, e, false)));
+		h.put(Command.CLEAR, (s, id, v) -> transport(s).clear(s));
 		h.put(Command.SEEK, (s, id, v) -> seek(s, v));
 		h.put(Command.VOLUME, (s, id, v) -> volume(s, v));
 		h.put(Command.POWER, (s, id, v) -> power(s, v != 0));
@@ -140,61 +140,65 @@ public final class SpeakerCommands {
 		return SpeakerPlayback.of(speaker.level().getServer());
 	}
 
+	private static SpeakerTransport transport(SpeakerHandle speaker) {
+		return SpeakerTransport.of(speaker.level().getServer());
+	}
+
 	/** {@code entryId}, when it names an entry of the speaker's queue. */
 	private static Optional<UUID> queued(SpeakerHandle speaker, @Nullable UUID entryId) {
-		return Optional.ofNullable(entryId).filter(id -> playback(speaker).queueOf(speaker).entry(id).isPresent());
+		return Optional.ofNullable(entryId).filter(id -> speaker.queue().entry(id).isPresent());
 	}
 
 	private static void play(SpeakerHandle speaker) {
 		if (!playback(speaker).isPlaying(speaker.id())) {
-			playback(speaker).play(speaker);
+			transport(speaker).play(speaker);
 		}
 	}
 
 	private static void volume(SpeakerHandle speaker, long value) {
 		setVolume(speaker, Math.clamp(value, SpeakerSettings.MIN_VOLUME, SpeakerSettings.MAX_VOLUME));
 		SpeakerHostNotices.of(speaker.level().getServer()).notice(speaker.id());
-		playback(speaker).markDirty(speaker);
+		AudioParts.of(speaker.level().getServer()).watchers().markDirty(speaker.id());
 	}
 
 	private static void power(SpeakerHandle speaker, boolean on) {
 		if (on != speaker.powered()) {
 			togglePower(speaker);
 			SpeakerHostNotices.of(speaker.level().getServer()).notice(speaker.id());
-			playback(speaker).markDirty(speaker);
+			AudioParts.of(speaker.level().getServer()).watchers().markDirty(speaker.id());
 		}
 	}
 
 	private static void repeat(SpeakerHandle speaker, long mode) {
 		if (mode >= 0 && mode < RepeatMode.values().length) {
-			playback(speaker).update(speaker, playback(speaker).queueOf(speaker).withRepeat(RepeatMode.values()[(int) mode]));
+			speaker.setQueue(speaker.queue().withRepeat(RepeatMode.values()[(int) mode]));
 		}
 	}
 
 	private static void shuffle(SpeakerHandle speaker, boolean on) {
-		SpeakerQueue queue = playback(speaker).queueOf(speaker);
+		SpeakerQueue queue = speaker.queue();
 		if (on != queue.shuffle()) {
-			playback(speaker).update(speaker, queue.withShuffle(on, SpeakerPlayback.RNG));
+			speaker.setQueue(queue.withShuffle(on, SpeakerTransport.RNG));
 		}
 	}
 
 	private static void move(SpeakerHandle speaker, UUID entryId, long index) {
 		int clamped = (int) Math.clamp(index, 0, SpeakerQueue.MAX_ENTRIES);
-		playback(speaker).update(speaker, playback(speaker).queueOf(speaker).move(entryId, clamped));
+		speaker.setQueue(speaker.queue().move(entryId, clamped));
 	}
 
 	/** Moves the current entry to {@code value} ms, clamped to its duration; ignored while that is unknown. */
 	private static void seek(SpeakerHandle speaker, long value) {
-		SpeakerQueue queue = playback(speaker).queueOf(speaker);
+		SpeakerQueue queue = speaker.queue();
 		Optional<QueueEntry> current = queue.current().flatMap(queue::entry);
 		if (current.isEmpty() || current.get().durationMs() < 0) {
 			return;
 		}
 		long position = Math.clamp(value, 0, current.get().durationMs());
-		boolean wasPlaying = playback(speaker).stop(speaker);
-		playback(speaker).update(speaker, queue.withPosition(position));
+		boolean wasPlaying = transport(speaker).stop(speaker);
+		speaker.setQueue(queue.withPosition(position));
 		if (wasPlaying) {
-			playback(speaker).play(speaker);
+			transport(speaker).play(speaker);
 		}
 	}
 
@@ -215,7 +219,7 @@ public final class SpeakerCommands {
 		}
 		speaker.setData(speaker.data().withSettings(speaker.data().settings().togglePower()));
 		if (!speaker.powered()) {
-			playback(speaker).pause(speaker);
+			transport(speaker).pause(speaker);
 		}
 	}
 

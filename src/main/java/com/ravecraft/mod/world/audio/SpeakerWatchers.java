@@ -157,7 +157,7 @@ public final class SpeakerWatchers {
 	 * @return the state
 	 */
 	private SpeakerState stateOf(SpeakerHandle speaker) {
-		SpeakerQueue queue = parts.playback().liveQueue(speaker.id(), parts.playback().queueOf(speaker));
+		SpeakerQueue queue = parts.playback().liveQueue(speaker.id(), speaker.queue());
 		MinecraftServer server = speaker.level().getServer();
 		List<Entry> entries = new ArrayList<>();
 		for (QueueEntry entry : queue.displayOrder()) {

@@ -22,7 +22,7 @@ abstract class MinecraftServerMixin implements ModServer {
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void ravecraft$build(CallbackInfo ci) {
 		NetworkNotices notices = new NetworkNotices();
-		parts = new ServerParts((MinecraftServer) (Object) this, notices);
+		parts = new ServerParts((MinecraftServer) (Object) this, notices, notices);
 	}
 
 	@Override

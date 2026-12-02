@@ -85,7 +85,7 @@ public final class LooseCableGesture {
 
 	private static boolean resume(ServerPlayer player, CableNetwork network, ClipHit hit) {
 		Optional<LooseCable> cable = network.resume(hit.owner());
-		cable.ifPresent(loose -> PendingCables.startFrom(player, CableDevice.blockPos(loose.socket().pos()),
+		cable.ifPresent(loose -> PendingCables.of(player.level().getServer()).startFrom(player, CableDevice.blockPos(loose.socket().pos()),
 				new Lay(loose.socket(), loose.color(), loose.clips())));
 		return cable.isPresent();
 	}
@@ -94,7 +94,7 @@ public final class LooseCableGesture {
 		Optional<Cut> cut = network.pick(hit);
 		cut.ifPresent(taken -> {
 			Lay lay = taken.hand();
-			PendingCables.startFrom(player, CableDevice.blockPos(lay.start().pos()), lay);
+			PendingCables.of(player.level().getServer()).startFrom(player, CableDevice.blockPos(lay.start().pos()), lay);
 			if (taken.refund() > 0) {
 				CableGesture.give(player, CableDrops.stack(lay.color(), taken.refund()));
 			}
@@ -169,7 +169,7 @@ public final class LooseCableGesture {
 	private static InteractionResult weld(ServerPlayer player, ItemStack stack, PendingCables.Start start,
 			LooseCable cable) {
 		List<Clip> kept = CableGesture.keepHeld(player, start);
-		int paid = PendingCables.of(player).map(PendingCables.Start::paid).orElse(start.paid());
+		int paid = PendingCables.of(player.level().getServer()).held(player).map(PendingCables.Start::paid).orElse(start.paid());
 		Lay lay = new Lay(new SocketRef(CableDevice.pos(start.pos()), start.socket()), start.color(), kept);
 		CableUnits.Settle settle = CableUnits.settle(paid + CableUnits.of(cable),
 				kept.size() + cable.clips().size() + 1);
@@ -180,7 +180,7 @@ public final class LooseCableGesture {
 		if (result != ConnectResult.CONNECTED) {
 			return CableGesture.refuse(player, result);
 		}
-		PendingCables.laid(player);
+		PendingCables.of(player.level().getServer()).laid(player);
 		if (settle.consume() > 0 && !player.hasInfiniteMaterials()) {
 			stack.consume(settle.consume(), player);
 		}

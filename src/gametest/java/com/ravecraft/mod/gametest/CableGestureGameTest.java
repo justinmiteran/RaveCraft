@@ -78,7 +78,7 @@ public class CableGestureGameTest {
 	}
 
 	static void pending(GameTestHelper h, ServerPlayer player, boolean expected, String when) {
-		h.assertValueEqual(PendingCables.of(player).isPresent(), expected, "cable started " + when);
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), expected, "cable started " + when);
 	}
 
 	@GameTest
@@ -235,10 +235,10 @@ public class CableGestureGameTest {
 		ServerPlayer player = Clicks.player(h);
 		ItemStack stack = red(2);
 		Clicks.click(h, player, TOP, stack, false);
-		PendingCables.tick(h.getLevel().getServer());
+		PendingCables.of(h.getLevel().getServer()).tick();
 		pending(h, player, true, "before " + by);
 		event.accept(player);
-		PendingCables.tick(h.getLevel().getServer());
+		PendingCables.of(h.getLevel().getServer()).tick();
 		pending(h, player, false, "after " + by);
 		h.assertValueEqual(stack.getCount(), 2, "cables after " + by);
 		SharedQueueGameTest.leave(h, player);
@@ -279,7 +279,7 @@ public class CableGestureGameTest {
 		Clicks.click(h, player, TOP, stack, false);
 		InteractionResult result = Clicks.click(h, player, FLOOR, stack, true);
 		h.assertTrue(result.consumesAction(), "the click stops at the block");
-		PendingCables.tick(h.getLevel().getServer());
+		PendingCables.of(h.getLevel().getServer()).tick();
 		pending(h, player, true, "after sneaking on a block");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();

@@ -30,9 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -53,7 +50,6 @@ public final class CableNetwork extends SavedData {
 	private static final SavedDataType<CableNetwork> TYPE = new SavedDataType<>(RaveCraft.id("cables"),
 			CableNetwork::new, CableCodecs.GRAPH.xmap(CableNetwork::new, CableNetwork::graph),
 			DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
-	private static final List<BiConsumer<ServerLevel, UUID>> LISTENERS = new CopyOnWriteArrayList<>();
 
 	private final CableGraph graph;
 	private final CableChanges changes = new CableChanges();
@@ -142,15 +138,6 @@ public final class CableNetwork extends SavedData {
 			}
 			loss.ends().forEach(this::touched);
 		}
-	}
-
-	/**
-	 * Adds a listener called once per tick for each media player whose cables, speakers or power changed.
-	 *
-	 * @param listener told of the level and the speaker id of the player, when the player is loaded
-	 */
-	public static void onSystemChanged(BiConsumer<ServerLevel, UUID> listener) {
-		LISTENERS.add(listener);
 	}
 
 	/**
@@ -494,6 +481,6 @@ public final class CableNetwork extends SavedData {
 	}
 
 	private void flush(ServerLevel level) {
-		changes.flush(this, level, id -> LISTENERS.forEach(listener -> listener.accept(level, id)));
+		changes.flush(this, level, id -> CableSystemChanged.EVENT.invoker().changed(level, id));
 	}
 }

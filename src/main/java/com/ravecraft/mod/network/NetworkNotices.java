@@ -25,8 +25,8 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Sends the game's notices as packets, through {@link Net}. Declared as the {@code ravecraft:notices} entrypoint, so the
- * game finds it without depending on this package.
+ * Sends the game's notices as packets, through {@link Net}. The server's mixin hands it to the game's parts, so the
+ * game sends without depending on this package.
  */
 public final class NetworkNotices implements AudioNotices, CableNotices {
 	@Override

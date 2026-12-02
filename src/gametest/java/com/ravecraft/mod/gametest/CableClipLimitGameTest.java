@@ -32,7 +32,7 @@ public class CableClipLimitGameTest {
 			AcousticConfig.set(defaults);
 		}
 		h.assertValueEqual(stack.getCount(), 2, "cables after one clip and one refused");
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 1, "clips");
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().size(), 1, "clips");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}

@@ -81,7 +81,7 @@ public class CableClipGestureGameTest {
 		Clicks.click(h, player, FLOOR, stack, false);
 		Clicks.click(h, player, FLOOR.east(), stack, false);
 		h.assertValueEqual(stack.getCount(), 1, "cables after two clips");
-		PendingCables.cancel(player);
+		PendingCables.of(h.getLevel().getServer()).cancel(player);
 		pending(h, player, false, "after cancelling");
 		h.assertValueEqual(carried(player, Segment.NO_COLOR), 3, "cables back");
 		SharedQueueGameTest.leave(h, player);
@@ -97,7 +97,7 @@ public class CableClipGestureGameTest {
 		Clicks.click(h, player, PLAYER, stack, false);
 		Clicks.click(h, player, FLOOR.east(), stack, false);
 		h.assertValueEqual(stack.getCount(), 3, "cables after a refused clip");
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 0, "clips");
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().size(), 0, "clips");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
@@ -112,7 +112,7 @@ public class CableClipGestureGameTest {
 		Clicks.click(h, player, PLAYER, stack, false);
 		Clicks.click(h, player, far, stack, false);
 		h.assertValueEqual(stack.getCount(), 3, "cables after a refused clip");
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 0, "clips");
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().size(), 0, "clips");
 		h.setBlock(far, Blocks.AIR);
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
@@ -150,7 +150,7 @@ public class CableClipGestureGameTest {
 		Clicks.click(h, player, PLAYER, stack, false);
 		Clicks.click(h, player, FLOOR, stack, false);
 		h.destroyBlock(PLAYER);
-		PendingCables.tick(h.getLevel().getServer());
+		PendingCables.of(h.getLevel().getServer()).tick();
 		pending(h, player, false, "after the start device broke");
 		h.assertValueEqual(carried(player, Segment.NO_COLOR), 3, "cables back");
 		SharedQueueGameTest.leave(h, player);

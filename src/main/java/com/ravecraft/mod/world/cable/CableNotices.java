@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.world.Entrypoints;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
@@ -9,9 +8,6 @@ import org.jspecify.annotations.Nullable;
  * into packets. A player whose client cannot receive it is skipped.
  */
 public interface CableNotices {
-	/** The implementation the mod declares as its {@code ravecraft:notices} entrypoint. */
-	CableNotices SENT = Entrypoints.single(Entrypoints.NOTICES, CableNotices.class);
-
 	/**
 	 * Shows the system a player selected with the network tester.
 	 *

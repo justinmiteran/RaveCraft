@@ -52,7 +52,7 @@ public class LooseCableResumeGameTest {
 		int before = everything(h, player);
 		Clip end = loose(h).orElseThrow().end();
 		clickClip(h, player, end, stack);
-		var start = PendingCables.of(player).orElseThrow();
+		var start = PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow();
 		h.assertValueEqual(start.clips().size(), 2, "clips of the lay");
 		h.assertTrue(start.owned(), "the lay owns its piece");
 		h.assertTrue(loose(h).isEmpty(), "no loose cable left");
@@ -70,7 +70,7 @@ public class LooseCableResumeGameTest {
 		ItemStack stack = hand(player, 2);
 		int before = everything(h, player);
 		clickClip(h, player, clips.get(2), stack);
-		var start = PendingCables.of(player).orElseThrow();
+		var start = PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow();
 		h.assertValueEqual(start.pos(), h.absolutePos(TOP), "the lay starts at the top");
 		h.assertTrue(start.clips().isEmpty(), "no clip in the lay");
 		h.assertValueEqual(looseAt(h, PLAYER).map(LooseCable::clips).orElseThrow(), clips.subList(0, 2),
@@ -95,7 +95,7 @@ public class LooseCableResumeGameTest {
 		var from = new SocketRef(CableDevice.pos(h.absolutePos(PLAYER)), 0);
 		h.assertValueEqual(segment.clipsFrom(from), clips.subList(0, 2), "clips of the cable");
 		h.assertValueEqual(carried(player), 3, "one given back");
-		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertFalse(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "no lay is pending");
 		h.assertValueEqual(everything(h, player), before, "units");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
@@ -119,7 +119,7 @@ public class LooseCableResumeGameTest {
 		var from = new SocketRef(CableDevice.pos(h.absolutePos(PLAYER)), 0);
 		h.assertValueEqual(segment.clipsFrom(from), clips.subList(0, 2), "clips of the cable");
 		h.assertValueEqual(carried(player), 3, "one given back");
-		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertFalse(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "no lay is pending");
 		h.assertValueEqual(everything(h, player), before, "units");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
@@ -135,7 +135,7 @@ public class LooseCableResumeGameTest {
 		ItemStack stack = hand(player, 2);
 		int before = everything(h, player);
 		clickClip(h, player, clips.get(1), stack);
-		var start = PendingCables.of(player).orElseThrow();
+		var start = PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow();
 		h.assertValueEqual(start.clips(), clips.subList(0, 1), "clips of the lay");
 		h.assertValueEqual(carried(player), 4, "two refunded");
 		h.assertTrue(loose(h).isEmpty(), "no loose cable left");
@@ -151,14 +151,14 @@ public class LooseCableResumeGameTest {
 		List<Clip> clips = threeClips(h);
 		CableNetworkGameTest.network(h).leave(h.absolutePos(PLAYER), 0, Segment.NO_COLOR, clips.subList(0, 1));
 		BlockPos top = h.absolutePos(TOP);
-		PendingCables.startFrom(player, top, new Lay(new SocketRef(CableDevice.pos(top), 0), RED, List.of()));
+		PendingCables.of(h.getLevel().getServer()).startFrom(player, top, new Lay(new SocketRef(CableDevice.pos(top), 0), RED, List.of()));
 		ItemStack red = CableGestureGameTest.cables(1);
 		red.set(DataComponents.DYED_COLOR, new DyedItemColor(RED));
 		player.getInventory().setItem(HAND_SLOT, red);
 		int before = everything(h, player);
 		clickClip(h, player, clips.get(0), red);
 		h.assertTrue(looseAt(h, PLAYER).isPresent(), "the loose cable stays");
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().paid(), 1, "the lay is unchanged");
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().paid(), 1, "the lay is unchanged");
 		h.assertValueEqual(everything(h, player), before, "units");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
@@ -171,7 +171,7 @@ public class LooseCableResumeGameTest {
 		BlockPos at = h.absolutePos(FLOOR);
 		Clicks.clickAt(h, player, at, new Vec3(at.getX() + 0.5 + 5.0 / 16, at.getY() + 1, at.getZ() + 0.5), stack,
 				false);
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 2, "clips of the lay");
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().size(), 2, "clips of the lay");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
@@ -182,12 +182,12 @@ public class LooseCableResumeGameTest {
 		CableGestureGameTest.devices(h);
 		List<Clip> clips = threeClips(h);
 		BlockPos top = h.absolutePos(TOP);
-		PendingCables.startFrom(player, top,
+		PendingCables.of(h.getLevel().getServer()).startFrom(player, top,
 				new Lay(new SocketRef(CableDevice.pos(top), 0), Segment.NO_COLOR, List.of()));
 		ItemStack stack = hand(player, 1);
 		clickClip(h, player, clips.get(1), stack);
-		h.assertTrue(PendingCables.of(player).orElseThrow().clips().isEmpty(), "no clip is fixed");
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().paid(), 1, "units held");
+		h.assertTrue(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().isEmpty(), "no clip is fixed");
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().paid(), 1, "units held");
 		h.assertValueEqual(stack.getCount(), 1, "the cable in hand");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();

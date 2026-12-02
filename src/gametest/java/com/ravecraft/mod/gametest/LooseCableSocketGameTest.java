@@ -82,7 +82,7 @@ public class LooseCableSocketGameTest {
 		leaveAtTop(h, Segment.NO_COLOR);
 		ServerPlayer player = Clicks.player(h);
 		clickSocket(h, player, TOP, 0, CableGestureGameTest.cables(STACK));
-		h.assertValueEqual(PendingCables.of(player).map(PendingCables.Start::socket), Optional.of(1),
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).map(PendingCables.Start::socket), Optional.of(1),
 				"the lay starts at the free socket");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
@@ -99,7 +99,7 @@ public class LooseCableSocketGameTest {
 		var graph = CableNetworkGameTest.network(h).graph();
 		h.assertTrue(graph.at(socket(h, TOP, 1)).isPresent(), "the cable plugs into the free socket");
 		h.assertTrue(graph.loose().at(socket(h, TOP, 0)).isPresent(), "the loose cable stays");
-		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertFalse(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "no lay is pending");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
@@ -129,7 +129,7 @@ public class LooseCableSocketGameTest {
 		h.runAfterDelay(2, () -> {
 			h.assertBlockProperty(TOP, LinkedSpeakerBlock.LIT, true);
 			clickClip(h, player, clip, CableGestureGameTest.cables(STACK));
-			h.assertTrue(PendingCables.of(player).isPresent(), "the cable is in hand");
+			h.assertTrue(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "the cable is in hand");
 		});
 		h.runAfterDelay(4, () -> {
 			h.assertBlockProperty(TOP, LinkedSpeakerBlock.LIT, false);

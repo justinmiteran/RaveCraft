@@ -78,7 +78,7 @@ public final class CableGesture {
 		}
 		int color = AudioCableItem.color(stack);
 		OptionalInt socket = free(CableNetwork.get(player.level()).graph(), device.get(), pos, hit);
-		Optional<PendingCables.Start> start = PendingCables.of(player).filter(started -> started.color() == color
+		Optional<PendingCables.Start> start = PendingCables.of(player.level().getServer()).held(player).filter(started -> started.color() == color
 				&& started.level().equals(player.level().dimension()));
 		if (start.isPresent()) {
 			return end(player, stack, start.get(), pos, socket.orElse(0));
@@ -86,7 +86,7 @@ public final class CableGesture {
 		if (socket.isEmpty()) {
 			return refuse(player, ConnectResult.NO_FREE_SOCKET);
 		}
-		PendingCables.start(player, pos, socket.getAsInt(), color);
+		PendingCables.of(player.level().getServer()).start(player, pos, socket.getAsInt(), color);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
@@ -109,7 +109,7 @@ public final class CableGesture {
 		if (result != ConnectResult.CONNECTED) {
 			return refuse(player, result);
 		}
-		PendingCables.laid(player);
+		PendingCables.of(player.level().getServer()).laid(player);
 		if (!start.owned()) {
 			stack.consume(1, player);
 		}
@@ -128,7 +128,7 @@ public final class CableGesture {
 		List<Clip> kept = start.clips().stream().filter(clip -> holds(level, clip)).toList();
 		int lost = start.clips().size() - kept.size();
 		if (lost > 0) {
-			PendingCables.prune(player, kept, Math.min(lost, start.paid()));
+			PendingCables.of(player.level().getServer()).prune(player, kept, Math.min(lost, start.paid()));
 		}
 		return kept;
 	}
@@ -152,7 +152,7 @@ public final class CableGesture {
 
 	/** Drops the started cable, whose start socket another cable took meanwhile; its clips are given back. */
 	private static InteractionResult letGo(ServerPlayer player) {
-		PendingCables.cancel(player);
+		PendingCables.of(player.level().getServer()).cancel(player);
 		player.sendOverlayMessage(Component.translatable("message.ravecraft.cable.start_taken"));
 		return InteractionResult.SUCCESS_SERVER;
 	}
@@ -179,7 +179,7 @@ public final class CableGesture {
 	public static InteractionResult clip(ServerPlayer player, ItemStack stack, BlockPos pos, Direction face,
 			Vec3 hit) {
 		int color = AudioCableItem.color(stack);
-		Optional<PendingCables.Start> start = PendingCables.of(player).filter(started -> started.color() == color
+		Optional<PendingCables.Start> start = PendingCables.of(player.level().getServer()).held(player).filter(started -> started.color() == color
 				&& started.level().equals(player.level().dimension()));
 		if (start.isEmpty()) {
 			return InteractionResult.PASS;
@@ -202,7 +202,7 @@ public final class CableGesture {
 	 */
 	private static @Nullable InteractionResult onCable(ServerPlayer player, ItemStack stack, PendingCables.Start start,
 			BlockPos pos, Direction face, Vec3 hit) {
-		if (PendingCables.takeBack(player, start, pos, face, hit)) {
+		if (PendingCables.of(player.level().getServer()).takeBack(player, start, pos, face, hit)) {
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		InteractionResult joined = LooseCableGesture.join(player, stack, start, pos, face, hit);
@@ -233,7 +233,7 @@ public final class CableGesture {
 		if (paid) {
 			stack.consume(1, player);
 		}
-		PendingCables.addClip(player, clip, paid);
+		PendingCables.of(player.level().getServer()).addClip(player, clip, paid);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 

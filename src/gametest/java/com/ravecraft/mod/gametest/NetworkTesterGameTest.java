@@ -85,7 +85,7 @@ public class NetworkTesterGameTest {
 	}
 
 	private static Set<DevicePos> members(ServerPlayer player) {
-		return NetworkSelections.lastSent(player).map(NetworkSnapshot::members).orElse(Set.of());
+		return NetworkSelections.of(player.level().getServer()).lastSent(player).map(NetworkSnapshot::members).orElse(Set.of());
 	}
 
 	private static void end(GameTestHelper h, ServerPlayer player) {
@@ -98,7 +98,7 @@ public class NetworkTesterGameTest {
 		ServerPlayer player = Clicks.player(h);
 		laid(h);
 		Clicks.click(h, player, TOP, tester(), false);
-		h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, TOP)), "anchor");
+		h.assertValueEqual(NetworkSelections.of(h.getLevel().getServer()).anchor(player), Optional.of(at(h, TOP)), "anchor");
 		h.assertValueEqual(members(player), Set.of(at(h, PLAYER), at(h, TOP)), "members");
 		end(h, player);
 	}
@@ -112,7 +112,7 @@ public class NetworkTesterGameTest {
 				.clipAt(block, Direction.UP, new Vec3(clip.spot().x(), block.getY() + 1, clip.spot().z()))
 				.orElseThrow().owner().pos();
 		clickClip(h, player, clip, false);
-		h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(owner), "anchor");
+		h.assertValueEqual(NetworkSelections.of(h.getLevel().getServer()).anchor(player), Optional.of(owner), "anchor");
 		h.assertValueEqual(members(player), Set.of(at(h, PLAYER), at(h, TOP)), "members");
 		end(h, player);
 	}
@@ -122,7 +122,7 @@ public class NetworkTesterGameTest {
 		ServerPlayer player = Clicks.player(h);
 		List<Clip> clips = loose(h);
 		clickTail(h, player, clips.get(1));
-		h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, TOP)), "anchor");
+		h.assertValueEqual(NetworkSelections.of(h.getLevel().getServer()).anchor(player), Optional.of(at(h, TOP)), "anchor");
 		end(h, player);
 	}
 
@@ -131,7 +131,7 @@ public class NetworkTesterGameTest {
 		ServerPlayer player = Clicks.player(h);
 		CableGestureGameTest.devices(h);
 		Clicks.click(h, player, TOP, tester(), false);
-		h.assertTrue(NetworkSelections.anchor(player).isEmpty(), "no anchor");
+		h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isEmpty(), "no anchor");
 		end(h, player);
 	}
 
@@ -140,9 +140,9 @@ public class NetworkTesterGameTest {
 		ServerPlayer player = Clicks.player(h);
 		laid(h);
 		Clicks.click(h, player, TOP, tester(), false);
-		h.assertTrue(NetworkSelections.anchor(player).isPresent(), "selected");
+		h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isPresent(), "selected");
 		player.gameMode.useItem(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
-		h.assertTrue(NetworkSelections.anchor(player).isEmpty(), "no anchor");
+		h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isEmpty(), "no anchor");
 		end(h, player);
 	}
 
@@ -154,8 +154,8 @@ public class NetworkTesterGameTest {
 		Clicks.click(h, player, PLAYER, tester(), false);
 		CableNetworkGameTest.network(h).unplug(h.absolutePos(TOP), 0);
 		h.runAfterDelay(LATER, () -> {
-			h.assertTrue(NetworkSelections.lastSent(player).isEmpty(), "nothing sent");
-			h.assertTrue(NetworkSelections.anchor(player).isEmpty(), "no anchor");
+			h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).lastSent(player).isEmpty(), "nothing sent");
+			h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isEmpty(), "no anchor");
 			end(h, player);
 		});
 	}
@@ -183,10 +183,10 @@ public class NetworkTesterGameTest {
 		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
 		CableNetworkGameTest.link(h, TOP, 1, SUB, 0, Segment.NO_COLOR);
 		Clicks.click(h, player, SUB, tester(), false);
-		h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, SUB)), "anchor");
+		h.assertValueEqual(NetworkSelections.of(h.getLevel().getServer()).anchor(player), Optional.of(at(h, SUB)), "anchor");
 		CableNetworkGameTest.network(h).unplug(h.absolutePos(SUB), 0);
 		h.runAfterDelay(LATER, () -> {
-			h.assertTrue(NetworkSelections.anchor(player).isEmpty(), "no anchor");
+			h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isEmpty(), "no anchor");
 			end(h, player);
 		});
 	}
@@ -200,7 +200,7 @@ public class NetworkTesterGameTest {
 		Clicks.click(h, player, TOP, tester(), false);
 		h.getLevel().destroyBlock(h.absolutePos(TOP), false);
 		h.runAfterDelay(LATER, () -> {
-			h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, PLAYER)), "anchor");
+			h.assertValueEqual(NetworkSelections.of(h.getLevel().getServer()).anchor(player), Optional.of(at(h, PLAYER)), "anchor");
 			h.assertValueEqual(members(player), Set.of(at(h, PLAYER), at(h, SUB)), "members");
 			end(h, player);
 		});
@@ -214,7 +214,7 @@ public class NetworkTesterGameTest {
 		Clicks.click(h, player, TOP, tester(), false);
 		h.getLevel().destroyBlock(h.absolutePos(TOP), false);
 		h.runAfterDelay(LATER, () -> {
-			h.assertTrue(NetworkSelections.anchor(player).isEmpty(), "no anchor");
+			h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isEmpty(), "no anchor");
 			end(h, player);
 		});
 	}
@@ -224,10 +224,10 @@ public class NetworkTesterGameTest {
 		ServerPlayer player = Clicks.player(h);
 		laid(h);
 		Clicks.click(h, player, TOP, tester(), false);
-		h.assertTrue(NetworkSelections.anchor(player).isPresent(), "selected");
+		h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isPresent(), "selected");
 		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 		h.runAfterDelay(1, () -> {
-			h.assertTrue(NetworkSelections.anchor(player).isEmpty(), "no anchor");
+			h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isEmpty(), "no anchor");
 			end(h, player);
 		});
 	}
@@ -237,13 +237,13 @@ public class NetworkTesterGameTest {
 		ServerPlayer player = Clicks.player(h);
 		laid(h);
 		Clicks.click(h, player, TOP, tester(), false);
-		h.assertTrue(NetworkSelections.anchor(player).isPresent(), "selected");
+		h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isPresent(), "selected");
 		// A mock player is invulnerable until its client says it loaded.
 		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
 		player.kill(h.getLevel());
 		h.assertFalse(player.isAlive(), "dead");
 		h.runAfterDelay(1, () -> {
-			h.assertTrue(NetworkSelections.anchor(player).isEmpty(), "no anchor");
+			h.assertTrue(NetworkSelections.of(h.getLevel().getServer()).anchor(player).isEmpty(), "no anchor");
 			end(h, player);
 		});
 	}
@@ -287,7 +287,7 @@ public class NetworkTesterGameTest {
 		h.assertValueEqual(members(player), Set.of(at(h, PLAYER), at(h, TOP)), "the first click sends at once");
 		h.runAfterDelay(1, () -> {
 			Clicks.click(h, player, OTHER_PLAYER, tester(), false);
-			h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, OTHER_PLAYER)), "selects at once");
+			h.assertValueEqual(NetworkSelections.of(h.getLevel().getServer()).anchor(player), Optional.of(at(h, OTHER_PLAYER)), "selects at once");
 			h.assertValueEqual(members(player), Set.of(at(h, PLAYER), at(h, TOP)), "the second send waits");
 		});
 		h.runAfterDelay(LATER, () -> {
@@ -315,8 +315,8 @@ public class NetworkTesterGameTest {
 		h.assertValueEqual(CableNetworkGameTest.network(h).graph().segments(at(h, TOP)).size(), 1, "the laid cable");
 		h.assertTrue(CableNetworkGameTest.network(h).graph().loose().at(
 				new SocketRef(at(h, SUB), 0)).isPresent(), "the loose cable");
-		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
-		h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, SUB)), "the last click selects");
+		h.assertFalse(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "no lay is pending");
+		h.assertValueEqual(NetworkSelections.of(h.getLevel().getServer()).anchor(player), Optional.of(at(h, SUB)), "the last click selects");
 		end(h, player);
 	}
 }

@@ -21,6 +21,7 @@ import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.cable.CableCodecs;
 import com.ravecraft.mod.world.cable.CableDrops;
 import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.CableSystemChanged;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -238,7 +239,7 @@ public class CableNetworkGameTest {
 		chain(h);
 		UUID id = h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).data().id();
 		List<UUID> heard = new CopyOnWriteArrayList<>();
-		CableNetwork.onSystemChanged((level, speaker) -> heard.add(speaker));
+		CableSystemChanged.EVENT.register((level, speaker) -> heard.add(speaker));
 		h.runAfterDelay(2, () -> {
 			h.assertTrue(heard.contains(id), "told of the new chain");
 			heard.clear();

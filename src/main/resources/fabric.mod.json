@@ -25,9 +25,6 @@
 		"client": [
 			"com.ravecraft.mod.client.RaveCraftClient"
 		],
-		"ravecraft:notices": [
-			"com.ravecraft.mod.network.NetworkNotices"
-		],
 		"jei_mod_plugin": [
 			"com.ravecraft.mod.client.compat.jei.RaveCraftJeiPlugin"
 		],

@@ -45,9 +45,9 @@ public final class NetworkTesterGesture {
 	private static void click(ServerPlayer player, BlockHitResult hit) {
 		Optional<DevicePos> aimed = aimed(player, hit);
 		if (aimed.isEmpty()) {
-			NetworkSelections.clear(player);
-		} else if (!NetworkSelections.select(player, aimed.get())) {
-			NetworkSelections.clear(player);
+			NetworkSelections.of(player.level().getServer()).clear(player);
+		} else if (!NetworkSelections.of(player.level().getServer()).select(player, aimed.get())) {
+			NetworkSelections.of(player.level().getServer()).clear(player);
 			player.sendOverlayMessage(Component.translatable(NOTHING));
 		}
 	}

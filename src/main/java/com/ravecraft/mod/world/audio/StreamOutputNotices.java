@@ -1,7 +1,7 @@
 package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.audio.stream.SessionNotices;
-import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.CableSystemChanged;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -34,7 +34,7 @@ public final class StreamOutputNotices {
 
 	/** Follows the systems of the media players: a playing one tells its listeners of its new speakers. */
 	public static void init() {
-		CableNetwork.onSystemChanged((level, speakerId) -> of(level.getServer()).systemChanged(speakerId));
+		CableSystemChanged.EVENT.register((level, speakerId) -> of(level.getServer()).systemChanged(speakerId));
 	}
 
 	private void systemChanged(UUID speakerId) {

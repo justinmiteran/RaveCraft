@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.audio;
 
-import com.ravecraft.mod.world.Entrypoints;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -9,9 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
  * into packets. A player whose client cannot receive it is skipped.
  */
 public interface AudioNotices {
-	/** The implementation the mod declares as its {@code ravecraft:notices} entrypoint. */
-	AudioNotices SENT = Entrypoints.single(Entrypoints.NOTICES, AudioNotices.class);
-
 	/**
 	 * Tells what a session plays.
 	 *

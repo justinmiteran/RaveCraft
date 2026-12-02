@@ -44,7 +44,7 @@ public final class LooseCableGesture {
 	public static InteractionResult grab(ServerPlayer player, ItemStack stack, BlockPos pos, Direction face,
 			Vec3 hit) {
 		CableNetwork network = CableNetwork.get(player.level());
-		Optional<ClipHit> aimed = network.clipAt(pos, face, hit).or(() -> looseEndNear(player, network, hit));
+		Optional<ClipHit> aimed = network.aimedClips().at(pos, face, hit).or(() -> looseEndNear(player, network, hit));
 		Optional<Integer> color = aimed.flatMap(clip -> colorOf(network.graph(), clip));
 		if (color.isEmpty()) {
 			return InteractionResult.PASS;
@@ -91,7 +91,7 @@ public final class LooseCableGesture {
 	}
 
 	private static boolean pick(ServerPlayer player, CableNetwork network, ClipHit hit) {
-		Optional<Cut> cut = network.pick(hit);
+		Optional<Cut> cut = network.aimedClips().pick(hit);
 		cut.ifPresent(taken -> {
 			Lay lay = taken.hand();
 			PendingCables.of(player.level().getServer()).startFrom(player, CableDevice.blockPos(lay.start().pos()), lay);
@@ -129,7 +129,7 @@ public final class LooseCableGesture {
 	static @Nullable InteractionResult join(ServerPlayer player, ItemStack stack, PendingCables.Start start,
 			BlockPos pos, Direction face, Vec3 hit) {
 		CableNetwork network = CableNetwork.get(player.level());
-		Optional<ClipHit> exact = network.clipAt(pos, face, hit);
+		Optional<ClipHit> exact = network.aimedClips().at(pos, face, hit);
 		Optional<ClipHit> aimed = exact.isPresent() ? exact.filter(clip -> isEnd(network.graph(), clip))
 				: looseEndNear(player, network, hit);
 		Optional<LooseCable> cable = aimed.flatMap(clip -> network.graph().loose().at(clip.owner()));
@@ -160,7 +160,8 @@ public final class LooseCableGesture {
 	static @Nullable InteractionResult rewindOther(ServerPlayer player, ItemStack stack, BlockPos pos, Direction face,
 			Vec3 hit) {
 		CableNetwork network = CableNetwork.get(player.level());
-		boolean aimed = network.clipAt(pos, face, hit).filter(clip -> clip.loose() && !isEnd(network.graph(), clip))
+		boolean aimed = network.aimedClips().at(pos, face, hit)
+				.filter(clip -> clip.loose() && !isEnd(network.graph(), clip))
 				.isPresent();
 		return aimed ? grab(player, stack, pos, face, hit) : null;
 	}

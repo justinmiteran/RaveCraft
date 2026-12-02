@@ -108,8 +108,8 @@ public class NetworkTesterGameTest {
 		ServerPlayer player = Clicks.player(h);
 		Clip clip = laid(h).get(1);
 		BlockPos block = CableDevice.blockPos(clip.host());
-		DevicePos owner = CableNetworkGameTest.network(h)
-				.clipAt(block, Direction.UP, new Vec3(clip.spot().x(), block.getY() + 1, clip.spot().z()))
+		DevicePos owner = CableNetworkGameTest.network(h).aimedClips()
+				.at(block, Direction.UP, new Vec3(clip.spot().x(), block.getY() + 1, clip.spot().z()))
 				.orElseThrow().owner().pos();
 		clickClip(h, player, clip, false);
 		h.assertValueEqual(NetworkSelections.of(h.getLevel().getServer()).anchor(player), Optional.of(owner), "anchor");

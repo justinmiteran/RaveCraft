@@ -62,7 +62,7 @@ final class CableChanges {
 		}
 		List<DevicePos> hosts = List.copyOf(clipHosts);
 		clipHosts.clear();
-		hosts.forEach(network::clipLost);
+		hosts.forEach(network.devices()::clipLost);
 		List.copyOf(marked).forEach(pos -> check(network, level, pos));
 		drops.forEach(drop -> CableDrops.spawn(level, CableDevice.blockPos(drop.pos), drop.color, drop.count));
 		drops.clear();
@@ -86,9 +86,9 @@ final class CableChanges {
 			return;
 		}
 		if (!CableDevice.matches(chunk.getBlockState(block), known.get())) {
-			network.removed(pos);
+			network.devices().removed(pos);
 		} else {
-			device(level, block).ifPresent(device -> network.powered(pos, device.powered()));
+			device(level, block).ifPresent(device -> network.devices().powered(pos, device.powered()));
 		}
 	}
 

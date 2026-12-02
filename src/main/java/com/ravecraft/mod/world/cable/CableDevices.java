@@ -1,0 +1,129 @@
+package com.ravecraft.mod.world.cable;
+
+import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.core.cable.CableDrop;
+import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.ClipLoss;
+import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Removal;
+import com.ravecraft.mod.core.cable.Segment;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * The life of the devices of one {@link CableNetwork}: blocks that change under clips, devices that leave the world,
+ * move or are switched on. Each change saves the graph and updates what it touched at the end of the tick.
+ */
+public final class CableDevices {
+	private final CableNetwork network;
+
+	CableDevices(CableNetwork network) {
+		this.network = network;
+	}
+
+	/**
+	 * Tells the cables that a block changed: when a clip is fixed to it, its faces are judged at the end of the tick.
+	 *
+	 * @param pos the block that changed
+	 */
+	public void blockChanged(BlockPos pos) {
+		DevicePos host = CableDevice.pos(pos);
+		if (network.graph().clips().hosts().contains(host)) {
+			network.changes().clipHost(host);
+		}
+	}
+
+	/**
+	 * Takes the clips out of a block whose faces no longer hold them. A cable whose spans still fit tightens and
+	 * drops the clips; any other splits into loose cables hanging from the clips that remain, and what is left of it
+	 * with no clip unplugs and drops, all at the block. See {@link CableGraph#loseClipsAt}.
+	 */
+	void clipLost(DevicePos host) {
+		ServerLevel level = network.level();
+		BlockPos pos = CableDevice.blockPos(host);
+		BlockState state = level.getBlockState(pos);
+		for (ClipLoss loss : network.graph().clips().loseAt(host,
+				face -> !state.isFaceSturdy(level, pos, Direction.valueOf(face.name())), network.limits())) {
+			if (loss.dropped() > 0) {
+				network.changes().drop(host, loss.color(), loss.dropped());
+			}
+			loss.ends().forEach(network::touched);
+		}
+	}
+
+	/**
+	 * Takes a device that left the world out of the graph. Each of its cables held by clips stays loose at the other
+	 * device, hanging from the clip nearest the broken one; the others drop at its place.
+	 *
+	 * @param pos where it was
+	 */
+	public void removed(BlockPos pos) {
+		removed(CableDevice.pos(pos));
+	}
+
+	/** Takes the device at {@code pos} out of the graph: its cables with clips stay loose, the others drop. */
+	void removed(DevicePos pos) {
+		CableGraph graph = network.graph();
+		List<Segment> held = graph.segments(pos);
+		Removal removal = graph.moves().remove(pos);
+		for (CableDrop drop : removal.drops()) {
+			network.changes().drop(pos, drop.color(), drop.count());
+		}
+		network.touched(pos);
+		held.forEach(network::touchedEnds);
+		removal.left().forEach(cable -> network.touched(cable.socket().pos()));
+	}
+
+	/**
+	 * Whether a device may move with its cables.
+	 *
+	 * @param from where the device is
+	 * @param to where it would go
+	 * @return false when a cable would be too long
+	 */
+	public boolean canMove(BlockPos from, BlockPos to) {
+		return network.graph().moves().canMove(CableDevice.pos(from), CableDevice.pos(to), network.limits());
+	}
+
+	/**
+	 * Moves a device with its cables, when none of them would be too long.
+	 *
+	 * @param from where the device is
+	 * @param to where it goes
+	 * @return false when a cable refuses, and nothing changed
+	 */
+	public boolean move(BlockPos from, BlockPos to) {
+		if (!canMove(from, to)) {
+			return false;
+		}
+		DevicePos source = CableDevice.pos(from);
+		DevicePos target = CableDevice.pos(to);
+		CableGraph graph = network.graph();
+		graph.moves().move(source, target);
+		graph.segments(target).forEach(network::touchedEnds);
+		network.touched(target);
+		network.touched(source);
+		return true;
+	}
+
+	/**
+	 * Remembers whether a media player is on.
+	 *
+	 * @param pos the media player
+	 * @param on whether it is on
+	 */
+	public void powered(BlockPos pos, boolean on) {
+		powered(CableDevice.pos(pos), on);
+	}
+
+	/** Remembers whether the media player at {@code pos} is on. */
+	void powered(DevicePos pos, boolean on) {
+		if (network.graph().setPowered(pos, on)) {
+			network.setDirty();
+			network.changes().mark(pos);
+		}
+	}
+}

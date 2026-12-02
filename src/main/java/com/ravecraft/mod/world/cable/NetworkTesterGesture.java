@@ -63,7 +63,7 @@ public final class NetworkTesterGesture {
 				|| player.level().getBlockEntity(hit.getBlockPos()) instanceof CableDevice) {
 			return Optional.of(clicked);
 		}
-		return network.clipAt(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
+		return network.aimedClips().at(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
 				.or(() -> LooseCableGesture.looseEndNear(player, network, hit.getLocation()))
 				.map(ClipHit::owner).map(SocketRef::pos);
 	}

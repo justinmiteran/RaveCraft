@@ -169,7 +169,7 @@ public class CableNetworkGameTest {
 				new CableEnd(new SocketRef(core(h, SUB), 0), gone), RED, CableLimits.DEFAULT);
 		// The graph was changed behind the network's back: a real cable makes it index its devices again.
 		link(h, PLAYER, 0, OTHER, 0, Segment.NO_COLOR);
-		network(h).chunkLoaded(ChunkPos.containing(h.absolutePos(SUB)));
+		network(h).chunks().chunkLoaded(ChunkPos.containing(h.absolutePos(SUB)));
 		h.runAfterDelay(2, () -> {
 			h.assertValueEqual(dropped(h, RED), 1, "red cables");
 			noCableLeft(h, TOP, SUB);
@@ -181,7 +181,7 @@ public class CableNetworkGameTest {
 	public void cablesAreSavedWhenTheirChunkUnloads(GameTestHelper h) {
 		chain(h);
 		h.assertTrue(network(h).isDirty(), "a new cable is to be saved");
-		network(h).chunkUnloaded(ChunkPos.containing(h.absolutePos(TOP)));
+		network(h).chunks().chunkUnloaded(ChunkPos.containing(h.absolutePos(TOP)));
 		h.assertFalse(network(h).isDirty(), "the cables were saved with their chunk");
 		h.succeed();
 	}

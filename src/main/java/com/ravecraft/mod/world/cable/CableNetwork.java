@@ -2,47 +2,25 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.config.AcousticConfig;
-import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.CableDrop;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
-import com.ravecraft.mod.core.cable.CableUnclips;
 import com.ravecraft.mod.core.cable.Clip;
-import com.ravecraft.mod.core.cable.ClipFace;
-import com.ravecraft.mod.core.cable.ClipHit;
-import com.ravecraft.mod.core.cable.ClipLoss;
 import com.ravecraft.mod.core.cable.ConnectResult;
-import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.Cut;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Lay;
 import com.ravecraft.mod.core.cable.LooseCable;
-import com.ravecraft.mod.core.cable.Removal;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
-import com.ravecraft.mod.core.cable.SocketSpots;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** The cables of one level, saved with it. What a change touches is updated once, at the end of the tick. */
@@ -53,8 +31,9 @@ public final class CableNetwork extends SavedData {
 
 	private final CableGraph graph;
 	private final CableChanges changes = new CableChanges();
-	/** The devices of each chunk, or null since the last change. */
-	private @Nullable Map<ChunkPos, List<DevicePos>> byChunk;
+	private final CableChunks chunks;
+	private final CableDevices devices = new CableDevices(this);
+	private final AimedClips aimedClips = new AimedClips(this);
 	private @Nullable ServerLevel level;
 
 	private CableNetwork() {
@@ -63,21 +42,7 @@ public final class CableNetwork extends SavedData {
 
 	private CableNetwork(CableGraph graph) {
 		this.graph = graph;
-	}
-
-	/** Follows the devices as they load, unload and change. */
-	public static void init() {
-		ServerTickEvents.END_LEVEL_TICK.register(level -> get(level).flush(level));
-		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> get(level).chunkLoaded(chunk.getPos()));
-		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> get(level).chunkUnloaded(chunk.getPos()));
-		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register(CableNetwork::seen);
-		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(CableNetwork::seen);
-	}
-
-	private static void seen(BlockEntity blockEntity, ServerLevel level) {
-		if (blockEntity instanceof CableDevice device && device.device().isPresent()) {
-			get(level).changes.mark(CableDevice.pos(blockEntity.getBlockPos()));
-		}
+		this.chunks = new CableChunks(this);
 	}
 
 	/**
@@ -107,36 +72,7 @@ public final class CableNetwork extends SavedData {
 		CableNetwork network = level.getDataStorage().get(TYPE);
 		if (network != null && !network.graph.clips().hosts().isEmpty()) {
 			network.level = level;
-			network.blockChanged(pos);
-		}
-	}
-
-	/**
-	 * Tells the cables that a block changed: when a clip is fixed to it, its faces are judged at the end of the tick.
-	 *
-	 * @param pos the block that changed
-	 */
-	public void blockChanged(BlockPos pos) {
-		DevicePos host = CableDevice.pos(pos);
-		if (graph.clips().hosts().contains(host)) {
-			changes.clipHost(host);
-		}
-	}
-
-	/**
-	 * Takes the clips out of a block whose faces no longer hold them. A cable whose spans still fit tightens and
-	 * drops the clips; any other splits into loose cables hanging from the clips that remain, and what is left of it
-	 * with no clip unplugs and drops, all at the block. See {@link CableGraph#loseClipsAt}.
-	 */
-	void clipLost(DevicePos host) {
-		BlockPos pos = CableDevice.blockPos(host);
-		BlockState state = level().getBlockState(pos);
-		for (ClipLoss loss : graph.clips().loseAt(host,
-				face -> !state.isFaceSturdy(level(), pos, Direction.valueOf(face.name())), limits())) {
-			if (loss.dropped() > 0) {
-				changes.drop(host, loss.color(), loss.dropped());
-			}
-			loss.ends().forEach(this::touched);
+			network.devices.blockChanged(pos);
 		}
 	}
 
@@ -179,7 +115,8 @@ public final class CableNetwork extends SavedData {
 		return result;
 	}
 
-	private CableLimits limits() {
+	/** The cable limits set for this server. */
+	CableLimits limits() {
 		return AcousticConfig.of(level().getServer()).get().cables();
 	}
 
@@ -188,13 +125,14 @@ public final class CableNetwork extends SavedData {
 				.map(device -> new CableEnd(new SocketRef(CableDevice.pos(pos), socket), device));
 	}
 
-	private ServerLevel level() {
+	/** The level these cables belong to. */
+	ServerLevel level() {
 		return Objects.requireNonNull(level, "level");
 	}
 
 	/** Saves the graph and updates the device at {@code pos} at the end of the tick. */
-	private void touched(DevicePos pos) {
-		byChunk = null;
+	void touched(DevicePos pos) {
+		chunks.invalidate();
 		setDirty();
 		changes.resend(pos);
 	}
@@ -233,27 +171,6 @@ public final class CableNetwork extends SavedData {
 	}
 
 	/**
-	 * Takes a cable at a clip. See {@link CableGraph#pick}.
-	 *
-	 * @param hit the clip, from {@link #clipAt}
-	 * @return what goes to the hand, what stays and the refund; nothing when that cable is no longer there
-	 */
-	public Optional<Cut> pick(ClipHit hit) {
-		Optional<Segment> laid = hit.loose() ? Optional.empty() : graph.at(hit.owner());
-		Cut cut;
-		try {
-			cut = graph.clips().pick(hit);
-		} catch (IllegalArgumentException gone) {
-			return Optional.empty();
-		}
-		touched(hit.owner().pos());
-		laid.ifPresent(this::touchedEnds);
-		touched(cut.hand().start().pos());
-		cut.left().ifPresent(cable -> touched(cable.socket().pos()));
-		return Optional.of(cut);
-	}
-
-	/**
 	 * Welds a cable in hand onto a loose end. See {@link CableGraph#join}.
 	 *
 	 * @param start the loaded device the lay is plugged into
@@ -277,19 +194,6 @@ public final class CableNetwork extends SavedData {
 	}
 
 	/**
-	 * The clip a player aims at, on a cable between two sockets or a loose one.
-	 *
-	 * @param host the block aimed at
-	 * @param face the face aimed at
-	 * @param hit the aimed point
-	 * @return the nearest clip of that face within {@link ClipHit#REACH}, if any
-	 */
-	public Optional<ClipHit> clipAt(BlockPos host, Direction face, Vec3 hit) {
-		return graph.clips().at(CableDevice.pos(host), ClipFace.valueOf(face.name()), new Vec(hit.x, hit.y, hit.z),
-				ClipHit.REACH);
-	}
-
-	/**
 	 * Unplugs the cable of a socket, without dropping it.
 	 *
 	 * @param pos the device
@@ -302,93 +206,10 @@ public final class CableNetwork extends SavedData {
 		return unplugged;
 	}
 
-	/**
-	 * Takes clips off a cable with an empty hand. See {@link CableUnclips}.
-	 *
-	 * @param hit the clip, from {@link #clipAt}
-	 * @param whole whether the whole cable comes off, or only that clip
-	 * @return what became of the cable, with the items to give back; nothing when it is no longer there
-	 */
-	public Optional<ClipLoss> unclip(ClipHit hit, boolean whole) {
-		Optional<ClipLoss> loss = whole ? CableUnclips.whole(graph, hit) : CableUnclips.one(graph, hit, limits());
-		loss.ifPresent(lost -> lost.ends().forEach(this::touched));
-		return loss;
-	}
-
-	private void touchedEnds(Segment segment) {
+	/** Saves the graph and updates both ends of {@code segment} at the end of the tick. */
+	void touchedEnds(Segment segment) {
 		touched(segment.a().pos());
 		touched(segment.b().pos());
-	}
-
-	/**
-	 * Takes a device that left the world out of the graph. Each of its cables held by clips stays loose at the other
-	 * device, hanging from the clip nearest the broken one; the others drop at its place.
-	 *
-	 * @param pos where it was
-	 */
-	public void removed(BlockPos pos) {
-		removed(CableDevice.pos(pos));
-	}
-
-	/** Takes the device at {@code pos} out of the graph: its cables with clips stay loose, the others drop. */
-	void removed(DevicePos pos) {
-		List<Segment> held = graph.segments(pos);
-		Removal removal = graph.moves().remove(pos);
-		for (CableDrop drop : removal.drops()) {
-			changes.drop(pos, drop.color(), drop.count());
-		}
-		touched(pos);
-		held.forEach(this::touchedEnds);
-		removal.left().forEach(cable -> touched(cable.socket().pos()));
-	}
-
-	/**
-	 * Whether a device may move with its cables.
-	 *
-	 * @param from where the device is
-	 * @param to where it would go
-	 * @return false when a cable would be too long
-	 */
-	public boolean canMove(BlockPos from, BlockPos to) {
-		return graph.moves().canMove(CableDevice.pos(from), CableDevice.pos(to), limits());
-	}
-
-	/**
-	 * Moves a device with its cables, when none of them would be too long.
-	 *
-	 * @param from where the device is
-	 * @param to where it goes
-	 * @return false when a cable refuses, and nothing changed
-	 */
-	public boolean move(BlockPos from, BlockPos to) {
-		if (!canMove(from, to)) {
-			return false;
-		}
-		DevicePos source = CableDevice.pos(from);
-		DevicePos target = CableDevice.pos(to);
-		graph.moves().move(source, target);
-		graph.segments(target).forEach(this::touchedEnds);
-		touched(target);
-		touched(source);
-		return true;
-	}
-
-	/**
-	 * Remembers whether a media player is on.
-	 *
-	 * @param pos the media player
-	 * @param on whether it is on
-	 */
-	public void powered(BlockPos pos, boolean on) {
-		powered(CableDevice.pos(pos), on);
-	}
-
-	/** Remembers whether the media player at {@code pos} is on. */
-	void powered(DevicePos pos, boolean on) {
-		if (graph.setPowered(pos, on)) {
-			setDirty();
-			changes.mark(pos);
-		}
 	}
 
 	/**
@@ -403,39 +224,35 @@ public final class CableNetwork extends SavedData {
 	}
 
 	/**
-	 * The cables of a device, as clients see them.
+	 * The life of the devices: blocks that change under clips, devices that go, move or are switched on.
 	 *
-	 * @param pos the device
-	 * @return its cables, socket 0 first
+	 * @return the devices of these cables
 	 */
-	public List<CableView> views(BlockPos pos) {
-		DevicePos device = CableDevice.pos(pos);
-		List<CableView> views = new ArrayList<>();
-		for (int socket = 0; socket <= 1; socket++) {
-			SocketRef near = new SocketRef(device, socket);
-			graph.at(near).map(segment -> view(near, segment)).ifPresent(views::add);
-			graph.loose().at(near).map(this::view).ifPresent(views::add);
-		}
-		return views;
+	public CableDevices devices() {
+		return devices;
 	}
 
-	/** A loose cable seen from its device: it runs through all its clips to the spot of the last one. */
-	private CableView view(LooseCable cable) {
-		SocketRef near = cable.socket();
-		return new CableView(near.socket(), near.pos(), spot(near), cable.end().spot(), cable.color(), true,
-				cable.clips(), true);
+	/**
+	 * The devices of these cables by chunk, checked as chunks load and unload.
+	 *
+	 * @return the chunk index
+	 */
+	public CableChunks chunks() {
+		return chunks;
 	}
 
-	/** {@code segment} seen from its end {@code near}. The lowest device draws it. */
-	private CableView view(SocketRef near, Segment segment) {
-		SocketRef far = segment.other(near);
-		return new CableView(near.socket(), far.pos(), spot(near), spot(far), segment.color(),
-				near.pos().compareTo(far.pos()) < 0, segment.clipsFrom(near), false);
+	/**
+	 * The clips players aim at: finding the one aimed, taking a cable or clips off there.
+	 *
+	 * @return the aimed clips of these cables
+	 */
+	public AimedClips aimedClips() {
+		return aimedClips;
 	}
 
-	private Vec spot(SocketRef socket) {
-		Device device = graph.device(socket.pos()).orElseThrow();
-		return SocketSpots.of(device, socket.pos(), socket.socket());
+	/** What changed since the last flush. */
+	CableChanges changes() {
+		return changes;
 	}
 
 	/**
@@ -445,42 +262,5 @@ public final class CableNetwork extends SavedData {
 	 */
 	public CableGraph graph() {
 		return graph;
-	}
-
-	/**
-	 * Checks the devices of a chunk that just loaded: those whose block is gone leave the graph.
-	 *
-	 * @param chunk the chunk
-	 */
-	public void chunkLoaded(ChunkPos chunk) {
-		devicesIn(chunk).forEach(changes::mark);
-	}
-
-	/**
-	 * Saves the cables, when they changed, as a chunk holding devices unloads: its blocks are saved now, and the
-	 * cables must not lag behind them if the server is then stopped without saving.
-	 *
-	 * @param chunk the chunk
-	 */
-	public void chunkUnloaded(ChunkPos chunk) {
-		if (isDirty() && !devicesIn(chunk).isEmpty()) {
-			level().getDataStorage().scheduleSave();
-		}
-	}
-
-	/** The devices of {@code chunk}, from an index made again after each change. */
-	private List<DevicePos> devicesIn(ChunkPos chunk) {
-		if (byChunk == null) {
-			Map<ChunkPos, List<DevicePos>> index = new HashMap<>();
-			for (DevicePos pos : graph.devices().keySet()) {
-				index.computeIfAbsent(ChunkPos.containing(CableDevice.blockPos(pos)), c -> new ArrayList<>()).add(pos);
-			}
-			byChunk = index;
-		}
-		return byChunk.getOrDefault(chunk, List.of());
-	}
-
-	private void flush(ServerLevel level) {
-		changes.flush(this, level, id -> CableSystemChanged.EVENT.invoker().changed(level, id));
 	}
 }

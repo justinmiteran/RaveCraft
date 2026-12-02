@@ -147,9 +147,9 @@ public class CableClipBlockGameTest {
 		Clip clip = stoneClip(h, new BlockPos(2, 4, 1));
 		network(h).leave(h.absolutePos(PLAYER), 0, RED, List.of(clip));
 		SocketRef player = new SocketRef(core(h, PLAYER), 0);
-		h.assertTrue(network(h).clipAt(h.absolutePos(new BlockPos(2, 4, 1)), Direction.UP, new Vec3(
+		h.assertTrue(network(h).aimedClips().at(h.absolutePos(new BlockPos(2, 4, 1)), Direction.UP, new Vec3(
 				clip.spot().x() + 0.05, clip.spot().y(), clip.spot().z())).isPresent(), "the clip is aimed at");
-		h.assertTrue(network(h).clipAt(h.absolutePos(new BlockPos(2, 4, 1)), Direction.UP, new Vec3(
+		h.assertTrue(network(h).aimedClips().at(h.absolutePos(new BlockPos(2, 4, 1)), Direction.UP, new Vec3(
 				clip.spot().x() + 0.5, clip.spot().y(), clip.spot().z())).isEmpty(), "too far from the clip");
 		Lay lay = new Lay(new SocketRef(core(h, TOP), 0), RED, List.of());
 		ConnectResult result = network(h).join(h.absolutePos(TOP), 0, lay, player);

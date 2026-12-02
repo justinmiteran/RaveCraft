@@ -154,7 +154,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 			}
 			// Open screens show the power state, whoever toggled it (the POWER command or a sneak-click).
 			SpeakerWatchers.of(serverLevel.getServer()).markDirty(data.id());
-			CableNetwork.get(serverLevel).powered(worldPosition, data.settings().powered());
+			CableNetwork.get(serverLevel).devices().powered(worldPosition, data.settings().powered());
 		}
 	}
 

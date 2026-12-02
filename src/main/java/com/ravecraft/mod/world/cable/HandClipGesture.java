@@ -36,8 +36,8 @@ public final class HandClipGesture {
 
 	private static InteractionResult unclip(ServerPlayer player, BlockHitResult hit) {
 		CableNetwork network = CableNetwork.get(player.level());
-		Optional<ClipLoss> loss = network.clipAt(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
-				.flatMap(clip -> network.unclip(clip, player.isShiftKeyDown()));
+		Optional<ClipLoss> loss = network.aimedClips().at(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
+				.flatMap(clip -> network.aimedClips().unclip(clip, player.isShiftKeyDown()));
 		loss.filter(lost -> lost.dropped() > 0)
 				.ifPresent(lost -> CableGesture.give(player, CableDrops.stack(lost.color(), lost.dropped())));
 		return loss.isPresent() ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;

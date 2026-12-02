@@ -38,9 +38,9 @@ public class SharedQueueCommandsGameTest {
 		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		int id = sessionId(h, pos);
 		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.REMOVE, first);
-		h.assertTrue(StreamSessions.table().byId(id).isEmpty(), "old session ended");
+		h.assertTrue(StreamSessions.of(h.getLevel().getServer()).table().byId(id).isEmpty(), "old session ended");
 		h.assertValueEqual(queue(h).current(), Optional.of(second), "next");
-		h.assertTrue(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "playing");
+		h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "playing");
 		finish(h, pos, owner);
 	}
 
@@ -54,7 +54,7 @@ public class SharedQueueCommandsGameTest {
 		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.NEXT);
 		h.assertValueEqual(queue(h).entries().size(), 3, "skipped entry kept");
 		h.assertValueEqual(queue(h).current(), Optional.of(second), "next");
-		h.assertTrue(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "playing");
+		h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "playing");
 		finish(h, pos, owner);
 	}
 
@@ -67,7 +67,7 @@ public class SharedQueueCommandsGameTest {
 		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.CLEAR);
 		h.assertTrue(queue(h).entries().isEmpty(), "empty");
 		h.assertTrue(session(h, pos).isEmpty(), "no session");
-		h.assertFalse(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "stopped");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "stopped");
 		finish(h, pos, owner);
 	}
 
@@ -78,7 +78,7 @@ public class SharedQueueCommandsGameTest {
 		ServerPlayer far = online(h, 20);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(1));
 		SpeakerCommands.command(far, Speakers.idAt(h, pos), Command.PLAY);
-		h.assertFalse(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "ignored");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "ignored");
 		SpeakerCommands.command(far, Speakers.idAt(h, pos), Command.CLEAR);
 		h.assertValueEqual(queue(h).entries().size(), 1, "ignored");
 		finish(h, pos, owner, far);
@@ -91,7 +91,7 @@ public class SharedQueueCommandsGameTest {
 		ServerPlayer owner = online(h, 2);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(1));
 		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
-		h.assertFalse(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "unpowered");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "unpowered");
 		h.assertValueEqual(queue(h).entries().size(), 1, "queued anyway");
 		finish(h, pos, owner);
 	}

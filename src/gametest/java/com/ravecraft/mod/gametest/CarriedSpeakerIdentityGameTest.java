@@ -44,13 +44,13 @@ public class CarriedSpeakerIdentityGameTest {
 		UUID id = idOf(stack);
 		h.startSequence()
 				.thenIdle(1) // a second report in the setup tick would be a copy
-				.thenExecute(() -> SpeakerHosts.carried(owner, stack, CarryPlace.HAND))
-				.thenExecuteAfter(1, () -> SpeakerHosts.carried(owner, stack, CarryPlace.INVENTORY))
-				.thenExecuteAfter(1, () -> SpeakerHosts.carried(owner, stack, CarryPlace.HAND))
+				.thenExecute(() -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
+				.thenExecuteAfter(1, () -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.INVENTORY))
+				.thenExecuteAfter(1, () -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
 				.thenExecute(() -> {
 					h.assertValueEqual(idOf(stack), id, "same id");
-					h.assertTrue(SpeakerPlayback.isPlaying(id), "still playing");
-					SpeakerHost host = SpeakerHosts.handle(server(h), id).orElseThrow().host();
+					h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "still playing");
+					SpeakerHost host = SpeakerHosts.of(server(h)).handle(id).orElseThrow().host();
 					h.assertTrue(host instanceof SpeakerHost.Carrier carrier && carrier.place() == CarryPlace.HAND, "back in hand");
 					cleanUp(h, List.of(id), owner);
 				})
@@ -69,7 +69,7 @@ public class CarriedSpeakerIdentityGameTest {
 		owner.getInventory().setItem(INVENTORY_SLOT, stack);
 		owner.getInventory().tick();
 		UUID id = idOf(stack);
-		SpeakerHost host = SpeakerHosts.handle(server(h), id).orElseThrow().host();
+		SpeakerHost host = SpeakerHosts.of(server(h)).handle(id).orElseThrow().host();
 		h.assertTrue(host instanceof SpeakerHost.Carrier carrier && carrier.place() == CarryPlace.INVENTORY,
 				"carried in the inventory");
 		cleanUp(h, List.of(id), owner);
@@ -87,8 +87,8 @@ public class CarriedSpeakerIdentityGameTest {
 		second.set(ModDataComponents.SPEAKER, data);
 		owner.getInventory().setItem(0, first);
 		owner.getInventory().setItem(1, second);
-		SpeakerHosts.carried(owner, first, CarryPlace.HAND);
-		SpeakerHosts.carried(owner, second, CarryPlace.INVENTORY);
+		SpeakerHosts.of(h.getLevel().getServer()).carried(owner, first, CarryPlace.HAND);
+		SpeakerHosts.of(h.getLevel().getServer()).carried(owner, second, CarryPlace.INVENTORY);
 		UUID a = idOf(first);
 		UUID b = idOf(second);
 		h.assertTrue(a.equals(data.id()) != b.equals(data.id()), "exactly one keeps the id");
@@ -104,7 +104,7 @@ public class CarriedSpeakerIdentityGameTest {
 		ServerPlayer far = online(h, 20);
 		UUID id = idOf(droppedPlaying(h, owner).getItem());
 		SpeakerCommands.command(far, id, Command.PAUSE);
-		h.assertTrue(SpeakerPlayback.isPlaying(id), "out of reach: ignored");
+		h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "out of reach: ignored");
 		cleanUp(h, List.of(id), owner, far);
 		h.succeed();
 	}
@@ -114,7 +114,7 @@ public class CarriedSpeakerIdentityGameTest {
 		ServerPlayer owner = online(h, 50);
 		UUID id = idOf(carriedPlaying(h, owner));
 		SpeakerCommands.command(owner, id, Command.PAUSE);
-		h.assertFalse(SpeakerPlayback.isPlaying(id), "paused by its carrier");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "paused by its carrier");
 		cleanUp(h, List.of(id), owner);
 		h.succeed();
 	}

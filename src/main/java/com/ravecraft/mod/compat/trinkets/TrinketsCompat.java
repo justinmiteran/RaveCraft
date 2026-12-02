@@ -68,7 +68,7 @@ public final class TrinketsCompat {
 		@Override
 		public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
 			if (entity instanceof ServerPlayer player) {
-				SpeakerHosts.carried(player, stack, CarryPlace.BACK);
+				SpeakerHosts.of(player.level().getServer()).carried(player, stack, CarryPlace.BACK);
 			}
 		}
 	}

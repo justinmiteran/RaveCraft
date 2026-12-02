@@ -49,7 +49,7 @@ public final class AudioRelay {
 	/** Registers the audio and stream-close receivers and the cleanup of their rate limits. */
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(StreamClosePayload.TYPE,
-				(payload, context) -> SpeakerPlayback.onStreamClose(context.player(), payload.sessionId(), payload.finished()));
+				(payload, context) -> SpeakerPlayback.of(context.player().level().getServer()).onStreamClose(context.player(), payload.sessionId(), payload.finished()));
 		ServerPlayNetworking.registerGlobalReceiver(AudioChunkPayload.TYPE,
 				(payload, context) -> relay(context.player(), payload));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -60,7 +60,7 @@ public final class AudioRelay {
 
 	/** Forwards a well-formed chunk from its session's owner, within the sender's rate limit. */
 	private static void relay(ServerPlayer sender, AudioChunkPayload chunk) {
-		Optional<Session<UUID>> found = StreamSessions.table().byId(chunk.sessionId());
+		Optional<Session<UUID>> found = StreamSessions.of(sender.level().getServer()).table().byId(chunk.sessionId());
 		if (!chunk.isWellFormed() || found.isEmpty() || !found.get().owner().equals(sender.getUUID())) {
 			return;
 		}
@@ -71,8 +71,8 @@ public final class AudioRelay {
 			return;
 		}
 		Session<UUID> session = found.get();
-		SpeakerPlayback.onChunk(chunk.sessionId());
-		Optional<SpeakerHandle> host = SpeakerHosts.handle(sender.level().getServer(), session.key());
+		SpeakerPlayback.of(sender.level().getServer()).onChunk(chunk.sessionId());
+		Optional<SpeakerHandle> host = SpeakerHosts.of(sender.level().getServer()).handle(session.key());
 		// A speaker whose host is lost (in its grace) plays nowhere: its chunks are dropped.
 		if (host.isEmpty()) {
 			return;
@@ -81,9 +81,9 @@ public final class AudioRelay {
 		RelayedChunkPayload relayed = new RelayedChunkPayload(chunk.sessionId(), speaker.id(), chunk.seq(), chunk.frames());
 		for (ServerPlayer listener : listeners(speaker, session.owner())) {
 			// Where it plays and what, before the first chunk: a listener walking into range mid-track learns both.
-			SpeakerHostNotices.tellHost(listener, chunk.sessionId());
-			StreamOutputNotices.tellOutputs(listener, chunk.sessionId());
-			NowPlaying.tell(listener, chunk.sessionId());
+			SpeakerHostNotices.of(sender.level().getServer()).tellHost(listener, chunk.sessionId());
+			StreamOutputNotices.of(sender.level().getServer()).tellOutputs(listener, chunk.sessionId());
+			NowPlaying.of(sender.level().getServer()).tell(listener, chunk.sessionId());
 			Net.send(listener, relayed);
 		}
 	}

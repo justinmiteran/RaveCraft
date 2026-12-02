@@ -101,7 +101,7 @@ public abstract class SpeakerBlock extends BaseEntityBlock implements SimpleWate
 		}
 		// The id is final here (from the item, or refreshed above): register where it lives.
 		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker) {
-			SpeakerHosts.placed(speaker);
+			SpeakerHosts.of(level.getServer()).placed(speaker);
 		}
 	}
 

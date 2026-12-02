@@ -98,8 +98,8 @@ public class PortableSpeakerPlacementGameTest {
 		BlockPos pos = new BlockPos(1, 1, 1);
 		h.setBlock(pos, ModBlocks.PORTABLE_SPEAKER);
 		SpeakerBlockEntity be = h.getBlockEntity(pos, SpeakerBlockEntity.class);
-		SpeakerHosts.placed(be);
-		SpeakerHandle handle = SpeakerHosts.handle(h.getLevel().getServer(), be.data().id()).orElse(null);
+		SpeakerHosts.of(h.getLevel().getServer()).placed(be);
+		SpeakerHandle handle = SpeakerHosts.of(h.getLevel().getServer()).handle(be.data().id()).orElse(null);
 		h.assertTrue(handle != null, "handle present");
 		h.assertValueEqual(handle.host(), new SpeakerHost.Block(h.getLevel().dimension(), h.absolutePos(pos)), "block host");
 		h.assertValueEqual(handle.position(), Vec3.atCenterOf(h.absolutePos(pos)), "block centre");
@@ -116,13 +116,13 @@ public class PortableSpeakerPlacementGameTest {
 		SpeakerBlockEntity second = h.getBlockEntity(b, SpeakerBlockEntity.class);
 		QueueEntry entry = new QueueEntry(UUID.randomUUID(), UUID.randomUUID(), "Track", "track");
 		first.setData(first.data().withQueue(SpeakerQueue.EMPTY.add(List.of(entry))));
-		SpeakerHosts.placed(first);
+		SpeakerHosts.of(h.getLevel().getServer()).placed(first);
 		second.setData(first.data());
-		SpeakerHosts.placed(second);
+		SpeakerHosts.of(h.getLevel().getServer()).placed(second);
 		h.assertTrue(!second.data().id().equals(first.data().id()), "duplicate got a new id");
 		h.assertValueEqual(second.data().queue(), first.data().queue(), "queue kept");
-		h.assertFalse(SpeakerPlayback.isPlaying(Speakers.idAt(h, h.absolutePos(b))), "duplicate not playing");
-		h.assertTrue(SpeakerHosts.handle(h.getLevel().getServer(), second.data().id()).isPresent(), "new id hosted");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, h.absolutePos(b))), "duplicate not playing");
+		h.assertTrue(SpeakerHosts.of(h.getLevel().getServer()).handle(second.data().id()).isPresent(), "new id hosted");
 		h.succeed();
 	}
 
@@ -131,11 +131,11 @@ public class PortableSpeakerPlacementGameTest {
 		BlockPos pos = new BlockPos(1, 1, 1);
 		h.setBlock(pos, ModBlocks.PORTABLE_SPEAKER);
 		SpeakerBlockEntity be = h.getBlockEntity(pos, SpeakerBlockEntity.class);
-		SpeakerHosts.placed(be);
+		SpeakerHosts.of(h.getLevel().getServer()).placed(be);
 		UUID id = be.data().id();
-		SpeakerHosts.removed(be);
+		SpeakerHosts.of(h.getLevel().getServer()).removed(be);
 		h.runAfterDelay(21, () -> {
-			h.assertTrue(SpeakerHosts.handle(h.getLevel().getServer(), id).isEmpty(), "host expired");
+			h.assertTrue(SpeakerHosts.of(h.getLevel().getServer()).handle(id).isEmpty(), "host expired");
 			h.succeed();
 		});
 	}
@@ -146,15 +146,15 @@ public class PortableSpeakerPlacementGameTest {
 		h.setBlock(pos, ModBlocks.PORTABLE_SPEAKER); // BLOCK_ENTITY_LOAD registers the construction id
 		SpeakerBlockEntity be = h.getBlockEntity(pos, SpeakerBlockEntity.class);
 		UUID constructionId = be.data().id();
-		h.assertTrue(SpeakerHosts.isTracked(constructionId), "construction id registered on load");
+		h.assertTrue(SpeakerHosts.of(h.getLevel().getServer()).isTracked(constructionId), "construction id registered on load");
 		UUID newId = UUID.randomUUID();
 		be.setData(be.data().withId(newId));
-		SpeakerHosts.placed(be);
+		SpeakerHosts.of(h.getLevel().getServer()).placed(be);
 		// Dropped at once, with no grace that would later expire with this block as its last host.
-		h.assertFalse(SpeakerHosts.isTracked(constructionId), "construction id forgotten");
+		h.assertFalse(SpeakerHosts.of(h.getLevel().getServer()).isTracked(constructionId), "construction id forgotten");
 		h.runAfterDelay(21, () -> {
-			h.assertFalse(SpeakerHosts.isTracked(constructionId), "construction id still forgotten");
-			h.assertTrue(SpeakerHosts.handle(h.getLevel().getServer(), newId).isPresent(), "new id hosted");
+			h.assertFalse(SpeakerHosts.of(h.getLevel().getServer()).isTracked(constructionId), "construction id still forgotten");
+			h.assertTrue(SpeakerHosts.of(h.getLevel().getServer()).handle(newId).isPresent(), "new id hosted");
 			h.succeed();
 		});
 	}

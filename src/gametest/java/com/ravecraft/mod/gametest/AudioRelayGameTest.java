@@ -43,12 +43,12 @@ public class AudioRelayGameTest {
 		return player;
 	}
 
-	private static Optional<Session<UUID>> sessionAt(UUID id) {
-		return StreamSessions.table().byKey(id);
+	private static Optional<Session<UUID>> sessionAt(GameTestHelper h, UUID id) {
+		return StreamSessions.of(h.getLevel().getServer()).table().byKey(id);
 	}
 
 	private static SpeakerHandle handle(GameTestHelper h, BlockPos absolute) {
-		return SpeakerHosts.handle(h.getLevel().getServer(), Speakers.idAt(h, absolute)).orElseThrow();
+		return SpeakerHosts.of(h.getLevel().getServer()).handle(Speakers.idAt(h, absolute)).orElseThrow();
 	}
 
 	/** Plays one track queued by {@code owner} on the speaker at {@code pos}, and returns its session id. */
@@ -56,7 +56,7 @@ public class AudioRelayGameTest {
 		UUID id = Speakers.idAt(h, pos);
 		SpeakerCommands.add(owner, id, SharedQueueGameTest.newEntries(1));
 		SpeakerCommands.command(owner, id, Command.PLAY);
-		return sessionAt(id).orElseThrow().id();
+		return sessionAt(h, id).orElseThrow().id();
 	}
 
 	@GameTest
@@ -65,8 +65,8 @@ public class AudioRelayGameTest {
 		ServerPlayer owner = SharedQueueGameTest.online(h, 2);
 		int sessionId = play(h, pos, owner);
 		ServerPlayer listener = playerAt(h, 5);
-		h.assertTrue(SpeakerHostNotices.tellHost(listener, sessionId), "told the first time");
-		h.assertFalse(SpeakerHostNotices.tellHost(listener, sessionId), "not told twice");
+		h.assertTrue(SpeakerHostNotices.of(h.getLevel().getServer()).tellHost(listener, sessionId), "told the first time");
+		h.assertFalse(SpeakerHostNotices.of(h.getLevel().getServer()).tellHost(listener, sessionId), "not told twice");
 		SharedQueueGameTest.finish(h, pos, owner);
 	}
 
@@ -76,14 +76,14 @@ public class AudioRelayGameTest {
 		volume(h, 70);
 		ServerPlayer owner = SharedQueueGameTest.online(h, 2);
 		int sessionId = play(h, pos, owner);
-		SpeakerHostNotice notice = SpeakerHostNotices.noticeOf(sessionId).orElseThrow();
+		SpeakerHostNotice notice = SpeakerHostNotices.of(h.getLevel().getServer()).noticeOf(sessionId).orElseThrow();
 		h.assertValueEqual(notice.speakerId(), Speakers.idAt(h, pos), "speaker id");
 		h.assertValueEqual(notice.dimension(), h.getLevel().dimension(), "dimension");
 		h.assertValueEqual(notice.block(), pos, "block");
 		h.assertValueEqual(notice.volume(), 70, "volume");
 		h.assertTrue(notice.powered(), "powered");
 		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.VOLUME, 30);
-		h.assertValueEqual(SpeakerHostNotices.noticeOf(sessionId).orElseThrow().volume(), 30, "volume after VOLUME");
+		h.assertValueEqual(SpeakerHostNotices.of(h.getLevel().getServer()).noticeOf(sessionId).orElseThrow().volume(), 30, "volume after VOLUME");
 		SharedQueueGameTest.finish(h, pos, owner);
 	}
 
@@ -92,10 +92,10 @@ public class AudioRelayGameTest {
 		BlockPos pos = poweredSpeaker(h);
 		ServerPlayer player = playerAt(h, 2);
 		UUID id = Speakers.idAt(h, pos);
-		Optional<Session<UUID>> opened = StreamSessions.open(handle(h, pos), player, UUID.randomUUID());
+		Optional<Session<UUID>> opened = StreamSessions.of(h.getLevel().getServer()).open(handle(h, pos), player, UUID.randomUUID());
 		h.assertTrue(opened.isPresent(), "session opened");
-		h.assertValueEqual(sessionAt(id).orElseThrow().owner(), player.getUUID(), "owner");
-		StreamSessions.endAt(h.getLevel().getServer(), id);
+		h.assertValueEqual(sessionAt(h, id).orElseThrow().owner(), player.getUUID(), "owner");
+		StreamSessions.of(h.getLevel().getServer()).endAt(id);
 		h.succeed();
 	}
 
@@ -103,8 +103,8 @@ public class AudioRelayGameTest {
 	public void openOnUnpoweredSpeakerRejected(GameTestHelper h) {
 		h.setBlock(SPEAKER, ModBlocks.PORTABLE_SPEAKER);
 		BlockPos pos = h.absolutePos(SPEAKER);
-		h.assertTrue(StreamSessions.open(handle(h, pos), playerAt(h, 2), UUID.randomUUID()).isEmpty(), "rejected");
-		h.assertTrue(sessionAt(Speakers.idAt(h, pos)).isEmpty(), "no session");
+		h.assertTrue(StreamSessions.of(h.getLevel().getServer()).open(handle(h, pos), playerAt(h, 2), UUID.randomUUID()).isEmpty(), "rejected");
+		h.assertTrue(sessionAt(h, Speakers.idAt(h, pos)).isEmpty(), "no session");
 		h.succeed();
 	}
 
@@ -119,10 +119,10 @@ public class AudioRelayGameTest {
 	public void breakingSpeakerEndsSession(GameTestHelper h) {
 		BlockPos pos = poweredSpeaker(h);
 		UUID id = Speakers.idAt(h, pos);
-		StreamSessions.open(handle(h, pos), playerAt(h, 2), UUID.randomUUID()).orElseThrow();
+		StreamSessions.of(h.getLevel().getServer()).open(handle(h, pos), playerAt(h, 2), UUID.randomUUID()).orElseThrow();
 		h.destroyBlock(SPEAKER);
 		h.runAfterDelay(22, () -> {
-			h.assertTrue(sessionAt(id).isEmpty(), "session ended");
+			h.assertTrue(sessionAt(h, id).isEmpty(), "session ended");
 			h.succeed();
 		});
 	}
@@ -130,9 +130,9 @@ public class AudioRelayGameTest {
 	@GameTest
 	public void poweringOffEndsSession(GameTestHelper h) {
 		BlockPos pos = poweredSpeaker(h);
-		StreamSessions.open(handle(h, pos), playerAt(h, 2), UUID.randomUUID()).orElseThrow();
+		StreamSessions.of(h.getLevel().getServer()).open(handle(h, pos), playerAt(h, 2), UUID.randomUUID()).orElseThrow();
 		h.getBlockEntity(SPEAKER, SpeakerBlockEntity.class).togglePower();
-		h.assertTrue(sessionAt(Speakers.idAt(h, pos)).isEmpty(), "session ended");
+		h.assertTrue(sessionAt(h, Speakers.idAt(h, pos)).isEmpty(), "session ended");
 		h.succeed();
 	}
 

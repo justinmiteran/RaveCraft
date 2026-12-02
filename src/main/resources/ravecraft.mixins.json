@@ -8,6 +8,7 @@
 		"RecipeBookSettingsMixin",
 		"RecipeBookTypeAccessor",
 		"RecipeBookTypeMixin",
+		"MinecraftServerMixin",
 		"ServerLevelMixin"
 	],
 	"injectors": {

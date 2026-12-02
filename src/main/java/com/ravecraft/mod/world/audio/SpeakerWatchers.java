@@ -21,10 +21,24 @@ import net.minecraft.server.level.ServerPlayer;
  * is dropped and told to close the screen. Server thread only.
  */
 public final class SpeakerWatchers {
-	private static final Map<UUID, Set<UUID>> WATCHERS = new HashMap<>();
-	private static final Set<UUID> DIRTY = new HashSet<>();
+	private final AudioParts parts;
+	private final MinecraftServer server;
+	private final Map<UUID, Set<UUID>> watchersBySpeaker = new HashMap<>();
+	private final Set<UUID> dirtySpeakers = new HashSet<>();
 
-	private SpeakerWatchers() {
+	SpeakerWatchers(AudioParts parts) {
+		this.parts = parts;
+		this.server = parts.server();
+	}
+
+	/**
+	 * The watchers of {@code server}.
+	 *
+	 * @param server the server
+	 * @return its watchers
+	 */
+	public static SpeakerWatchers of(MinecraftServer server) {
+		return AudioParts.of(server).watchers();
 	}
 
 	/**
@@ -35,17 +49,17 @@ public final class SpeakerWatchers {
 	 * @param speakerId the speaker
 	 * @param open true when the screen opened
 	 */
-	public static void watch(ServerPlayer player, UUID speakerId, boolean open) {
+	public void watch(ServerPlayer player, UUID speakerId, boolean open) {
 		if (!open) {
 			unwatch(speakerId, player.getUUID());
 			return;
 		}
-		if (SpeakerHosts.handle(player.level().getServer(), speakerId).filter(h -> h.canControl(player)).isPresent()) {
-			WATCHERS.computeIfAbsent(speakerId, k -> new HashSet<>()).add(player.getUUID());
-			DIRTY.add(speakerId);
+		if (parts.hosts().handle(speakerId).filter(h -> h.canControl(player)).isPresent()) {
+			watchersBySpeaker.computeIfAbsent(speakerId, k -> new HashSet<>()).add(player.getUUID());
+			dirtySpeakers.add(speakerId);
 		} else {
 			// Unknown or out of reach: no state will ever come, so the screen must not stay open empty.
-			AudioNotices.SENT.speakerClosed(player, speakerId);
+			parts.notices().speakerClosed(player, speakerId);
 		}
 	}
 
@@ -54,9 +68,9 @@ public final class SpeakerWatchers {
 	 *
 	 * @param speakerId the speaker
 	 */
-	public static void markDirty(UUID speakerId) {
-		if (WATCHERS.containsKey(speakerId)) {
-			DIRTY.add(speakerId);
+	public void markDirty(UUID speakerId) {
+		if (watchersBySpeaker.containsKey(speakerId)) {
+			dirtySpeakers.add(speakerId);
 		}
 	}
 
@@ -66,8 +80,8 @@ public final class SpeakerWatchers {
 	 * @param speakerId the speaker
 	 * @return true when a state waits
 	 */
-	public static boolean isDirty(UUID speakerId) {
-		return DIRTY.contains(speakerId);
+	public boolean isDirty(UUID speakerId) {
+		return dirtySpeakers.contains(speakerId);
 	}
 
 	/**
@@ -77,48 +91,46 @@ public final class SpeakerWatchers {
 	 * @param player the player
 	 * @return true when the screen is open
 	 */
-	public static boolean isWatching(UUID speakerId, UUID player) {
-		Set<UUID> watchers = WATCHERS.get(speakerId);
+	public boolean isWatching(UUID speakerId, UUID player) {
+		Set<UUID> watchers = watchersBySpeaker.get(speakerId);
 		return watchers != null && watchers.contains(player);
 	}
 
 	/** Every watched speaker changed, such as when a player joins or leaves. */
-	public static void markAllDirty() {
-		DIRTY.addAll(WATCHERS.keySet());
+	public void markAllDirty() {
+		dirtySpeakers.addAll(watchersBySpeaker.keySet());
 	}
 
 	/**
 	 * Sends each changed speaker's state to its watchers. Called once per server tick.
-	 *
-	 * @param server the server
 	 */
-	public static void flush(MinecraftServer server) {
-		if (DIRTY.isEmpty()) {
+	public void flush() {
+		if (dirtySpeakers.isEmpty()) {
 			return;
 		}
-		for (UUID id : DIRTY) {
-			Set<UUID> watchers = WATCHERS.get(id);
+		for (UUID id : dirtySpeakers) {
+			Set<UUID> watchers = watchersBySpeaker.get(id);
 			if (watchers == null) {
 				continue;
 			}
-			Optional<SpeakerHandle> handle = SpeakerHosts.handle(server, id);
-			SpeakerState state = handle.map(SpeakerWatchers::stateOf).orElse(null);
+			Optional<SpeakerHandle> handle = parts.hosts().handle(id);
+			SpeakerState state = handle.map(this::stateOf).orElse(null);
 			for (Iterator<UUID> it = watchers.iterator(); it.hasNext(); ) {
 				ServerPlayer player = server.getPlayerList().getPlayer(it.next());
 				if (player == null) {
 					it.remove();
 				} else if (state == null || !handle.get().canControl(player)) {
 					it.remove();
-					AudioNotices.SENT.speakerClosed(player, id);
+					parts.notices().speakerClosed(player, id);
 				} else {
-					AudioNotices.SENT.speakerState(player, state);
+					parts.notices().speakerState(player, state);
 				}
 			}
 			if (watchers.isEmpty()) {
-				WATCHERS.remove(id);
+				watchersBySpeaker.remove(id);
 			}
 		}
-		DIRTY.clear();
+		dirtySpeakers.clear();
 	}
 
 	/**
@@ -126,21 +138,15 @@ public final class SpeakerWatchers {
 	 *
 	 * @param player the player
 	 */
-	public static void forget(UUID player) {
-		WATCHERS.values().forEach(set -> set.remove(player));
-		WATCHERS.values().removeIf(Set::isEmpty);
+	public void forget(UUID player) {
+		watchersBySpeaker.values().forEach(set -> set.remove(player));
+		watchersBySpeaker.values().removeIf(Set::isEmpty);
 	}
 
-	/** Forgets every watcher. */
-	public static void clear() {
-		WATCHERS.clear();
-		DIRTY.clear();
-	}
-
-	private static void unwatch(UUID speakerId, UUID player) {
-		Set<UUID> watchers = WATCHERS.get(speakerId);
+	private void unwatch(UUID speakerId, UUID player) {
+		Set<UUID> watchers = watchersBySpeaker.get(speakerId);
 		if (watchers != null && watchers.remove(player) && watchers.isEmpty()) {
-			WATCHERS.remove(speakerId);
+			watchersBySpeaker.remove(speakerId);
 		}
 	}
 
@@ -150,15 +156,15 @@ public final class SpeakerWatchers {
 	 * @param speaker the speaker
 	 * @return the state
 	 */
-	private static SpeakerState stateOf(SpeakerHandle speaker) {
-		SpeakerQueue queue = SpeakerPlayback.liveQueue(speaker.id(), SpeakerPlayback.queueOf(speaker));
+	private SpeakerState stateOf(SpeakerHandle speaker) {
+		SpeakerQueue queue = parts.playback().liveQueue(speaker.id(), parts.playback().queueOf(speaker));
 		MinecraftServer server = speaker.level().getServer();
 		List<Entry> entries = new ArrayList<>();
 		for (QueueEntry entry : queue.displayOrder()) {
 			boolean online = server.getPlayerList().getPlayer(entry.owner()) != null;
 			entries.add(new Entry(entry.entryId(), entry.ownerName(), entry.title(), online, entry.durationMs()));
 		}
-		return new SpeakerState(speaker.id(), SpeakerPlayback.isPlaying(speaker.id()), queue.current().orElse(null),
+		return new SpeakerState(speaker.id(), parts.playback().isPlaying(speaker.id()), queue.current().orElse(null),
 				queue.positionMs(), entries,
 				queue.repeat(), queue.shuffle(), speaker.data().settings().volume(), speaker.powered(),
 				queue.nextRoundIndex());

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -15,27 +15,39 @@ import net.minecraft.server.level.ServerPlayer;
  * power, and to a new listener before its first relayed chunk. A speaker playing alone has none. Server thread.
  */
 public final class StreamOutputNotices {
-	private static final SessionNotices<StreamOutputsNotice> NOTICES = new SessionNotices<>();
+	private final AudioParts parts;
+	private final SessionNotices<StreamOutputsNotice> sessionNotices = new SessionNotices<>();
 
-	private StreamOutputNotices() {
+	StreamOutputNotices(AudioParts parts) {
+		this.parts = parts;
+	}
+
+	/**
+	 * The outputNotices of {@code server}.
+	 *
+	 * @param server the server
+	 * @return its outputNotices
+	 */
+	public static StreamOutputNotices of(MinecraftServer server) {
+		return AudioParts.of(server).outputNotices();
 	}
 
 	/** Follows the systems of the media players: a playing one tells its listeners of its new speakers. */
 	public static void init() {
-		CableNetwork.onSystemChanged(StreamOutputNotices::systemChanged);
+		CableNetwork.onSystemChanged((level, speakerId) -> of(level.getServer()).systemChanged(speakerId));
 	}
 
-	private static void systemChanged(ServerLevel level, UUID speakerId) {
-		PlayerOutputs.changed(speakerId);
-		if (StreamSessions.table().byKey(speakerId).isPresent()) {
-			SpeakerHostNotices.notice(level.getServer(), speakerId);
+	private void systemChanged(UUID speakerId) {
+		parts.outputs().changed(speakerId);
+		if (parts.sessions().table().byKey(speakerId).isPresent()) {
+			parts.hostNotices().notice(speakerId);
 		}
 	}
 
 	/** (Re)builds the notice of session {@code sessionId} when it plays on a media player. */
-	static void open(int sessionId, SpeakerHandle handle) {
+	void open(int sessionId, SpeakerHandle handle) {
 		if (handle.kind().isEmpty()) {
-			NOTICES.open(sessionId, noticeOf(handle));
+			sessionNotices.open(sessionId, noticeOf(handle));
 		}
 	}
 
@@ -46,9 +58,9 @@ public final class StreamOutputNotices {
 	 * @param sessionId the session
 	 * @return true when the notice was sent
 	 */
-	public static boolean tellOutputs(ServerPlayer player, int sessionId) {
-		Optional<StreamOutputsNotice> notice = NOTICES.firstFor(sessionId, player.getUUID());
-		notice.ifPresent(outputs -> AudioNotices.SENT.streamOutputs(player, outputs));
+	public boolean tellOutputs(ServerPlayer player, int sessionId) {
+		Optional<StreamOutputsNotice> notice = sessionNotices.firstFor(sessionId, player.getUUID());
+		notice.ifPresent(outputs -> parts.notices().streamOutputs(player, outputs));
 		return notice.isPresent();
 	}
 
@@ -58,29 +70,23 @@ public final class StreamOutputNotices {
 	 * @param sessionId the session
 	 * @return the notice, or empty
 	 */
-	public static Optional<StreamOutputsNotice> noticeOf(int sessionId) {
-		return NOTICES.get(sessionId);
+	public Optional<StreamOutputsNotice> noticeOf(int sessionId) {
+		return sessionNotices.get(sessionId);
 	}
 
 	/** Session {@code sessionId} ended: drops its notice and returns everyone told about it. */
-	static Set<UUID> end(int sessionId) {
-		Set<UUID> reached = NOTICES.reached(sessionId);
-		NOTICES.end(sessionId);
+	Set<UUID> end(int sessionId) {
+		Set<UUID> reached = sessionNotices.reached(sessionId);
+		sessionNotices.end(sessionId);
 		return reached;
 	}
 
 	/** {@code player} left: tell them again if they come back while the same sessions play. */
-	static void forget(UUID player) {
-		NOTICES.forget(player);
+	void forget(UUID player) {
+		sessionNotices.forget(player);
 	}
 
-	/** Drops every notice and every cached player without telling anyone. */
-	static void clear() {
-		NOTICES.clear();
-		PlayerOutputs.clear();
-	}
-
-	private static StreamOutputsNotice noticeOf(SpeakerHandle handle) {
+	private StreamOutputsNotice noticeOf(SpeakerHandle handle) {
 		List<StreamOutputsNotice.Output> outputs = handle.outputs().stream()
 				.flatMap(output -> output.block().map(pos -> new StreamOutputsNotice.Output(pos, output.kind())).stream())
 				.toList();

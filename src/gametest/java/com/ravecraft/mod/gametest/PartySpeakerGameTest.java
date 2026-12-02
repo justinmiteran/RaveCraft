@@ -109,10 +109,10 @@ public class PartySpeakerGameTest {
 				.thenIdle(1) // a second report in the setup tick would be a copy
 				.thenExecuteFor(2, owner::aiStep)
 				.thenExecute(() -> {
-					SpeakerHost host = SpeakerHosts.handle(h.getLevel().getServer(), id).map(SpeakerHandle::host).orElse(null);
+					SpeakerHost host = SpeakerHosts.of(h.getLevel().getServer()).handle(id).map(SpeakerHandle::host).orElse(null);
 					h.assertTrue(host instanceof SpeakerHost.Carrier carrier && carrier.place() == CarryPlace.BACK,
 							"carried on the back, got " + host);
-					h.assertTrue(SpeakerPlayback.isPlaying(id), "still playing");
+					h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "still playing");
 					CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
 				})
 				.thenSucceed();

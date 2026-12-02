@@ -12,26 +12,26 @@ public final class SpeakerEvents {
 
 	/** Registers the handlers; called once from the mod's initializer. */
 	public static void init() {
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> SpeakerPlayback.onJoin(handler.player));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				SpeakerPlayback.of(server).onJoin(handler.player));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			AudioParts parts = AudioParts.of(server);
 			UUID id = handler.player.getUUID();
-			SpeakerWatchers.forget(id);
-			NowPlaying.forget(id);
-			SpeakerHostNotices.forget(id);
+			parts.watchers().forget(id);
+			parts.nowPlaying().forget(id);
+			parts.hostNotices().forget(id);
 			// Before its sessions end: the speakers it carries pause where they are, in its saved inventory.
-			SpeakerHosts.disconnected(handler.player);
-			SpeakerPlayback.onDisconnect(server, id);
+			parts.hosts().disconnected(handler.player);
+			parts.playback().onDisconnect(id);
 		});
 		SpeakerHosts.init();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			SpeakerHosts.tick(server);
-			SpeakerPlayback.tick(server);
-			SpeakerWatchers.flush(server);
+			AudioParts parts = AudioParts.of(server);
+			parts.hosts().tick();
+			parts.playback().tick();
+			parts.watchers().flush();
 		});
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			SpeakerPlayback.pauseAll(server);
-			SpeakerHosts.clear();
-			SpeakerWatchers.clear();
-		});
+		// The state dies with the server; only the playing positions must reach the save.
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> SpeakerPlayback.of(server).pauseAll());
 	}
 }

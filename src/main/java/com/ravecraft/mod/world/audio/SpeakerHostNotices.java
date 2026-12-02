@@ -18,9 +18,23 @@ import org.jspecify.annotations.Nullable;
  * again to everyone hearing it on each change, and to a new listener before its first relayed chunk. Server thread.
  */
 public final class SpeakerHostNotices {
-	private static final SessionNotices<SpeakerHostNotice> NOTICES = new SessionNotices<>();
+	private final AudioParts parts;
+	private final MinecraftServer server;
+	private final SessionNotices<SpeakerHostNotice> sessionNotices = new SessionNotices<>();
 
-	private SpeakerHostNotices() {
+	SpeakerHostNotices(AudioParts parts) {
+		this.parts = parts;
+		this.server = parts.server();
+	}
+
+	/**
+	 * The hostNotices of {@code server}.
+	 *
+	 * @param server the server
+	 * @return its hostNotices
+	 */
+	public static SpeakerHostNotices of(MinecraftServer server) {
+		return AudioParts.of(server).hostNotices();
 	}
 
 	/**
@@ -29,18 +43,17 @@ public final class SpeakerHostNotices {
 	 * when it does not play or its host is not reachable. A media player also sends its outputs, to the players
 	 * tracking each of them.
 	 *
-	 * @param server the server
 	 * @param speakerId the speaker
 	 */
-	public static void notice(MinecraftServer server, UUID speakerId) {
-		Optional<Session<UUID>> session = StreamSessions.table().byKey(speakerId);
-		Optional<SpeakerHandle> handle = SpeakerHosts.handle(server, speakerId);
+	public void notice(UUID speakerId) {
+		Optional<Session<UUID>> session = parts.sessions().table().byKey(speakerId);
+		Optional<SpeakerHandle> handle = parts.hosts().handle(speakerId);
 		if (session.isEmpty() || handle.isEmpty()) {
 			return;
 		}
 		int sessionId = session.get().id();
-		NOTICES.open(sessionId, noticeOf(handle.get()));
-		StreamOutputNotices.open(sessionId, handle.get());
+		sessionNotices.open(sessionId, noticeOf(handle.get()));
+		parts.outputNotices().open(sessionId, handle.get());
 		Set<ServerPlayer> hearers = hearers(handle.get());
 		ServerPlayer owner = server.getPlayerList().getPlayer(session.get().owner());
 		if (owner != null) {
@@ -48,12 +61,12 @@ public final class SpeakerHostNotices {
 		}
 		for (ServerPlayer player : hearers) {
 			tellHost(player, sessionId);
-			StreamOutputNotices.tellOutputs(player, sessionId);
+			parts.outputNotices().tellOutputs(player, sessionId);
 		}
 	}
 
 	/** The players tracking {@code handle}'s speaker or one of its outputs. */
-	static Set<ServerPlayer> hearers(SpeakerHandle handle) {
+	Set<ServerPlayer> hearers(SpeakerHandle handle) {
 		Set<ServerPlayer> hearers = new LinkedHashSet<>(handle.trackers());
 		for (SpeakerOutput output : handle.outputs()) {
 			hearers.addAll(handle.trackers(output));
@@ -68,9 +81,9 @@ public final class SpeakerHostNotices {
 	 * @param sessionId the session
 	 * @return true when the notice was sent
 	 */
-	public static boolean tellHost(ServerPlayer player, int sessionId) {
-		Optional<SpeakerHostNotice> notice = NOTICES.firstFor(sessionId, player.getUUID());
-		notice.ifPresent(host -> AudioNotices.SENT.speakerHost(player, host));
+	public boolean tellHost(ServerPlayer player, int sessionId) {
+		Optional<SpeakerHostNotice> notice = sessionNotices.firstFor(sessionId, player.getUUID());
+		notice.ifPresent(host -> parts.notices().speakerHost(player, host));
 		return notice.isPresent();
 	}
 
@@ -80,15 +93,15 @@ public final class SpeakerHostNotices {
 	 * @param sessionId the session
 	 * @return the notice, or empty
 	 */
-	public static Optional<SpeakerHostNotice> noticeOf(int sessionId) {
-		return NOTICES.get(sessionId);
+	public Optional<SpeakerHostNotice> noticeOf(int sessionId) {
+		return sessionNotices.get(sessionId);
 	}
 
 	/** Session {@code sessionId} ended: drops its notice and returns everyone told about it, who may be hearing it. */
-	static Set<UUID> end(int sessionId) {
-		Set<UUID> reached = new HashSet<>(NOTICES.reached(sessionId));
-		reached.addAll(StreamOutputNotices.end(sessionId));
-		NOTICES.end(sessionId);
+	Set<UUID> end(int sessionId) {
+		Set<UUID> reached = new HashSet<>(sessionNotices.reached(sessionId));
+		reached.addAll(parts.outputNotices().end(sessionId));
+		sessionNotices.end(sessionId);
 		return reached;
 	}
 
@@ -97,19 +110,13 @@ public final class SpeakerHostNotices {
 	 *
 	 * @param player the player
 	 */
-	public static void forget(UUID player) {
-		NOTICES.forget(player);
-		StreamOutputNotices.forget(player);
-	}
-
-	/** Drops every notice without telling anyone: the sessions are all gone. */
-	static void clear() {
-		NOTICES.clear();
-		StreamOutputNotices.clear();
+	public void forget(UUID player) {
+		sessionNotices.forget(player);
+		parts.outputNotices().forget(player);
 	}
 
 	/** Where {@code handle}'s speaker is, as its listeners need it, with its kind, volume and power. */
-	private static SpeakerHostNotice noticeOf(SpeakerHandle handle) {
+	private SpeakerHostNotice noticeOf(SpeakerHandle handle) {
 		int volume = handle.data().settings().volume();
 		boolean powered = handle.powered();
 		SpeakerKind kind = handle.kind().orElse(null);
@@ -124,7 +131,7 @@ public final class SpeakerHostNotices {
 		};
 	}
 
-	private static int entityId(@Nullable Entity entity) {
+	private int entityId(@Nullable Entity entity) {
 		return entity != null ? entity.getId() : SpeakerHostNotice.NO_ENTITY;
 	}
 }

@@ -50,8 +50,8 @@ record CarrierHandle(ServerPlayer player, ItemStack stack, CarryPlace place) imp
 	@Override
 	public void setData(SpeakerData data) {
 		stack.set(ModDataComponents.SPEAKER, data);
-		SpeakerHosts.stored(data.id(), data.queue());
-		SpeakerWatchers.markDirty(data.id());
+		SpeakerHosts.of(level().getServer()).stored(data.id(), data.queue());
+		SpeakerWatchers.of(level().getServer()).markDirty(data.id());
 	}
 
 	@Override

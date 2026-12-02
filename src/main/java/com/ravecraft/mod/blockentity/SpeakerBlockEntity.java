@@ -150,10 +150,10 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 		setChanged();
 		if (level instanceof ServerLevel serverLevel) {
 			if (!data.settings().powered()) {
-				SpeakerPlayback.pauseAt(serverLevel.getServer(), data.id());
+				SpeakerPlayback.of(serverLevel.getServer()).pauseAt(data.id());
 			}
 			// Open screens show the power state, whoever toggled it (the POWER command or a sneak-click).
-			SpeakerWatchers.markDirty(data.id());
+			SpeakerWatchers.of(serverLevel.getServer()).markDirty(data.id());
 			CableNetwork.get(serverLevel).powered(worldPosition, data.settings().powered());
 		}
 	}
@@ -163,7 +163,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
 		if (level instanceof ServerLevel serverLevel && kind().isEmpty()) {
-			SpeakerPlayback.pauseAt(serverLevel.getServer(), data.id());
+			SpeakerPlayback.of(serverLevel.getServer()).pauseAt(data.id());
 			CableDevice.removed(this);
 		}
 	}
@@ -175,10 +175,10 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	@Override
 	public void setRemoved() {
 		super.setRemoved();
-		if (level instanceof ServerLevel) {
-			SpeakerHosts.removed(this);
+		if (level instanceof ServerLevel serverLevel) {
+			SpeakerHosts.of(serverLevel.getServer()).removed(this);
 			// Open screens close: the next flush finds the speaker gone.
-			SpeakerWatchers.markDirty(data.id());
+			SpeakerWatchers.of(serverLevel.getServer()).markDirty(data.id());
 		}
 	}
 
@@ -186,7 +186,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		// A chunk is saved before its block entities are removed: while playing, save where the track is now.
-		output.store(KEY, SpeakerData.CODEC, level instanceof ServerLevel ? data.withQueue(SpeakerPlayback.liveQueue(data.id(), data.queue())) : data);
+		output.store(KEY, SpeakerData.CODEC, level instanceof ServerLevel serverLevel ? data.withQueue(SpeakerPlayback.of(serverLevel.getServer()).liveQueue(data.id(), data.queue())) : data);
 		output.storeNullable(COLOR_KEY, DyedItemColor.CODEC, color);
 		output.storeNullable(NAME_KEY, ComponentSerialization.CODEC, customName);
 	}
@@ -225,7 +225,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	protected void collectImplicitComponents(DataComponentMap.Builder components) {
 		super.collectImplicitComponents(components);
 		// While playing, the stored position is stale: the item gets where the track is now.
-		components.set(ModDataComponents.SPEAKER, level instanceof ServerLevel ? data.withQueue(SpeakerPlayback.liveQueue(data.id(), data.queue())) : data);
+		components.set(ModDataComponents.SPEAKER, level instanceof ServerLevel serverLevel ? data.withQueue(SpeakerPlayback.of(serverLevel.getServer()).liveQueue(data.id(), data.queue())) : data);
 		if (color != null) {
 			components.set(DataComponents.DYED_COLOR, color);
 		}

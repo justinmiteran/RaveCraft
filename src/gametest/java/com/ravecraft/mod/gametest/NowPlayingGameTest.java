@@ -22,7 +22,7 @@ public class NowPlayingGameTest {
 		ServerPlayer player = online(h, 2);
 		SpeakerCommands.add(player, Speakers.idAt(h, pos), newEntries(1));
 		SpeakerCommands.command(player, Speakers.idAt(h, pos), Command.PLAY);
-		NowPlayingNotice notice = NowPlaying.of(sessionId(h, pos)).orElseThrow();
+		NowPlayingNotice notice = NowPlaying.of(h.getLevel().getServer()).noticeOf(sessionId(h, pos)).orElseThrow();
 		h.assertValueEqual(notice.title(), "track 0", "title");
 		h.assertValueEqual(notice.ownerName(), player.getName().getString(), "owner name");
 		h.assertValueEqual(notice.speakerId(), Speakers.idAt(h, pos), "speaker");
@@ -37,7 +37,7 @@ public class NowPlayingGameTest {
 		SpeakerCommands.command(player, Speakers.idAt(h, pos), Command.PLAY);
 		int id = sessionId(h, pos);
 		SpeakerCommands.command(player, Speakers.idAt(h, pos), Command.CLEAR);
-		h.assertTrue(NowPlaying.of(id).isEmpty(), "notice dropped");
+		h.assertTrue(NowPlaying.of(h.getLevel().getServer()).noticeOf(id).isEmpty(), "notice dropped");
 		finish(h, pos, player);
 	}
 }

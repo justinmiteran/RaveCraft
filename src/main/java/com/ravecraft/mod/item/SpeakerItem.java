@@ -81,7 +81,7 @@ public class SpeakerItem extends BlockItem {
 	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
 		super.inventoryTick(stack, level, owner, slot);
 		if (owner instanceof ServerPlayer player) {
-			SpeakerHosts.carried(player, stack, placeOf(slot));
+			SpeakerHosts.of(player.level().getServer()).carried(player, stack, placeOf(slot));
 		}
 	}
 
@@ -99,7 +99,7 @@ public class SpeakerItem extends BlockItem {
 		super.onDestroyed(itemEntity);
 		SpeakerData data = itemEntity.getItem().get(ModDataComponents.SPEAKER);
 		if (data != null && itemEntity.level() instanceof ServerLevel level) {
-			SpeakerHosts.destroyed(level.getServer(), data.id());
+			SpeakerHosts.of(level.getServer()).destroyed(data.id());
 		}
 	}
 }

@@ -24,6 +24,8 @@ import net.minecraft.util.Util;
  * the speaker id, so a loaded speaker is always paused. Server thread only.
  */
 public final class SpeakerPlayback {
+	private final AudioParts parts;
+	private final MinecraftServer server;
 	/**
 	 * A session whose owner sent nothing for this many server ticks (10 s) is treated as an unreadable track. Counted
 	 * in ticks, not wall time, so a lagging server does not drop a track whose chunks it has not processed yet.
@@ -36,9 +38,9 @@ public final class SpeakerPlayback {
 	private static final long SKIPPED_MS_PER_TICK = 2_500;
 	/** Live position above which PREVIOUS restarts the current entry instead of going back. */
 	private static final long PREVIOUS_RESTART_MS = 3_000;
-	private static final Map<UUID, Playing> PLAYING = new HashMap<>();
-	/** What each speaker played before, for PREVIOUS. Memory only, like {@link #PLAYING}. */
-	private static final Map<UUID, PlayHistory> HISTORY = new HashMap<>();
+	private final Map<UUID, Playing> playingBySpeaker = new HashMap<>();
+	/** What each speaker played before, for PREVIOUS. Memory only, like {@link #playingBySpeaker}. */
+	private final Map<UUID, PlayHistory> historyBySpeaker = new HashMap<>();
 	static final Random RNG = new Random();
 
 	/** The session a speaker plays, the entry it plays and where it is in it. */
@@ -57,7 +59,19 @@ public final class SpeakerPlayback {
 		}
 	}
 
-	private SpeakerPlayback() {
+	SpeakerPlayback(AudioParts parts) {
+		this.parts = parts;
+		this.server = parts.server();
+	}
+
+	/**
+	 * The playback of {@code server}.
+	 *
+	 * @param server the server
+	 * @return its playback
+	 */
+	public static SpeakerPlayback of(MinecraftServer server) {
+		return AudioParts.of(server).playback();
 	}
 
 	/**
@@ -68,17 +82,17 @@ public final class SpeakerPlayback {
 	 * @param sessionId the session
 	 * @param durationMs the track's length, in milliseconds
 	 */
-	public static void onStreamStarted(ServerPlayer player, int sessionId, long durationMs) {
+	public void onStreamStarted(ServerPlayer player, int sessionId, long durationMs) {
 		Optional<UUID> key = keyOf(sessionId);
 		if (durationMs < 0 || key.isEmpty()) {
 			return;
 		}
-		boolean owner = StreamSessions.table().byId(sessionId).map(s -> s.owner().equals(player.getUUID())).orElse(false);
+		boolean owner = parts.sessions().table().byId(sessionId).map(s -> s.owner().equals(player.getUUID())).orElse(false);
 		if (!owner) {
 			return;
 		}
-		UUID entryId = PLAYING.get(key.get()).entryId;
-		SpeakerHosts.handle(player.level().getServer(), key.get())
+		UUID entryId = playingBySpeaker.get(key.get()).entryId;
+		parts.hosts().handle(key.get())
 				.ifPresent(speaker -> update(speaker, queueOf(speaker).withDuration(entryId, durationMs)));
 	}
 
@@ -91,21 +105,21 @@ public final class SpeakerPlayback {
 	 * @param sessionId the session
 	 * @param finished true at the natural end
 	 */
-	public static void onStreamClose(ServerPlayer player, int sessionId, boolean finished) {
+	public void onStreamClose(ServerPlayer player, int sessionId, boolean finished) {
 		if (!finished) {
 			onStreamResult(player, sessionId);
 			return;
 		}
 		Optional<UUID> key = keyOf(sessionId);
 		if (key.isEmpty()) {
-			StreamSessions.close(sessionId, player, true);
+			parts.sessions().close(sessionId, player, true);
 			return;
 		}
-		if (StreamSessions.close(sessionId, player, true).isEmpty()) {
+		if (parts.sessions().close(sessionId, player, true).isEmpty()) {
 			return;
 		}
-		PLAYING.remove(key.get());
-		SpeakerHosts.handle(player.level().getServer(), key.get()).ifPresent(speaker -> advance(speaker, true));
+		playingBySpeaker.remove(key.get());
+		parts.hosts().handle(key.get()).ifPresent(speaker -> advance(speaker, true));
 	}
 
 	/**
@@ -114,12 +128,12 @@ public final class SpeakerPlayback {
 	 * @param player the owner
 	 * @param sessionId the session
 	 */
-	public static void onStreamResult(ServerPlayer player, int sessionId) {
+	public void onStreamResult(ServerPlayer player, int sessionId) {
 		Optional<UUID> key = keyOf(sessionId);
-		if (key.isEmpty() || StreamSessions.close(sessionId, player, false).isEmpty()) {
+		if (key.isEmpty() || parts.sessions().close(sessionId, player, false).isEmpty()) {
 			return;
 		}
-		dropUnreadable(player.level().getServer(), key.get(), player);
+		dropUnreadable(key.get(), player);
 	}
 
 	/**
@@ -127,8 +141,8 @@ public final class SpeakerPlayback {
 	 *
 	 * @param sessionId the session
 	 */
-	public static void onChunk(int sessionId) {
-		for (Playing playing : PLAYING.values()) {
+	public void onChunk(int sessionId) {
+		for (Playing playing : playingBySpeaker.values()) {
 			if (playing.sessionId == sessionId) {
 				playing.heard = true;
 				return;
@@ -138,24 +152,22 @@ public final class SpeakerPlayback {
 
 	/**
 	 * Treats sessions whose owner never sent anything as unreadable tracks. Iterates only the playing speakers.
-	 *
-	 * @param server the server
 	 */
-	public static void tick(MinecraftServer server) {
+	public void tick() {
 		int now = server.getTickCount();
 		List<UUID> silent = new ArrayList<>();
-		PLAYING.forEach((key, playing) -> {
+		playingBySpeaker.forEach((key, playing) -> {
 			long timeout = START_TIMEOUT_TICKS + playing.clock.startPositionMs() / SKIPPED_MS_PER_TICK;
 			if (!playing.heard && now - playing.startTick > timeout) {
 				silent.add(key);
 			}
 		});
 		for (UUID key : silent) {
-			Playing playing = PLAYING.get(key);
-			Optional<Session<UUID>> session = StreamSessions.table().byId(playing.sessionId);
+			Playing playing = playingBySpeaker.get(key);
+			Optional<Session<UUID>> session = parts.sessions().table().byId(playing.sessionId);
 			ServerPlayer owner = session.map(s -> server.getPlayerList().getPlayer(s.owner())).orElse(null);
-			StreamSessions.endAt(server, key);
-			dropUnreadable(server, key, owner);
+			parts.sessions().endAt(key);
+			dropUnreadable(key, owner);
 		}
 	}
 
@@ -166,38 +178,36 @@ public final class SpeakerPlayback {
 	 *
 	 * @param player the player who joined
 	 */
-	public static void onJoin(ServerPlayer player) {
-		SpeakerWatchers.markAllDirty();
+	public void onJoin(ServerPlayer player) {
+		parts.watchers().markAllDirty();
 	}
 
 	/**
 	 * A player left: their sessions end and those speakers move on to the next playable entry.
 	 *
-	 * @param server the server
 	 * @param player the player who left
 	 */
-	public static void onDisconnect(MinecraftServer server, UUID player) {
-		for (Session<UUID> session : StreamSessions.endByOwner(server, player)) {
-			Playing playing = PLAYING.get(session.key());
+	public void onDisconnect(UUID player) {
+		for (Session<UUID> session : parts.sessions().endByOwner(player)) {
+			Playing playing = playingBySpeaker.get(session.key());
 			if (playing != null && playing.sessionId == session.id()) {
-				PLAYING.remove(session.key());
-				SpeakerHosts.handle(server, session.key()).ifPresent(speaker -> start(speaker, onlinePlayers(speaker, player)));
+				playingBySpeaker.remove(session.key());
+				parts.hosts().handle(session.key()).ifPresent(speaker -> start(speaker, onlinePlayers(speaker, player)));
 			}
 		}
-		SpeakerWatchers.markAllDirty();
+		parts.watchers().markAllDirty();
 	}
 
 	/**
 	 * Speaker {@code speakerId} is switched off: stop, remembering where the track was. Safe to call on a speaker that
 	 * is not playing, or that is not loaded (then only its session ends).
 	 *
-	 * @param server the server
 	 * @param speakerId the speaker
 	 */
-	public static void pauseAt(MinecraftServer server, UUID speakerId) {
-		SpeakerHosts.handle(server, speakerId).ifPresentOrElse(SpeakerPlayback::pause, () -> {
-			PLAYING.remove(speakerId);
-			StreamSessions.endAt(server, speakerId);
+	public void pauseAt(UUID speakerId) {
+		parts.hosts().handle(speakerId).ifPresentOrElse(this::pause, () -> {
+			playingBySpeaker.remove(speakerId);
+			parts.sessions().endAt(speakerId);
 		});
 	}
 
@@ -208,36 +218,34 @@ public final class SpeakerPlayback {
 	 *
 	 * @param speaker the speaker
 	 */
-	public static void pauseRemoved(SpeakerHandle speaker) {
+	public void pauseRemoved(SpeakerHandle speaker) {
 		pause(speaker);
-		HISTORY.remove(speaker.id());
+		historyBySpeaker.remove(speaker.id());
 	}
 
 	/**
 	 * Speaker {@code speakerId} is gone for good (destroyed, despawned): end its session and forget its history.
 	 *
-	 * @param server the server
 	 * @param speakerId the speaker
 	 */
-	public static void stopAt(MinecraftServer server, UUID speakerId) {
-		PLAYING.remove(speakerId);
-		HISTORY.remove(speakerId);
-		StreamSessions.endAt(server, speakerId);
+	public void stopAt(UUID speakerId) {
+		playingBySpeaker.remove(speakerId);
+		historyBySpeaker.remove(speakerId);
+		parts.sessions().endAt(speakerId);
 	}
 
 	/**
 	 * The host of speaker {@code speakerId} is out of reach (a chest, an unloaded chunk): end its session and return
 	 * {@code lastStored}, its last known queue, at the position the track is at now, for when it shows up again.
 	 *
-	 * @param server the server
 	 * @param speakerId the speaker
 	 * @param lastStored its last known queue
 	 * @return the queue at the position reached
 	 */
-	public static SpeakerQueue detach(MinecraftServer server, UUID speakerId, SpeakerQueue lastStored) {
+	public SpeakerQueue detach(UUID speakerId, SpeakerQueue lastStored) {
 		SpeakerQueue live = liveQueue(speakerId, lastStored);
-		PLAYING.remove(speakerId);
-		StreamSessions.endAt(server, speakerId);
+		playingBySpeaker.remove(speakerId);
+		parts.sessions().endAt(speakerId);
 		return live;
 	}
 
@@ -246,7 +254,7 @@ public final class SpeakerPlayback {
 	 *
 	 * @param speaker the speaker
 	 */
-	public static void resume(SpeakerHandle speaker) {
+	public void resume(SpeakerHandle speaker) {
 		if (speaker.powered() && !isPlaying(speaker.id())) {
 			start(speaker, onlinePlayers(speaker, null));
 		}
@@ -254,16 +262,11 @@ public final class SpeakerPlayback {
 
 	/**
 	 * The server is stopping: pause everything before the world is saved.
-	 *
-	 * @param server the server
 	 */
-	public static void pauseAll(MinecraftServer server) {
-		for (UUID key : List.copyOf(PLAYING.keySet())) {
-			SpeakerHosts.handle(server, key).ifPresentOrElse(SpeakerPlayback::pause, () -> PLAYING.remove(key));
+	public void pauseAll() {
+		for (UUID key : List.copyOf(playingBySpeaker.keySet())) {
+			parts.hosts().handle(key).ifPresentOrElse(this::pause, () -> playingBySpeaker.remove(key));
 		}
-		PLAYING.clear();
-		HISTORY.clear();
-		StreamSessions.clear();
 	}
 
 	// --- Reading -----------------------------------------------------------------------------------------------
@@ -274,8 +277,8 @@ public final class SpeakerPlayback {
 	 * @param speakerId the speaker
 	 * @return true while it plays
 	 */
-	public static boolean isPlaying(UUID speakerId) {
-		return PLAYING.containsKey(speakerId);
+	public boolean isPlaying(UUID speakerId) {
+		return playingBySpeaker.containsKey(speakerId);
 	}
 
 	/**
@@ -286,8 +289,8 @@ public final class SpeakerPlayback {
 	 * @param stored the queue stored with the speaker
 	 * @return the queue
 	 */
-	public static SpeakerQueue liveQueue(UUID speakerId, SpeakerQueue stored) {
-		Playing playing = PLAYING.get(speakerId);
+	public SpeakerQueue liveQueue(UUID speakerId, SpeakerQueue stored) {
+		Playing playing = playingBySpeaker.get(speakerId);
 		if (playing == null || !stored.current().equals(Optional.of(playing.entryId))) {
 			return stored;
 		}
@@ -300,14 +303,14 @@ public final class SpeakerPlayback {
 	 * Plays the current entry if playable, else the next playable one after it. Pauses when nothing is playable or
 	 * the speaker is off.
 	 */
-	private static void start(SpeakerHandle speaker, Predicate<UUID> online) {
+	private void start(SpeakerHandle speaker, Predicate<UUID> online) {
 		MinecraftServer server = speaker.level().getServer();
 		SpeakerQueue queue = queueOf(speaker);
 		Optional<QueueEntry> pick = speaker.powered() ? queue.nextPlayable(online, RNG) : Optional.empty();
 		ServerPlayer owner = pick.map(e -> server.getPlayerList().getPlayer(e.owner())).orElse(null);
 		Optional<Session<UUID>> session = owner == null
 				? Optional.empty()
-				: StreamSessions.open(speaker, owner, pick.get().entryId());
+				: parts.sessions().open(speaker, owner, pick.get().entryId());
 		if (session.isEmpty()) {
 			stop(speaker);
 			markDirty(speaker);
@@ -318,29 +321,29 @@ public final class SpeakerPlayback {
 			queue = queue.afterAdvance(entry.entryId(), RNG);
 		}
 		long startMs = queue.positionMs();
-		PLAYING.put(speaker.id(), new Playing(session.get().id(), entry.entryId(), new PlaybackClock(startMs, Util.getMillis()),
+		playingBySpeaker.put(speaker.id(), new Playing(session.get().id(), entry.entryId(), new PlaybackClock(startMs, Util.getMillis()),
 				server.getTickCount()));
 		update(speaker, queue);
 		// Hosts first: the owner must know where its own stream plays from before its first chunk.
-		SpeakerHostNotices.notice(server, speaker.id());
-		AudioNotices.SENT.streamOrder(owner, new StreamOrder(session.get().id(), speaker.id(), true, entry.entryId(), startMs));
-		NowPlaying.start(owner, session.get().id(), speaker.id(), entry);
+		parts.hostNotices().notice(speaker.id());
+		parts.notices().streamOrder(owner, new StreamOrder(session.get().id(), speaker.id(), true, entry.entryId(), startMs));
+		parts.nowPlaying().start(owner, session.get().id(), speaker.id(), entry);
 	}
 
 	/** Starts the current entry, or the next playable one. */
-	static void play(SpeakerHandle speaker) {
+	void play(SpeakerHandle speaker) {
 		start(speaker, onlinePlayers(speaker, null));
 	}
 
 	/** Stops, forgets the history and empties the queue. */
-	static void clear(SpeakerHandle speaker) {
+	void clear(SpeakerHandle speaker) {
 		stop(speaker);
-		HISTORY.remove(speaker.id());
+		historyBySpeaker.remove(speaker.id());
 		update(speaker, queueOf(speaker).clear());
 	}
 
 	/** Stops playing, storing the estimated position of the current entry. */
-	static void pause(SpeakerHandle speaker) {
+	void pause(SpeakerHandle speaker) {
 		SpeakerQueue live = liveQueue(speaker);
 		if (stop(speaker)) {
 			update(speaker, live);
@@ -348,9 +351,9 @@ public final class SpeakerPlayback {
 	}
 
 	/** Ends the session and forgets that the speaker plays. Returns whether it was playing. */
-	static boolean stop(SpeakerHandle speaker) {
-		boolean was = PLAYING.remove(speaker.id()) != null;
-		StreamSessions.endAt(speaker.level().getServer(), speaker.id());
+	boolean stop(SpeakerHandle speaker) {
+		boolean was = playingBySpeaker.remove(speaker.id()) != null;
+		parts.sessions().endAt(speaker.id());
 		return was;
 	}
 
@@ -359,7 +362,7 @@ public final class SpeakerPlayback {
 	 * left goes to the history. Nothing next: pauses on the current entry, from its start. Plays the next entry when
 	 * the speaker was playing, or at a natural end (whose session is already closed).
 	 */
-	static void advance(SpeakerHandle speaker, boolean natural) {
+	void advance(SpeakerHandle speaker, boolean natural) {
 		SpeakerQueue queue = queueOf(speaker);
 		Optional<QueueEntry> next = queue.next(onlinePlayers(speaker, null), natural, RNG);
 		boolean wasPlaying = stop(speaker);
@@ -379,7 +382,7 @@ public final class SpeakerPlayback {
 	 * Restarts the current entry when it has played for more than 3 s, else goes back to the latest entry of the
 	 * history still queued with its owner online (the current one if none). Keeps playing or paused.
 	 */
-	static void previous(SpeakerHandle speaker) {
+	void previous(SpeakerHandle speaker) {
 		SpeakerQueue queue = liveQueue(speaker);
 		Optional<UUID> target = queue.current();
 		if (queue.positionMs() <= PREVIOUS_RESTART_MS) {
@@ -407,9 +410,9 @@ public final class SpeakerPlayback {
 	 * Removes an entry and purges it from the history. Removing the current one cuts it and makes the entry that
 	 * would have played next current, played if the speaker was playing or {@code play}.
 	 */
-	static void removeEntry(SpeakerHandle speaker, UUID entryId, boolean play) {
+	void removeEntry(SpeakerHandle speaker, UUID entryId, boolean play) {
 		SpeakerQueue queue = queueOf(speaker);
-		PlayHistory history = HISTORY.get(speaker.id());
+		PlayHistory history = historyBySpeaker.get(speaker.id());
 		if (history != null) {
 			history.remove(entryId);
 		}
@@ -431,54 +434,53 @@ public final class SpeakerPlayback {
 	}
 
 	/** The current track of speaker {@code key} cannot be read: remove it, tell its owner, play the next. */
-	private static void dropUnreadable(MinecraftServer server, UUID key, ServerPlayer owner) {
-		Playing playing = PLAYING.remove(key);
-		Optional<SpeakerHandle> found = SpeakerHosts.handle(server, key);
+	private void dropUnreadable(UUID key, ServerPlayer owner) {
+		Playing playing = playingBySpeaker.remove(key);
+		Optional<SpeakerHandle> found = parts.hosts().handle(key);
 		if (playing == null || found.isEmpty()) {
 			return;
 		}
 		SpeakerHandle speaker = found.get();
 		queueOf(speaker).entry(playing.entryId).ifPresent(entry -> {
 			if (owner != null) {
-				AudioNotices.SENT.trackRemoved(owner, entry.title());
+				parts.notices().trackRemoved(owner, entry.title());
 			}
 		});
 		removeEntry(speaker, playing.entryId, true);
 	}
 
-	private static PlayHistory historyOf(SpeakerHandle speaker) {
-		return HISTORY.computeIfAbsent(speaker.id(), key -> new PlayHistory());
+	private PlayHistory historyOf(SpeakerHandle speaker) {
+		return historyBySpeaker.computeIfAbsent(speaker.id(), key -> new PlayHistory());
 	}
 
-	static void markDirty(SpeakerHandle speaker) {
-		SpeakerWatchers.markDirty(speaker.id());
+	void markDirty(SpeakerHandle speaker) {
+		parts.watchers().markDirty(speaker.id());
 	}
 
 	/** Writes the queue where the speaker lives; the handle marks its open screens dirty. */
-	static void update(SpeakerHandle speaker, SpeakerQueue queue) {
+	void update(SpeakerHandle speaker, SpeakerQueue queue) {
 		speaker.setData(speaker.data().withQueue(queue));
 	}
 
-	private static Predicate<UUID> onlinePlayers(SpeakerHandle speaker, UUID leaving) {
+	private Predicate<UUID> onlinePlayers(SpeakerHandle speaker, UUID leaving) {
 		MinecraftServer server = speaker.level().getServer();
 		return id -> !id.equals(leaving) && server.getPlayerList().getPlayer(id) != null;
 	}
 
-	static SpeakerQueue queueOf(SpeakerHandle speaker) {
+	SpeakerQueue queueOf(SpeakerHandle speaker) {
 		return speaker.data().queue();
 	}
 
-	private static SpeakerQueue liveQueue(SpeakerHandle speaker) {
+	private SpeakerQueue liveQueue(SpeakerHandle speaker) {
 		return liveQueue(speaker.id(), queueOf(speaker));
 	}
 
-	private static Optional<UUID> keyOf(int sessionId) {
-		for (Map.Entry<UUID, Playing> entry : PLAYING.entrySet()) {
+	private Optional<UUID> keyOf(int sessionId) {
+		for (Map.Entry<UUID, Playing> entry : playingBySpeaker.entrySet()) {
 			if (entry.getValue().sessionId == sessionId) {
 				return Optional.of(entry.getKey());
 			}
 		}
 		return Optional.empty();
 	}
-
 }

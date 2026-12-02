@@ -54,13 +54,13 @@ public final class SpeakerNetwork {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(StreamStartedPayload.TYPE, (payload, context) -> {
 			if (consume(START_BUCKETS, context.player(), STARTS_PER_SECOND)) {
-				SpeakerPlayback.onStreamStarted(context.player(), payload.sessionId(), payload.durationMs());
+				SpeakerPlayback.of(context.player().level().getServer()).onStreamStarted(context.player(), payload.sessionId(), payload.durationMs());
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(SpeakerWatchPayload.TYPE, (payload, context) ->
-				SpeakerWatchers.watch(context.player(), payload.speakerId(), payload.open()));
+				SpeakerWatchers.of(context.player().level().getServer()).watch(context.player(), payload.speakerId(), payload.open()));
 		ServerPlayNetworking.registerGlobalReceiver(StreamResultPayload.TYPE, (payload, context) ->
-				SpeakerPlayback.onStreamResult(context.player(), payload.sessionId()));
+				SpeakerPlayback.of(context.player().level().getServer()).onStreamResult(context.player(), payload.sessionId()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			UUID id = handler.player.getUUID();
 			ADD_BUCKETS.remove(id);

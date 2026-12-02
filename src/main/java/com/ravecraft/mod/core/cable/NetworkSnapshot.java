@@ -98,11 +98,11 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 			double length = 0;
 			Vec last = from;
 			for (Clip clip : clips) {
-				length += SocketSpots.distance(last, clip.spot());
+				length += last.distance(clip.spot());
 				last = clip.spot();
 			}
 			Vec end = last;
-			return length + to.map(socket -> SocketSpots.distance(end, socket)).orElse(0.0);
+			return length + to.map(socket -> end.distance(socket)).orElse(0.0);
 		}
 	}
 

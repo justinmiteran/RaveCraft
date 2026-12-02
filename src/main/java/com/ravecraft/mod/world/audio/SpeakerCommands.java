@@ -4,8 +4,6 @@ import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.RepeatMode;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
-import com.ravecraft.mod.network.payload.QueueAddPayload.NewEntry;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -20,6 +18,20 @@ import org.jspecify.annotations.Nullable;
  * the result. Server thread only.
  */
 public final class SpeakerCommands {
+	/** What the speaker screen asks a speaker to do. */
+	public enum Command {
+		PLAY, PAUSE, NEXT, REMOVE, CLEAR, PREVIOUS, SEEK, VOLUME, POWER, REPEAT, SHUFFLE, MOVE
+	}
+
+	/**
+	 * A track a player adds to a queue: its id and its title, never a file path.
+	 *
+	 * @param entryId the id the client chose
+	 * @param title the title shown
+	 */
+	public record NewEntry(UUID entryId, String title) {
+	}
+
 	/** What a command does to a speaker, given its entry and its value. */
 	@FunctionalInterface
 	private interface Handler {

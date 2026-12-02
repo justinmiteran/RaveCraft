@@ -10,7 +10,7 @@ import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.audio.SpeakerHost;

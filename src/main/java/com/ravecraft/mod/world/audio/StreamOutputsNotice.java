@@ -1,0 +1,46 @@
+package com.ravecraft.mod.world.audio;
+
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+
+/**
+ * The speakers a playing media player sounds from.
+ *
+ * @param speakerId the media player
+ * @param dimension the dimension it is in
+ * @param outputs its speakers
+ */
+public record StreamOutputsNotice(UUID speakerId, ResourceKey<Level> dimension, List<Output> outputs) {
+	/**
+	 * One speaker of a media player.
+	 *
+	 * @param pos where it stands
+	 * @param kind what it is
+	 */
+	public record Output(BlockPos pos, SpeakerKind kind) {
+		/**
+		 * Keeps an immutable copy of the position.
+		 *
+		 * @param pos where it stands
+		 * @param kind what it is
+		 */
+		public Output {
+			pos = pos.immutable();
+		}
+	}
+
+	/**
+	 * Copies the outputs.
+	 *
+	 * @param speakerId the media player
+	 * @param dimension the dimension it is in
+	 * @param outputs its speakers
+	 */
+	public StreamOutputsNotice {
+		outputs = List.copyOf(outputs);
+	}
+}

@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.world.audio.NowPlayingNotice;
 import com.ravecraft.mod.core.queue.QueueEntry;
 import io.netty.buffer.ByteBuf;
 import java.util.UUID;
@@ -24,9 +25,15 @@ public record NowPlayingPayload(int sessionId, UUID speakerId, UUID entryId, Str
 			ByteBufCodecs.stringUtf8(QueueEntry.MAX_OWNER_NAME), NowPlayingPayload::ownerName,
 			NowPlayingPayload::new);
 
-	/** The notice of {@code entry}, whose title and owner name {@link QueueEntry} already capped. */
-	public static NowPlayingPayload of(int sessionId, UUID speakerId, QueueEntry entry) {
-		return new NowPlayingPayload(sessionId, speakerId, entry.entryId(), entry.title(), entry.ownerName());
+	/**
+	 * The packet of {@code notice}, whose title and owner name {@link QueueEntry} already capped.
+	 *
+	 * @param notice what a session plays
+	 * @return the packet
+	 */
+	public static NowPlayingPayload of(NowPlayingNotice notice) {
+		return new NowPlayingPayload(notice.sessionId(), notice.speakerId(), notice.entryId(), notice.title(),
+				notice.ownerName());
 	}
 
 	@Override

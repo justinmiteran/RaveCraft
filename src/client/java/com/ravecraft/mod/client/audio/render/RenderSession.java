@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
+import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.client.audio.ClientSpeakerHosts;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
@@ -170,7 +171,7 @@ final class RenderSession {
 	 */
 	private void renumber(StreamOutputsPayload now) {
 		List<SpeakerPlace> places = new ArrayList<>();
-		for (StreamOutputsPayload.Output output : now.outputs()) {
+		for (StreamOutputsNotice.Output output : now.outputs()) {
 			BlockPos pos = output.pos();
 			places.add(new SpeakerPlace(new DevicePos(pos.getX(), pos.getY(), pos.getZ()), output.kind()));
 		}

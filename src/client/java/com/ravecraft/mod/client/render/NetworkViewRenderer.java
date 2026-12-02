@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.world.cable.NetworkView;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.AimPick;
 import com.ravecraft.mod.core.cable.CableCurve;
@@ -11,7 +12,6 @@ import com.ravecraft.mod.core.cable.NetworkFocus;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import com.ravecraft.mod.core.cable.NetworkSummaryText;
 import com.ravecraft.mod.core.cable.WireTrace;
-import com.ravecraft.mod.network.payload.NetworkViewPayload;
 import com.ravecraft.mod.world.cable.CableGround;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +81,7 @@ public final class NetworkViewRenderer {
 	private static final long FAILURE_LOG_MS = 60_000;
 	private static long lastFailureLog = Long.MIN_VALUE;
 	/** The traces of the view last drawn, and when they were shaped. */
-	private static NetworkViewPayload.View traced;
+	private static NetworkView traced;
 	private static long tracedAt;
 	private static List<WireTrace> traces = List.of();
 	/** The lines left to draw this frame. */
@@ -98,7 +98,7 @@ public final class NetworkViewRenderer {
 
 	/** Never throws: an exception out of level extraction would crash the client. */
 	private static void emit(LevelExtractionContext context) {
-		Optional<NetworkViewPayload.View> view = ClientNetworkView.current();
+		Optional<NetworkView> view = ClientNetworkView.current();
 		if (view.isEmpty()) {
 			traced = null;
 			traces = List.of();
@@ -117,13 +117,13 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The device the player looks at, through the blocks. */
-	private static OptionalInt aimed(NetworkViewPayload.View view, Vec3 camera, Vector3fc forward) {
+	private static OptionalInt aimed(NetworkView view, Vec3 camera, Vector3fc forward) {
 		List<Vec> centres = view.devices().stream().map(entry -> vec(Vec3.atCenterOf(entry.pos()))).toList();
 		return AimPick.nearest(vec(camera), new Vec(forward.x(), forward.y(), forward.z()), centres, DRAW_DISTANCE);
 	}
 
 	/** The place whose way from the media player stays lit: null when nothing, or the media player, is aimed at. */
-	private static @Nullable ChainPlace focus(NetworkViewPayload.View view, OptionalInt aimed) {
+	private static @Nullable ChainPlace focus(NetworkView view, OptionalInt aimed) {
 		if (aimed.isEmpty() || view.devices().get(aimed.getAsInt()).player()) {
 			return null;
 		}
@@ -131,11 +131,11 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The box and the label of each device within the draw distance. */
-	private static void devices(NetworkViewPayload.View view, Vec3 camera, OptionalInt aimed,
+	private static void devices(NetworkView view, Vec3 camera, OptionalInt aimed,
 			@Nullable ChainPlace focus) {
-		List<NetworkViewPayload.Entry> entries = view.devices();
+		List<NetworkView.Entry> entries = view.devices();
 		for (int i = 0; i < entries.size(); i++) {
-			NetworkViewPayload.Entry entry = entries.get(i);
+			NetworkView.Entry entry = entries.get(i);
 			if (Vec3.atCenterOf(entry.pos()).distanceToSqr(camera) <= DRAW_DISTANCE_SQR
 					&& budget.take(LineBudget.CUBOID)) {
 				device(entry, aimed.isPresent() && aimed.getAsInt() == i, focus);
@@ -144,7 +144,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** One device's box, and its label when it stays lit. */
-	private static void device(NetworkViewPayload.Entry entry, boolean aimed, @Nullable ChainPlace focus) {
+	private static void device(NetworkView.Entry entry, boolean aimed, @Nullable ChainPlace focus) {
 		boolean lit = aimed || entry.player() || NetworkFocus.lit(focus, entry.place());
 		int colour = entry.player() ? IVORY : outputColour(entry.place());
 		Gizmos.cuboid(entry.pos(), OUTLINE_PADDING, box(colour, lit, aimed)).setAlwaysOnTop();
@@ -170,7 +170,7 @@ public final class NetworkViewRenderer {
 	 * The label of a device: the media player's name; a speaker's tag, followed by its name when aimed at; the name
 	 * alone of a device behind no media player, when aimed at.
 	 */
-	private static String label(NetworkViewPayload.Entry entry, boolean aimed) {
+	private static String label(NetworkView.Entry entry, boolean aimed) {
 		if (entry.player()) {
 			return I18n.get(entry.nameKey());
 		}
@@ -195,7 +195,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** Each cable along its curve, and its clips, faded when off the way to the focus. */
-	private static void wires(NetworkViewPayload.View view, ClientLevel level, Vec3 camera,
+	private static void wires(NetworkView view, ClientLevel level, Vec3 camera,
 			@Nullable ChainPlace focus) {
 		List<WireTrace> shaped = traces(view, level);
 		List<NetworkSnapshot.Wire> wires = view.wires();
@@ -212,7 +212,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The traces of the view's cables, shaped again when the view changed or the ground may have. */
-	private static List<WireTrace> traces(NetworkViewPayload.View view, ClientLevel level) {
+	private static List<WireTrace> traces(NetworkView view, ClientLevel level) {
 		long time = level.getGameTime();
 		if (view != traced || Math.abs(time - tracedAt) >= GROUND_TICKS) {
 			CableCurve.Ground ground = loadedGround(level);
@@ -260,7 +260,7 @@ public final class NetworkViewRenderer {
 
 	/** The summary of the system, one line centred above the hotbar. */
 	private static void hud(GuiGraphicsExtractor graphics) {
-		Optional<NetworkViewPayload.View> view = ClientNetworkView.current();
+		Optional<NetworkView> view = ClientNetworkView.current();
 		if (view.isEmpty()) {
 			return;
 		}

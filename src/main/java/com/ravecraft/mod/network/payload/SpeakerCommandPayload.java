@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import java.util.Optional;
@@ -17,25 +18,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  */
 public record SpeakerCommandPayload(UUID speakerId, Command command, Optional<UUID> entryId, long value)
 		implements CustomPacketPayload {
-	/** What the screen asks the speaker to do. */
-	public enum Command {
-		PLAY, PAUSE, NEXT, REMOVE, CLEAR, PREVIOUS, SEEK, VOLUME, POWER, REPEAT, SHUFFLE, MOVE;
-
-		private static final Command[] VALUES = values();
-		public static final StreamCodec<ByteBuf, Command> CODEC = ByteBufCodecs.idMapper(Command::byId, Command::ordinal);
-
-		private static Command byId(int id) {
-			if (id < 0 || id >= VALUES.length) {
-				throw new DecoderException("Unknown speaker command " + id);
-			}
-			return VALUES[id];
-		}
-	}
+	private static final Command[] COMMANDS = Command.values();
+	/** A command as its ordinal; an unknown one is refused. */
+	public static final StreamCodec<ByteBuf, Command> COMMAND_CODEC =
+			ByteBufCodecs.idMapper(SpeakerCommandPayload::command, Command::ordinal);
 
 	public static final Type<SpeakerCommandPayload> TYPE = new Type<>(RaveCraft.id("speaker_command"));
 	public static final StreamCodec<ByteBuf, SpeakerCommandPayload> CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, SpeakerCommandPayload::speakerId,
-			Command.CODEC, SpeakerCommandPayload::command,
+			COMMAND_CODEC, SpeakerCommandPayload::command,
 			ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), SpeakerCommandPayload::entryId,
 			ByteBufCodecs.VAR_LONG, SpeakerCommandPayload::value,
 			SpeakerCommandPayload::new);
@@ -43,6 +34,13 @@ public record SpeakerCommandPayload(UUID speakerId, Command command, Optional<UU
 	/** A command without a value. */
 	public SpeakerCommandPayload(UUID speakerId, Command command, Optional<UUID> entryId) {
 		this(speakerId, command, entryId, 0L);
+	}
+
+	private static Command command(int id) {
+		if (id < 0 || id >= COMMANDS.length) {
+			throw new DecoderException("Unknown speaker command " + id);
+		}
+		return COMMANDS[id];
 	}
 
 	@Override

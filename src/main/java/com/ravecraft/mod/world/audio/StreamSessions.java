@@ -2,9 +2,6 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.audio.stream.SessionTable;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.SessionEndPayload;
-import com.ravecraft.mod.network.payload.StreamOrderPayload;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -119,7 +116,7 @@ public final class StreamSessions {
 		if (tellOwner && entryId != null) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(session.owner());
 			if (owner != null) {
-				Net.send(owner, new StreamOrderPayload(session.id(), session.key(), false, entryId, 0));
+				AudioNotices.SENT.streamOrder(owner, new StreamOrder(session.id(), session.key(), false, entryId, 0));
 			}
 		}
 		Set<ServerPlayer> hearers = new LinkedHashSet<>();
@@ -130,10 +127,9 @@ public final class StreamSessions {
 				hearers.add(player);
 			}
 		}
-		SessionEndPayload end = new SessionEndPayload(session.id(), drain);
 		for (ServerPlayer player : hearers) {
 			if (!player.getUUID().equals(session.owner())) {
-				Net.send(player, end);
+				AudioNotices.SENT.sessionEnd(player, session.id(), drain);
 			}
 		}
 	}

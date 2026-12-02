@@ -2,8 +2,6 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.audio.stream.SessionNotices;
 import com.ravecraft.mod.core.queue.QueueEntry;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.NowPlayingPayload;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
  * its first relayed chunk (so players walking into range mid-track learn it too). Server thread only.
  */
 public final class NowPlaying {
-	private static final SessionNotices<NowPlayingPayload> NOTICES = new SessionNotices<>();
+	private static final SessionNotices<NowPlayingNotice> NOTICES = new SessionNotices<>();
 
 	private NowPlaying() {
 	}
@@ -27,7 +25,7 @@ public final class NowPlaying {
 	 * @param entry the entry played
 	 */
 	public static void start(ServerPlayer owner, int sessionId, UUID speakerId, QueueEntry entry) {
-		NOTICES.open(sessionId, NowPlayingPayload.of(sessionId, speakerId, entry));
+		NOTICES.open(sessionId, NowPlayingNotice.of(sessionId, speakerId, entry));
 		tell(owner, sessionId);
 	}
 
@@ -38,7 +36,7 @@ public final class NowPlaying {
 	 * @param sessionId the session
 	 */
 	public static void tell(ServerPlayer player, int sessionId) {
-		NOTICES.firstFor(sessionId, player.getUUID()).ifPresent(notice -> Net.send(player, notice));
+		NOTICES.firstFor(sessionId, player.getUUID()).ifPresent(notice -> AudioNotices.SENT.nowPlaying(player, notice));
 	}
 
 	/**
@@ -47,7 +45,7 @@ public final class NowPlaying {
 	 * @param sessionId the session
 	 * @return the notice, or empty
 	 */
-	public static Optional<NowPlayingPayload> of(int sessionId) {
+	public static Optional<NowPlayingNotice> of(int sessionId) {
 		return NOTICES.get(sessionId);
 	}
 

@@ -1,12 +1,12 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.network.AudioRelay;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
-import com.ravecraft.mod.network.payload.StreamOutputsPayload;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerHandle;
@@ -62,7 +62,7 @@ public class StreamOutputsGameTest {
 
 	private static List<BlockPos> outputs(int session) {
 		return StreamOutputNotices.noticeOf(session).orElseThrow().outputs().stream()
-				.map(StreamOutputsPayload.Output::pos).toList();
+				.map(StreamOutputsNotice.Output::pos).toList();
 	}
 
 	private static ServerPlayer at(GameTestHelper h, Vec3 pos) {

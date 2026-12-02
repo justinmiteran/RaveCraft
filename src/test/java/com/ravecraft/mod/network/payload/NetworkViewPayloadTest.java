@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.ravecraft.mod.world.cable.NetworkView;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.ravecraft.mod.core.acoustics.Vec;
@@ -34,10 +35,10 @@ class NetworkViewPayloadTest {
 
 	@Test
 	void viewRoundTrips() {
-		List<NetworkViewPayload.Entry> devices = List.of(
-				new NetworkViewPayload.Entry(new BlockPos(1, 64, 2), "block.ravecraft.media_player", 0, true,
+		List<NetworkView.Entry> devices = List.of(
+				new NetworkView.Entry(new BlockPos(1, 64, 2), "block.ravecraft.media_player", 0, true,
 						ChainPlace.NONE),
-				new NetworkViewPayload.Entry(new BlockPos(-5, 65, 9), "block.ravecraft.molded_top", 1, false,
+				new NetworkView.Entry(new BlockPos(-5, 65, 9), "block.ravecraft.molded_top", 1, false,
 						new ChainPlace(2, 1)));
 		List<Clip> clips = List.of(new Clip(new DevicePos(3, 64, -9), ClipFace.WEST, new Vec(2.9375, 64.5, -8.5)),
 				new Clip(new DevicePos(4, 65, -9), ClipFace.DOWN, new Vec(4.5, 64.9375, -8.25)));
@@ -47,17 +48,17 @@ class NetworkViewPayloadTest {
 				new NetworkSnapshot.Wire(new Vec(1.5, 64.5, 2.5), List.of(), Optional.empty(), Segment.NO_COLOR,
 						ChainPlace.NONE));
 		NetworkSnapshot.Summary summary = new NetworkSnapshot.Summary(true, 1, 1, 12, false);
-		roundTrip(new NetworkViewPayload(Optional.of(new NetworkViewPayload.View(devices, wires, summary))));
+		roundTrip(new NetworkViewPayload(Optional.of(new NetworkView(devices, wires, summary))));
 	}
 
 	@Test
 	void tooManyDevicesFailEncoding() {
-		List<NetworkViewPayload.Entry> devices = new ArrayList<>();
+		List<NetworkView.Entry> devices = new ArrayList<>();
 		for (int i = 0; i <= NetworkSnapshot.MAX_DEVICES; i++) {
-			devices.add(new NetworkViewPayload.Entry(new BlockPos(i, 64, 0), "block.ravecraft.molded_top", i, false,
+			devices.add(new NetworkView.Entry(new BlockPos(i, 64, 0), "block.ravecraft.molded_top", i, false,
 					ChainPlace.NONE));
 		}
-		NetworkViewPayload payload = new NetworkViewPayload(Optional.of(new NetworkViewPayload.View(devices, List.of(),
+		NetworkViewPayload payload = new NetworkViewPayload(Optional.of(new NetworkView(devices, List.of(),
 				new NetworkSnapshot.Summary(false, 65, 0, 0, true))));
 		assertThrows(EncoderException.class, () -> NetworkViewPayload.CODEC.encode(Unpooled.buffer(), payload));
 	}

@@ -1,9 +1,9 @@
 package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.client.screen.SpeakerStates;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
-import com.ravecraft.mod.network.payload.SpeakerStatePayload.StateEntry;
+import com.ravecraft.mod.world.audio.SpeakerState.Entry;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,7 +86,7 @@ public final class PlayerBand extends AbstractWidget {
 		return SpeakerStates.get(speakerId);
 	}
 
-	private static Optional<StateEntry> current(SpeakerStatePayload state) {
+	private static Optional<Entry> current(SpeakerStatePayload state) {
 		if (state.current().isEmpty()) {
 			return Optional.empty();
 		}
@@ -96,7 +96,7 @@ public final class PlayerBand extends AbstractWidget {
 
 	/** Duration of the current track in ms, or -1 when unknown or nothing is current. */
 	private long duration() {
-		return state().flatMap(PlayerBand::current).map(StateEntry::durationMs).orElse(-1L);
+		return state().flatMap(PlayerBand::current).map(Entry::durationMs).orElse(-1L);
 	}
 
 	private boolean seekable() {
@@ -160,7 +160,7 @@ public final class PlayerBand extends AbstractWidget {
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, powered ? SpeakerSprites.LED_ON : SpeakerSprites.LED_OFF,
 				x + width - 9, y + 4, 5, 5);
 
-		Optional<StateEntry> current = state.flatMap(PlayerBand::current);
+		Optional<Entry> current = state.flatMap(PlayerBand::current);
 		drawLines(graphics, font, state.isPresent() && !powered, current.orElse(null));
 		drawProgress(graphics, font, current.isPresent());
 		if (duration() > 0 && (seeking || overTrack(mouseX, mouseY))) {
@@ -172,7 +172,7 @@ public final class PlayerBand extends AbstractWidget {
 	}
 
 	/** The title of {@code current}, then who added it, or that the speaker is {@code off}. */
-	private void drawLines(GuiGraphicsExtractor graphics, Font font, boolean off, @Nullable StateEntry current) {
+	private void drawLines(GuiGraphicsExtractor graphics, Font font, boolean off, @Nullable Entry current) {
 		int y = getY();
 		int textX = getX() + TEXT_X;
 		int textW = width - TEXT_X - 14;

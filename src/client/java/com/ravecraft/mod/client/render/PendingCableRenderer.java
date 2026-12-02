@@ -1,11 +1,11 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.world.cable.PendingStart;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketSpots;
-import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.world.cable.CableGround;
 import java.util.ArrayList;
 import java.util.List;
@@ -74,7 +74,7 @@ public final class PendingCableRenderer {
 		FRAME.clear();
 		ClientLevel level = context.level();
 		float partialTicks = context.deltaTracker().getGameTimeDeltaPartialTick(false);
-		for (Map.Entry<Integer, CablePendingPayload.Start> held : ClientPendingCables.all().entrySet()) {
+		for (Map.Entry<Integer, PendingStart> held : ClientPendingCables.all().entrySet()) {
 			if (level.getEntity(held.getKey()) instanceof Player player) {
 				drawn(level, held.getValue(), hand(player, context.camera(), partialTicks)).ifPresent(FRAME::add);
 			}
@@ -82,7 +82,7 @@ public final class PendingCableRenderer {
 	}
 
 	/** The cable from {@code start} to {@code hand}, when its device is still there. */
-	private static Optional<Drawn> drawn(ClientLevel level, CablePendingPayload.Start start, Vec hand) {
+	private static Optional<Drawn> drawn(ClientLevel level, PendingStart start, Vec hand) {
 		if (!(level.getBlockEntity(start.pos()) instanceof CableDevice device)) {
 			return Optional.empty();
 		}

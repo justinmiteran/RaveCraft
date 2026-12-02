@@ -1,7 +1,8 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerState;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import java.util.HashMap;
 import java.util.Map;
@@ -64,7 +65,7 @@ public final class SpeakerStates {
 		long position = received.state().positionMs() + Math.max(0, elapsed);
 		long duration = received.state().current()
 				.flatMap(id -> received.state().entries().stream().filter(e -> e.entryId().equals(id)).findFirst())
-				.map(SpeakerStatePayload.StateEntry::durationMs).orElse(-1L);
+				.map(SpeakerState.Entry::durationMs).orElse(-1L);
 		return clamp(position, duration);
 	}
 

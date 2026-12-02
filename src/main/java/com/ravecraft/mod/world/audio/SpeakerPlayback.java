@@ -5,9 +5,6 @@ import com.ravecraft.mod.core.queue.PlayHistory;
 import com.ravecraft.mod.core.queue.PlaybackClock;
 import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.StreamOrderPayload;
-import com.ravecraft.mod.network.payload.TrackRemovedPayload;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -326,7 +323,7 @@ public final class SpeakerPlayback {
 		update(speaker, queue);
 		// Hosts first: the owner must know where its own stream plays from before its first chunk.
 		SpeakerHostNotices.notice(server, speaker.id());
-		Net.send(owner, new StreamOrderPayload(session.get().id(), speaker.id(), true, entry.entryId(), startMs));
+		AudioNotices.SENT.streamOrder(owner, new StreamOrder(session.get().id(), speaker.id(), true, entry.entryId(), startMs));
 		NowPlaying.start(owner, session.get().id(), speaker.id(), entry);
 	}
 
@@ -443,7 +440,7 @@ public final class SpeakerPlayback {
 		SpeakerHandle speaker = found.get();
 		queueOf(speaker).entry(playing.entryId).ifPresent(entry -> {
 			if (owner != null) {
-				Net.send(owner, new TrackRemovedPayload(entry.title()));
+				AudioNotices.SENT.trackRemoved(owner, entry.title());
 			}
 		});
 		removeEntry(speaker, playing.entryId, true);

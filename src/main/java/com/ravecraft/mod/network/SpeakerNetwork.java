@@ -3,26 +3,22 @@ package com.ravecraft.mod.network;
 import com.ravecraft.mod.core.audio.stream.TokenBucket;
 import com.ravecraft.mod.network.payload.QueueAddPayload;
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerWatchPayload;
 import com.ravecraft.mod.network.payload.StreamResultPayload;
 import com.ravecraft.mod.network.payload.StreamStartedPayload;
-import com.ravecraft.mod.world.audio.NowPlaying;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
-import com.ravecraft.mod.world.audio.SpeakerHostNotices;
-import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Server side of the shared queues: receives queue packets and drives {@link SpeakerPlayback} from events. */
+/** Server side of the shared queues: receives the speaker screen's packets, rate-limited per player. */
 public final class SpeakerNetwork {
 	/** At most this many {@link QueueAddPayload} per second and per player; extra ones are dropped. */
 	private static final long ADDS_PER_SECOND = 4;
@@ -43,7 +39,7 @@ public final class SpeakerNetwork {
 	private SpeakerNetwork() {
 	}
 
-	/** Registers the server handlers of the speaker screen's requests and the disconnect cleanup. */
+	/** Registers the server handlers of the speaker screen's requests and drops a player's budgets when they leave. */
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(QueueAddPayload.TYPE, (payload, context) -> {
 			if (allowAdd(context.player())) {
@@ -65,30 +61,14 @@ public final class SpeakerNetwork {
 				SpeakerWatchers.watch(context.player(), payload.speakerId(), payload.open()));
 		ServerPlayNetworking.registerGlobalReceiver(StreamResultPayload.TYPE, (payload, context) ->
 				SpeakerPlayback.onStreamResult(context.player(), payload.sessionId()));
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> SpeakerPlayback.onJoin(handler.player));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			UUID id = handler.player.getUUID();
 			ADD_BUCKETS.remove(id);
 			COMMAND_BUCKETS.remove(id);
 			VOLUME_BUCKETS.remove(id);
 			START_BUCKETS.remove(id);
-			SpeakerWatchers.forget(id);
-			NowPlaying.forget(id);
-			SpeakerHostNotices.forget(id);
-			// Before its sessions end: the speakers it carries pause where they are, in its saved inventory.
-			SpeakerHosts.disconnected(handler.player);
-			SpeakerPlayback.onDisconnect(server, id);
-		});
-		SpeakerHosts.init();
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			SpeakerHosts.tick(server);
-			SpeakerPlayback.tick(server);
-			SpeakerWatchers.flush(server);
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			SpeakerPlayback.pauseAll(server);
-			SpeakerHosts.clear();
-			SpeakerWatchers.clear();
 			ADD_BUCKETS.clear();
 			COMMAND_BUCKETS.clear();
 			VOLUME_BUCKETS.clear();

@@ -5,8 +5,6 @@ import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.NetworkViewPayload;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.Collection;
 import java.util.HashMap;
@@ -109,7 +107,7 @@ public final class NetworkSelections {
 	 */
 	public static void clear(ServerPlayer player) {
 		if (SELECTIONS.remove(player.getUUID()) != null) {
-			Net.send(player, NetworkViewPayload.CLEAR);
+			CableNotices.SENT.clearNetworkView(player);
 		}
 	}
 
@@ -220,12 +218,11 @@ public final class NetworkSelections {
 	}
 
 	private static void send(ServerPlayer player, NetworkSnapshot snapshot) {
-		List<NetworkViewPayload.Entry> devices = snapshot.devices().stream()
-				.map(node -> new NetworkViewPayload.Entry(CableDevice.blockPos(node.pos()),
+		List<NetworkView.Entry> devices = snapshot.devices().stream()
+				.map(node -> new NetworkView.Entry(CableDevice.blockPos(node.pos()),
 						NetworkNames.key(player.level(), node.pos(), node.device()), node.rank(),
 						node.device().isPlayer(), node.place()))
 				.toList();
-		Net.send(player, new NetworkViewPayload(Optional.of(
-				new NetworkViewPayload.View(devices, snapshot.wires(), snapshot.summary()))));
+		CableNotices.SENT.networkView(player, new NetworkView(devices, snapshot.wires(), snapshot.summary()));
 	}
 }

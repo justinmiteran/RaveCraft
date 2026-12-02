@@ -2,10 +2,7 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.SpeakerClosedPayload;
-import com.ravecraft.mod.network.payload.SpeakerStatePayload.StateEntry;
-import com.ravecraft.mod.network.payload.SpeakerStatePayload;
+import com.ravecraft.mod.world.audio.SpeakerState.Entry;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,7 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Who has which speaker's screen open. They alone receive its {@link SpeakerStatePayload}: once on opening, then
+ * Who has which speaker's screen open. They alone receive its {@link SpeakerState}: once on opening, then
  * after each change, at most once per tick. A watcher who can no longer control the speaker (gone, or out of reach)
  * is dropped and told to close the screen. Server thread only.
  */
@@ -48,7 +45,7 @@ public final class SpeakerWatchers {
 			DIRTY.add(speakerId);
 		} else {
 			// Unknown or out of reach: no state will ever come, so the screen must not stay open empty.
-			Net.send(player, new SpeakerClosedPayload(speakerId));
+			AudioNotices.SENT.speakerClosed(player, speakerId);
 		}
 	}
 
@@ -105,16 +102,16 @@ public final class SpeakerWatchers {
 				continue;
 			}
 			Optional<SpeakerHandle> handle = SpeakerHosts.handle(server, id);
-			SpeakerStatePayload state = handle.map(SpeakerWatchers::stateOf).orElse(null);
+			SpeakerState state = handle.map(SpeakerWatchers::stateOf).orElse(null);
 			for (Iterator<UUID> it = watchers.iterator(); it.hasNext(); ) {
 				ServerPlayer player = server.getPlayerList().getPlayer(it.next());
 				if (player == null) {
 					it.remove();
 				} else if (state == null || !handle.get().canControl(player)) {
 					it.remove();
-					Net.send(player, new SpeakerClosedPayload(id));
+					AudioNotices.SENT.speakerClosed(player, id);
 				} else {
-					Net.send(player, state);
+					AudioNotices.SENT.speakerState(player, state);
 				}
 			}
 			if (watchers.isEmpty()) {
@@ -153,15 +150,16 @@ public final class SpeakerWatchers {
 	 * @param speaker the speaker
 	 * @return the state
 	 */
-	private static SpeakerStatePayload stateOf(SpeakerHandle speaker) {
+	private static SpeakerState stateOf(SpeakerHandle speaker) {
 		SpeakerQueue queue = SpeakerPlayback.liveQueue(speaker.id(), SpeakerPlayback.queueOf(speaker));
 		MinecraftServer server = speaker.level().getServer();
-		List<StateEntry> entries = new ArrayList<>();
+		List<Entry> entries = new ArrayList<>();
 		for (QueueEntry entry : queue.displayOrder()) {
 			boolean online = server.getPlayerList().getPlayer(entry.owner()) != null;
-			entries.add(new StateEntry(entry.entryId(), entry.ownerName(), entry.title(), online, entry.durationMs()));
+			entries.add(new Entry(entry.entryId(), entry.ownerName(), entry.title(), online, entry.durationMs()));
 		}
-		return new SpeakerStatePayload(speaker.id(), SpeakerPlayback.isPlaying(speaker.id()), queue.current(), queue.positionMs(), entries,
+		return new SpeakerState(speaker.id(), SpeakerPlayback.isPlaying(speaker.id()), queue.current().orElse(null),
+				queue.positionMs(), entries,
 				queue.repeat(), queue.shuffle(), speaker.data().settings().volume(), speaker.powered(),
 				queue.nextRoundIndex());
 	}

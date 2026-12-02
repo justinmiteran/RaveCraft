@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.world.audio.SpeakerHostNotice;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import io.netty.buffer.ByteBuf;
@@ -28,7 +29,7 @@ public record SpeakerHostPayload(UUID speakerId, ResourceKey<Level> dimension, O
 		int entityId, Optional<SpeakerKind> kind, Optional<CarryPlace> place, int volume, boolean powered)
 		implements CustomPacketPayload {
 	/** {@code entityId} of a block host, which has no entity. */
-	public static final int NO_ENTITY = -1;
+	public static final int NO_ENTITY = SpeakerHostNotice.NO_ENTITY;
 
 	/** A speaker kind, by ordinal; an unknown one is a malformed packet. */
 	public static final StreamCodec<ByteBuf, SpeakerKind> KIND_CODEC = ordinalCodec(SpeakerKind.values());
@@ -60,6 +61,18 @@ public record SpeakerHostPayload(UUID speakerId, ResourceKey<Level> dimension, O
 			}
 			return values[id];
 		}, Enum::ordinal);
+	}
+
+	/**
+	 * The packet of {@code notice}.
+	 *
+	 * @param notice where a playing speaker is
+	 * @return the packet
+	 */
+	public static SpeakerHostPayload of(SpeakerHostNotice notice) {
+		return new SpeakerHostPayload(notice.speakerId(), notice.dimension(), Optional.ofNullable(notice.block()),
+				notice.entityId(), Optional.ofNullable(notice.kind()), Optional.ofNullable(notice.place()),
+				notice.volume(), notice.powered());
 	}
 
 	@Override

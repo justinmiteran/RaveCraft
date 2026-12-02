@@ -3,8 +3,6 @@ package com.ravecraft.mod.world.audio;
 import com.ravecraft.mod.core.audio.stream.SessionNotices;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.SpeakerHostPayload;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -20,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * again to everyone hearing it on each change, and to a new listener before its first relayed chunk. Server thread.
  */
 public final class SpeakerHostNotices {
-	private static final SessionNotices<SpeakerHostPayload> NOTICES = new SessionNotices<>();
+	private static final SessionNotices<SpeakerHostNotice> NOTICES = new SessionNotices<>();
 
 	private SpeakerHostNotices() {
 	}
@@ -41,7 +39,7 @@ public final class SpeakerHostNotices {
 			return;
 		}
 		int sessionId = session.get().id();
-		NOTICES.open(sessionId, payloadOf(handle.get()));
+		NOTICES.open(sessionId, noticeOf(handle.get()));
 		StreamOutputNotices.open(sessionId, handle.get());
 		Set<ServerPlayer> hearers = hearers(handle.get());
 		ServerPlayer owner = server.getPlayerList().getPlayer(session.get().owner());
@@ -71,8 +69,8 @@ public final class SpeakerHostNotices {
 	 * @return true when the notice was sent
 	 */
 	public static boolean tellHost(ServerPlayer player, int sessionId) {
-		Optional<SpeakerHostPayload> notice = NOTICES.firstFor(sessionId, player.getUUID());
-		notice.ifPresent(payload -> Net.send(player, payload));
+		Optional<SpeakerHostNotice> notice = NOTICES.firstFor(sessionId, player.getUUID());
+		notice.ifPresent(host -> AudioNotices.SENT.speakerHost(player, host));
 		return notice.isPresent();
 	}
 
@@ -82,7 +80,7 @@ public final class SpeakerHostNotices {
 	 * @param sessionId the session
 	 * @return the notice, or empty
 	 */
-	public static Optional<SpeakerHostPayload> noticeOf(int sessionId) {
+	public static Optional<SpeakerHostNotice> noticeOf(int sessionId) {
 		return NOTICES.get(sessionId);
 	}
 
@@ -111,22 +109,22 @@ public final class SpeakerHostNotices {
 	}
 
 	/** Where {@code handle}'s speaker is, as its listeners need it, with its kind, volume and power. */
-	private static SpeakerHostPayload payloadOf(SpeakerHandle handle) {
+	private static SpeakerHostNotice noticeOf(SpeakerHandle handle) {
 		int volume = handle.data().settings().volume();
 		boolean powered = handle.powered();
-		Optional<SpeakerKind> kind = handle.kind();
+		SpeakerKind kind = handle.kind().orElse(null);
 		return switch (handle.host()) {
-			case SpeakerHost.Block block -> new SpeakerHostPayload(handle.id(), block.dimension(), Optional.of(block.pos()),
-					SpeakerHostPayload.NO_ENTITY, kind, Optional.empty(), volume, powered);
-			case SpeakerHost.Carrier carrier -> new SpeakerHostPayload(handle.id(), carrier.dimension(), Optional.empty(),
+			case SpeakerHost.Block block -> new SpeakerHostNotice(handle.id(), block.dimension(), block.pos(),
+					SpeakerHostNotice.NO_ENTITY, kind, null, volume, powered);
+			case SpeakerHost.Carrier carrier -> new SpeakerHostNotice(handle.id(), carrier.dimension(), null,
 					entityId(handle.level().getServer().getPlayerList().getPlayer(carrier.player())), kind,
-					Optional.of(carrier.place()), volume, powered);
-			case SpeakerHost.Dropped dropped -> new SpeakerHostPayload(handle.id(), dropped.dimension(), Optional.empty(),
-					entityId(handle.level().getEntity(dropped.entity())), kind, Optional.empty(), volume, powered);
+					carrier.place(), volume, powered);
+			case SpeakerHost.Dropped dropped -> new SpeakerHostNotice(handle.id(), dropped.dimension(), null,
+					entityId(handle.level().getEntity(dropped.entity())), kind, null, volume, powered);
 		};
 	}
 
 	private static int entityId(@Nullable Entity entity) {
-		return entity != null ? entity.getId() : SpeakerHostPayload.NO_ENTITY;
+		return entity != null ? entity.getId() : SpeakerHostNotice.NO_ENTITY;
 	}
 }

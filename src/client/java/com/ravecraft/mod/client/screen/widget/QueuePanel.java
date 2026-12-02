@@ -2,9 +2,9 @@ package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.client.screen.SpeakerStates;
 import com.ravecraft.mod.core.ui.RowDrag;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
-import com.ravecraft.mod.network.payload.SpeakerStatePayload.StateEntry;
+import com.ravecraft.mod.world.audio.SpeakerState.Entry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -24,7 +24,7 @@ public final class QueuePanel extends RowList {
 	private static final int SEPARATOR = 0xFF5A5A5A;
 
 	/** One line of the panel: an entry, or the separator when {@code entry} is null. */
-	private record Row(@Nullable StateEntry entry, boolean current) {
+	private record Row(@Nullable Entry entry, boolean current) {
 	}
 
 	private final UUID speakerId;
@@ -52,12 +52,12 @@ public final class QueuePanel extends RowList {
 	public void show(@Nullable SpeakerStatePayload state) {
 		List<Row> built = new ArrayList<>();
 		if (state != null) {
-			List<StateEntry> entries = state.entries();
+			List<Entry> entries = state.entries();
 			for (int i = 0; i < entries.size(); i++) {
 				if (i == state.nextRoundIndex()) {
 					built.add(new Row(null, false));
 				}
-				StateEntry entry = entries.get(i);
+				Entry entry = entries.get(i);
 				built.add(new Row(entry, state.current().filter(entry.entryId()::equals).isPresent()));
 			}
 		}
@@ -94,7 +94,7 @@ public final class QueuePanel extends RowList {
 
 	@Override
 	protected void onMove(int fromRow, int gap) {
-		StateEntry entry = rows.get(fromRow).entry();
+		Entry entry = rows.get(fromRow).entry();
 		int index = RowDrag.moveIndex(fromRow, gap, firstGap());
 		if (entry != null && index >= 0) {
 			SpeakerStates.send(speakerId, Command.MOVE, entry.entryId(), index);
@@ -116,7 +116,7 @@ public final class QueuePanel extends RowList {
 	@Override
 	protected ListRow row(int index) {
 		Row row = rows.get(index);
-		StateEntry entry = row.entry();
+		Entry entry = row.entry();
 		if (entry == null) {
 			return new ListRow() {
 				@Override
@@ -163,7 +163,7 @@ public final class QueuePanel extends RowList {
 
 	/** Draws the entry of {@code row}: its title and its owner, dimmed when the owner is offline. */
 	private void drawEntry(GuiGraphicsExtractor graphics, Font font, Row row, int left, int end, int rowY) {
-		StateEntry entry = row.entry();
+		Entry entry = row.entry();
 		int textY = rowY + 2;
 		int titleX = left + 8;
 		if (row.current()) {

@@ -17,7 +17,7 @@ import com.ravecraft.mod.core.library.MusicSource;
 import com.ravecraft.mod.core.library.UnavailableSource;
 import com.ravecraft.mod.core.speaker.SpeakerLayout;
 import com.ravecraft.mod.core.speaker.SpeakerLayout.Rect;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.network.payload.SpeakerWatchPayload;
 import java.util.List;

@@ -1,8 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.audio.stream.SessionNotices;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.StreamOutputsPayload;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import java.util.List;
 import java.util.Optional;
@@ -17,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
  * power, and to a new listener before its first relayed chunk. A speaker playing alone has none. Server thread.
  */
 public final class StreamOutputNotices {
-	private static final SessionNotices<StreamOutputsPayload> NOTICES = new SessionNotices<>();
+	private static final SessionNotices<StreamOutputsNotice> NOTICES = new SessionNotices<>();
 
 	private StreamOutputNotices() {
 	}
@@ -37,7 +35,7 @@ public final class StreamOutputNotices {
 	/** (Re)builds the notice of session {@code sessionId} when it plays on a media player. */
 	static void open(int sessionId, SpeakerHandle handle) {
 		if (handle.kind().isEmpty()) {
-			NOTICES.open(sessionId, payloadOf(handle));
+			NOTICES.open(sessionId, noticeOf(handle));
 		}
 	}
 
@@ -49,8 +47,8 @@ public final class StreamOutputNotices {
 	 * @return true when the notice was sent
 	 */
 	public static boolean tellOutputs(ServerPlayer player, int sessionId) {
-		Optional<StreamOutputsPayload> notice = NOTICES.firstFor(sessionId, player.getUUID());
-		notice.ifPresent(payload -> Net.send(player, payload));
+		Optional<StreamOutputsNotice> notice = NOTICES.firstFor(sessionId, player.getUUID());
+		notice.ifPresent(outputs -> AudioNotices.SENT.streamOutputs(player, outputs));
 		return notice.isPresent();
 	}
 
@@ -60,7 +58,7 @@ public final class StreamOutputNotices {
 	 * @param sessionId the session
 	 * @return the notice, or empty
 	 */
-	public static Optional<StreamOutputsPayload> noticeOf(int sessionId) {
+	public static Optional<StreamOutputsNotice> noticeOf(int sessionId) {
 		return NOTICES.get(sessionId);
 	}
 
@@ -82,10 +80,10 @@ public final class StreamOutputNotices {
 		PlayerOutputs.clear();
 	}
 
-	private static StreamOutputsPayload payloadOf(SpeakerHandle handle) {
-		List<StreamOutputsPayload.Output> outputs = handle.outputs().stream()
-				.flatMap(output -> output.block().map(pos -> new StreamOutputsPayload.Output(pos, output.kind())).stream())
+	private static StreamOutputsNotice noticeOf(SpeakerHandle handle) {
+		List<StreamOutputsNotice.Output> outputs = handle.outputs().stream()
+				.flatMap(output -> output.block().map(pos -> new StreamOutputsNotice.Output(pos, output.kind())).stream())
 				.toList();
-		return new StreamOutputsPayload(handle.id(), handle.level().dimension(), outputs);
+		return new StreamOutputsNotice(handle.id(), handle.level().dimension(), outputs);
 	}
 }

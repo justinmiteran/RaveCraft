@@ -1,0 +1,51 @@
+package com.ravecraft.mod.world.cable;
+
+import com.ravecraft.mod.core.cable.ChainPlace;
+import com.ravecraft.mod.core.cable.NetworkSnapshot;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+
+/**
+ * What the network tester shows of the system a player selected.
+ *
+ * @param devices its devices
+ * @param wires its cables
+ * @param summary what the tester sums up
+ */
+public record NetworkView(List<Entry> devices, List<NetworkSnapshot.Wire> wires, NetworkSnapshot.Summary summary) {
+	/**
+	 * One device of the system.
+	 *
+	 * @param pos where it stands
+	 * @param nameKey the translation key of its name
+	 * @param rank its rank in its chain
+	 * @param player whether it is a media player
+	 * @param place where it sits on the outputs of the media player
+	 */
+	public record Entry(BlockPos pos, String nameKey, int rank, boolean player, ChainPlace place) {
+		/**
+		 * Keeps an immutable copy of the position.
+		 *
+		 * @param pos where it stands
+		 * @param nameKey the translation key of its name
+		 * @param rank its rank in its chain
+		 * @param player whether it is a media player
+		 * @param place where it sits on the outputs of the media player
+		 */
+		public Entry {
+			pos = pos.immutable();
+		}
+	}
+
+	/**
+	 * Copies the lists.
+	 *
+	 * @param devices its devices
+	 * @param wires its cables
+	 * @param summary what the tester sums up
+	 */
+	public NetworkView {
+		devices = List.copyOf(devices);
+		wires = List.copyOf(wires);
+	}
+}

@@ -10,8 +10,6 @@ import com.ravecraft.mod.core.cable.Lay;
 import com.ravecraft.mod.core.cable.LayClips;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.item.AudioCableItem;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,6 +37,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** The cables players started and did not plug at the other end yet. Nothing is saved; the clips cost items, given back on cancel. */
 public final class PendingCables {
@@ -104,7 +103,7 @@ public final class PendingCables {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> pause(handler.getPlayer()));
 		EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
 			if (entity instanceof ServerPlayer player && STARTS.containsKey(player.getUUID())) {
-				Net.send(watcher, payload(player));
+				CableNotices.SENT.cablePending(watcher, player.getId(), started(player));
 			}
 		});
 	}
@@ -364,14 +363,13 @@ public final class PendingCables {
 		return CableChanges.loaded(level, pos) && CableChanges.device(level, pos).isEmpty();
 	}
 
-	private static CablePendingPayload payload(ServerPlayer player) {
-		return new CablePendingPayload(player.getId(),
-				of(player).map(start -> new CablePendingPayload.Start(start.pos, start.socket, start.color, start.clips)));
+	private static @Nullable PendingStart started(ServerPlayer player) {
+		return of(player).map(start -> new PendingStart(start.pos, start.socket, start.color, start.clips)).orElse(null);
 	}
 
 	private static void tell(ServerPlayer player) {
-		CablePendingPayload payload = payload(player);
-		Net.send(player, payload);
-		PlayerLookup.tracking(player).forEach(watcher -> Net.send(watcher, payload));
+		PendingStart start = started(player);
+		CableNotices.SENT.cablePending(player, player.getId(), start);
+		PlayerLookup.tracking(player).forEach(watcher -> CableNotices.SENT.cablePending(watcher, player.getId(), start));
 	}
 }

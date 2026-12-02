@@ -1,6 +1,8 @@
 package com.ravecraft.mod.network.payload;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.ravecraft.mod.world.audio.SpeakerState;
+import com.ravecraft.mod.world.audio.SpeakerCommands;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.ravecraft.mod.core.queue.RepeatMode;
@@ -26,18 +28,18 @@ class QueuePayloadsTest {
 		return decoded;
 	}
 
-	private static List<QueueAddPayload.NewEntry> newEntries(int count) {
-		List<QueueAddPayload.NewEntry> list = new ArrayList<>();
+	private static List<SpeakerCommands.NewEntry> newEntries(int count) {
+		List<SpeakerCommands.NewEntry> list = new ArrayList<>();
 		for (int i = 0; i < count; i++) {
-			list.add(new QueueAddPayload.NewEntry(UUID.randomUUID(), "track " + i));
+			list.add(new SpeakerCommands.NewEntry(UUID.randomUUID(), "track " + i));
 		}
 		return list;
 	}
 
-	private static List<SpeakerStatePayload.StateEntry> stateEntries(int count) {
-		List<SpeakerStatePayload.StateEntry> list = new ArrayList<>();
+	private static List<SpeakerState.Entry> stateEntries(int count) {
+		List<SpeakerState.Entry> list = new ArrayList<>();
 		for (int i = 0; i < count; i++) {
-			list.add(new SpeakerStatePayload.StateEntry(UUID.randomUUID(), "Alex", "track " + i, i % 2 == 0, 1000L * i));
+			list.add(new SpeakerState.Entry(UUID.randomUUID(), "Alex", "track " + i, i % 2 == 0, 1000L * i));
 		}
 		return list;
 	}
@@ -50,11 +52,11 @@ class QueuePayloadsTest {
 
 	@Test
 	void commandRoundTrips() {
-		for (SpeakerCommandPayload.Command command : SpeakerCommandPayload.Command.values()) {
+		for (SpeakerCommands.Command command : SpeakerCommands.Command.values()) {
 			SpeakerCommandPayload payload = new SpeakerCommandPayload(SPEAKER, command, Optional.of(UUID.randomUUID()));
 			assertEquals(payload, roundTrip(SpeakerCommandPayload.CODEC, payload));
 		}
-		SpeakerCommandPayload noEntry = new SpeakerCommandPayload(SPEAKER, SpeakerCommandPayload.Command.PLAY, Optional.empty());
+		SpeakerCommandPayload noEntry = new SpeakerCommandPayload(SPEAKER, SpeakerCommands.Command.PLAY, Optional.empty());
 		assertEquals(noEntry, roundTrip(SpeakerCommandPayload.CODEC, noEntry));
 	}
 
@@ -117,7 +119,7 @@ class QueuePayloadsTest {
 
 	@Test
 	void titleOver128Throws() {
-		List<QueueAddPayload.NewEntry> entries = List.of(new QueueAddPayload.NewEntry(UUID.randomUUID(), "x".repeat(129)));
+		List<SpeakerCommands.NewEntry> entries = List.of(new SpeakerCommands.NewEntry(UUID.randomUUID(), "x".repeat(129)));
 		assertThrows(RuntimeException.class,
 				() -> QueueAddPayload.CODEC.encode(Unpooled.buffer(), new QueueAddPayload(SPEAKER, entries)));
 		assertThrows(RuntimeException.class,

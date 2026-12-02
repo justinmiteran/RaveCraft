@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.network.payload.NetworkViewPayload;
+import com.ravecraft.mod.world.cable.NetworkView;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -15,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  * the main hand or the client leaves the world. Client thread only.
  */
 public final class ClientNetworkView {
-	private static NetworkViewPayload.@Nullable View view;
+	private static @Nullable NetworkView view;
 
 	private ClientNetworkView() {
 	}
@@ -39,7 +40,7 @@ public final class ClientNetworkView {
 	 *
 	 * @return it, or nothing when none is
 	 */
-	public static Optional<NetworkViewPayload.View> current() {
+	public static Optional<NetworkView> current() {
 		return Optional.ofNullable(view);
 	}
 }

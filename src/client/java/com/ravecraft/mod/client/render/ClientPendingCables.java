@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.network.payload.CablePendingPayload;
+import com.ravecraft.mod.world.cable.PendingStart;
 import com.ravecraft.mod.world.cable.LocalCableClips;
 import com.ravecraft.mod.world.cable.LocalCableStart;
 import java.util.HashMap;
@@ -12,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 
 /** The cables hanging from the hands of the players this client sees. Client thread only. */
 public final class ClientPendingCables {
-	private static final Map<Integer, CablePendingPayload.Start> STARTS = new HashMap<>();
+	private static final Map<Integer, PendingStart> STARTS = new HashMap<>();
 
 	private ClientPendingCables() {
 	}
@@ -41,7 +42,7 @@ public final class ClientPendingCables {
 	 * @return true when the server told this client of such a cable
 	 */
 	public static boolean started(Player player, int color) {
-		CablePendingPayload.Start start = STARTS.get(player.getId());
+		PendingStart start = STARTS.get(player.getId());
 		return start != null && start.color() == color;
 	}
 
@@ -50,7 +51,7 @@ public final class ClientPendingCables {
 	 *
 	 * @return where each starts
 	 */
-	public static Map<Integer, CablePendingPayload.Start> all() {
+	public static Map<Integer, PendingStart> all() {
 		return Map.copyOf(STARTS);
 	}
 }

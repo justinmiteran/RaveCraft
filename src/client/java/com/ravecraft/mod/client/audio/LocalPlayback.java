@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.audio;
 
 import com.ravecraft.mod.client.audio.stream.NowPlayingToasts;
+import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.client.audio.stream.ReceivedStreams;
 import com.ravecraft.mod.client.audio.stream.StreamEmitter;
 import com.ravecraft.mod.client.library.OffThread;
@@ -101,11 +102,11 @@ public final class LocalPlayback {
 	/** Registers {@code tracks} under fresh entry ids and asks the server to queue them on speaker {@code speakerId}. */
 	private static void enqueue(UUID speakerId, List<Path> tracks, List<String> titles) {
 		Map<UUID, Path> registered = new LinkedHashMap<>();
-		List<QueueAddPayload.NewEntry> batch = new ArrayList<>();
+		List<SpeakerCommands.NewEntry> batch = new ArrayList<>();
 		for (int i = 0; i < tracks.size(); i++) {
 			UUID id = UUID.randomUUID();
 			registered.put(id, tracks.get(i));
-			batch.add(new QueueAddPayload.NewEntry(id, titles.get(i)));
+			batch.add(new SpeakerCommands.NewEntry(id, titles.get(i)));
 			if (batch.size() == QueueAddPayload.MAX_ENTRIES) {
 				PENDING.add(new QueueAddPayload(speakerId, batch));
 				batch = new ArrayList<>();

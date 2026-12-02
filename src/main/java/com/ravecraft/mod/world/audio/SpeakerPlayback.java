@@ -3,6 +3,7 @@ package com.ravecraft.mod.world.audio;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import com.ravecraft.mod.core.queue.PlayHistory;
 import com.ravecraft.mod.core.queue.PlaybackClock;
+import com.ravecraft.mod.core.queue.StartTimeout;
 import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import java.util.ArrayList;
@@ -26,16 +27,6 @@ import net.minecraft.util.Util;
 public final class SpeakerPlayback {
 	private final AudioParts parts;
 	private final MinecraftServer server;
-	/**
-	 * A session whose owner sent nothing for this many server ticks (10 s) is treated as an unreadable track. Counted
-	 * in ticks, not wall time, so a lagging server does not drop a track whose chunks it has not processed yet.
-	 */
-	public static final int START_TIMEOUT_TICKS = 200;
-	/**
-	 * Resuming at a position, the owner first decodes and drops everything before it, assumed at least 50 times
-	 * faster than real time: the timeout grows by one tick per 2.5 s of position.
-	 */
-	private static final long SKIPPED_MS_PER_TICK = 2_500;
 	/** Live position above which PREVIOUS restarts the current entry instead of going back. */
 	private static final long PREVIOUS_RESTART_MS = 3_000;
 	private final Map<UUID, Playing> playingBySpeaker = new HashMap<>();
@@ -157,7 +148,7 @@ public final class SpeakerPlayback {
 		int now = server.getTickCount();
 		List<UUID> silent = new ArrayList<>();
 		playingBySpeaker.forEach((key, playing) -> {
-			long timeout = START_TIMEOUT_TICKS + playing.clock.startPositionMs() / SKIPPED_MS_PER_TICK;
+			long timeout = StartTimeout.ticks(playing.clock.startPositionMs());
 			if (!playing.heard && now - playing.startTick > timeout) {
 				silent.add(key);
 			}

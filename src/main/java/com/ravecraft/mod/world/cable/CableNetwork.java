@@ -48,7 +48,7 @@ import org.jspecify.annotations.Nullable;
 /** The cables of one level, saved with it. What a change touches is updated once, at the end of the tick. */
 public final class CableNetwork extends SavedData {
 	private static final SavedDataType<CableNetwork> TYPE = new SavedDataType<>(RaveCraft.id("cables"),
-			CableNetwork::new, CableCodecs.GRAPH.xmap(CableNetwork::new, CableNetwork::graph),
+			CableNetwork::new, CableGraphCodec.GRAPH.xmap(CableNetwork::new, CableNetwork::graph),
 			DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
 	private final CableGraph graph;

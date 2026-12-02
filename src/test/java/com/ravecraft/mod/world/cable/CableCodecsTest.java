@@ -48,11 +48,11 @@ class CableCodecsTest {
 	}
 
 	private static JsonElement encoded(CableGraph graph) {
-		return CableCodecs.GRAPH.encodeStart(JsonOps.INSTANCE, graph).getOrThrow();
+		return CableGraphCodec.GRAPH.encodeStart(JsonOps.INSTANCE, graph).getOrThrow();
 	}
 
 	private static CableGraph decoded(JsonElement json) {
-		return CableCodecs.GRAPH.parse(JsonOps.INSTANCE, json).getOrThrow();
+		return CableGraphCodec.GRAPH.parse(JsonOps.INSTANCE, json).getOrThrow();
 	}
 
 	@Test
@@ -116,6 +116,18 @@ class CableCodecsTest {
 		List<CableView> read = CableCodecs.VIEWS.parse(JsonOps.INSTANCE,
 				CableCodecs.VIEWS.encodeStart(JsonOps.INSTANCE, List.of(view)).getOrThrow()).getOrThrow();
 		assertEquals(List.of(view), read);
+	}
+
+	@Test
+	void aFullGraphSurvivesARoundTrip() {
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, TOP), ORANGE, CLIPS, CableLimits.DEFAULT);
+		graph.loose().leave(end(2, 1, TOP), Segment.NO_COLOR, CLIPS, CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(graph.devices(), read.devices());
+		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+		assertEquals(CLIPS, read.all().iterator().next().clips());
+		assertEquals(List.copyOf(graph.loose().all()), List.copyOf(read.loose().all()));
 	}
 
 	@Test

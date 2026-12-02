@@ -18,7 +18,7 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
-import com.ravecraft.mod.world.cable.CableCodecs;
+import com.ravecraft.mod.world.cable.CableGraphCodec;
 import com.ravecraft.mod.world.cable.CableDrops;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import com.ravecraft.mod.world.cable.CableSystemChanged;
@@ -189,8 +189,8 @@ public class CableNetworkGameTest {
 	@GameTest
 	public void chainSurvivesASave(GameTestHelper h) {
 		chain(h);
-		Tag saved = CableCodecs.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();
-		CableGraph read = CableCodecs.GRAPH.parse(NbtOps.INSTANCE, saved).getOrThrow();
+		Tag saved = CableGraphCodec.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();
+		CableGraph read = CableGraphCodec.GRAPH.parse(NbtOps.INSTANCE, saved).getOrThrow();
 		h.assertValueEqual(read.systems().speakers(core(h, PLAYER)), List.of(core(h, TOP), core(h, SUB)), "speakers read");
 		h.assertTrue(network(h).isDirty(), "to be saved");
 		h.assertValueEqual(network(h).loadedSpeakers(h.absolutePos(PLAYER)),

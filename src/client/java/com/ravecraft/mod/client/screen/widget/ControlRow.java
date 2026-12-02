@@ -5,7 +5,6 @@ import com.ravecraft.mod.core.queue.RepeatMode;
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -148,6 +147,6 @@ public final class ControlRow {
 	}
 
 	private void send(Command command) {
-		SpeakerStates.send(speakerId, command, Optional.empty());
+		SpeakerStates.send(speakerId, command);
 	}
 }

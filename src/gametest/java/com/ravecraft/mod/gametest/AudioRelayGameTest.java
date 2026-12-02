@@ -55,7 +55,7 @@ public class AudioRelayGameTest {
 	private static int play(GameTestHelper h, BlockPos pos, ServerPlayer owner) {
 		UUID id = Speakers.idAt(h, pos);
 		SpeakerCommands.add(owner, id, SharedQueueGameTest.newEntries(1));
-		SpeakerCommands.command(owner, id, Command.PLAY, Optional.empty());
+		SpeakerCommands.command(owner, id, Command.PLAY);
 		return sessionAt(id).orElseThrow().id();
 	}
 
@@ -82,7 +82,7 @@ public class AudioRelayGameTest {
 		h.assertValueEqual(notice.block(), Optional.of(pos), "block");
 		h.assertValueEqual(notice.volume(), 70, "volume");
 		h.assertTrue(notice.powered(), "powered");
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.VOLUME, Optional.empty(), 30);
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.VOLUME, 30);
 		h.assertValueEqual(SpeakerHostNotices.noticeOf(sessionId).orElseThrow().volume(), 30, "volume after VOLUME");
 		SharedQueueGameTest.finish(h, pos, owner);
 	}

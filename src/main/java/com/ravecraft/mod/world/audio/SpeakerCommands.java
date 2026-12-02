@@ -23,7 +23,7 @@ public final class SpeakerCommands {
 	/** What a command does to a speaker, given its entry and its value. */
 	@FunctionalInterface
 	private interface Handler {
-		void apply(SpeakerHandle speaker, Optional<UUID> entryId, long value);
+		void apply(SpeakerHandle speaker, @Nullable UUID entryId, long value);
 	}
 
 	private static final Map<Command, Handler> HANDLERS = handlers();
@@ -52,14 +52,37 @@ public final class SpeakerCommands {
 	}
 
 	/**
-	 * A command without {@code value} (PLAY, PAUSE, NEXT, REMOVE, CLEAR, PREVIOUS).
+	 * A command about no entry and without {@code value} (PLAY, PAUSE, NEXT, CLEAR, PREVIOUS).
 	 *
 	 * @param player the player
 	 * @param speakerId the speaker
 	 * @param command the command
-	 * @param entryId the entry it is about, or empty
 	 */
-	public static void command(ServerPlayer player, UUID speakerId, Command command, Optional<UUID> entryId) {
+	public static void command(ServerPlayer player, UUID speakerId, Command command) {
+		command(player, speakerId, command, null, 0);
+	}
+
+	/**
+	 * A command about no entry, with a value (SEEK, VOLUME, POWER, REPEAT, SHUFFLE).
+	 *
+	 * @param player the player
+	 * @param speakerId the speaker
+	 * @param command the command
+	 * @param value the command's value
+	 */
+	public static void command(ServerPlayer player, UUID speakerId, Command command, long value) {
+		command(player, speakerId, command, null, value);
+	}
+
+	/**
+	 * A command about one entry, without {@code value} (REMOVE).
+	 *
+	 * @param player the player
+	 * @param speakerId the speaker
+	 * @param command the command
+	 * @param entryId the entry it is about
+	 */
+	public static void command(ServerPlayer player, UUID speakerId, Command command, UUID entryId) {
 		command(player, speakerId, command, entryId, 0);
 	}
 
@@ -70,10 +93,10 @@ public final class SpeakerCommands {
 	 * @param player the player
 	 * @param speakerId the speaker
 	 * @param command the command
-	 * @param entryId the entry it is about, or empty
+	 * @param entryId the entry it is about, or null
 	 * @param value the command's value
 	 */
-	public static void command(ServerPlayer player, UUID speakerId, Command command, Optional<UUID> entryId,
+	public static void command(ServerPlayer player, UUID speakerId, Command command, @Nullable UUID entryId,
 			long value) {
 		SpeakerHandle speaker = speakerInReach(player, speakerId);
 		Handler handler = HANDLERS.get(command);
@@ -101,8 +124,8 @@ public final class SpeakerCommands {
 	}
 
 	/** {@code entryId}, when it names an entry of the speaker's queue. */
-	private static Optional<UUID> queued(SpeakerHandle speaker, Optional<UUID> entryId) {
-		return entryId.filter(id -> SpeakerPlayback.queueOf(speaker).entry(id).isPresent());
+	private static Optional<UUID> queued(SpeakerHandle speaker, @Nullable UUID entryId) {
+		return Optional.ofNullable(entryId).filter(id -> SpeakerPlayback.queueOf(speaker).entry(id).isPresent());
 	}
 
 	private static void play(SpeakerHandle speaker) {

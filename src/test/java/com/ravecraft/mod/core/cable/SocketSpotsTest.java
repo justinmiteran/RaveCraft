@@ -17,16 +17,15 @@ class SocketSpotsTest {
 	@CsvSource({"RUBBER_TOP, 5.5, 10.5, 7.5, 14", "RUBBER_SUB, 5.5, 10.5, 7.5, 16", "MOLDED_TOP, 5.5, 10.5, 7.5, 14",
 			"MOLDED_SUB, 5.5, 10.5, 9.5, 16"})
 	void speakersFacingNorth(SpeakerKind kind, double x0, double x1, double y, double z) {
-		check(Optional.of(kind), x0, x1, y, z);
+		check(new Device(Optional.of(kind), Facing4.NORTH, false), x0, x1, y, z);
 	}
 
 	@Test
 	void playerFacingNorth() {
-		check(Optional.empty(), 4.5, 11.5, 2.5, 15);
+		check(new Device(Optional.empty(), Facing4.NORTH, false), 4.5, 11.5, 2.5, 15);
 	}
 
-	private static void check(Optional<SpeakerKind> kind, double x0, double x1, double y, double z) {
-		Device device = new Device(kind, Facing4.NORTH, false);
+	private static void check(Device device, double x0, double x1, double y, double z) {
 		assertEquals(new Vec(10 + x0 / 16, 64 + y / 16, -3 + z / 16), SocketSpots.of(device, POS, 0));
 		assertEquals(new Vec(10 + x1 / 16, 64 + y / 16, -3 + z / 16), SocketSpots.of(device, POS, 1));
 	}

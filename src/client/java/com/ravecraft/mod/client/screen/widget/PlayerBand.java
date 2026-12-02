@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The band at the top of the speaker screen, on the speaker's fabric tinted with its colour: the copper equaliser
@@ -160,7 +161,7 @@ public final class PlayerBand extends AbstractWidget {
 				x + width - 9, y + 4, 5, 5);
 
 		Optional<StateEntry> current = state.flatMap(PlayerBand::current);
-		drawLines(graphics, font, state.isPresent() && !powered, current);
+		drawLines(graphics, font, state.isPresent() && !powered, current.orElse(null));
 		drawProgress(graphics, font, current.isPresent());
 		if (duration() > 0 && (seeking || overTrack(mouseX, mouseY))) {
 			long ms = seeking ? seekMs : msAt(mouseX);
@@ -171,12 +172,12 @@ public final class PlayerBand extends AbstractWidget {
 	}
 
 	/** The title of {@code current}, then who added it, or that the speaker is {@code off}. */
-	private void drawLines(GuiGraphicsExtractor graphics, Font font, boolean off, Optional<StateEntry> current) {
+	private void drawLines(GuiGraphicsExtractor graphics, Font font, boolean off, @Nullable StateEntry current) {
 		int y = getY();
 		int textX = getX() + TEXT_X;
 		int textW = width - TEXT_X - 14;
-		if (current.isPresent()) {
-			graphics.text(font, SpeakerSprites.fit(font, current.get().title(), textW), textX, y + 6, SpeakerSprites.TEXT);
+		if (current != null) {
+			graphics.text(font, SpeakerSprites.fit(font, current.title(), textW), textX, y + 6, SpeakerSprites.TEXT);
 		} else {
 			String empty = Component.translatable(SpeakerSprites.KEY + "nothing_playing").getString();
 			graphics.text(font, SpeakerSprites.fit(font, empty, textW), textX, y + 6, SpeakerSprites.MUTED);
@@ -185,8 +186,8 @@ public final class PlayerBand extends AbstractWidget {
 		if (off) {
 			String text = Component.translatable(SpeakerSprites.KEY + "off").getString();
 			graphics.text(font, SpeakerSprites.fit(font, text, textW), textX, y + 17, SpeakerSprites.WARNING);
-		} else if (current.isPresent()) {
-			String by = Component.translatable(SpeakerSprites.KEY + "added_by", current.get().ownerName()).getString();
+		} else if (current != null) {
+			String by = Component.translatable(SpeakerSprites.KEY + "added_by", current.ownerName()).getString();
 			graphics.text(font, SpeakerSprites.fit(font, by, textW), textX, y + 17, SpeakerSprites.MUTED);
 		}
 	}

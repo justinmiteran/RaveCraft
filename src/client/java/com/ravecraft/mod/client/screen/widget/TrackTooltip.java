@@ -24,25 +24,26 @@ final class TrackTooltip {
 	/**
 	 * The tooltip of {@code track}: its path and tags with {@code shift}, else its title and duration.
 	 *
-	 * @param info the track's tags, empty while they are being read
+	 * @param info the track's tags, null while they are being read
 	 * @param folder the folder to show under the title, or null outside the flat view
 	 */
-	static List<Component> lines(Path track, Optional<TrackInfo> info, boolean shift, @Nullable String folder) {
+	static List<Component> lines(Path track, @Nullable TrackInfo info, boolean shift, @Nullable String folder) {
 		List<Component> lines = new ArrayList<>();
 		if (shift) {
 			lines.add(Component.literal(track.toString()));
-			if (info.isEmpty()) {
+			if (info == null) {
 				lines.add(gray(LOADING));
 			} else {
-				details(lines, info.get());
+				details(lines, info);
 			}
 			return lines;
 		}
-		lines.add(Component.literal(info.flatMap(TrackInfo::sharedTitle).orElseGet(() -> AudioFiles.baseName(track))));
-		if (info.isEmpty()) {
+		lines.add(Component.literal(Optional.ofNullable(info).flatMap(TrackInfo::sharedTitle)
+				.orElseGet(() -> AudioFiles.baseName(track))));
+		if (info == null) {
 			lines.add(gray(LOADING));
-		} else if (info.get().durationMs() > 0) {
-			lines.add(PlayerBand.time(info.get().durationMs()).copy().withStyle(ChatFormatting.GRAY));
+		} else if (info.durationMs() > 0) {
+			lines.add(PlayerBand.time(info.durationMs()).copy().withStyle(ChatFormatting.GRAY));
 		}
 		if (folder != null && !folder.isEmpty()) {
 			lines.add(Component.translatable(SpeakerSprites.KEY + "in_folder", folder).withStyle(ChatFormatting.GRAY));

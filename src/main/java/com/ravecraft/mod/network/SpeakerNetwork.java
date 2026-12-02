@@ -53,7 +53,7 @@ public final class SpeakerNetwork {
 		ServerPlayNetworking.registerGlobalReceiver(SpeakerCommandPayload.TYPE, (payload, context) -> {
 			boolean allowed = payload.command() == Command.VOLUME ? allowVolume(context.player()) : allowCommand(context.player());
 			if (allowed) {
-				SpeakerCommands.command(context.player(), payload.speakerId(), payload.command(), payload.entryId(), payload.value());
+				SpeakerCommands.command(context.player(), payload.speakerId(), payload.command(), payload.entryId().orElse(null), payload.value());
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(StreamStartedPayload.TYPE, (payload, context) -> {

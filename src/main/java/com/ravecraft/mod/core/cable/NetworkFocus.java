@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.cable;
 
-import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What the network tester lights when the player aims at a speaker: the way from the media player to it, along its
@@ -16,12 +16,12 @@ public final class NetworkFocus {
 	/**
 	 * Whether a device or cable stays lit.
 	 *
-	 * @param focus the place aimed at, or nothing when nothing is aimed at (or the media player is)
+	 * @param focus the place aimed at, or null when nothing is aimed at (or the media player is)
 	 * @param place the place of the device or cable
 	 * @return true when nothing is aimed at, or when {@code place} is on the way to the focus
 	 */
-	public static boolean lit(Optional<ChainPlace> focus, ChainPlace place) {
-		return focus.map(place::leadsTo).orElse(true);
+	public static boolean lit(@Nullable ChainPlace focus, ChainPlace place) {
+		return focus == null || place.leadsTo(focus);
 	}
 
 	/**

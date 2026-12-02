@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The library index of each music source, kept for the game session and saved in the config directory, so the
@@ -187,13 +188,15 @@ public final class LibraryIndexStore {
 			} catch (NoSuchFileException e) {
 				return Optional.<LibraryIndex>empty();
 			}
-		}, saved -> loaded(source, state, saved), () -> loaded(source, state, Optional.empty()));
+		}, saved -> loaded(source, state, saved.orElse(null)), () -> loaded(source, state, null));
 	}
 
-	private static void loaded(MusicSource source, State state, Optional<LibraryIndex> saved) {
+	private static void loaded(MusicSource source, State state, @Nullable LibraryIndex saved) {
 		state.loading = false;
 		state.loaded = true;
-		saved.ifPresent(index -> state.shown = index.restrictTo(source.indexScope()));
+		if (saved != null) {
+			state.shown = saved.restrictTo(source.indexScope());
+		}
 		refresh(source);
 	}
 

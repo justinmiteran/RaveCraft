@@ -81,17 +81,27 @@ public final class SpeakerStates {
 	 * @param value the command's value
 	 */
 	public static void send(UUID speakerId, Command command, long value) {
-		send(speakerId, command, Optional.empty(), value);
+		post(new SpeakerCommandPayload(speakerId, command, Optional.empty(), value));
 	}
 
 	/**
-	 * Sends a command about one entry (or none) when the server accepts speaker commands.
+	 * Sends a command about no entry and without a value when the server accepts speaker commands.
 	 *
 	 * @param speakerId the speaker
 	 * @param command the command
-	 * @param entryId the entry it is about, or empty
 	 */
-	public static void send(UUID speakerId, Command command, Optional<UUID> entryId) {
+	public static void send(UUID speakerId, Command command) {
+		send(speakerId, command, 0);
+	}
+
+	/**
+	 * Sends a command about one entry when the server accepts speaker commands.
+	 *
+	 * @param speakerId the speaker
+	 * @param command the command
+	 * @param entryId the entry it is about
+	 */
+	public static void send(UUID speakerId, Command command, UUID entryId) {
 		send(speakerId, command, entryId, 0);
 	}
 
@@ -100,12 +110,16 @@ public final class SpeakerStates {
 	 *
 	 * @param speakerId the speaker
 	 * @param command the command
-	 * @param entryId the entry it is about, or empty
+	 * @param entryId the entry it is about
 	 * @param value the command's value
 	 */
-	public static void send(UUID speakerId, Command command, Optional<UUID> entryId, long value) {
+	public static void send(UUID speakerId, Command command, UUID entryId, long value) {
+		post(new SpeakerCommandPayload(speakerId, command, Optional.of(entryId), value));
+	}
+
+	private static void post(SpeakerCommandPayload payload) {
 		if (ClientPlayNetworking.canSend(SpeakerCommandPayload.TYPE)) {
-			ClientPlayNetworking.send(new SpeakerCommandPayload(speakerId, command, entryId, value));
+			ClientPlayNetworking.send(payload);
 		}
 	}
 

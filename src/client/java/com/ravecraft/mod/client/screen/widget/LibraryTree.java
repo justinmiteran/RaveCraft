@@ -212,7 +212,7 @@ public final class LibraryTree extends TreeList {
 		if (node.kind() == SourceNode.Kind.TRACK) {
 			return line.tooltip(() -> {
 				Path track = Path.of(node.id());
-				return TrackTooltip.lines(track, TrackInfos.get(track), Minecraft.getInstance().hasShiftDown(),
+				return TrackTooltip.lines(track, TrackInfos.get(track).orElse(null), Minecraft.getInstance().hasShiftDown(),
 						model.flat() ? source.parentName(node) : null);
 			});
 		}

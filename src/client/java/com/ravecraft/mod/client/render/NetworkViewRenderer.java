@@ -33,6 +33,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Draws the cable system the network tester shows, through the blocks, with vanilla gizmos, in the colour of each
@@ -107,7 +108,7 @@ public final class NetworkViewRenderer {
 			Vec3 camera = context.camera().position();
 			budget = new LineBudget(MAX_LINES);
 			OptionalInt aimed = aimed(view.get(), camera, context.camera().forwardVector());
-			Optional<ChainPlace> focus = focus(view.get(), aimed);
+			ChainPlace focus = focus(view.get(), aimed);
 			devices(view.get(), camera, aimed, focus);
 			wires(view.get(), context.level(), camera, focus);
 		} catch (RuntimeException e) {
@@ -121,17 +122,17 @@ public final class NetworkViewRenderer {
 		return AimPick.nearest(vec(camera), new Vec(forward.x(), forward.y(), forward.z()), centres, DRAW_DISTANCE);
 	}
 
-	/** The place whose way from the media player stays lit: none when nothing, or the media player, is aimed at. */
-	private static Optional<ChainPlace> focus(NetworkViewPayload.View view, OptionalInt aimed) {
+	/** The place whose way from the media player stays lit: null when nothing, or the media player, is aimed at. */
+	private static @Nullable ChainPlace focus(NetworkViewPayload.View view, OptionalInt aimed) {
 		if (aimed.isEmpty() || view.devices().get(aimed.getAsInt()).player()) {
-			return Optional.empty();
+			return null;
 		}
-		return Optional.of(view.devices().get(aimed.getAsInt()).place());
+		return view.devices().get(aimed.getAsInt()).place();
 	}
 
 	/** The box and the label of each device within the draw distance. */
 	private static void devices(NetworkViewPayload.View view, Vec3 camera, OptionalInt aimed,
-			Optional<ChainPlace> focus) {
+			@Nullable ChainPlace focus) {
 		List<NetworkViewPayload.Entry> entries = view.devices();
 		for (int i = 0; i < entries.size(); i++) {
 			NetworkViewPayload.Entry entry = entries.get(i);
@@ -143,7 +144,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** One device's box, and its label when it stays lit. */
-	private static void device(NetworkViewPayload.Entry entry, boolean aimed, Optional<ChainPlace> focus) {
+	private static void device(NetworkViewPayload.Entry entry, boolean aimed, @Nullable ChainPlace focus) {
 		boolean lit = aimed || entry.player() || NetworkFocus.lit(focus, entry.place());
 		int colour = entry.player() ? IVORY : outputColour(entry.place());
 		Gizmos.cuboid(entry.pos(), OUTLINE_PADDING, box(colour, lit, aimed)).setAlwaysOnTop();
@@ -195,7 +196,7 @@ public final class NetworkViewRenderer {
 
 	/** Each cable along its curve, and its clips, faded when off the way to the focus. */
 	private static void wires(NetworkViewPayload.View view, ClientLevel level, Vec3 camera,
-			Optional<ChainPlace> focus) {
+			@Nullable ChainPlace focus) {
 		List<WireTrace> shaped = traces(view, level);
 		List<NetworkSnapshot.Wire> wires = view.wires();
 		for (int i = 0; i < wires.size(); i++) {

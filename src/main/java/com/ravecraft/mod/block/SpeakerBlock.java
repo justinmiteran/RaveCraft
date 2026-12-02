@@ -53,7 +53,7 @@ public abstract class SpeakerBlock extends BaseEntityBlock implements SimpleWate
 	/** Fabric colour of an undyed speaker (charcoal black), also the item model's default tint. */
 	public static final int DEFAULT_COLOR = 0x3C3C44;
 
-	private final Optional<SpeakerKind> kind;
+	private final @Nullable SpeakerKind kind;
 	private final Map<Direction, VoxelShape> shapes;
 
 	/**
@@ -62,7 +62,7 @@ public abstract class SpeakerBlock extends BaseEntityBlock implements SimpleWate
 	 */
 	protected SpeakerBlock(BlockBehaviour.Properties properties, Optional<SpeakerKind> kind, VoxelShape north) {
 		super(properties);
-		this.kind = kind;
+		this.kind = kind.orElse(null);
 		this.shapes = Shapes.rotateHorizontal(north);
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, false).setValue(WATERLOGGED, false));
 	}
@@ -73,7 +73,7 @@ public abstract class SpeakerBlock extends BaseEntityBlock implements SimpleWate
 	 * @return the speaker kind, empty for a media player
 	 */
 	public Optional<SpeakerKind> kind() {
-		return kind;
+		return Optional.ofNullable(kind);
 	}
 
 	@Override

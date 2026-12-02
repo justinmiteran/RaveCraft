@@ -21,7 +21,6 @@ import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
 import com.ravecraft.mod.world.audio.StreamSessions;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -61,7 +60,7 @@ public class CarriedSpeakerGameTest {
 	/** Queues one track of {@code owner} on speaker {@code id}, plays it and opens its stream. */
 	static void play(GameTestHelper h, ServerPlayer owner, UUID id) {
 		SpeakerCommands.add(owner, id, newEntries(1));
-		SpeakerCommands.command(owner, id, Command.PLAY, Optional.empty());
+		SpeakerCommands.command(owner, id, Command.PLAY);
 		int session = StreamSessions.table().byKey(id).orElseThrow().id();
 		SpeakerPlayback.onStreamStarted(owner, session, DURATION_MS);
 		h.assertTrue(SpeakerPlayback.isPlaying(id), "playing at the start");
@@ -341,7 +340,7 @@ public class CarriedSpeakerGameTest {
 		ServerPlayer owner = online(h, 2);
 		ServerPlayer far = online(h, 20);
 		UUID id = idOf(droppedPlaying(h, owner).getItem());
-		SpeakerCommands.command(far, id, Command.PAUSE, Optional.empty());
+		SpeakerCommands.command(far, id, Command.PAUSE);
 		h.assertTrue(SpeakerPlayback.isPlaying(id), "out of reach: ignored");
 		cleanUp(h, List.of(id), owner, far);
 		h.succeed();
@@ -351,7 +350,7 @@ public class CarriedSpeakerGameTest {
 	public void carrierCanCommandFromAnywhere(GameTestHelper h) {
 		ServerPlayer owner = online(h, 50);
 		UUID id = idOf(carriedPlaying(h, owner));
-		SpeakerCommands.command(owner, id, Command.PAUSE, Optional.empty());
+		SpeakerCommands.command(owner, id, Command.PAUSE);
 		h.assertFalse(SpeakerPlayback.isPlaying(id), "paused by its carrier");
 		cleanUp(h, List.of(id), owner);
 		h.succeed();

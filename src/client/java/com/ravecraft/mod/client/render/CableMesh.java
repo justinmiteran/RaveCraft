@@ -6,7 +6,6 @@ import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -17,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.BlockAndLightGetter;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Draws a cable: a square tube one pixel wide along its points, tinted with its colour, and a plug of 3 × 3 × 2 pixels
@@ -142,12 +142,15 @@ public final class CableMesh {
 	 * Where a cable leaves its plug: the end of the plug's tip, or the socket itself when the device has no back.
 	 *
 	 * @param socket the centre of the socket, in the world
-	 * @param out the way out of the device's back, if known
+	 * @param out the way out of the device's back, or null when unknown
 	 * @return the start of the cable, in the world
 	 */
-	public static Vec plugTip(Vec socket, Optional<Direction> out) {
-		return out.map(way -> new Vec(socket.x() + way.getStepX() * PLUG_LENGTH, socket.y() + way.getStepY() * PLUG_LENGTH,
-				socket.z() + way.getStepZ() * PLUG_LENGTH)).orElse(socket);
+	public static Vec plugTip(Vec socket, @Nullable Direction out) {
+		if (out == null) {
+			return socket;
+		}
+		return new Vec(socket.x() + out.getStepX() * PLUG_LENGTH, socket.y() + out.getStepY() * PLUG_LENGTH,
+				socket.z() + out.getStepZ() * PLUG_LENGTH);
 	}
 
 	/**
@@ -155,18 +158,22 @@ public final class CableMesh {
 	 * it does not run along the device's back, and the cable goes on through the tip to the socket.
 	 *
 	 * @param from the socket at the curve's start
-	 * @param fromOut the way out of its device's back, if known
+	 * @param fromOut the way out of its device's back, or null when unknown
 	 * @param curve the curve, from tip to tip
 	 * @param to the socket at the curve's end, if it is plugged
-	 * @param toOut the way out of that device's back, if known
+	 * @param toOut the way out of that device's back, or null when unknown
 	 * @return the points to draw, from socket to socket where there are plugs
 	 */
-	public static List<Vec> throughPlugs(Vec from, Optional<Direction> fromOut, List<Vec> curve, Vec to,
-			Optional<Direction> toOut) {
+	public static List<Vec> throughPlugs(Vec from, @Nullable Direction fromOut, List<Vec> curve, Vec to,
+			@Nullable Direction toOut) {
 		List<Vec> points = new ArrayList<>(curve.size() + 2);
-		fromOut.ifPresent(out -> points.add(from));
+		if (fromOut != null) {
+			points.add(from);
+		}
 		points.addAll(curve);
-		toOut.ifPresent(out -> points.add(to));
+		if (toOut != null) {
+			points.add(to);
+		}
 		return points;
 	}
 

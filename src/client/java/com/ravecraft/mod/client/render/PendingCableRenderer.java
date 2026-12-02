@@ -90,9 +90,9 @@ public final class PendingCableRenderer {
 			Vec socket = SocketSpots.of(found, CableDevice.pos(start.pos()), start.socket());
 			Optional<Direction> out = level.getBlockState(start.pos())
 					.getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
-			Vec tip = CableMesh.plugTip(socket, out);
+			Vec tip = CableMesh.plugTip(socket, out.orElse(null));
 			List<Vec> curve = ClippedCurve.points(tip, start.clips(), hand, CableGround.of(level));
-			List<Vec> points = CableMesh.throughPlugs(socket, out, curve, hand, Optional.empty());
+			List<Vec> points = CableMesh.throughPlugs(socket, out.orElse(null), curve, hand, null);
 			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
 			Clips clips = new Clips(new ClippedCable.Held(start.clips(), ClippedCable.poses(tip, start.clips(), hand)),
 					ClippedCable.lights(start.clips(), level));

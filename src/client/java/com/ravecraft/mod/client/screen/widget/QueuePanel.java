@@ -7,7 +7,6 @@ import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload.StateEntry;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -98,7 +97,7 @@ public final class QueuePanel extends RowList {
 		StateEntry entry = rows.get(fromRow).entry();
 		int index = RowDrag.moveIndex(fromRow, gap, firstGap());
 		if (entry != null && index >= 0) {
-			SpeakerStates.send(speakerId, Command.MOVE, Optional.of(entry.entryId()), index);
+			SpeakerStates.send(speakerId, Command.MOVE, entry.entryId(), index);
 		}
 	}
 
@@ -132,7 +131,7 @@ public final class QueuePanel extends RowList {
 			};
 		}
 		RowItem remove = RowItem.button(SpeakerSprites.REMOVE, Component.translatable(SpeakerSprites.KEY + "remove"),
-				() -> SpeakerStates.send(speakerId, Command.REMOVE, Optional.of(entry.entryId())));
+				() -> SpeakerStates.send(speakerId, Command.REMOVE, entry.entryId()));
 		return new ListRow() {
 			@Override
 			public List<RowItem> items() {

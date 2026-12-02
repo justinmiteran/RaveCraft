@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A speaker's shared queue: ordered entries, the current one and where it was paused. Immutable: every change
@@ -90,7 +91,7 @@ public record SpeakerQueue(List<QueueEntry> entries, Optional<UUID> current, lon
 			return ahead;
 		}
 		if (shuffle) {
-			return reshuffled(online, now, rng);
+			return reshuffled(online, now.orElse(null), rng);
 		}
 		return firstOnline(entries.subList(0, indexOfCurrent() + 1), online);
 	}
@@ -106,13 +107,13 @@ public record SpeakerQueue(List<QueueEntry> entries, Optional<UUID> current, lon
 	}
 
 	/** A new shuffle round's first online entry other than the current one; the current one when it is alone. */
-	private Optional<QueueEntry> reshuffled(Predicate<UUID> online, Optional<QueueEntry> now, RandomGenerator rng) {
+	private Optional<QueueEntry> reshuffled(Predicate<UUID> online, @Nullable QueueEntry now, RandomGenerator rng) {
 		List<QueueEntry> fresh = new ArrayList<>(entries);
 		Collections.shuffle(fresh, rng);
 		Optional<QueueEntry> other = fresh.stream()
 				.filter(e -> online.test(e.owner()) && !Optional.of(e.entryId()).equals(current))
 				.findFirst();
-		return other.isPresent() ? other : now.filter(e -> online.test(e.owner()));
+		return other.isPresent() ? other : Optional.ofNullable(now).filter(e -> online.test(e.owner()));
 	}
 
 	/** The queue once {@code nextId} becomes current from its start, with the shuffle round updated. */

@@ -118,7 +118,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	/** Each cable this device draws, shaped from the tip of one plug to the tip of the other, lying on the ground. */
 	private static List<Hanging> compute(List<CableView> views, Level level, BlockPos self) {
 		CableCurve.Ground ground = CableGround.of(level);
-		Optional<Direction> selfOut = back(level, self);
+		@Nullable Direction selfOut = back(level, self).orElse(null);
 		List<Hanging> cables = new ArrayList<>();
 		for (CableView view : views) {
 			if (view.draws()) {
@@ -130,10 +130,10 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	}
 
 	/** One cable as it hangs; a loose one ends at its last clip, then falls in a tail with a plug. */
-	private static Hanging hang(CableView view, int color, Optional<Direction> selfOut, CableCurve.Ground ground,
+	private static Hanging hang(CableView view, int color, @Nullable Direction selfOut, CableCurve.Ground ground,
 			Level level) {
 		BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
-		Optional<Direction> otherOut = view.loose() ? Optional.empty() : back(level, otherEnd);
+		@Nullable Direction otherOut = view.loose() ? null : back(level, otherEnd).orElse(null);
 		Vec start = CableMesh.plugTip(view.from(), selfOut);
 		Vec end = CableMesh.plugTip(view.to(), otherOut);
 		List<Vec> curve = ClippedCurve.points(start, view.clips(), end, ground);

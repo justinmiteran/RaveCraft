@@ -79,7 +79,7 @@ public class StreamOutputsGameTest {
 		UUID id = linkedPlayer(h);
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
-		SpeakerCommands.command(owner, id, Command.VOLUME, Optional.empty(), QUIET);
+		SpeakerCommands.command(owner, id, Command.VOLUME, QUIET);
 		double radius = AudioRelay.relayRadius(handle(h, id), SpeakerKind.RUBBER_TOP);
 		h.assertTrue(radius > 0, "a quiet top is still heard");
 		Vec3 top = Vec3.atCenterOf(h.absolutePos(TOP));
@@ -152,7 +152,7 @@ public class StreamOutputsGameTest {
 		UUID id = linkedPlayer(h);
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
-		SpeakerCommands.command(owner, id, Command.VOLUME, Optional.empty(), SpeakerSettings.MAX_VOLUME);
+		SpeakerCommands.command(owner, id, Command.VOLUME, SpeakerSettings.MAX_VOLUME);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, NEXT_TOP);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, FAR_TOP);
 		CableNetworkGameTest.link(h, TOP, 1, NEXT_TOP, 0, Segment.NO_COLOR);

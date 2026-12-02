@@ -36,7 +36,7 @@ Mod Fabric pour **Minecraft 26.3** : du matériel de sonorisation, de DJ et d'é
 | `./gradlew build` | compile, datagen, tests JUnit, GameTests, jar dans `build/libs/` |
 | `./gradlew test` | tests JUnit seuls |
 | `./gradlew runGameTest` | GameTests seuls (serveur headless) |
-| `./gradlew codeQuality` | règles de code (Checkstyle, PMD), hors du build ; rapports dans `build/reports/{checkstyle,pmd}/` |
+| `./gradlew codeQuality` | règles de code (Checkstyle, PMD, tests d'architecture ArchUnit), hors du build ; rapports dans `build/reports/{checkstyle,pmd}/` et `build/reports/tests/architectureTest/` |
 | `./gradlew runDatagen` | régénère blockstates, modèles, loot, tags, recettes (`src/main/generated`, ignoré par git) ; le build le lance si besoin |
 | `./gradlew runClient` | lance le jeu |
 | `python tools/textures/gen_textures.py` | régénère les textures et `art/textures/preview.png` |
@@ -94,18 +94,23 @@ gh run view --log-failed
 
 ### CI : `code-quality`
 
-Un job séparé du build, qui lance `./gradlew codeQuality` : **Checkstyle** (`config/checkstyle/`) et **PMD** (`config/pmd/ruleset.xml`) sur tous les source sets. Une seule violation le rend rouge. Le résumé du run (**Summary**) donne, comme pour les tests, le total par source set, le nombre par règle et le détail de chaque violation par fichier (ligne, règle, message). Les 10 premières apparaissent aussi en annotations sur le diff de la pull request. Les rapports HTML sont joints en cas d'échec (artefact `code-quality-reports`). En local, `python tools/ci/quality_summary.py` affiche le même résumé après `./gradlew codeQuality`.
+Un job séparé du build, qui lance `./gradlew codeQuality` : **Checkstyle** (`config/checkstyle/`) et **PMD** (`config/pmd/ruleset.xml`) sur tous les source sets, puis les tests d'architecture **ArchUnit** (`architectureTest`) sur les classes compilées de `src/main`. Une seule violation le rend rouge. Le résumé du run (**Summary**) donne, comme pour les tests, le total par source set, le nombre par règle et le détail de chaque violation par fichier (ligne, règle, message). Les 10 premières apparaissent aussi en annotations sur le diff de la pull request. Les rapports HTML sont joints en cas d'échec (artefact `code-quality-reports`). En local, `python tools/ci/quality_summary.py` affiche le même résumé après `./gradlew codeQuality`.
 
 | Famille | Règles |
 |---|---|
 | Complexité (PMD) | complexité cognitive ≤ 15, cyclomatique ≤ 10, ≤ 60 instructions par méthode |
-| Imbrication (Checkstyle) | 2 niveaux de `if` et de boucles, pas de `try` dans un `try`, ≤ 3 `&&`/`\|\|` par condition, ≤ 6 paramètres, ≤ 4 `return`, ≤ 500 lignes par fichier |
-| Architecture | `core` n'importe ni Minecraft ni Fabric ; `src/main` n'importe jamais `net.minecraft.client` |
+| Imbrication (Checkstyle) | 2 niveaux de `if` et de boucles, pas de `try` dans un `try`, ≤ 3 `&&`/`\|\|` par condition, ≤ 6 paramètres, ≤ 4 `return` |
+| Responsabilité unique (SOLID S) | ≤ 400 lignes par fichier et ≤ 20 classes utilisées (Checkstyle `FileLength`, `ClassFanOutComplexity`) ; ≤ 25 méthodes, couplage ≤ 20, pas de `GodClass` (PMD, classes de test dispensées) |
+| Architecture (ArchUnit, tâche `architectureTest`) | `core` n'importe ni Minecraft, ni Fabric, ni le reste du mod ; aucun cycle entre les packages de `core` ; `src/main` n'importe jamais le client ; `world`, `block`, `blockentity` et `item` n'importent pas `network` (inversion des dépendances) |
+| État global (PMD) | pas de champ `static` non `final` (`MutableStaticState`), pas de collection ou de map modifiable dans un champ `static` (`StaticMutableCollection`) |
+| Java moderne (PMD) | `Optional` jamais en champ ni en paramètre (`OptionalFieldOrParameter`) |
 | Appels interdits | `System.out`/`err`, `printStackTrace()`, `Thread.sleep` (sauf `StreamPacing`), `fromNamespaceAndPath(MOD_ID, …)` au lieu de `RaveCraft.id` |
 | Javadoc (Checkstyle) | chaque classe ; chaque méthode publique ou protégée ; les autres méthodes au-delà de 10 lignes. Première phrase terminée par un point. Sur une méthode publique, `@param` pour chaque paramètre (types `<T>` compris) et `@return` si elle renvoie quelque chose ; ailleurs, facultatifs mais cohérents et non vides. Tests et mixins dispensés |
 | Lisibilité | accolades obligatoires, pas de `catch` vide, pas de code inutilisé, pas de nombre magique dans `core`, nommage standard |
 
-Les exceptions de portée sont dans `config/checkstyle/suppressions.xml`. Aucune exception fichier par fichier : on corrige le code.
+Les exceptions de portée sont dans `config/checkstyle/suppressions.xml`. Aucune exception fichier par fichier : on corrige le code. Les principes de conception qui ne se vérifient qu'en relecture (SOLID O, L, I ; cycle de vie ; Java moderne ; testabilité) sont dans [CLAUDE.md](CLAUDE.md).
+
+Les règles SOLID, d'architecture et d'état global sont plus récentes que le code : `code-quality` reste rouge tant que les violations existantes ne sont pas corrigées. Elles ne sont pas gelées dans une liste d'exceptions. La liste et l'ordre de mise en conformité sont dans [la spec des règles](docs/superpowers/specs/2026-12-02-java-dev-rules-design.md).
 
 ### CD : `release`
 

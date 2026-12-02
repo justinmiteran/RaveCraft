@@ -22,4 +22,13 @@ class LayClipsTest {
 		assertEquals(OptionalInt.empty(), LayClips.aimed(clips, new DevicePos(2, 0, 0), ClipFace.UP,
 				new Vec(1.7, 1, 0.5)));
 	}
+
+	@Test
+	void takingClipsBackRefundsTheirPaidItems() {
+		assertEquals(2, LayClips.takeBackRefund(2, 3, false), "two of three paid clips");
+		assertEquals(3, LayClips.takeBackRefund(3, 3, false), "all paid clips");
+		assertEquals(2, LayClips.takeBackRefund(3, 3, true), "the owned piece is not refunded");
+		assertEquals(0, LayClips.takeBackRefund(2, 0, false), "creative clips cost nothing");
+		assertEquals(0, LayClips.takeBackRefund(2, 0, true), "never negative");
+	}
 }

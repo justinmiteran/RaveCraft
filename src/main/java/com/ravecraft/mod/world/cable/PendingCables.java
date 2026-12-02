@@ -9,8 +9,6 @@ import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Lay;
 import com.ravecraft.mod.core.cable.LayClips;
 import com.ravecraft.mod.core.cable.SocketSpots;
-import com.ravecraft.mod.item.AudioCableItem;
-import com.ravecraft.mod.registry.ModItems;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -18,7 +16,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
-import java.util.stream.Stream;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -32,9 +29,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -196,7 +190,7 @@ public final class PendingCables {
 			return;
 		}
 		starts.put(player.getUUID(), start.with(kept, start.paid - refunded, now(player)));
-		refund(player, start.color, refunded);
+		CableStock.refund(player, start.color, refunded);
 		tell(player);
 	}
 
@@ -224,24 +218,8 @@ public final class PendingCables {
 			return true;
 		}
 		int taken = start.clips.size() - aimed.getAsInt();
-		int unpaid = start.paid - (start.owned ? 1 : 0);
-		prune(player, start.clips.subList(0, aimed.getAsInt()), Math.clamp(taken, 0, Math.max(unpaid, 0)));
+		prune(player, start.clips.subList(0, aimed.getAsInt()), LayClips.takeBackRefund(taken, start.paid, start.owned));
 		return true;
-	}
-
-	/** Gives {@code count} cables back: into the inventory of a living player, at the feet of a dead one. */
-	private static void refund(ServerPlayer player, int color, int count) {
-		if (count <= 0) {
-			return;
-		}
-		ItemStack stack = CableDrops.stack(color, count);
-		if (player.isAlive()) {
-			player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
-			return;
-		}
-		ItemEntity item = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), stack);
-		item.setDefaultPickUpDelay();
-		player.level().addFreshEntity(item);
 	}
 
 	/**
@@ -299,22 +277,12 @@ public final class PendingCables {
 		if (start.owned) {
 			return true;
 		}
-		boolean taken = player.hasInfiniteMaterials() || take(player, start.color);
+		boolean taken = player.hasInfiniteMaterials() || CableStock.take(player, start.color);
 		if (taken) {
 			starts.put(player.getUUID(), new Start(start.level, start.pos, start.socket, start.color, start.clips,
 					start.paid + (player.hasInfiniteMaterials() ? 0 : 1), true, start.settled));
 		}
 		return taken;
-	}
-
-	/** Takes one cable of {@code color} from the inventory or the off hand; false when there is none. */
-	private static boolean take(ServerPlayer player, int color) {
-		Stream<ItemStack> held = Stream.concat(player.getInventory().getNonEquipmentItems().stream(),
-				Stream.of(player.getOffhandItem()));
-		Optional<ItemStack> cable = held
-				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color).findFirst();
-		cable.ifPresent(stack -> stack.shrink(1));
-		return cable.isPresent();
 	}
 
 	/**
@@ -325,7 +293,7 @@ public final class PendingCables {
 	public void cancel(ServerPlayer player) {
 		Start start = starts.remove(player.getUUID());
 		if (start != null) {
-			refund(player, start.color, start.paid);
+			CableStock.refund(player, start.color, start.paid);
 			tell(player);
 		}
 	}
@@ -350,16 +318,10 @@ public final class PendingCables {
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			if (player == null) {
 				starts.remove(entry.getKey());
-			} else if (!player.isAlive() || !holds(player, entry.getValue().color) || !reaches(player, entry.getValue())) {
+			} else if (!player.isAlive() || !CableStock.holds(player, entry.getValue().color) || !reaches(player, entry.getValue())) {
 				pause(player);
 			}
 		}
-	}
-
-	/** Whether a player holds a cable of {@code color} in either hand: switching to another item pauses the lay. */
-	private static boolean holds(ServerPlayer player, int color) {
-		return Stream.of(player.getMainHandItem(), player.getOffhandItem())
-				.anyMatch(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color);
 	}
 
 	/**

@@ -4,7 +4,10 @@ import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.List;
 import java.util.OptionalInt;
 
-/** Finds which clip of a cable still in hand a player aims at, to take it back with those fixed after it. */
+/**
+ * Finds which clip of a cable still in hand a player aims at, to take it back with those fixed after it, and what
+ * taking them back gives back.
+ */
 public final class LayClips {
 	private LayClips() {
 	}
@@ -30,5 +33,19 @@ public final class LayClips {
 			}
 		}
 		return best;
+	}
+
+	/**
+	 * How many cable items taking {@code taken} clips back from a lay gives back: one per paid clip, never the piece the
+	 * lay owns, and never more than it holds.
+	 *
+	 * @param taken the clips taken back
+	 * @param paid the cable items the lay holds
+	 * @param owned whether the lay owns its piece of cable, which stays with it
+	 * @return the items to give back
+	 */
+	public static int takeBackRefund(int taken, int paid, boolean owned) {
+		int unpaid = paid - (owned ? 1 : 0);
+		return Math.clamp(taken, 0, Math.max(unpaid, 0));
 	}
 }

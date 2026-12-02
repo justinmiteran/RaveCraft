@@ -95,4 +95,12 @@ Chaque chantier est un commit (ou une suite de commits) sur `chore/java-dev-rule
    - les ordonnanceurs `ReverbScheduler`, `OcclusionScheduler`, `AudioWorker`, `RenderSession` sont découpés, et leurs décisions sortent dans `core`, avec des tests ;
    - `SpeakerScreen`, `RowList`, `FoldersPopup`, `SoundViewRenderer`, `AcousticRenderer`, `NetworkViewRenderer`, `CableRenderer`, `CableMesh`.
 
+## 5. Avancement
+
+| Chantier | État | Ce qui a été fait |
+|---|---|---|
+| 1 | fait | `Optional` retiré des champs et paramètres ; datagen : `StoneModels` sort de `RaveCraftModelProvider`, les recettes sont réparties entre `KeyedRecipes`, `TableRecipes` et `ProcessingRecipes` (sortie du datagen identique) ; 8 fichiers de test trop longs découpés par thème (les helpers partagés restent dans la classe d'origine, importés en statique) |
+
+Restent, après le chantier 1 : 201 violations PMD/Checkstyle (`StaticNonFinalField` 80, `StaticMutableCollection` 55, `CouplingBetweenObjects` 20, `ClassFanOutComplexity` 16, `GodClass` 15, `FileLength` 9, `TooManyMethods` 6) et les 2 règles ArchUnit.
+
 Une fois le dernier chantier fait, `code-quality` redevient vert. La règle de `CLAUDE.md` revient alors à « `build` et `codeQuality` verts ».

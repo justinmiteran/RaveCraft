@@ -1,0 +1,159 @@
+package com.ravecraft.mod.datagen;
+
+import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.registry.ModDataComponents;
+import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.registry.ModTags;
+import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.CustomCraftingRecipeBuilder;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.DyeRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
+
+/** What is crafted at the table: the components, the speakers, their stands and cable, the machines and molds. */
+final class TableRecipes extends KeyedRecipes {
+	private static final int CONNECTORS_PER_INGOT = 4;
+	private static final int GRILLES = 4;
+	private static final int CABLES = 2;
+	private static final int TRUSSES = 2;
+
+	TableRecipes(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
+		super(recipes, advancements);
+	}
+
+	@Override
+	public void buildRecipes() {
+		speakers();
+		components();
+		machineCrafts();
+	}
+
+	/** The speakers, from components (spec 6.1). Both are dyeable. */
+	private void speakers() {
+		shapedCraft(RecipeCategory.REDSTONE, ModBlocks.PORTABLE_SPEAKER, "DBS",
+				new Key[] {key(ModItems.SPEAKER_DRIVER), key(ModItems.PLASTIC_CASING), key(ModItems.SIMPLE_CIRCUIT)},
+				"DBD", " S ");
+		// Dyeable like leather armour: the speaker plus any dyes, colours mixed, other components kept.
+		dyedItem(ModBlocks.PORTABLE_SPEAKER.asItem(), "portable_speaker_dye");
+		// The portable speaker is consumed with its queue (no component transfer).
+		shapedCraft(RecipeCategory.REDSTONE, ModBlocks.PARTY_SPEAKER, "IWBPA", new Key[] {iron(),
+				key(ModItems.WOOFER), key(ModItems.PLASTIC_CASING), key(ModBlocks.PORTABLE_SPEAKER),
+				key(ModItems.AMPLIFIER_BOARD)}, "IWI", "BPB", "IAI");
+		dyedItem(ModBlocks.PARTY_SPEAKER.asItem(), "party_speaker_dye");
+		linkedSpeakers();
+	}
+
+	/** The media player, the tops, the subs, their grille, the stands and the cable (linked speakers spec 12.2). */
+	private void linkedSpeakers() {
+		Key sheet = key(ModItems.PLASTIC_SHEET);
+		Key bars = key(ConventionalItemTags.IRON_BARS, Items.IRON_BARS);
+		shapedCraft(RecipeCategory.MISC, ModItems.SPEAKER_GRILLE, GRILLES, "SXC",
+				new Key[] {sheet, bars, copper()}, "SXS", "XCX", "SXS");
+		dyedItem(ModItems.SPEAKER_GRILLE, "speaker_grille_dye");
+		shapedCraft(RecipeCategory.REDSTONE, ModBlocks.MEDIA_PLAYER, "IscUfP", new Key[] {iron(),
+				key(ModItems.DISPLAY_SCREEN), key(ModItems.SIMPLE_CIRCUIT), key(ModItems.CHIP),
+				key(ModItems.FEMALE_CONNECTOR), key(ModItems.PLASTIC_CASING)}, "IsI", "cUc", "fPf");
+		top(ModBlocks.RUBBER_TOP, sheet);
+		top(ModBlocks.MOLDED_TOP, key(ModItems.PLASTIC_CASING));
+		sub(ModBlocks.RUBBER_SUB, sheet);
+		sub(ModBlocks.MOLDED_SUB, key(ModItems.PLASTIC_CASING));
+		ModBlocks.linkedSpeakers().forEach(this::dyedGrille);
+		shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRIPOD, 1, "SIC", new Key[] {sheet, iron(), copper()},
+				" S ", "ICI", "I I");
+		shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRUSS, TRUSSES, "IX",
+				new Key[] {iron(), bars}, "IXI", "X X", "IXI");
+		shapedCraft(RecipeCategory.MISC, ModItems.AUDIO_CABLE, CABLES, "tkw", new Key[] {key(ModItems.CABLE_SHEATH),
+				key(ModItems.MALE_CONNECTOR), key(ModItems.COPPER_WIRE)}, " t ", "kwk");
+		dyedItem(ModItems.AUDIO_CABLE, "audio_cable_dye");
+	}
+
+	private void top(ItemLike top, Key body) {
+		shapedCraft(RecipeCategory.REDSTONE, top, "SGhAWf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
+				key(ModItems.HORN_DRIVER), key(ModItems.AMPLIFIER_BOARD), key(ModItems.WOOFER),
+				key(ModItems.FEMALE_CONNECTOR)}, "SGS", "hAW", "SfS");
+	}
+
+	private void sub(ItemLike sub, Key body) {
+		shapedCraft(RecipeCategory.REDSTONE, sub, "SGAzf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
+				key(ModItems.AMPLIFIER_BOARD), key(ModItems.LARGE_WOOFER), key(ModItems.FEMALE_CONNECTOR)},
+				"SGS", "AzA", "SfS");
+	}
+
+	/** Dyes the grille of a top or a sub, which must have one. */
+	private void dyedGrille(Block speaker) {
+		Ingredient covered = DefaultCustomIngredients.components(Ingredient.of(speaker),
+				components -> components.set(ModDataComponents.GRILLE, true));
+		CustomCraftingRecipeBuilder.customCrafting(RecipeCategory.MISC, (commonInfo, bookInfo) -> new DyeRecipe(
+				commonInfo, bookInfo, covered, tag(ItemTags.DYES), new ItemStackTemplate(speaker.asItem())))
+				.unlockedBy(getHasName(speaker), has(speaker))
+				.group(getItemName(speaker) + "_dye")
+				.save(output, ResourceKey.create(Registries.RECIPE, RaveCraft.id(getItemName(speaker) + "_dyed")));
+	}
+
+	/** The machines, the blank mold and the molds (spec 6.2). */
+	private void machineCrafts() {
+		shapedCraft(RecipeCategory.MISC, ModBlocks.COIL_WINDER, "ICR", new Key[] {iron(),
+				copper(), redstone()}, "III", "CRC", "III");
+		shapedCraft(RecipeCategory.MISC, ModBlocks.MAGNETIZER, "INCR", new Key[] {iron(),
+				key(ModTags.Items.INGOTS_NEODYMIUM, ModItems.NEODYMIUM_INGOT),
+				copper(), redstone()}, "INI", "CRC", "INI");
+		shapedCraft(RecipeCategory.MISC, ModBlocks.ETCHER, "IGRA", new Key[] {iron(),
+				key(ConventionalItemTags.GLASS_BLOCKS_COLORLESS, Items.GLASS), redstone(),
+				key(ConventionalItemTags.AMETHYST_GEMS, Items.AMETHYST_SHARD)}, "IGI", "RAR", "III");
+		shapedCraft(RecipeCategory.MISC, ModBlocks.EXTRUDER, "IPH",
+				new Key[] {iron(), key(Items.PISTON), key(Items.BLAST_FURNACE)}, "IPI", "IHI", "III");
+		shapedCraft(RecipeCategory.MISC, ModItems.BLANK_MOLD, "IK", new Key[] {iron(), key(Items.CLAY_BALL)},
+				" I ", "IKI", " I ");
+		mold(ModItems.SHEET_MOLD, key(Items.HEAVY_WEIGHTED_PRESSURE_PLATE));
+		mold(ModItems.CASING_MOLD, key(ConventionalItemTags.STORAGE_BLOCKS_IRON, Items.IRON_BLOCK));
+		mold(ModItems.MEMBRANE_MOLD, key(ModItems.MEMBRANE));
+		mold(ModItems.BOARD_MOLD, key(ModItems.PLASTIC_SHEET));
+		mold(ModItems.SHEATH_MOLD, key(ModItems.COPPER_WIRE));
+	}
+
+	/** The table-crafted components (spec 6.1). */
+	private void components() {
+		Key paper = key(Items.PAPER);
+		shapelessCraft(ModItems.MEMBRANE, 2, paper, paper, key(ModItems.PLASTIC_SHEET));
+		shapedCraft(RecipeCategory.MISC, ModItems.SPEAKER_DRIVER, "MIVG", new Key[] {key(ModItems.MEMBRANE),
+				iron(), key(ModItems.VOICE_COIL), key(ModItems.IRON_MAGNET)}, " M ", "IVI", " G ");
+		shapedCraft(RecipeCategory.MISC, ModItems.WOOFER, "MIVG", new Key[] {key(ModItems.REINFORCED_MEMBRANE),
+				iron(), key(ModItems.VOICE_COIL), key(ModItems.NEODYMIUM_MAGNET)}, " M ", "IVI", " G ");
+		Key wire = key(ModItems.COPPER_WIRE);
+		shapelessCraft(ModItems.AMPLIFIER_BOARD, 1, key(ModItems.CHIP), key(ModItems.SIMPLE_CIRCUIT), wire, wire);
+		shapelessCraft(ModItems.NETWORK_TESTER, 1, key(ModItems.PLASTIC_CASING), key(ModItems.DISPLAY_SCREEN),
+				key(ModItems.SIMPLE_CIRCUIT), wire);
+		linkedSpeakerParts();
+	}
+
+	/** What the linked speakers and their cables are made of (linked speakers spec 12.2). */
+	private void linkedSpeakerParts() {
+		Key magnet = key(ModItems.NEODYMIUM_MAGNET);
+		shapedCraft(RecipeCategory.MISC, ModItems.HORN_DRIVER, "MIVN",
+				new Key[] {key(ModItems.MEMBRANE), iron(), key(ModItems.VOICE_COIL), magnet}, " M ", "IVI", " N ");
+		shapedCraft(RecipeCategory.MISC, ModItems.LARGE_WOOFER, "RIWN", new Key[] {
+				key(ModItems.REINFORCED_MEMBRANE), iron(), key(ModItems.WOOFER), magnet}, " R ", "IWI", " N ");
+		Key nugget = key(ConventionalItemTags.IRON_NUGGETS, Items.IRON_NUGGET);
+		shapedCraft(RecipeCategory.MISC, ModItems.MALE_CONNECTOR, CONNECTORS_PER_INGOT, "nCt",
+				new Key[] {nugget, copper(), key(ModItems.CABLE_SHEATH)}, "n", "C", "t");
+		shapedCraft(RecipeCategory.MISC, ModItems.FEMALE_CONNECTOR, CONNECTORS_PER_INGOT, "nCS",
+				new Key[] {nugget, copper(), key(ModItems.PLASTIC_SHEET)}, "nCn", " S ");
+	}
+
+	/** A mold: a blank mold and its shaping item, unlocked by either. */
+	private void mold(ItemLike mold, Key shape) {
+		shapelessCraft(mold, 1, key(ModItems.BLANK_MOLD), shape);
+	}
+}

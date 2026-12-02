@@ -30,8 +30,8 @@ Version courte dans `CLAUDE.md` (« Principes de conception »), détail des out
 | S | ≤ 25 méthodes, couplage ≤ 20, pas de `GodClass` (hors classes `*Test`) | PMD |
 | D : inversion des dépendances | `world`, `block`, `blockentity`, `item` n'importent pas `network` | ArchUnit |
 | Packages | `core` sans Minecraft ni reste du mod, sans cycle ; `src/main` sans client | ArchUnit |
-| État global | pas de champ `static` non `final`, pas de collection modifiable dans un champ `static` | PMD `MutableStaticState`, règle XPath `StaticMutableCollection` |
-| Java moderne | `Optional` jamais en champ ni en paramètre | règle XPath `OptionalFieldOrParameter` |
+| État global | pas de champ `static` non `final`, pas de collection modifiable dans un champ `static` | règles XPath `StaticNonFinalField` (hors classes `*Test`) et `StaticMutableCollection` |
+| Java moderne | `Optional` jamais en champ ni en paramètre de méthode (les constructeurs peuvent en prendre : les codecs Minecraft construisent ainsi records et recettes) | règle XPath `OptionalFieldOrParameter` |
 | O, L, I ; cycle de vie ; `record`/`sealed` ; testabilité | relecture | — |
 
 ### Où tournent les tests d'architecture
@@ -46,12 +46,13 @@ Chaque règle a été vérifiée : faussée volontairement, elle détecte bien u
 
 ## 3. Violations au 2026-12-02 (base `feat/network-tester` `ef9ef70b`)
 
-157 violations PMD/Checkstyle, 2 règles ArchUnit rouges :
+236 violations PMD/Checkstyle, 2 règles ArchUnit rouges :
 
 | Règle | Nombre |
 |---|---|
+| `StaticNonFinalField` | 80 champs |
 | `StaticMutableCollection` | 55 champs |
-| `OptionalFieldOrParameter` | 25 |
+| `OptionalFieldOrParameter` | 24 |
 | `CouplingBetweenObjects` | 20 |
 | `ClassFanOutComplexity` | 19 classes |
 | `FileLength` | 17 fichiers (dont 8 de test) |
@@ -60,7 +61,7 @@ Chaque règle a été vérifiée : faussée volontairement, elle détecte bien u
 | ArchUnit `corePackagesHaveNoCycles` | cycles entre `core.acoustics`, `.occlusion`, `.radiation`, `.reverb`, `core.audio.stream`, `core.cable` |
 | ArchUnit `gameLogicSendsNoPackets` | 10 classes : `NowPlaying`, `SpeakerCommands`, `SpeakerHandle`, `SpeakerHostNotices`, `SpeakerPlayback`, `SpeakerWatchers`, `StreamOutputNotices`, `StreamSessions` (`world.audio`) ; `NetworkSelections`, `PendingCables` (`world.cable`) |
 
-`MutableStaticState` ne lève aucune violation : il n'existe aucun champ `static` non `final`.
+`MutableStaticState` (PMD) ne voyait que les champs non privés et ne levait rien. La règle `StaticNonFinalField` le remplace et couvre aussi les champs privés. Ces 80 champs sont presque tous dans le client (`ReverbScheduler`, `AcousticRenderer`, `OcclusionScheduler`, `NetworkViewRenderer`, `LocalPlayback`…) ; ils relèvent du chantier 7. Les exceptions sont `AcousticConfig`, `MachineSounds`, `SpeakerBackSlots` et `LocalCableStart`, qui relèvent des chantiers 4 et 5.
 
 ## 4. Mise en conformité : chantiers, dans l'ordre
 

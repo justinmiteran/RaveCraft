@@ -102,7 +102,7 @@ Un job séparé du build, qui lance `./gradlew codeQuality` : **Checkstyle** (`c
 | Imbrication (Checkstyle) | 2 niveaux de `if` et de boucles, pas de `try` dans un `try`, ≤ 3 `&&`/`\|\|` par condition, ≤ 6 paramètres, ≤ 4 `return` |
 | Responsabilité unique (SOLID S) | ≤ 400 lignes par fichier et ≤ 20 classes utilisées (Checkstyle `FileLength`, `ClassFanOutComplexity`) ; ≤ 25 méthodes, couplage ≤ 20, pas de `GodClass` (PMD, classes de test dispensées) |
 | Architecture (ArchUnit, tâche `architectureTest`) | `core` n'importe ni Minecraft, ni Fabric, ni le reste du mod ; aucun cycle entre les packages de `core` ; `src/main` n'importe jamais le client ; `world`, `block`, `blockentity` et `item` n'importent pas `network` (inversion des dépendances) |
-| État global (PMD) | pas de champ `static` non `final` (`MutableStaticState`), pas de collection ou de map modifiable dans un champ `static` (`StaticMutableCollection`) |
+| État global (PMD) | pas de champ `static` non `final`, même privé (`StaticNonFinalField`, classes de test dispensées), pas de collection ou de map modifiable dans un champ `static` (`StaticMutableCollection`) |
 | Java moderne (PMD) | `Optional` jamais en champ ni en paramètre (`OptionalFieldOrParameter`) |
 | Appels interdits | `System.out`/`err`, `printStackTrace()`, `Thread.sleep` (sauf `StreamPacing`), `fromNamespaceAndPath(MOD_ID, …)` au lieu de `RaveCraft.id` |
 | Javadoc (Checkstyle) | chaque classe ; chaque méthode publique ou protégée ; les autres méthodes au-delà de 10 lignes. Première phrase terminée par un point. Sur une méthode publique, `@param` pour chaque paramètre (types `<T>` compris) et `@return` si elle renvoie quelque chose ; ailleurs, facultatifs mais cohérents et non vides. Tests et mixins dispensés |

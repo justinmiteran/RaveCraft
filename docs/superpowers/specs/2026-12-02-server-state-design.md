@@ -35,7 +35,7 @@ Les méthodes `clear()` et les appels d'arrêt qui ne servaient qu'à vider l'é
 - `CableNetwork.LISTENERS` et `CableChanges.TOUCHED` deviennent des `Event` Fabric (`EventFactory.createArrayBacked`), la forme idiomatique d'une liste d'écouteurs remplie à l'initialisation.
 - `AcousticTags` ne met plus les `TagKey` en cache : `TagKey.create` est déjà interné par Minecraft.
 - `BlockAcoustics.BY_SOUND` est construit une fois en `Map` immuable. `FAILED_BLOCKS` (un avertissement par bloc dont la forme ne se lit pas) devient un champ d'instance : `BlockAcoustics` est déjà une classe d'instance qui met ses résultats en cache par état de bloc.
-- `SpeakerBackSlots` : la recherche dans les emplacements Trinkets est choisie une fois, dans une constante `final`, selon que Trinkets est chargé.
+- `SpeakerBackSlots` : les recherches des mods d'accessoires s'inscrivent sur un `Event` Fabric (le premier résultat non vide gagne). Chacune est enveloppée dans une garde qui l'abandonne à sa première `LinkageError`, journalisée une fois.
 
 ## Hors périmètre (chantier 7)
 
@@ -45,6 +45,10 @@ Les méthodes `clear()` et les appels d'arrêt qui ne servaient qu'à vider l'é
 
 - **`FAILED_BLOCKS` par instance** : chaque `BlockAcoustics` avertit une fois par bloc fautif. Coût si c'est faux : au pire un avertissement de plus par instance.
 - **Classes d'instance plutôt que façades statiques** : plus de lignes changées (les GameTests surtout), mais les dépendances deviennent visibles et le chantier 6 découpera des classes d'instance.
+
+- **`SpeakerBackSlots` en `Event` plutôt qu'en constante choisie selon Trinkets** : `src/main` ne peut pas nommer `TrinketsCompat` sans dépendre du mod optionnel, et le GameTest qui vérifie l'abandon d'un finder cassé doit pouvoir en inscrire un. Coût si c'est faux : un finder inscrit par le GameTest reste dans l'`Event` du processus, désactivé après son premier appel.
+- **`PacketLimits` sans objet `NetworkParts` autour** : le réseau n'a pas d'autre état par serveur (YAGNI). Coût si c'est faux : une classe à ajouter le jour où il en aura.
+- **`SpeakerPlayback.RNG` reste un `static final Random`** : c'est un outil sans état observable, pas de l'état du serveur.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 # Règles de développement Java : SOLID, architecture, état — conception
 
-Date : 2026-12-02. Branche : `chore/java-dev-rules`.
+Date : 2026-12-02. Branche : `chore/java-dev-rules`, posée sur `feat/network-tester` (pas encore fusionnée dans `main`).
 
 ## 1. Objectif
 
@@ -18,7 +18,7 @@ Décisions de l'utilisateur :
 - **ne pas geler les violations actuelles** : aucune liste d'exceptions, le code existant sera corrigé ;
 - **les règles d'abord**, puis la mise en conformité partie par partie, en vérifiant chaque partie contre les principes (SOLID notamment) ;
 - tests soumis à la taille de fichier et au fan-out, mais pas à `GodClass`, `TooManyMethods` ni `CouplingBetweenObjects` ;
-- le cycle de `core` est corrigé **après la fusion de `feat/network-tester`**.
+- les corrections se font **par-dessus `feat/network-tester`**, sans attendre sa fusion, cycle de `core` compris.
 
 ## 2. Règles
 
@@ -38,61 +38,60 @@ Version courte dans `CLAUDE.md` (« Principes de conception »), détail des out
 
 Les tests ArchUnit (`src/test/java/com/ravecraft/mod/architecture/ArchitectureTest.java`, tag `architecture`) sont exclus de `test`. Ils tournent dans la tâche `architectureTest`, qui fait partie de `codeQuality`.
 
-Raison : `build` est le check obligatoire de `main`. Comme deux règles sont rouges sur le code actuel, les mettre dans `build` bloquerait toutes les fusions, y compris celle de `feat/network-tester`, dont dépend le cycle de `core`.
+Raison : `build` est le check obligatoire de `main`. Comme deux règles sont rouges sur le code actuel, les mettre dans `build` bloquerait toutes les fusions, y compris celle de `feat/network-tester`.
 
 `code-quality` est un job séparé et non obligatoire. Il reste rouge, et affiche la dette, jusqu'à la fin de la mise en conformité.
 
 Chaque règle a été vérifiée : faussée volontairement, elle détecte bien une violation.
 
-## 3. Violations au 2026-12-02 (commit de départ `d5a58771`)
+## 3. Violations au 2026-12-02 (base `feat/network-tester` `ef9ef70b`)
 
-131 violations PMD/Checkstyle, 2 règles ArchUnit rouges :
+157 violations PMD/Checkstyle, 2 règles ArchUnit rouges :
 
 | Règle | Nombre |
 |---|---|
-| `StaticMutableCollection` | 52 champs |
-| `OptionalFieldOrParameter` | 20 |
-| `ClassFanOutComplexity` | 16 classes |
-| `CouplingBetweenObjects` | 13 |
-| `FileLength` | 12 fichiers (dont 6 de test) |
-| `GodClass` | 11 |
+| `StaticMutableCollection` | 55 champs |
+| `OptionalFieldOrParameter` | 25 |
+| `CouplingBetweenObjects` | 20 |
+| `ClassFanOutComplexity` | 19 classes |
+| `FileLength` | 17 fichiers (dont 8 de test) |
+| `GodClass` | 14 |
 | `TooManyMethods` | 7 |
-| ArchUnit `corePackagesHaveNoCycles` | 1 cycle qui relie 7 packages : `core.acoustics`, `.occlusion`, `.radiation`, `.reverb`, `core.audio.opus`, `core.audio.stream`, `core.cable` |
-| ArchUnit `gameLogicSendsNoPackets` | 9 classes de `world` : `NowPlaying`, `PendingCables`, `SpeakerCommands`, `SpeakerHostNotices`, `SpeakerPlayback`, `SpeakerWatchers`, `StreamOutputNotices`, `StreamSessions`, `SpeakerHandle` |
+| ArchUnit `corePackagesHaveNoCycles` | cycles entre `core.acoustics`, `.occlusion`, `.radiation`, `.reverb`, `core.audio.stream`, `core.cable` |
+| ArchUnit `gameLogicSendsNoPackets` | 10 classes : `NowPlaying`, `SpeakerCommands`, `SpeakerHandle`, `SpeakerHostNotices`, `SpeakerPlayback`, `SpeakerWatchers`, `StreamOutputNotices`, `StreamSessions` (`world.audio`) ; `NetworkSelections`, `PendingCables` (`world.cable`) |
 
 `MutableStaticState` ne lève aucune violation : il n'existe aucun champ `static` non `final`.
 
 ## 4. Mise en conformité : chantiers, dans l'ordre
 
-Chaque chantier est une branche et une PR, avec sa propre spec et son propre plan quand il change une structure. Chacun doit laisser `build` vert et faire disparaître ses violations de `codeQuality`. Il se relit contre la section 2, y compris les principes vérifiés seulement en relecture.
+Chaque chantier est un commit (ou une suite de commits) sur `chore/java-dev-rules`, qu'on pourra découper en pull requests successives au moment de pousser. Chacun garde `build` vert, fait disparaître ses violations de `codeQuality` et se relit contre la section 2, y compris les principes vérifiés en relecture. Les changements de structure ont leur propre spec et leur propre plan.
 
-1. **Petites corrections** (`refactor/code-rules-quick-wins`) :
-   - `Optional` en champ ou en paramètre, 20 cas : `SpeakerCommands`, `SpeakerQueue`, `MachineRecipe`, `SpeakerBlock`, `SpeakerCommandPayload`, `CableMesh`, `SpeakerStates`, `PlayerBand`, `TrackTooltip`, `LibraryIndexStore`, `DecodersTest`, `SocketSpotsTest` ;
-   - datagen : `RaveCraftModelProvider` (fan-out), `RaveCraftRecipeProvider` (méthodes) ;
-   - les 6 fichiers de test trop longs : `CarriedSpeakerGameTest`, `MaterialsGameTest`, `PortableSpeakerGameTest`, `SharedQueueGameTest`, `SpeakerQueueTest`, et le fan-out de `MaterialsGameTest`.
-2. **`core`, hors cycle** (`refactor/core-responsibilities`) :
-   - `OcclusionTracer` (taille, couplage, god class) ;
-   - `ContainerTags` (taille, god class) ;
-   - `LibraryFolders`, `LibraryIndex` (god class) ;
-   - `CableGraph` (méthodes) ;
-   - `SocketSpots` (cache statique).
-3. **Le jeu ne parle plus au réseau** (`refactor/world-network-inversion`) :
-   - une interface d'envoi côté jeu, implémentée par `network` ;
-   - les 9 classes de `world` ci-dessus passent par elle ;
-   - le câblage du cycle de vie quitte `SpeakerNetwork`.
-4. **État du serveur** (`refactor/server-state`) :
-   - les collections statiques de `world.audio`, `world.cable`, `world.acoustics` et `network` (`SpeakerHosts`, `SpeakerPlayback`, `SpeakerWatchers`, `StreamSessions`, `PlayerOutputs`, `CableNetwork`, `PendingCables`, `AcousticTags`, `BlockAcoustics`, `SpeakerNetwork`, `AudioRelay`) vont dans un objet créé au démarrage du serveur et jeté à l'arrêt ;
-   - les chaînes de `clear()` disparaissent.
-5. **Grosses classes du jeu** (`refactor/game-responsibilities`) :
-   - `SpeakerHosts`, `SpeakerPlayback`, `CableNetwork`, `MachineBlockEntity` ;
+1. **Petites corrections.**
+   - `Optional` en champ ou en paramètre (25) : `SpeakerCommands`, `SpeakerQueue`, `MachineRecipe`, `SpeakerBlock`, `SpeakerCommandPayload`, `NetworkFocus`, `CableMesh`, `CableRenderer`, `NetworkViewRenderer`, `SpeakerStates`, `PlayerBand`, `TrackTooltip`, `LibraryIndexStore`, `DecodersTest`, `SocketSpotsTest`.
+   - Datagen : `RaveCraftModelProvider` (fan-out), `RaveCraftRecipeProvider` (méthodes).
+   - Fichiers de test trop longs : `CableGestureGameTest`, `CableNetworkGameTest`, `CarriedSpeakerGameTest`, `LooseCableGameTest`, `MaterialsGameTest`, `PortableSpeakerGameTest`, `SharedQueueGameTest`, `SpeakerQueueTest` ; fan-out de `CableNetworkGameTest` et `MaterialsGameTest`.
+2. **Cycle de `core`**, avec les 4 déplacements :
+   - `AcousticSettings` va dans `core.acoustics.settings` ;
+   - `Propagation` et `SpeakerAxis` vont dans `core.acoustics.radiation` ;
+   - `OutputMatcher.Place` devient `core.cable.SpeakerPlace` ;
+   - `StreamFormat` va dans `core.audio`.
+   
+   `Vec`, `Decibels`, `Bound` et `Shelf` restent dans `core.acoustics`, qui ne dépend alors plus de rien.
+3. **`core`, responsabilités** : `OcclusionTracer`, `ContainerTags`, `CableGraph`, `LibraryFolders`, `LibraryIndex`, et le cache statique de `SocketSpots`.
+4. **Le jeu ne parle plus au réseau** : une interface d'envoi côté jeu, implémentée par `network`. Les 10 classes ci-dessus passent par elle. Le câblage du cycle de vie quitte `SpeakerNetwork`.
+5. **État du serveur** : les collections statiques de `world.audio`, `world.cable`, `world.acoustics` et `network` vont dans un objet créé au démarrage du serveur et jeté à l'arrêt. Les chaînes de `clear()` disparaissent. Classes concernées :
+   - `SpeakerHosts`, `SpeakerPlayback`, `SpeakerWatchers`, `StreamSessions`, `PlayerOutputs` ;
+   - `CableNetwork`, `CableChanges`, `LocalCableClips`, `NetworkSelections`, `PendingCables` ;
+   - `AcousticTags`, `BlockAcoustics` ;
+   - `SpeakerNetwork`, `AudioRelay`.
+6. **Grosses classes du jeu** :
+   - `SpeakerHosts`, `SpeakerPlayback`, `CableNetwork`, `CableGesture`, `CableCodecs`, `LooseCableGesture`, `PendingCables` ;
+   - `MachineBlockEntity` ;
    - les blocs `LinkedSpeakerBlock`, `MachineBlock`, `SpeakerBlock`, `TripodBlock` ;
    - `MachineMenu`, `ModBlocks`, `AcousticSettingsJson`.
-6. **Client** (`refactor/client-session-state`, peut être découpé en deux) :
-   - état statique du client (audio, rendu, écrans) dans un objet de session ;
-   - découpe des ordonnanceurs `ReverbScheduler`, `OcclusionScheduler`, `AudioWorker`, `RenderSession`, en sortant leurs décisions dans `core` avec des tests ;
-   - `SpeakerScreen`, `RowList`, `FoldersPopup`, `SoundViewRenderer`, `AcousticRenderer`.
-7. **Cycle de `core`** (`refactor/core-package-cycles`), après la fusion de `feat/network-tester` : les 4 déplacements déjà conçus (`AcousticSettings` → `core.acoustics.settings` ; `Propagation` et `SpeakerAxis` → `core.acoustics.radiation` ; `OutputMatcher.Place` → `core.cable.SpeakerPlace` ; `StreamFormat` → `core.audio`).
+7. **Client** :
+   - l'état statique du client (audio, rendu, écrans) va dans un objet de session ;
+   - les ordonnanceurs `ReverbScheduler`, `OcclusionScheduler`, `AudioWorker`, `RenderSession` sont découpés, et leurs décisions sortent dans `core`, avec des tests ;
+   - `SpeakerScreen`, `RowList`, `FoldersPopup`, `SoundViewRenderer`, `AcousticRenderer`, `NetworkViewRenderer`, `CableRenderer`, `CableMesh`.
 
-Les chantiers 3 à 6 touchent les mêmes zones que les branches en cours. Avant chacun, vérifier quelles branches sont ouvertes sur ces fichiers.
-
-Une fois le dernier chantier fusionné, `code-quality` redevient vert. La règle de `CLAUDE.md` revient alors à « `build` et `codeQuality` verts ».
+Une fois le dernier chantier fait, `code-quality` redevient vert. La règle de `CLAUDE.md` revient alors à « `build` et `codeQuality` verts ».

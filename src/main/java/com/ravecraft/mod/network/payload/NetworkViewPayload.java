@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.cable.ChainPlace;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import com.ravecraft.mod.core.cable.Segment;
 import io.netty.buffer.ByteBuf;
@@ -17,17 +18,23 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param view the system to show, or nothing
  */
 public record NetworkViewPayload(Optional<View> view) implements CustomPacketPayload {
+	private static final StreamCodec<ByteBuf, ChainPlace> PLACE = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, ChainPlace::output,
+			ByteBufCodecs.VAR_INT, ChainPlace::step,
+			ChainPlace::new);
 	private static final StreamCodec<ByteBuf, Entry> ENTRY = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, Entry::pos,
 			ByteBufCodecs.STRING_UTF8, Entry::nameKey,
 			ByteBufCodecs.VAR_INT, Entry::rank,
 			ByteBufCodecs.BOOL, Entry::player,
+			PLACE, Entry::place,
 			Entry::new);
 	private static final StreamCodec<ByteBuf, NetworkSnapshot.Wire> WIRE = StreamCodec.composite(
 			CablePendingPayload.VEC, NetworkSnapshot.Wire::from,
 			CablePendingPayload.CLIP.apply(ByteBufCodecs.list(Segment.MAX_CLIPS)), NetworkSnapshot.Wire::clips,
 			ByteBufCodecs.optional(CablePendingPayload.VEC), NetworkSnapshot.Wire::to,
 			ByteBufCodecs.INT, NetworkSnapshot.Wire::color,
+			PLACE, NetworkSnapshot.Wire::place,
 			NetworkSnapshot.Wire::new);
 	private static final StreamCodec<ByteBuf, NetworkSnapshot.Summary> SUMMARY = StreamCodec.composite(
 			ByteBufCodecs.BOOL, NetworkSnapshot.Summary::player,
@@ -71,8 +78,9 @@ public record NetworkViewPayload(Optional<View> view) implements CustomPacketPay
 	 * @param nameKey the translation key of its name
 	 * @param rank its rank behind the media player, or {@link NetworkSnapshot#NO_RANK}
 	 * @param player whether it is the media player
+	 * @param place its output and step behind the media player, {@link ChainPlace#NONE} otherwise
 	 */
-	public record Entry(BlockPos pos, String nameKey, int rank, boolean player) {
+	public record Entry(BlockPos pos, String nameKey, int rank, boolean player, ChainPlace place) {
 		/** Keeps an immutable copy of the position. */
 		public Entry {
 			pos = pos.immutable();

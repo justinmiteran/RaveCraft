@@ -22,7 +22,8 @@ class WireTraceTest {
 	@Test
 	void fullCableIsSolidAlongItsCurve() {
 		List<Clip> clips = List.of(clipAt(3.5, 11, 0.5));
-		WireTrace trace = WireTrace.of(new NetworkSnapshot.Wire(FROM, clips, Optional.of(TO), Segment.NO_COLOR), OPEN);
+		WireTrace trace = WireTrace.of(new NetworkSnapshot.Wire(FROM, clips, Optional.of(TO), Segment.NO_COLOR,
+				ChainPlace.NONE), OPEN);
 
 		assertEquals(ClippedCurve.points(FROM, clips, TO, OPEN), trace.solid());
 		assertTrue(trace.dashed().isEmpty());
@@ -33,7 +34,7 @@ class WireTraceTest {
 		Clip held = clipAt(3.5, 11, 0.5);
 		Clip end = clipAt(6.5, 11, 0.5);
 		WireTrace trace = WireTrace.of(new NetworkSnapshot.Wire(FROM, List.of(held, end), Optional.empty(),
-				Segment.NO_COLOR), OPEN);
+				Segment.NO_COLOR, ChainPlace.NONE), OPEN);
 
 		List<Vec> curve = ClippedCurve.points(FROM, List.of(held), end.spot(), OPEN);
 		assertEquals(held.spot(), trace.solid().getLast());
@@ -49,7 +50,7 @@ class WireTraceTest {
 	void looseCableWithOnlyItsFreeEndIsAllDashed() {
 		Clip end = clipAt(3.5, 10, 0.5);
 		WireTrace trace = WireTrace.of(new NetworkSnapshot.Wire(FROM, List.of(end), Optional.empty(),
-				Segment.NO_COLOR), OPEN);
+				Segment.NO_COLOR, ChainPlace.NONE), OPEN);
 
 		assertEquals(List.of(FROM), trace.solid());
 		assertEquals(FROM, trace.dashed().getFirst());
@@ -58,8 +59,8 @@ class WireTraceTest {
 
 	@Test
 	void looseCableWithoutClipsIsItsSocket() {
-		WireTrace trace = WireTrace.of(new NetworkSnapshot.Wire(FROM, List.of(), Optional.empty(), Segment.NO_COLOR),
-				OPEN);
+		WireTrace trace = WireTrace.of(new NetworkSnapshot.Wire(FROM, List.of(), Optional.empty(), Segment.NO_COLOR,
+				ChainPlace.NONE), OPEN);
 
 		assertEquals(List.of(FROM), trace.solid());
 		assertTrue(trace.dashed().isEmpty());

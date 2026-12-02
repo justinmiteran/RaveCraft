@@ -44,14 +44,21 @@ Testeur en main principale :
 
 Tant que le testeur est en main et qu'un système est sélectionné, pour ce joueur seulement :
 
-- **Appareils** : contour cyan de leur bloc, visible à travers les blocs.
-- **Câbles** : un trait cyan qui suit la même courbe que le câble (`ClippedCurve`, chaînette entre chaque attache), visible à travers les blocs.
+Révision du rendu après l'essai en jeu (2026-12-02) : le premier rendu (tout en cyan, traits fins, étiquettes longues) ressemblait à une vue de débogage et devenait illisible dans un réseau dense. L'utilisateur a choisi les propositions **A (une couleur par sortie)** et **C (ce que je vise ressort)**.
+
+- **Couleurs** : sortie 1 du lecteur en bleu, sortie 2 en orange, le lecteur en ivoire, un système sans lecteur en gris-cyan. Une enceinte prend la couleur de sa sortie, un câble celle de l'enceinte qu'il alimente (`ChainPlace` : sortie et place dans la chaîne, calculées par `NetworkSnapshot` et envoyées dans le paquet).
+- **Appareils** : une boîte remplie de leur couleur, transparente, avec un contour épais, visible à travers les blocs.
+- **Câbles** : un trait épais de la couleur de la sortie, qui suit la même courbe que le câble (`ClippedCurve`, chaînette entre chaque attache), visible à travers les blocs.
 - **Attaches** : un petit carré cuivre à chaque attache.
 - **Bouts libres** : la portée qui finit sur le bout libre et sa queue en rouge, en pointillés.
-- **Étiquette au-dessus de chaque appareil**, tournée vers le joueur :
-  - le lecteur : « Lecteur » ;
-  - une enceinte derrière un lecteur : son rang dans la chaîne et son nom, « 1 · Tête série 2 », « 2 · Caisson série 1 »… (le nom traduit du bloc) Le rang suit l'ordre où le son arrive : toute la chaîne de la sortie 1, puis celle de la sortie 2 (l'ordre de `CableGraph.speakers`) ;
-  - un système sans lecteur : le nom seul.
+- **Étiquette au-dessus de chaque appareil**, tournée vers le joueur, dans la couleur de sa sortie :
+  - le lecteur : son nom ;
+  - une enceinte derrière un lecteur : une étiquette courte, sortie et place, « 1·2 » pour la 2ᵉ enceinte de la sortie 1 ;
+  - un système sans lecteur : pas d'étiquette.
+- **Appareil visé** (`AimPick`, à travers les blocs, jusqu'à 64 blocs) : l'appareil le plus proche du viseur, dans un cône étroit.
+  - rien de visé, ou le lecteur visé : tout est en couleur pleine ;
+  - une enceinte visée : elle, le lecteur et le chemin entre eux (les enceintes et câbles avant elle sur sa sortie, `NetworkFocus`) restent en couleur pleine ; le reste devient pâle et perd son étiquette ;
+  - l'enceinte visée montre son étiquette complète : « 1·2 Tête série 2 » (ou son nom seul hors d'un système avec lecteur).
 - **Résumé** en haut de la barre d'objets (élément du HUD, pas le message de la barre d'action qui s'efface), par exemple :
   - « Lecteur · 3 enceintes · 1 bout libre · 42 blocs de câble » ;
   - « Pas de lecteur · 2 enceintes · 18 blocs de câble » ;

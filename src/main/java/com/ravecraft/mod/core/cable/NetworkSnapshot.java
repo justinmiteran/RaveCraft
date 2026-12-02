@@ -54,8 +54,9 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	 * @param device what it is
 	 * @param rank 1, 2… for a speaker behind a media player, in the order the sound reaches it; {@link #NO_RANK}
 	 *        otherwise
+	 * @param place its output and step behind the media player, {@link ChainPlace#NONE} otherwise
 	 */
-	public record Node(DevicePos pos, Device device, int rank) {
+	public record Node(DevicePos pos, Device device, int rank, ChainPlace place) {
 	}
 
 	/**
@@ -65,8 +66,10 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	 * @param clips its clips, from {@code from}; for a loose cable the last one is the free end
 	 * @param to the socket it ends at, empty for a loose cable
 	 * @param color its colour as 0xRRGGBB, or {@link Segment#NO_COLOR}
+	 * @param place the place of the speaker it feeds, {@link ChainPlace#NONE} for a loose cable or one behind no
+	 *        media player
 	 */
-	public record Wire(Vec from, List<Clip> clips, Optional<Vec> to, int color) {
+	public record Wire(Vec from, List<Clip> clips, Optional<Vec> to, int color, ChainPlace place) {
 		/** Copies the clips. */
 		public Wire {
 			clips = List.copyOf(clips);
@@ -127,8 +130,9 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 			return Optional.empty();
 		}
 		Set<DevicePos> members = walk(graph, anchor);
-		List<Node> nodes = nodes(graph, members);
-		List<Wire> all = wires(graph, members);
+		Map<DevicePos, ChainPlace> places = places(graph, members);
+		List<Node> nodes = nodes(graph, members, places);
+		List<Wire> all = wires(graph, members, places);
 		List<Wire> kept = capped(all);
 		boolean partial = nodes.size() > MAX_DEVICES || kept.size() < all.size();
 		Summary summary = summary(nodes, all, partial);
@@ -159,11 +163,12 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	}
 
 	/** The members as nodes with their rank, in display order. */
-	private static List<Node> nodes(CableGraph graph, Set<DevicePos> members) {
+	private static List<Node> nodes(CableGraph graph, Set<DevicePos> members, Map<DevicePos, ChainPlace> places) {
 		Map<DevicePos, Integer> ranks = ranks(graph, members);
 		List<Node> nodes = new ArrayList<>(members.size());
 		for (DevicePos pos : members) {
-			nodes.add(new Node(pos, graph.device(pos).orElseThrow(), ranks.getOrDefault(pos, NO_RANK)));
+			nodes.add(new Node(pos, graph.device(pos).orElseThrow(), ranks.getOrDefault(pos, NO_RANK),
+					places.getOrDefault(pos, ChainPlace.NONE)));
 		}
 		nodes.sort(ORDER);
 		return nodes;
@@ -172,14 +177,43 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	/** The rank of each speaker behind the first media player found, in the order the sound reaches them. */
 	private static Map<DevicePos, Integer> ranks(CableGraph graph, Set<DevicePos> members) {
 		Map<DevicePos, Integer> ranks = new HashMap<>();
-		Optional<DevicePos> player = members.stream()
-				.filter(pos -> graph.device(pos).filter(Device::isPlayer).isPresent()).findFirst();
-		player.ifPresent(found -> {
+		playerOf(graph, members).ifPresent(found -> {
 			for (DevicePos speaker : graph.speakers(found)) {
 				ranks.putIfAbsent(speaker, ranks.size() + 1);
 			}
 		});
 		return ranks;
+	}
+
+	private static Optional<DevicePos> playerOf(CableGraph graph, Set<DevicePos> members) {
+		return members.stream().filter(pos -> graph.device(pos).filter(Device::isPlayer).isPresent()).findFirst();
+	}
+
+	/** The output and step of each speaker behind the first media player found. */
+	private static Map<DevicePos, ChainPlace> places(CableGraph graph, Set<DevicePos> members) {
+		Map<DevicePos, ChainPlace> places = new HashMap<>();
+		playerOf(graph, members).ifPresent(found -> {
+			for (int socket = 0; socket < SOCKETS; socket++) {
+				List<DevicePos> chain = graph.output(found, socket);
+				for (int i = 0; i < chain.size(); i++) {
+					places.putIfAbsent(chain.get(i), new ChainPlace(socket + 1, i + 1));
+				}
+			}
+		});
+		return places;
+	}
+
+	/**
+	 * The place of the speaker a cable feeds: the later of its two ends on one output. An end with no place is the
+	 * media player only when the other end is the first speaker of an output.
+	 */
+	private static ChainPlace placeOf(Segment segment, Map<DevicePos, ChainPlace> places) {
+		ChainPlace a = places.getOrDefault(segment.a().pos(), ChainPlace.NONE);
+		ChainPlace b = places.getOrDefault(segment.b().pos(), ChainPlace.NONE);
+		ChainPlace far = a.step() >= b.step() ? a : b;
+		ChainPlace near = far == a ? b : a;
+		boolean linked = near.equals(ChainPlace.NONE) ? far.step() == 1 : near.output() == far.output();
+		return linked ? far : ChainPlace.NONE;
 	}
 
 	private static int group(Node node) {
@@ -190,7 +224,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	}
 
 	/** Every cable of the members, each once, then their loose cables. */
-	private static List<Wire> wires(CableGraph graph, Set<DevicePos> members) {
+	private static List<Wire> wires(CableGraph graph, Set<DevicePos> members, Map<DevicePos, ChainPlace> places) {
 		Set<SocketRef> seen = new TreeSet<>();
 		List<Wire> wires = new ArrayList<>();
 		Set<DevicePos> sorted = new TreeSet<>(members);
@@ -199,13 +233,14 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 				SocketRef first = segment.a().compareTo(segment.b()) < 0 ? segment.a() : segment.b();
 				if (seen.add(first)) {
 					wires.add(new Wire(graph.spot(first), segment.clipsFrom(first),
-							Optional.of(graph.spot(segment.other(first))), segment.color()));
+							Optional.of(graph.spot(segment.other(first))), segment.color(), placeOf(segment, places)));
 				}
 			}
 		}
 		for (DevicePos pos : sorted) {
 			for (LooseCable cable : looseOf(graph, pos)) {
-				wires.add(new Wire(graph.spot(cable.socket()), cable.clips(), Optional.empty(), cable.color()));
+				wires.add(new Wire(graph.spot(cable.socket()), cable.clips(), Optional.empty(), cable.color(),
+						ChainPlace.NONE));
 			}
 		}
 		return wires;

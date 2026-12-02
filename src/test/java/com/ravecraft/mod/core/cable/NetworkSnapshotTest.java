@@ -174,4 +174,41 @@ class NetworkSnapshotTest {
 		assertTrue(snapshot.summary().partial());
 		assertEquals(Math.round(length), snapshot.summary().length());
 	}
+
+	@Test
+	void placesFollowTheOutputs() {
+		NetworkSnapshot snapshot = NetworkSnapshot.of(twoOutputs(), A).orElseThrow();
+		Map<DevicePos, ChainPlace> places = snapshot.devices().stream()
+				.collect(Collectors.toMap(NetworkSnapshot.Node::pos, NetworkSnapshot.Node::place));
+		assertEquals(Map.of(P, ChainPlace.NONE, A, new ChainPlace(1, 1), B, new ChainPlace(1, 2), C,
+				new ChainPlace(2, 1)), places);
+	}
+
+	@Test
+	void wiresTakeThePlaceOfTheirFarEnd() {
+		NetworkSnapshot snapshot = NetworkSnapshot.of(twoOutputs(), A).orElseThrow();
+		Set<ChainPlace> places = snapshot.wires().stream().map(NetworkSnapshot.Wire::place)
+				.collect(Collectors.toSet());
+		assertEquals(Set.of(new ChainPlace(1, 1), new ChainPlace(1, 2), new ChainPlace(2, 1)), places);
+	}
+
+	@Test
+	void looseWiresAndPlayerlessSystemsHaveNoPlace() {
+		Map<DevicePos, Device> devices = Map.of(A, top(), B, top());
+		CableGraph graph = CableGraph.restore(devices, List.of(link(A, 1, B, 0)));
+		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, A).orElseThrow();
+		assertTrue(snapshot.devices().stream().allMatch(node -> node.place().equals(ChainPlace.NONE)));
+		assertTrue(snapshot.wires().stream().allMatch(wire -> wire.place().equals(ChainPlace.NONE)));
+	}
+
+	@Test
+	void aLooseWireBehindAPlayerHasNoPlace() {
+		LooseCable loose = new LooseCable(new SocketRef(A, 1), Segment.NO_COLOR, List.of(clipAt(3.5, 1.5, 0.5)));
+		CableGraph graph = CableGraph.restore(Map.of(P, player(), A, top()), List.of(link(P, 0, A, 0)),
+				List.of(loose));
+		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, A).orElseThrow();
+		NetworkSnapshot.Wire hanging = snapshot.wires().stream().filter(NetworkSnapshot.Wire::loose).findFirst()
+				.orElseThrow();
+		assertEquals(ChainPlace.NONE, hanging.place());
+	}
 }

@@ -223,7 +223,7 @@ public final class NetworkSelections {
 		List<NetworkViewPayload.Entry> devices = snapshot.devices().stream()
 				.map(node -> new NetworkViewPayload.Entry(CableDevice.blockPos(node.pos()),
 						NetworkNames.key(player.level(), node.pos(), node.device()), node.rank(),
-						node.device().isPlayer()))
+						node.device().isPlayer(), node.place()))
 				.toList();
 		Net.send(player, new NetworkViewPayload(Optional.of(
 				new NetworkViewPayload.View(devices, snapshot.wires(), snapshot.summary()))));

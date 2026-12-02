@@ -1,11 +1,11 @@
 package com.ravecraft.mod.network;
 
 import com.ravecraft.mod.config.AcousticConfig;
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
-import com.ravecraft.mod.core.acoustics.Propagation;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.stream.TokenBucket;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;

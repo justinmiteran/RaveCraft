@@ -1,7 +1,5 @@
-package com.ravecraft.mod.core.acoustics;
+package com.ravecraft.mod.core.acoustics.radiation;
 
-import com.ravecraft.mod.core.acoustics.radiation.BandGains;
-import com.ravecraft.mod.core.acoustics.radiation.RadiationPattern;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 
 /**

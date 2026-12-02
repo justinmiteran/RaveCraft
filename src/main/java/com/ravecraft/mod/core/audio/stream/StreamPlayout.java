@@ -1,6 +1,7 @@
 package com.ravecraft.mod.core.audio.stream;
 
 import com.ravecraft.mod.core.audio.Pcm16;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.opus.OpusMonoDecoder;
 import com.ravecraft.mod.core.audio.stream.JitterBuffer.Audio;
 import com.ravecraft.mod.core.audio.stream.JitterBuffer.Lost;

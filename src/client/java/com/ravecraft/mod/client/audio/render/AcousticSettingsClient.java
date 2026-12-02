@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.audio.render;
 
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.network.payload.AcousticSettingsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;

@@ -1,7 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.network.codec.ByteBufCodecs;

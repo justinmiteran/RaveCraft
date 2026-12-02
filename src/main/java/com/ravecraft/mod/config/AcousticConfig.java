@@ -1,7 +1,7 @@
 package com.ravecraft.mod.config;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.io.AtomicFiles;
 import com.ravecraft.mod.network.Net;
 import com.ravecraft.mod.network.payload.AcousticSettingsPayload;

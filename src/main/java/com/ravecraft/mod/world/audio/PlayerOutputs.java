@@ -3,7 +3,7 @@ package com.ravecraft.mod.world.audio;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
-import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,9 +52,9 @@ final class PlayerOutputs {
 
 	/** One group size per output; an output without a block counts as alone, and so does a duplicated position. */
 	private static List<Integer> sizesOf(List<SpeakerOutput> outputs) {
-		List<Place> places = new ArrayList<>();
+		List<SpeakerPlace> places = new ArrayList<>();
 		for (SpeakerOutput output : outputs) {
-			output.block().ifPresent(block -> places.add(new Place(CableDevice.pos(block), output.kind())));
+			output.block().ifPresent(block -> places.add(new SpeakerPlace(CableDevice.pos(block), output.kind())));
 		}
 		List<Integer> grouped = SpeakerGroups.sizes(places);
 		List<Integer> sizes = new ArrayList<>();

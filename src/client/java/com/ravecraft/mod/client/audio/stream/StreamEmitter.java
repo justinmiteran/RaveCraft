@@ -12,7 +12,7 @@ import com.ravecraft.mod.core.audio.stream.EmitterPacer;
 import com.ravecraft.mod.core.audio.stream.FrameSkipper;
 import com.ravecraft.mod.core.audio.stream.LinearResampler;
 import com.ravecraft.mod.core.audio.stream.MonoFramer;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
 import java.io.IOException;
 import java.nio.file.Path;

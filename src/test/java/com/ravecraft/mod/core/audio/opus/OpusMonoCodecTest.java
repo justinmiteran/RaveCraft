@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 

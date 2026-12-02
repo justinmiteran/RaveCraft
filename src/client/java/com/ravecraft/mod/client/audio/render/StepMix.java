@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.audio.render;
 
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import org.jspecify.annotations.Nullable;
 

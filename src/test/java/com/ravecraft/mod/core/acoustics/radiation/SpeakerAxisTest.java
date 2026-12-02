@@ -1,14 +1,9 @@
-package com.ravecraft.mod.core.acoustics;
+package com.ravecraft.mod.core.acoustics.radiation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.acoustics.radiation.BandGains;
-import com.ravecraft.mod.core.acoustics.radiation.Cabinet;
-import com.ravecraft.mod.core.acoustics.radiation.Cabinets;
-import com.ravecraft.mod.core.acoustics.radiation.Driver;
-import com.ravecraft.mod.core.acoustics.radiation.RadiationPattern;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;

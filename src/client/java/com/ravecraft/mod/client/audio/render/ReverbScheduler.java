@@ -5,7 +5,7 @@ import com.ravecraft.mod.client.audio.occlusion.WorldAcousticGrid;
 import com.ravecraft.mod.client.debug.SoundViewEntries;
 import com.ravecraft.mod.client.options.OcclusionQuality;
 import com.ravecraft.mod.client.options.RaveCraftOptions;
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.RetryCooldown;
 import com.ravecraft.mod.core.acoustics.debug.view.RoomView;
 import com.ravecraft.mod.core.acoustics.Vec;

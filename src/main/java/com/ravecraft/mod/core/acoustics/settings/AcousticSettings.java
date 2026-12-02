@@ -1,5 +1,8 @@
-package com.ravecraft.mod.core.acoustics;
+package com.ravecraft.mod.core.acoustics.settings;
 
+import com.ravecraft.mod.core.acoustics.Bound;
+import com.ravecraft.mod.core.acoustics.DeviceProfile;
+import com.ravecraft.mod.core.acoustics.DeviceProfiles;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
 import com.ravecraft.mod.core.cable.CableLimits;

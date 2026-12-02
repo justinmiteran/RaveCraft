@@ -2,7 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.Equalizer;
-import com.ravecraft.mod.core.acoustics.SpeakerAxis;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.occlusion.LossSmoother;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionFilter;
@@ -13,7 +13,7 @@ import com.ravecraft.mod.core.acoustics.reverb.Chorus;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.nio.ByteBuffer;
 import java.util.List;

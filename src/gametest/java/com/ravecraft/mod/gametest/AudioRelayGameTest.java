@@ -2,7 +2,7 @@ package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.config.AcousticConfig;
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.DeviceProfiles;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;

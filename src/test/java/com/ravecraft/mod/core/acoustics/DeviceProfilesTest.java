@@ -2,6 +2,8 @@ package com.ravecraft.mod.core.acoustics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.ravecraft.mod.core.acoustics.radiation.Propagation;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

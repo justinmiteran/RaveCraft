@@ -1,6 +1,8 @@
-package com.ravecraft.mod.core.acoustics;
+package com.ravecraft.mod.core.acoustics.radiation;
 
-import com.ravecraft.mod.core.acoustics.radiation.BandGains;
+import com.ravecraft.mod.core.acoustics.Decibels;
+import com.ravecraft.mod.core.acoustics.DeviceProfile;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 
 /**
  * Realistic sound propagation: inverse distance law (−6 dB per doubling with rolloff 1), a range derived from the

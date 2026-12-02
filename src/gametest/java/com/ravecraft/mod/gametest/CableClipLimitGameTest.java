@@ -1,7 +1,7 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.config.AcousticConfig;
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.cable.CableLimits;
 import com.ravecraft.mod.world.cable.PendingCables;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;

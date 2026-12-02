@@ -100,7 +100,8 @@ Chaque chantier est un commit (ou une suite de commits) sur `chore/java-dev-rule
 | Chantier | État | Ce qui a été fait |
 |---|---|---|
 | 1 | fait | `Optional` retiré des champs et paramètres ; datagen : `StoneModels` sort de `RaveCraftModelProvider`, les recettes sont réparties entre `KeyedRecipes`, `TableRecipes` et `ProcessingRecipes` (sortie du datagen identique) ; 8 fichiers de test trop longs découpés par thème (les helpers partagés restent dans la classe d'origine, importés en statique) |
+| 2 | fait | `AcousticSettings` dans `core.acoustics.settings`, `Propagation` et `SpeakerAxis` dans `core.acoustics.radiation` (avec leurs tests), `OutputMatcher.Place` devenu `core.cable.SpeakerPlace`, `StreamFormat` dans `core.audio` : `corePackagesHaveNoCycles` est vert, `core.acoustics` ne dépend plus d'aucun autre package de `core` |
 
-Restent, après le chantier 1 : 201 violations PMD/Checkstyle (`StaticNonFinalField` 80, `StaticMutableCollection` 55, `CouplingBetweenObjects` 20, `ClassFanOutComplexity` 16, `GodClass` 15, `FileLength` 9, `TooManyMethods` 6) et les 2 règles ArchUnit.
+Restent, après le chantier 2 : 201 violations PMD/Checkstyle (`StaticNonFinalField` 80, `StaticMutableCollection` 55, `CouplingBetweenObjects` 20, `ClassFanOutComplexity` 16, `GodClass` 15, `FileLength` 9, `TooManyMethods` 6) et la règle ArchUnit `gameLogicSendsNoPackets`.
 
 Une fois le dernier chantier fait, `code-quality` redevient vert. La règle de `CLAUDE.md` revient alors à « `build` et `codeQuality` verts ».

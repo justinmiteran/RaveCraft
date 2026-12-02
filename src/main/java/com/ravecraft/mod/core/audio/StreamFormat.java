@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.audio.stream;
+package com.ravecraft.mod.core.audio;
 
 /** Fixed parameters of a relayed speaker stream: format, packet sizes, timing and limits. */
 public final class StreamFormat {

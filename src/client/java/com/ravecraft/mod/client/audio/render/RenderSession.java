@@ -3,7 +3,7 @@ package com.ravecraft.mod.client.audio.render;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.client.audio.ClientSpeakerHosts;
-import com.ravecraft.mod.core.acoustics.SpeakerAxis;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.VirtualPacer;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
@@ -13,10 +13,10 @@ import com.ravecraft.mod.core.audio.stream.BlockRing;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
-import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.stream.StreamPlayout;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.network.payload.SpeakerHostPayload;
@@ -169,10 +169,10 @@ final class RenderSession {
 	 * others crossfades with them: it fades in while their outputs, marked leaving, fade out.
 	 */
 	private void renumber(StreamOutputsPayload now) {
-		List<Place> places = new ArrayList<>();
+		List<SpeakerPlace> places = new ArrayList<>();
 		for (StreamOutputsPayload.Output output : now.outputs()) {
 			BlockPos pos = output.pos();
-			places.add(new Place(new DevicePos(pos.getX(), pos.getY(), pos.getZ()), output.kind()));
+			places.add(new SpeakerPlace(new DevicePos(pos.getX(), pos.getY(), pos.getZ()), output.kind()));
 		}
 		List<Numbered> before = groups.stream().map(Heard::numbered).toList();
 		// Fresh numbers above every output still here, the fading ones included: a fade-out is never cut short.
@@ -247,7 +247,7 @@ final class RenderSession {
 			Vec middle = numbered.group().centre();
 			this.centre = new Vec3(middle.x(), middle.y(), middle.z());
 			List<Vec> centres = new ArrayList<>();
-			for (Place member : numbered.group().members()) {
+			for (SpeakerPlace member : numbered.group().members()) {
 				DevicePos pos = member.pos();
 				centres.add(new Vec(pos.x() + HALF, pos.y() + HALF, pos.z() + HALF));
 			}
@@ -283,7 +283,7 @@ final class RenderSession {
 		 * @return whether every member is that speaker's model
 		 */
 		boolean read(ClientLevel level) {
-			List<Place> members = numbered.group().members();
+			List<SpeakerPlace> members = numbered.group().members();
 			for (int i = 0; i < members.size(); i++) {
 				Direction facing = facingOf(level, members.get(i));
 				if (facing == null) {
@@ -300,7 +300,7 @@ final class RenderSession {
 		}
 
 		/** The members with their facings, the anchor first. */
-		private List<Oriented> oriented(List<Place> members) {
+		private List<Oriented> oriented(List<SpeakerPlace> members) {
 			List<Oriented> oriented = new ArrayList<>(members.size());
 			for (int i = 0; i < members.size(); i++) {
 				Direction facing = Objects.requireNonNull(facings[i]);
@@ -310,7 +310,7 @@ final class RenderSession {
 		}
 
 		/** Where the linked speaker at {@code place} faces, or null when {@code level} has not that model there. */
-		private @Nullable Direction facingOf(ClientLevel level, Place place) {
+		private @Nullable Direction facingOf(ClientLevel level, SpeakerPlace place) {
 			DevicePos pos = place.pos();
 			BlockState state = level.getBlockState(cursor.set(pos.x(), pos.y(), pos.z()));
 			if (!(state.getBlock() instanceof LinkedSpeakerBlock speaker) || speaker.kind() != place.kind()) {

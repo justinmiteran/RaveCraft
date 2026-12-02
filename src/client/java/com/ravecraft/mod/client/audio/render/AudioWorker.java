@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
-import com.ravecraft.mod.core.acoustics.Propagation;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.acoustics.RetryCooldown;
 import com.ravecraft.mod.core.acoustics.SourceSelector;
 import com.ravecraft.mod.core.acoustics.debug.StepTimer;

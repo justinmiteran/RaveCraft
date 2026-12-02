@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
-import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,11 +15,11 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class SpeakerGroupsTest {
-	private static Place at(int x, int y, int z, SpeakerKind kind) {
-		return new Place(new DevicePos(x, y, z), kind);
+	private static SpeakerPlace at(int x, int y, int z, SpeakerKind kind) {
+		return new SpeakerPlace(new DevicePos(x, y, z), kind);
 	}
 
-	private static Place sub(int x, int y, int z) {
+	private static SpeakerPlace sub(int x, int y, int z) {
 		return at(x, y, z, SpeakerKind.RUBBER_SUB);
 	}
 
@@ -27,8 +27,8 @@ class SpeakerGroupsTest {
 		return groups.stream().map(Group::count).toList();
 	}
 
-	private static List<Place> row(int length) {
-		List<Place> places = new ArrayList<>();
+	private static List<SpeakerPlace> row(int length) {
+		List<SpeakerPlace> places = new ArrayList<>();
 		for (int x = 0; x < length; x++) {
 			places.add(at(x, 0, 0, SpeakerKind.RUBBER_TOP));
 		}
@@ -57,7 +57,7 @@ class SpeakerGroupsTest {
 	@Test
 	void aGroupFitsInABoxOfEight() {
 		assertEquals(List.of(8, 2), counts(SpeakerGroups.of(row(10))));
-		List<Place> slab = new ArrayList<>();
+		List<SpeakerPlace> slab = new ArrayList<>();
 		for (int x = 0; x < 9; x++) {
 			for (int z = 0; z < 9; z++) {
 				slab.add(sub(x, 0, z));
@@ -78,11 +78,11 @@ class SpeakerGroupsTest {
 
 	@Test
 	void theOrderOfPlacingDoesNotMatter() {
-		List<Place> l = List.of(sub(0, 0, 0), sub(1, 0, 0), sub(2, 0, 0), sub(0, 1, 0), sub(0, 2, 0));
-		for (List<Place> shape : List.of(row(10), l)) {
+		List<SpeakerPlace> l = List.of(sub(0, 0, 0), sub(1, 0, 0), sub(2, 0, 0), sub(0, 1, 0), sub(0, 2, 0));
+		for (List<SpeakerPlace> shape : List.of(row(10), l)) {
 			List<Group> expected = SpeakerGroups.of(shape);
 			for (int seed = 0; seed < 20; seed++) {
-				List<Place> shuffled = new ArrayList<>(shape);
+				List<SpeakerPlace> shuffled = new ArrayList<>(shape);
 				Collections.shuffle(shuffled, new Random(seed));
 				assertEquals(expected, SpeakerGroups.of(shuffled));
 			}

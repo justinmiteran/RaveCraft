@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.audio.Pcm16;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.opus.OpusMonoEncoder;
 import java.util.ArrayList;
 import java.util.List;

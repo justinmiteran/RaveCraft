@@ -4,6 +4,7 @@ import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.config.ConfigFiles;
 import com.ravecraft.mod.core.io.AtomicFiles;
 import com.ravecraft.mod.core.library.LibraryFolders;
+import com.ravecraft.mod.core.library.LibraryFoldersJson;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -44,7 +45,7 @@ public final class LibraryFoldersStore {
 	public static synchronized void set(LibraryFolders folders) {
 		cached = folders;
 		Path file = file();
-		String json = folders.toJson();
+		String json = LibraryFoldersJson.write(folders);
 		saving = saving.thenRunAsync(() -> {
 			try {
 				AtomicFiles.write(file, json);
@@ -60,7 +61,7 @@ public final class LibraryFoldersStore {
 			return LibraryFolders.firstRun(Path.of(System.getProperty("user.home")));
 		}
 		try {
-			return LibraryFolders.fromJson(Files.readString(file, StandardCharsets.UTF_8));
+			return LibraryFoldersJson.read(Files.readString(file, StandardCharsets.UTF_8));
 		} catch (IOException e) {
 			RaveCraft.LOGGER.warn("Could not read the library folders from {}", file, e);
 			return LibraryFolders.empty();

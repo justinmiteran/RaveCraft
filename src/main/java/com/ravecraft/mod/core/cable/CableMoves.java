@@ -24,7 +24,7 @@ final class CableMoves {
 	}
 
 	private static Stream<LooseCable> hanging(CableGraph graph, DevicePos pos) {
-		return Stream.of(0, 1).flatMap(socket -> graph.loose(new SocketRef(pos, socket)).stream());
+		return Stream.of(0, 1).flatMap(socket -> graph.loose().at(new SocketRef(pos, socket)).stream());
 	}
 
 	/** Whether the span from the socket of a loose cable to its first clip would get too long, and longer. */
@@ -40,8 +40,8 @@ final class CableMoves {
 	/** Plugs the loose cables of the device at {@code from} into the same sockets at {@code to}. */
 	static void carryLoose(CableGraph graph, DevicePos from, DevicePos to) {
 		for (LooseCable cable : hanging(graph, from).toList()) {
-			graph.unplugLoose(cable);
-			graph.plugLoose(new LooseCable(new SocketRef(to, cable.socket().socket()), cable.color(), cable.clips()));
+			graph.store().unplugLoose(cable);
+			graph.store().plugLoose(new LooseCable(new SocketRef(to, cable.socket().socket()), cable.color(), cable.clips()));
 		}
 	}
 

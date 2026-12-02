@@ -89,11 +89,11 @@ public final class LooseAim {
 			Predicate<LooseCable> loaded) {
 		LooseCable best = null;
 		double distance = LooseTail.LENGTH;
-		for (LooseCable cable : graph.allLoose()) {
+		for (LooseCable cable : graph.loose().all()) {
 			if (!near(cable.end().spot(), hit) || !loaded.test(cable)) {
 				continue;
 			}
-			Vec previous = previous(graph.spot(cable.socket()), cable.clips());
+			Vec previous = previous(graph.store().spot(cable.socket()), cable.clips());
 			double d = distance(previous, cable.end().spot(), ground, hit);
 			if (d <= distance) {
 				distance = d;

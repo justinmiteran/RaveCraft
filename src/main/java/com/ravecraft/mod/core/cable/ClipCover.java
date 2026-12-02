@@ -26,11 +26,11 @@ public final class ClipCover {
 	 * @return true when a clip, on a cable between two sockets or a loose one, sits in that cell
 	 */
 	public static boolean covered(CableGraph graph, DevicePos cell) {
-		if (Stream.of(ClipFace.values()).map(face -> host(cell, face)).noneMatch(graph.clipHosts()::contains)) {
+		if (Stream.of(ClipFace.values()).map(face -> host(cell, face)).noneMatch(graph.clips().hosts()::contains)) {
 			return false;
 		}
 		Stream<Clip> clips = Stream.concat(graph.all().stream().flatMap(segment -> segment.clips().stream()),
-				graph.allLoose().stream().flatMap(cable -> cable.clips().stream()));
+				graph.loose().all().stream().flatMap(cable -> cable.clips().stream()));
 		return clips.anyMatch(clip -> cell(clip).equals(cell));
 	}
 

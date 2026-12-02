@@ -37,12 +37,12 @@ class CableUnclipsTest {
 	}
 
 	private ClipHit hit(Clip clip) {
-		return graph.clipAt(clip.host(), clip.face(), clip.spot(), ClipHit.REACH).orElseThrow();
+		return graph.clips().at(clip.host(), clip.face(), clip.spot(), ClipHit.REACH).orElseThrow();
 	}
 
 	private int worldUnits() {
 		return graph.all().stream().mapToInt(CableUnits::of).sum()
-				+ graph.allLoose().stream().mapToInt(CableUnits::of).sum();
+				+ graph.loose().all().stream().mapToInt(CableUnits::of).sum();
 	}
 
 	@Test
@@ -65,38 +65,38 @@ class CableUnclipsTest {
 		ClipLoss loss = CableUnclips.one(graph, hit(clips.get(1)), SHORT).orElseThrow();
 		assertEquals(0, loss.dropped(), "the clip pays the second piece");
 		assertTrue(graph.all().isEmpty());
-		assertEquals(List.of(clips.get(0)), graph.loose(socket(0)).orElseThrow().clips());
-		assertEquals(List.of(clips.get(2)), graph.loose(socket(6)).orElseThrow().clips());
+		assertEquals(List.of(clips.get(0)), graph.loose().at(socket(0)).orElseThrow().clips());
+		assertEquals(List.of(clips.get(2)), graph.loose().at(socket(6)).orElseThrow().clips());
 		assertEquals(before, worldUnits() + loss.dropped());
 	}
 
 	@Test
 	void theLoneClipOfALooseCableTakesTheWholeCable() {
 		List<Clip> clips = clips(1.5);
-		graph.leave(end(0), RED, clips, LIMITS);
+		graph.loose().leave(end(0), RED, clips, LIMITS);
 		ClipLoss loss = CableUnclips.one(graph, hit(clips.get(0)), LIMITS).orElseThrow();
 		assertEquals(2, loss.dropped());
-		assertTrue(graph.allLoose().isEmpty());
+		assertTrue(graph.loose().all().isEmpty());
 		assertTrue(graph.devices().isEmpty());
 	}
 
 	@Test
 	void oneClipOffALooseCableKeepsTheOthers() {
 		List<Clip> clips = clips(1.5, 2.5, 3.5);
-		graph.leave(end(0), RED, clips, LIMITS);
+		graph.loose().leave(end(0), RED, clips, LIMITS);
 		ClipLoss loss = CableUnclips.one(graph, hit(clips.get(1)), LIMITS).orElseThrow();
 		assertEquals(1, loss.dropped());
-		assertEquals(List.of(clips.get(0), clips.get(2)), graph.loose(socket(0)).orElseThrow().clips());
+		assertEquals(List.of(clips.get(0), clips.get(2)), graph.loose().at(socket(0)).orElseThrow().clips());
 	}
 
 	@Test
 	void onlyTheAimedClipGoesWhenAnEqualOneIsOnTheCable() {
 		Clip twice = clipAt(1.5);
 		List<Clip> clips = List.of(twice, clipAt(2.5), new Clip(twice.host(), twice.face(), twice.spot()));
-		graph.leave(end(0), RED, clips, LIMITS);
+		graph.loose().leave(end(0), RED, clips, LIMITS);
 		ClipLoss loss = CableUnclips.one(graph, new ClipHit(socket(0), 0, true), LIMITS).orElseThrow();
 		assertEquals(1, loss.dropped());
-		assertEquals(2, graph.loose(socket(0)).orElseThrow().clips().size());
+		assertEquals(2, graph.loose().at(socket(0)).orElseThrow().clips().size());
 	}
 
 	@Test
@@ -113,11 +113,11 @@ class CableUnclipsTest {
 	@Test
 	void theWholeLooseCableComesBack() {
 		List<Clip> clips = clips(1.5, 2.5);
-		graph.leave(end(0), RED, clips, LIMITS);
+		graph.loose().leave(end(0), RED, clips, LIMITS);
 		ClipLoss loss = CableUnclips.whole(graph, hit(clips.get(0))).orElseThrow();
 		assertEquals(3, loss.dropped());
 		assertEquals(List.of(new DevicePos(0, 0, 0)), loss.ends());
-		assertTrue(graph.allLoose().isEmpty());
+		assertTrue(graph.loose().all().isEmpty());
 	}
 
 	@Test

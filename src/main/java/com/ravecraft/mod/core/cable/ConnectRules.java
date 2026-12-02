@@ -1,0 +1,92 @@
+package com.ravecraft.mod.core.cable;
+
+import com.ravecraft.mod.core.acoustics.Vec;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Whether a cable may be laid between two sockets: its spans must fit, both sockets must be free, and the two
+ * systems must be able to become one (not already linked, one media player at most, and no more speakers than the
+ * limit).
+ */
+final class ConnectRules {
+	private final CableStore store;
+	private final CableSystems systems;
+
+	/**
+	 * Rules over the cables of {@code store}.
+	 *
+	 * @param store the graph's cables
+	 * @param systems the systems they form
+	 */
+	ConnectRules(CableStore store, CableSystems systems) {
+		this.store = store;
+		this.systems = systems;
+	}
+
+	/**
+	 * Why a cable may not be laid between {@code a} and {@code b}, or {@link ConnectResult#CONNECTED}.
+	 *
+	 * @param a one end
+	 * @param b the other end
+	 * @param clips the clips, ordered from {@code a} to {@code b}
+	 * @param limits the server's limits
+	 * @return the verdict
+	 */
+	ConnectResult check(CableEnd a, CableEnd b, List<Clip> clips, CableLimits limits) {
+		Vec from = SocketSpots.of(a.device(), a.socket().pos(), a.socket().socket());
+		Vec to = SocketSpots.of(b.device(), b.socket().pos(), b.socket().socket());
+		if (!CableSpans.fits(CableSpans.points(from, clips, to), limits.maxLength())) {
+			return ConnectResult.TOO_FAR;
+		}
+		if (store.taken(a.socket()) || store.taken(b.socket())) {
+			return ConnectResult.NO_FREE_SOCKET;
+		}
+		return checkSystems(a, b, limits.maxSpeakers());
+	}
+
+	/** Whether the systems of {@code a} and {@code b} may become one. */
+	private ConnectResult checkSystems(CableEnd a, CableEnd b, int maxSpeakers) {
+		Map<DevicePos, Device> first = devicesWith(a);
+		Map<DevicePos, Device> second = devicesWith(b);
+		if (first.containsKey(b.socket().pos())) {
+			return ConnectResult.ALREADY_LINKED;
+		}
+		long players = first.values().stream().filter(Device::isPlayer).count()
+				+ second.values().stream().filter(Device::isPlayer).count();
+		if (players > 1) {
+			return ConnectResult.TWO_PLAYERS;
+		}
+		boolean tooMany = players == 1 && first.size() + second.size() - 1 > maxSpeakers;
+		return tooMany ? ConnectResult.TOO_MANY : ConnectResult.CONNECTED;
+	}
+
+	/** The devices of the system {@code end} belongs to, with the device of {@code end} itself. */
+	private Map<DevicePos, Device> devicesWith(CableEnd end) {
+		Map<DevicePos, Device> found = new TreeMap<>();
+		for (DevicePos pos : systems.system(end.socket().pos())) {
+			Device known = store.device(pos);
+			found.put(pos, known == null ? end.device() : known);
+		}
+		return found;
+	}
+
+	/**
+	 * Why a cable may not be left hanging from {@code start}, or {@link ConnectResult#CONNECTED}.
+	 *
+	 * @param start the socket and its device
+	 * @param cable the loose cable it would hold
+	 * @param limits the server's limits
+	 * @return the verdict
+	 */
+	ConnectResult checkLoose(CableEnd start, LooseCable cable, CableLimits limits) {
+		if (store.taken(start.socket())) {
+			return ConnectResult.NO_FREE_SOCKET;
+		}
+		List<Clip> clips = cable.clips();
+		Vec from = SocketSpots.of(start.device(), start.socket().pos(), start.socket().socket());
+		List<Vec> points = CableSpans.points(from, clips.subList(0, clips.size() - 1), cable.end().spot());
+		return CableSpans.fits(points, limits.maxLength()) ? ConnectResult.CONNECTED : ConnectResult.TOO_FAR;
+	}
+}

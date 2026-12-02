@@ -104,13 +104,13 @@ public final class LooseCableGesture {
 
 	/** The colour of the cable a clip belongs to. */
 	private static Optional<Integer> colorOf(CableGraph graph, ClipHit hit) {
-		return hit.loose() ? graph.loose(hit.owner()).map(LooseCable::color)
+		return hit.loose() ? graph.loose().at(hit.owner()).map(LooseCable::color)
 				: graph.at(hit.owner()).map(segment -> segment.color());
 	}
 
 	/** Whether a clip is the free end of a loose cable. */
 	private static boolean isEnd(CableGraph graph, ClipHit hit) {
-		return hit.loose() && graph.loose(hit.owner()).filter(cable -> cable.clips().size() - 1 == hit.index())
+		return hit.loose() && graph.loose().at(hit.owner()).filter(cable -> cable.clips().size() - 1 == hit.index())
 				.isPresent();
 	}
 
@@ -132,7 +132,7 @@ public final class LooseCableGesture {
 		Optional<ClipHit> exact = network.clipAt(pos, face, hit);
 		Optional<ClipHit> aimed = exact.isPresent() ? exact.filter(clip -> isEnd(network.graph(), clip))
 				: looseEndNear(player, network, hit);
-		Optional<LooseCable> cable = aimed.flatMap(clip -> network.graph().loose(clip.owner()));
+		Optional<LooseCable> cable = aimed.flatMap(clip -> network.graph().loose().at(clip.owner()));
 		if (cable.isEmpty()) {
 			return null;
 		}

@@ -39,7 +39,7 @@ public class LooseCableGameTest {
 	static Optional<LooseCable> loose(GameTestHelper h) {
 		var graph = CableNetworkGameTest.network(h).graph();
 		var pos = CableDevice.pos(h.absolutePos(TOP));
-		return graph.allLoose().stream().filter(cable -> cable.socket().pos().equals(pos)).findFirst();
+		return graph.loose().all().stream().filter(cable -> cable.socket().pos().equals(pos)).findFirst();
 	}
 
 	static int carried(ServerPlayer player) {
@@ -284,7 +284,7 @@ public class LooseCableGameTest {
 	static int world(GameTestHelper h) {
 		var graph = CableNetworkGameTest.network(h).graph();
 		return graph.all().stream().mapToInt(CableUnits::of).sum()
-				+ graph.allLoose().stream().mapToInt(CableUnits::of).sum();
+				+ graph.loose().all().stream().mapToInt(CableUnits::of).sum();
 	}
 
 	static int everything(GameTestHelper h, ServerPlayer player) {
@@ -293,6 +293,6 @@ public class LooseCableGameTest {
 
 	static Optional<LooseCable> looseAt(GameTestHelper h, BlockPos device) {
 		return CableNetworkGameTest.network(h).graph()
-				.loose(new SocketRef(CableDevice.pos(h.absolutePos(device)), 0));
+				.loose().at(new SocketRef(CableDevice.pos(h.absolutePos(device)), 0));
 	}
 }

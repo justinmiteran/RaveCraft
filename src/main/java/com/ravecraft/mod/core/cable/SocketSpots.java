@@ -2,8 +2,6 @@ package com.ravecraft.mod.core.cable;
 
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import java.util.EnumMap;
-import java.util.Map;
 import java.util.OptionalInt;
 
 /** Where the two sockets of each device are, to the pixel. */
@@ -11,13 +9,23 @@ public final class SocketSpots {
 	private static final double PIXELS = 16;
 	private static final double AIM_RADIUS = 2.5 / PIXELS;
 	private static final Spots PLAYER = new Spots(4.5, 11.5, 2.5, 15);
-	private static final Map<SpeakerKind, Spots> SPEAKERS = new EnumMap<>(Map.of(
-			SpeakerKind.RUBBER_TOP, new Spots(5.5, 10.5, 7.5, 14),
-			SpeakerKind.RUBBER_SUB, new Spots(5.5, 10.5, 7.5, 16),
-			SpeakerKind.MOLDED_TOP, new Spots(5.5, 10.5, 7.5, 14),
-			SpeakerKind.MOLDED_SUB, new Spots(5.5, 10.5, 9.5, 16)));
+	private static final Spots RUBBER_TOP = new Spots(5.5, 10.5, 7.5, 14);
+	private static final Spots RUBBER_SUB = new Spots(5.5, 10.5, 7.5, 16);
+	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14);
+	private static final Spots MOLDED_SUB = new Spots(5.5, 10.5, 9.5, 16);
 
 	private SocketSpots() {
+	}
+
+	/** The sockets of a speaker; only the PA speakers have some. */
+	private static Spots speaker(SpeakerKind kind) {
+		return switch (kind) {
+			case RUBBER_TOP -> RUBBER_TOP;
+			case RUBBER_SUB -> RUBBER_SUB;
+			case MOLDED_TOP -> MOLDED_TOP;
+			case MOLDED_SUB -> MOLDED_SUB;
+			case PORTABLE, PARTY -> throw new IllegalArgumentException("A " + kind + " speaker has no sockets");
+		};
 	}
 
 	/** The sockets of a device facing north, in pixels: {@code x0} is socket 0, {@code x1} socket 1. */
@@ -33,7 +41,7 @@ public final class SocketSpots {
 	 * @return the centre of the socket
 	 */
 	public static Vec of(Device device, DevicePos pos, int socket) {
-		Spots spots = device.kind().map(SPEAKERS::get).orElse(PLAYER);
+		Spots spots = device.kind().map(SocketSpots::speaker).orElse(PLAYER);
 		double x = socket == 0 ? spots.x0 : spots.x1;
 		return turned(device.facing(), pos, x, spots);
 	}

@@ -154,7 +154,7 @@ public class CableClipBlockGameTest {
 		Lay lay = new Lay(new SocketRef(core(h, TOP), 0), RED, List.of());
 		ConnectResult result = network(h).join(h.absolutePos(TOP), 0, lay, player);
 		h.assertValueEqual(result, ConnectResult.CONNECTED, "rejoined");
-		h.assertTrue(network(h).graph().loose(player).isEmpty(), "no loose end left");
+		h.assertTrue(network(h).graph().loose().at(player).isEmpty(), "no loose end left");
 		h.assertTrue(network(h).graph().at(player).isPresent(), "a complete cable");
 		h.succeed();
 	}
@@ -167,7 +167,7 @@ public class CableClipBlockGameTest {
 		SocketRef player = new SocketRef(core(h, PLAYER), 0);
 		h.assertValueEqual(network(h).resume(player).map(cable -> cable.clips()), Optional.of(List.of(clip)),
 				"cable resumed");
-		h.assertTrue(network(h).graph().loose(player).isEmpty(), "no loose end left");
+		h.assertTrue(network(h).graph().loose().at(player).isEmpty(), "no loose end left");
 		h.assertTrue(network(h).resume(player).isEmpty(), "nothing to resume twice");
 		h.succeed();
 	}
@@ -186,9 +186,9 @@ public class CableClipBlockGameTest {
 		h.assertValueEqual(result, ConnectResult.CONNECTED, "cable held by three clips");
 		h.getLevel().setBlock(h.absolutePos(new BlockPos(1, 11, 1)), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		h.runAfterDelay(2, () -> {
-			h.assertValueEqual(network(h).graph().loose(new SocketRef(core(h, low), 0)).map(c -> c.clips()),
+			h.assertValueEqual(network(h).graph().loose().at(new SocketRef(core(h, low), 0)).map(c -> c.clips()),
 					Optional.of(List.of(first)), "loose end at the low device");
-			h.assertValueEqual(network(h).graph().loose(new SocketRef(core(h, high), 0)).map(c -> c.clips()),
+			h.assertValueEqual(network(h).graph().loose().at(new SocketRef(core(h, high), 0)).map(c -> c.clips()),
 					Optional.of(List.of(last)), "loose end at the high device");
 			h.assertValueEqual(cablesAround(h, new BlockPos(1, 11, 1)), 0, "cables dropped at the block");
 			h.succeed();

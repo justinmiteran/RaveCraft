@@ -73,7 +73,7 @@ public class LooseCableSocketGameTest {
 	private static int world(GameTestHelper h) {
 		var graph = CableNetworkGameTest.network(h).graph();
 		return graph.all().stream().mapToInt(CableUnits::of).sum()
-				+ graph.allLoose().stream().mapToInt(CableUnits::of).sum();
+				+ graph.loose().all().stream().mapToInt(CableUnits::of).sum();
 	}
 
 	@GameTest
@@ -98,7 +98,7 @@ public class LooseCableSocketGameTest {
 		clickSocket(h, player, TOP, 0, stack);
 		var graph = CableNetworkGameTest.network(h).graph();
 		h.assertTrue(graph.at(socket(h, TOP, 1)).isPresent(), "the cable plugs into the free socket");
-		h.assertTrue(graph.loose(socket(h, TOP, 0)).isPresent(), "the loose cable stays");
+		h.assertTrue(graph.loose().at(socket(h, TOP, 0)).isPresent(), "the loose cable stays");
 		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
@@ -111,7 +111,7 @@ public class LooseCableSocketGameTest {
 		ServerPlayer player = Clicks.player(h);
 		int before = world(h) + carried(player, RED);
 		clickSocket(h, player, TOP, 0, ItemStack.EMPTY);
-		h.assertTrue(CableNetworkGameTest.network(h).graph().loose(socket(h, TOP, 0)).isEmpty(), "loose cable gone");
+		h.assertTrue(CableNetworkGameTest.network(h).graph().loose().at(socket(h, TOP, 0)).isEmpty(), "loose cable gone");
 		h.assertValueEqual(carried(player, RED), 2, "red cables carried: one clip and one piece");
 		h.assertValueEqual(world(h) + carried(player, RED), before, "units");
 		SharedQueueGameTest.leave(h, player);

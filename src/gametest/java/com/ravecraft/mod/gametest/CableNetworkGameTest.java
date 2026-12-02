@@ -190,7 +190,7 @@ public class CableNetworkGameTest {
 		chain(h);
 		Tag saved = CableCodecs.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();
 		CableGraph read = CableCodecs.GRAPH.parse(NbtOps.INSTANCE, saved).getOrThrow();
-		h.assertValueEqual(read.speakers(core(h, PLAYER)), List.of(core(h, TOP), core(h, SUB)), "speakers read");
+		h.assertValueEqual(read.systems().speakers(core(h, PLAYER)), List.of(core(h, TOP), core(h, SUB)), "speakers read");
 		h.assertTrue(network(h).isDirty(), "to be saved");
 		h.assertValueEqual(network(h).loadedSpeakers(h.absolutePos(PLAYER)),
 				List.of(h.absolutePos(TOP), h.absolutePos(SUB)), "loaded speakers");

@@ -109,7 +109,7 @@ public final class CableNetwork extends SavedData {
 			return;
 		}
 		CableNetwork network = level.getDataStorage().get(TYPE);
-		if (network != null && !network.graph.clipHosts().isEmpty()) {
+		if (network != null && !network.graph.clips().hosts().isEmpty()) {
 			network.level = level;
 			network.blockChanged(pos);
 		}
@@ -122,7 +122,7 @@ public final class CableNetwork extends SavedData {
 	 */
 	public void blockChanged(BlockPos pos) {
 		DevicePos host = CableDevice.pos(pos);
-		if (graph.clipHosts().contains(host)) {
+		if (graph.clips().hosts().contains(host)) {
 			changes.clipHost(host);
 		}
 	}
@@ -135,7 +135,7 @@ public final class CableNetwork extends SavedData {
 	void clipLost(DevicePos host) {
 		BlockPos pos = CableDevice.blockPos(host);
 		BlockState state = level().getBlockState(pos);
-		for (ClipLoss loss : graph.loseClipsAt(host,
+		for (ClipLoss loss : graph.clips().loseAt(host,
 				face -> !state.isFaceSturdy(level(), pos, Direction.valueOf(face.name())), limits())) {
 			if (loss.dropped() > 0) {
 				changes.drop(host, loss.color(), loss.dropped());
@@ -226,7 +226,7 @@ public final class CableNetwork extends SavedData {
 		if (start.isEmpty()) {
 			return ConnectResult.NO_FREE_SOCKET;
 		}
-		ConnectResult result = graph.leave(start.get(), color, clips, limits());
+		ConnectResult result = graph.loose().leave(start.get(), color, clips, limits());
 		if (result == ConnectResult.CONNECTED) {
 			touched(CableDevice.pos(device));
 		}
@@ -240,7 +240,7 @@ public final class CableNetwork extends SavedData {
 	 * @return the cable that was there
 	 */
 	public Optional<LooseCable> resume(SocketRef socket) {
-		Optional<LooseCable> resumed = graph.resume(socket);
+		Optional<LooseCable> resumed = graph.loose().resume(socket);
 		resumed.ifPresent(cable -> touched(socket.pos()));
 		return resumed;
 	}
@@ -255,7 +255,7 @@ public final class CableNetwork extends SavedData {
 		Optional<Segment> laid = hit.loose() ? Optional.empty() : graph.at(hit.owner());
 		Cut cut;
 		try {
-			cut = graph.pick(hit);
+			cut = graph.clips().pick(hit);
 		} catch (IllegalArgumentException gone) {
 			return Optional.empty();
 		}
@@ -281,7 +281,7 @@ public final class CableNetwork extends SavedData {
 		if (from.isEmpty()) {
 			return ConnectResult.NO_FREE_SOCKET;
 		}
-		ConnectResult result = graph.join(from.get(), lay, looseSocket, limits());
+		ConnectResult result = graph.loose().join(from.get(), lay, looseSocket, limits());
 		if (result == ConnectResult.CONNECTED) {
 			touched(CableDevice.pos(start));
 			touched(looseSocket.pos());
@@ -298,7 +298,7 @@ public final class CableNetwork extends SavedData {
 	 * @return the nearest clip of that face within {@link ClipHit#REACH}, if any
 	 */
 	public Optional<ClipHit> clipAt(BlockPos host, Direction face, Vec3 hit) {
-		return graph.clipAt(CableDevice.pos(host), ClipFace.valueOf(face.name()), new Vec(hit.x, hit.y, hit.z),
+		return graph.clips().at(CableDevice.pos(host), ClipFace.valueOf(face.name()), new Vec(hit.x, hit.y, hit.z),
 				ClipHit.REACH);
 	}
 
@@ -346,7 +346,7 @@ public final class CableNetwork extends SavedData {
 	/** Takes the device at {@code pos} out of the graph: its cables with clips stay loose, the others drop. */
 	void removed(DevicePos pos) {
 		List<Segment> held = graph.segments(pos);
-		Removal removal = graph.remove(pos);
+		Removal removal = graph.moves().remove(pos);
 		for (CableDrop drop : removal.drops()) {
 			changes.drop(pos, drop.color(), drop.count());
 		}
@@ -363,7 +363,7 @@ public final class CableNetwork extends SavedData {
 	 * @return false when a cable would be too long
 	 */
 	public boolean canMove(BlockPos from, BlockPos to) {
-		return graph.canMove(CableDevice.pos(from), CableDevice.pos(to), limits());
+		return graph.moves().canMove(CableDevice.pos(from), CableDevice.pos(to), limits());
 	}
 
 	/**
@@ -379,7 +379,7 @@ public final class CableNetwork extends SavedData {
 		}
 		DevicePos source = CableDevice.pos(from);
 		DevicePos target = CableDevice.pos(to);
-		graph.move(source, target);
+		graph.moves().move(source, target);
 		graph.segments(target).forEach(this::touchedEnds);
 		touched(target);
 		touched(source);
@@ -411,7 +411,7 @@ public final class CableNetwork extends SavedData {
 	 * @return its loaded speakers: those of output 0, then those of output 1, nearest first
 	 */
 	public List<BlockPos> loadedSpeakers(BlockPos player) {
-		return graph.speakers(CableDevice.pos(player)).stream().map(CableDevice::blockPos)
+		return graph.systems().speakers(CableDevice.pos(player)).stream().map(CableDevice::blockPos)
 				.filter(pos -> CableChanges.device(level(), pos).isPresent()).toList();
 	}
 
@@ -427,7 +427,7 @@ public final class CableNetwork extends SavedData {
 		for (int socket = 0; socket <= 1; socket++) {
 			SocketRef near = new SocketRef(device, socket);
 			graph.at(near).map(segment -> view(near, segment)).ifPresent(views::add);
-			graph.loose(near).map(this::view).ifPresent(views::add);
+			graph.loose().at(near).map(this::view).ifPresent(views::add);
 		}
 		return views;
 	}

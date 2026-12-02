@@ -61,7 +61,7 @@ class CableCodecsTest {
 		CableGraph read = decoded(encoded(graph));
 		assertEquals(graph.devices(), read.devices());
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
-		assertEquals(List.of(at(2), at(4)), read.output(at(0), 0));
+		assertEquals(List.of(at(2), at(4)), read.systems().output(at(0), 0));
 		assertEquals(Optional.of(PLAYER), read.device(at(0)));
 	}
 
@@ -81,7 +81,7 @@ class CableCodecsTest {
 			}
 		}
 		CableGraph read = decoded(json);
-		assertEquals(List.of(at(2)), read.output(at(0), 0));
+		assertEquals(List.of(at(2)), read.systems().output(at(0), 0));
 		assertEquals(Set.of(at(0), at(2)), read.devices().keySet());
 	}
 
@@ -124,30 +124,30 @@ class CableCodecsTest {
 		json.remove("loose");
 		CableGraph read = decoded(json);
 		assertEquals(Set.copyOf(chain().all()), Set.copyOf(read.all()));
-		assertTrue(read.allLoose().isEmpty());
+		assertTrue(read.loose().all().isEmpty());
 	}
 
 	@Test
 	void looseCablesSurviveASave() {
 		CableGraph graph = chain();
-		graph.leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
+		graph.loose().leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
 		CableGraph read = decoded(encoded(graph));
-		assertEquals(List.copyOf(graph.allLoose()), List.copyOf(read.allLoose()));
-		assertEquals(1, read.allLoose().size());
+		assertEquals(List.copyOf(graph.loose().all()), List.copyOf(read.loose().all()));
+		assertEquals(1, read.loose().all().size());
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
 	}
 
 	@Test
 	void aCorruptLooseCableIsSkippedAndTheRestLoads() {
 		CableGraph graph = chain();
-		graph.leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
+		graph.loose().leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
 		JsonObject json = encoded(graph).getAsJsonObject();
 		JsonObject empty = new JsonObject();
 		empty.add("socket", json.getAsJsonArray("loose").get(0).getAsJsonObject().get("socket"));
 		empty.add("clips", new com.google.gson.JsonArray());
 		json.getAsJsonArray("loose").add(empty);
 		CableGraph read = decoded(json);
-		assertEquals(1, read.allLoose().size());
+		assertEquals(1, read.loose().all().size());
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
 	}
 
@@ -155,14 +155,14 @@ class CableCodecsTest {
 	void aLooseCableOnATakenSocketIsSkipped() {
 		CableGraph graph = chain();
 		JsonObject json = encoded(graph).getAsJsonObject();
-		graph.leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
+		graph.loose().leave(end(4, 1, SUB), ORANGE, CLIPS, CableLimits.DEFAULT);
 		JsonObject loose = encoded(graph).getAsJsonObject().getAsJsonArray("loose").get(0).getAsJsonObject();
 		loose.add("socket", json.getAsJsonArray("cables").get(0).getAsJsonObject().get("a"));
 		com.google.gson.JsonArray array = new com.google.gson.JsonArray();
 		array.add(loose);
 		json.add("loose", array);
 		CableGraph read = decoded(json);
-		assertTrue(read.allLoose().isEmpty());
+		assertTrue(read.loose().all().isEmpty());
 		assertEquals(2, read.all().size());
 	}
 

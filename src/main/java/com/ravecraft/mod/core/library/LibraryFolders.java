@@ -1,15 +1,10 @@
 package com.ravecraft.mod.core.library;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The folders the player chose to show in the library, and the subfolders of those they excluded (hidden from the
@@ -17,7 +12,6 @@ import org.jspecify.annotations.Nullable;
  */
 public final class LibraryFolders {
 	public static final int MAX = 32;
-	private static final Gson GSON = new Gson();
 	private static final LibraryFolders EMPTY = new LibraryFolders(List.of(), List.of());
 
 	/** The outcome of adding a folder. */
@@ -34,7 +28,13 @@ public final class LibraryFolders {
 	private final List<Path> paths;
 	private final List<Path> excluded;
 
-	private LibraryFolders(List<Path> paths, List<Path> excluded) {
+	/**
+	 * The given lists, as they are: callers have normalized them and checked the exclusions.
+	 *
+	 * @param paths the chosen folders
+	 * @param excluded the excluded folders
+	 */
+	LibraryFolders(List<Path> paths, List<Path> excluded) {
 		this.paths = List.copyOf(paths);
 		this.excluded = List.copyOf(excluded);
 	}
@@ -90,8 +90,8 @@ public final class LibraryFolders {
 	 * @return what the addition did
 	 */
 	public Added add(Path path) {
-		List<Path> added = addTo(paths, path.toAbsolutePath().normalize());
-		return added == null ? new Added(refusal(paths, path), this)
+		List<Path> added = FolderLists.addTo(paths, path.toAbsolutePath().normalize());
+		return added == null ? new Added(FolderLists.refusal(paths, path), this)
 				: new Added(added.size() <= paths.size() ? Result.REPLACED_CHILDREN : Result.ADDED,
 						new LibraryFolders(added, excluded));
 	}
@@ -104,11 +104,11 @@ public final class LibraryFolders {
 	 */
 	public Added exclude(Path path) {
 		Path folder = path.toAbsolutePath().normalize();
-		if (!insideChosen(paths, folder)) {
+		if (!FolderLists.insideChosen(paths, folder)) {
 			return new Added(Result.OUTSIDE_CHOSEN, this);
 		}
-		List<Path> added = addTo(excluded, folder);
-		return added == null ? new Added(refusal(excluded, folder), this)
+		List<Path> added = FolderLists.addTo(excluded, folder);
+		return added == null ? new Added(FolderLists.refusal(excluded, folder), this)
 				: new Added(added.size() <= excluded.size() ? Result.REPLACED_CHILDREN : Result.ADDED,
 						new LibraryFolders(paths, added));
 	}
@@ -175,7 +175,7 @@ public final class LibraryFolders {
 				}
 			}
 		}
-		open.sort(java.util.Comparator.comparingInt(Path::getNameCount));
+		open.sort(Comparator.comparingInt(Path::getNameCount));
 		return open;
 	}
 
@@ -217,132 +217,6 @@ public final class LibraryFolders {
 		return new LibraryFolders(kept, keptExcluded);
 	}
 
-	/**
-	 * {@code list} with {@code folder} added in place of the entries inside it, or null when it is already there,
-	 * inside an entry, or the list is full.
-	 */
-	private static @Nullable List<Path> addTo(List<Path> list, Path folder) {
-		for (Path existing : list) {
-			if (folder.startsWith(existing)) {
-				return null;
-			}
-		}
-		List<Path> kept = new ArrayList<>();
-		for (Path existing : list) {
-			if (!existing.startsWith(folder)) {
-				kept.add(existing);
-			}
-		}
-		if (kept.size() == list.size() && list.size() >= MAX) {
-			return null;
-		}
-		kept.add(folder);
-		return kept;
-	}
-
-	/** Why {@link #addTo} refused {@code path}. */
-	private static Result refusal(List<Path> list, Path path) {
-		Path folder = path.toAbsolutePath().normalize();
-		if (list.contains(folder)) {
-			return Result.DUPLICATE;
-		}
-		for (Path existing : list) {
-			if (folder.startsWith(existing)) {
-				return Result.INSIDE_EXISTING;
-			}
-		}
-		return Result.FULL;
-	}
-
-	private static boolean insideChosen(List<Path> chosen, Path folder) {
-		for (Path root : chosen) {
-			if (folder.startsWith(root) && !folder.equals(root)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Malformed or unexpected JSON gives empty lists; bad entries are skipped, each list is capped at MAX, and
-	 * exclusions outside the chosen folders are dropped.
-	 *
-	 * @param json the saved text
-	 * @return the folders read
-	 */
-	public static LibraryFolders fromJson(String json) {
-		try {
-			JsonElement root = JsonParser.parseString(json);
-			if (!root.isJsonObject()) {
-				return EMPTY;
-			}
-			List<Path> folders = pathsOf(root.getAsJsonObject().get("folders"));
-			List<Path> excluded = new ArrayList<>();
-			for (Path hidden : pathsOf(root.getAsJsonObject().get("excluded"))) {
-				if (insideChosen(folders, hidden)) {
-					excluded.add(hidden);
-				}
-			}
-			return new LibraryFolders(folders, excluded);
-		} catch (RuntimeException e) {
-			return EMPTY;
-		}
-	}
-
-	/** The valid absolute paths of a JSON array, normalized, without duplicates, at most MAX. */
-	private static List<Path> pathsOf(@Nullable JsonElement array) {
-		List<Path> list = new ArrayList<>();
-		if (array == null || !array.isJsonArray()) {
-			return list;
-		}
-		for (JsonElement element : array.getAsJsonArray()) {
-			if (list.size() >= MAX) {
-				break;
-			}
-			Path path = absolute(element);
-			if (path != null && !list.contains(path)) {
-				list.add(path);
-			}
-		}
-		return list;
-	}
-
-	/** The normalized absolute path a JSON string holds; null for anything else, a blank or an invalid path. */
-	private static @Nullable Path absolute(JsonElement element) {
-		if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
-			return null;
-		}
-		String text = element.getAsString();
-		if (text.isBlank()) {
-			return null;
-		}
-		try {
-			Path raw = Path.of(text);
-			return raw.isAbsolute() ? raw.normalize() : null;
-		} catch (RuntimeException e) {
-			return null;
-		}
-	}
-
-	/**
-	 * The chosen and excluded folders as the JSON {@link #fromJson} reads.
-	 *
-	 * @return the JSON text
-	 */
-	public String toJson() {
-		JsonObject root = new JsonObject();
-		root.add("folders", array(paths));
-		root.add("excluded", array(excluded));
-		return GSON.toJson(root);
-	}
-
-	private static JsonArray array(List<Path> paths) {
-		JsonArray array = new JsonArray();
-		for (Path path : paths) {
-			array.add(path.toString());
-		}
-		return array;
-	}
 
 	/**
 	 * The user's Music folder when it exists, otherwise nothing.

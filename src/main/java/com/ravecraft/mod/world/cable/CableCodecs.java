@@ -16,6 +16,7 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.LooseCable;
+import com.ravecraft.mod.core.cable.SavedCables;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -73,7 +74,7 @@ public final class CableCodecs {
 	public static final Codec<CableGraph> GRAPH = RecordCodecBuilder.create(i -> i.group(
 			readable(PLACED).optionalFieldOf("devices", List.of()).forGetter(CableCodecs::placed),
 			readable(SEGMENT).optionalFieldOf("cables", List.of()).forGetter(graph -> List.copyOf(graph.all())),
-			readable(LOOSE).optionalFieldOf("loose", List.of()).forGetter(graph -> List.copyOf(graph.allLoose())))
+			readable(LOOSE).optionalFieldOf("loose", List.of()).forGetter(graph -> List.copyOf(graph.loose().all())))
 			.apply(i, CableCodecs::restore));
 
 	/** The cables of one device, as sent to clients. */
@@ -101,9 +102,9 @@ public final class CableCodecs {
 	private static CableGraph restore(List<Placed> placed, List<Segment> segments, List<LooseCable> loose) {
 		Map<DevicePos, Device> devices = placed.stream()
 				.collect(Collectors.toMap(Placed::pos, Placed::device, (first, second) -> first));
-		CableGraph graph = CableGraph.restore(devices, segments, loose);
-		if (graph.allLoose().size() < loose.size()) {
-			RaveCraft.LOGGER.warn("Skipped {} loose cables the saved cables cannot hold", loose.size() - graph.allLoose().size());
+		CableGraph graph = SavedCables.restore(devices, segments, loose);
+		if (graph.loose().all().size() < loose.size()) {
+			RaveCraft.LOGGER.warn("Skipped {} loose cables the saved cables cannot hold", loose.size() - graph.loose().all().size());
 		}
 		return graph;
 	}

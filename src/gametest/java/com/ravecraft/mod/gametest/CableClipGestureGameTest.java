@@ -136,7 +136,7 @@ public class CableClipGestureGameTest {
 		h.getLevel().destroyBlock(h.absolutePos(TOP), false);
 		h.runAfterDelay(3, () -> {
 			h.assertValueEqual(CableNetworkGameTest.dropped(h, RED), 0, "red cables dropped");
-			var hanging = CableNetworkGameTest.network(h).graph().loose(socket(h, PLAYER, 0));
+			var hanging = CableNetworkGameTest.network(h).graph().loose().at(socket(h, PLAYER, 0));
 			h.assertValueEqual(hanging.map(cable -> cable.clips().size()).orElse(0), 2, "clips left hanging");
 			h.succeed();
 		});

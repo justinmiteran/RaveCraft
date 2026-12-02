@@ -5,16 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.library.SourceNode.Kind;
-import java.io.IOException;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class LibraryIndexTest {
-	private static final Path ROOT = Path.of("music").toAbsolutePath();
+	static final Path ROOT = Path.of("music").toAbsolutePath();
 	private static final Path CHILL = ROOT.resolve("Chill");
 	private static final Path DEEP = CHILL.resolve("Deep");
 
@@ -26,7 +22,7 @@ class LibraryIndexTest {
 		return new SourceNode(path.toString(), Kind.PLAYLIST, path.getFileName().toString(), false);
 	}
 
-	private static LibraryIndex sample() {
+	static LibraryIndex sample() {
 		LibraryIndex index = new LibraryIndex(List.of(ROOT), List.of());
 		index.add(List.of(track(DEEP.resolve("b.mp3")), track(ROOT.resolve("a.ogg"))));
 		index.add(List.of(track(CHILL.resolve("c.flac")), playlist(CHILL.resolve("mix.m3u"))));
@@ -65,26 +61,6 @@ class LibraryIndexTest {
 		LibraryIndex big = sample();
 		big.finish(true);
 		assertTrue(big.truncated());
-	}
-
-	@Test
-	void writtenAndReadBackGivesTheSameIndex() throws IOException {
-		LibraryIndex index = sample();
-		index.finish(true);
-		StringWriter out = new StringWriter();
-		index.write(out);
-		LibraryIndex read = LibraryIndex.read(new StringReader(out.toString())).orElseThrow();
-		assertEquals(index.entries(), read.entries());
-		assertEquals(index.scope(), read.scope());
-		assertTrue(read.complete());
-		assertTrue(read.truncated());
-		assertEquals(3, read.countUnder(ROOT.toString()));
-	}
-
-	@Test
-	void aFileOfAnotherFormatIsNotRead() throws IOException {
-		assertEquals(Optional.empty(), LibraryIndex.read(new StringReader("something else\n")));
-		assertEquals(Optional.empty(), LibraryIndex.read(new StringReader("")));
 	}
 
 	@Test

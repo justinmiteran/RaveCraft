@@ -45,7 +45,7 @@ class NetworkSnapshotTest {
 	/** Player P; A then B on its output 0; C on its output 1. */
 	private static CableGraph twoOutputs() {
 		Map<DevicePos, Device> devices = Map.of(P, player(), A, top(), B, top(), C, top());
-		return CableGraph.restore(devices, List.of(link(P, 0, A, 0), link(A, 1, B, 0), link(P, 1, C, 0)));
+		return SavedCables.restore(devices, List.of(link(P, 0, A, 0), link(A, 1, B, 0), link(P, 1, C, 0)));
 	}
 
 	private static Map<DevicePos, Integer> ranks(NetworkSnapshot snapshot) {
@@ -70,7 +70,7 @@ class NetworkSnapshotTest {
 
 	@Test
 	void aSystemWithoutPlayerHasNoRanks() {
-		CableGraph graph = CableGraph.restore(Map.of(A, top(), B, top()), List.of(link(A, 1, B, 0)));
+		CableGraph graph = SavedCables.restore(Map.of(A, top(), B, top()), List.of(link(A, 1, B, 0)));
 		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, A).orElseThrow();
 		assertEquals(Map.of(A, NetworkSnapshot.NO_RANK, B, NetworkSnapshot.NO_RANK), ranks(snapshot));
 		assertFalse(snapshot.summary().player());
@@ -88,13 +88,13 @@ class NetworkSnapshotTest {
 	void looseCablesBelongToTheirDevice() {
 		List<Clip> clips = List.of(clipAt(5.5, 1.5, 0.5), clipAt(6.5, 1.5, 0.5));
 		LooseCable loose = new LooseCable(new SocketRef(B, 1), Segment.NO_COLOR, clips);
-		CableGraph graph = CableGraph.restore(Map.of(A, top(), B, top()), List.of(link(A, 1, B, 0)), List.of(loose));
+		CableGraph graph = SavedCables.restore(Map.of(A, top(), B, top()), List.of(link(A, 1, B, 0)), List.of(loose));
 		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, A).orElseThrow();
 		List<NetworkSnapshot.Wire> hanging = snapshot.wires().stream().filter(NetworkSnapshot.Wire::loose).toList();
 		assertEquals(1, hanging.size());
 		assertEquals(Optional.empty(), hanging.get(0).to());
 		assertEquals(clips, hanging.get(0).clips());
-		assertEquals(graph.spot(new SocketRef(B, 1)), hanging.get(0).from());
+		assertEquals(graph.store().spot(new SocketRef(B, 1)), hanging.get(0).from());
 		assertEquals(3, hanging.get(0).points());
 		assertEquals(1, snapshot.summary().loose());
 	}
@@ -110,7 +110,7 @@ class NetworkSnapshotTest {
 		Clip middle = clipAt((from.x() + to.x()) / 2, (from.y() + to.y()) / 2 + 3, (from.z() + to.z()) / 2);
 		Segment segment = new Segment(new SocketRef(player, 0), new SocketRef(speaker, 0), Segment.NO_COLOR,
 				List.of(middle));
-		CableGraph graph = CableGraph.restore(devices, List.of(segment));
+		CableGraph graph = SavedCables.restore(devices, List.of(segment));
 		long expected = Math.round(SocketSpots.distance(from, middle.spot()) + SocketSpots.distance(middle.spot(), to));
 		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, player).orElseThrow();
 		assertEquals(12, expected);
@@ -121,9 +121,9 @@ class NetworkSnapshotTest {
 	@Test
 	void aLoneDeviceIsNoSystem() {
 		CableGraph graph = new CableGraph();
-		graph.leave(new CableEnd(new SocketRef(A, 0), top()), Segment.NO_COLOR, List.of(clipAt(2.5, 1.5, 0.5)),
+		graph.loose().leave(new CableEnd(new SocketRef(A, 0), top()), Segment.NO_COLOR, List.of(clipAt(2.5, 1.5, 0.5)),
 				new CableLimits(12, 3, Segment.MAX_CLIPS));
-		graph.resume(new SocketRef(A, 0));
+		graph.loose().resume(new SocketRef(A, 0));
 		assertEquals(Optional.empty(), NetworkSnapshot.of(graph, A));
 		assertEquals(Optional.empty(), NetworkSnapshot.of(twoOutputs(), at(100)));
 	}
@@ -139,7 +139,7 @@ class NetworkSnapshotTest {
 			segments.add(new Segment(end, new SocketRef(speaker, 0), Segment.NO_COLOR));
 			end = new SocketRef(speaker, 0).opposite();
 		}
-		NetworkSnapshot snapshot = NetworkSnapshot.of(CableGraph.restore(devices, segments), at(20)).orElseThrow();
+		NetworkSnapshot snapshot = NetworkSnapshot.of(SavedCables.restore(devices, segments), at(20)).orElseThrow();
 		assertEquals(NetworkSnapshot.MAX_DEVICES, snapshot.devices().size());
 		assertTrue(snapshot.wires().size() <= NetworkSnapshot.MAX_WIRES);
 		assertEquals(70, snapshot.summary().speakers());
@@ -168,7 +168,7 @@ class NetworkSnapshotTest {
 			segments.add(new Segment(from, to, Segment.NO_COLOR, clips));
 			length += SocketSpots.distance(start, stop);
 		}
-		NetworkSnapshot snapshot = NetworkSnapshot.of(CableGraph.restore(devices, segments), at(0)).orElseThrow();
+		NetworkSnapshot snapshot = NetworkSnapshot.of(SavedCables.restore(devices, segments), at(0)).orElseThrow();
 		assertTrue(points(snapshot) <= NetworkSnapshot.MAX_POINTS);
 		assertTrue(snapshot.wires().size() < 39);
 		assertTrue(snapshot.summary().partial());
@@ -195,7 +195,7 @@ class NetworkSnapshotTest {
 	@Test
 	void looseWiresAndPlayerlessSystemsHaveNoPlace() {
 		Map<DevicePos, Device> devices = Map.of(A, top(), B, top());
-		CableGraph graph = CableGraph.restore(devices, List.of(link(A, 1, B, 0)));
+		CableGraph graph = SavedCables.restore(devices, List.of(link(A, 1, B, 0)));
 		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, A).orElseThrow();
 		assertTrue(snapshot.devices().stream().allMatch(node -> node.place().equals(ChainPlace.NONE)));
 		assertTrue(snapshot.wires().stream().allMatch(wire -> wire.place().equals(ChainPlace.NONE)));
@@ -204,7 +204,7 @@ class NetworkSnapshotTest {
 	@Test
 	void aLooseWireBehindAPlayerHasNoPlace() {
 		LooseCable loose = new LooseCable(new SocketRef(A, 1), Segment.NO_COLOR, List.of(clipAt(3.5, 1.5, 0.5)));
-		CableGraph graph = CableGraph.restore(Map.of(P, player(), A, top()), List.of(link(P, 0, A, 0)),
+		CableGraph graph = SavedCables.restore(Map.of(P, player(), A, top()), List.of(link(P, 0, A, 0)),
 				List.of(loose));
 		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, A).orElseThrow();
 		NetworkSnapshot.Wire hanging = snapshot.wires().stream().filter(NetworkSnapshot.Wire::loose).findFirst()

@@ -50,17 +50,17 @@ class CableCutsTest {
 	}
 
 	private int worldUnits() {
-		return graph.all().stream().mapToInt(CableUnits::of).sum() + graph.allLoose().stream().mapToInt(CableUnits::of).sum();
+		return graph.all().stream().mapToInt(CableUnits::of).sum() + graph.loose().all().stream().mapToInt(CableUnits::of).sum();
 	}
 
 	private List<ClipLoss> lose(int hostX) {
-		return graph.loseClipsAt(new DevicePos(hostX, 0, 1), face -> true, LIMITS);
+		return graph.clips().loseAt(new DevicePos(hostX, 0, 1), face -> true, LIMITS);
 	}
 
 	@Test
 	void pickingTheMiddleClipSendsTheShorterSideToTheHand() {
 		Segment segment = lay(0, 40, clips(8, 16, 24, 32));
-		Cut cut = graph.pick(new ClipHit(segment.a(), 2, false));
+		Cut cut = graph.clips().pick(new ClipHit(segment.a(), 2, false));
 		assertEquals(socket(40), cut.hand().start());
 		assertEquals(clips(32), cut.hand().clips());
 		LooseCable left = cut.left().orElseThrow();
@@ -69,14 +69,14 @@ class CableCutsTest {
 		assertEquals(0, cut.refund());
 		assertEquals(5, CableUnits.of(segment));
 		assertEquals(5, cut.hand().units() + left.units());
-		assertEquals(Optional.of(left), graph.loose(socket(0)));
+		assertEquals(Optional.of(left), graph.loose().at(socket(0)));
 		assertTrue(graph.all().isEmpty());
 	}
 
 	@Test
 	void aTieSendsSideAToTheHand() {
 		Segment segment = lay(0, 40, clips(10, 20, 30));
-		Cut cut = graph.pick(new ClipHit(segment.a(), 1, false));
+		Cut cut = graph.clips().pick(new ClipHit(segment.a(), 1, false));
 		assertEquals(socket(0), cut.hand().start());
 		assertEquals(clips(10), cut.hand().clips());
 		LooseCable left = cut.left().orElseThrow();
@@ -87,34 +87,34 @@ class CableCutsTest {
 	@Test
 	void pickingTheOnlyClipUnplugsTheOtherSide() {
 		Segment segment = lay(0, 20, clips(10));
-		Cut cut = graph.pick(new ClipHit(segment.a(), 0, false));
+		Cut cut = graph.clips().pick(new ClipHit(segment.a(), 0, false));
 		assertEquals(socket(0), cut.hand().start());
 		assertEquals(List.of(), cut.hand().clips());
 		assertEquals(Optional.empty(), cut.left());
 		assertEquals(1, cut.refund());
 		assertEquals(CableUnits.of(segment), cut.hand().units() + cut.refund());
 		assertTrue(graph.all().isEmpty());
-		assertTrue(graph.allLoose().isEmpty());
+		assertTrue(graph.loose().all().isEmpty());
 		assertTrue(graph.devices().isEmpty());
 	}
 
 	@Test
 	void rewindingALooseCableGivesBackTheClipsToTheEnd() {
-		graph.leave(end(0), RED, clips(10, 20, 30), LIMITS);
-		Cut cut = graph.pick(new ClipHit(socket(0), 1, true));
+		graph.loose().leave(end(0), RED, clips(10, 20, 30), LIMITS);
+		Cut cut = graph.clips().pick(new ClipHit(socket(0), 1, true));
 		assertEquals(socket(0), cut.hand().start());
 		assertEquals(clips(10), cut.hand().clips());
 		assertEquals(Optional.empty(), cut.left());
 		assertEquals(2, cut.refund());
 		assertEquals(4, cut.hand().units() + cut.refund());
-		assertTrue(graph.allLoose().isEmpty());
+		assertTrue(graph.loose().all().isEmpty());
 		assertTrue(graph.devices().isEmpty());
 	}
 
 	@Test
 	void rewindingTheFirstClipRestartsFromTheSocket() {
-		graph.leave(end(0), RED, clips(10, 20, 30), LIMITS);
-		Cut cut = graph.pick(new ClipHit(socket(0), 0, true));
+		graph.loose().leave(end(0), RED, clips(10, 20, 30), LIMITS);
+		Cut cut = graph.clips().pick(new ClipHit(socket(0), 0, true));
 		assertEquals(List.of(), cut.hand().clips());
 		assertEquals(3, cut.refund());
 	}
@@ -136,8 +136,8 @@ class CableCutsTest {
 		List<ClipLoss> losses = lose(20);
 		assertEquals(0, losses.get(0).dropped());
 		assertTrue(graph.all().isEmpty());
-		assertEquals(clips(10), graph.loose(socket(0)).orElseThrow().clips());
-		assertEquals(clips(30), graph.loose(socket(40)).orElseThrow().clips());
+		assertEquals(clips(10), graph.loose().at(socket(0)).orElseThrow().clips());
+		assertEquals(clips(30), graph.loose().at(socket(40)).orElseThrow().clips());
 	}
 
 	@Test
@@ -146,8 +146,8 @@ class CableCutsTest {
 		List<ClipLoss> losses = lose(10);
 		assertEquals(1, losses.get(0).dropped());
 		assertTrue(graph.all().isEmpty());
-		assertEquals(Optional.empty(), graph.loose(socket(0)));
-		assertEquals(clips(30, 20), graph.loose(socket(40)).orElseThrow().clips());
+		assertEquals(Optional.empty(), graph.loose().at(socket(0)));
+		assertEquals(clips(30, 20), graph.loose().at(socket(40)).orElseThrow().clips());
 		assertEquals(Optional.empty(), graph.device(at(0)));
 	}
 
@@ -166,26 +166,26 @@ class CableCutsTest {
 		lay(0, 40, held);
 		List<ClipLoss> losses = lose(20);
 		assertEquals(1, losses.get(0).dropped());
-		assertEquals(clips(10), graph.loose(socket(0)).orElseThrow().clips());
-		assertEquals(clips(30), graph.loose(socket(40)).orElseThrow().clips());
+		assertEquals(clips(10), graph.loose().at(socket(0)).orElseThrow().clips());
+		assertEquals(clips(30), graph.loose().at(socket(40)).orElseThrow().clips());
 		assertEquals(5, worldUnits() + losses.get(0).dropped());
 	}
 
 	@Test
 	void aLooseCableLosingItsEndKeepsTheDeviceSide() {
-		graph.leave(end(0), RED, clips(10, 20), LIMITS);
+		graph.loose().leave(end(0), RED, clips(10, 20), LIMITS);
 		List<ClipLoss> losses = lose(20);
 		assertEquals(1, losses.get(0).dropped());
 		assertEquals(List.of(at(0)), losses.get(0).ends());
-		assertEquals(clips(10), graph.loose(socket(0)).orElseThrow().clips());
+		assertEquals(clips(10), graph.loose().at(socket(0)).orElseThrow().clips());
 	}
 
 	@Test
 	void aLooseCableLosingAFarClipDropsTheRest() {
-		graph.leave(end(0), RED, clips(10, 20), LIMITS);
+		graph.loose().leave(end(0), RED, clips(10, 20), LIMITS);
 		List<ClipLoss> losses = lose(10);
 		assertEquals(3, losses.get(0).dropped());
-		assertTrue(graph.allLoose().isEmpty());
+		assertTrue(graph.loose().all().isEmpty());
 		assertTrue(graph.devices().isEmpty());
 	}
 
@@ -194,18 +194,18 @@ class CableCutsTest {
 		Segment segment = lay(0, 20, clips(10));
 		DevicePos host = new DevicePos(10, 0, 1);
 		Vec spot = clipAt(10).spot();
-		Optional<ClipHit> found = graph.clipAt(host, ClipFace.UP, new Vec(spot.x() + 2.0 / 16, spot.y(), spot.z()),
+		Optional<ClipHit> found = graph.clips().at(host, ClipFace.UP, new Vec(spot.x() + 2.0 / 16, spot.y(), spot.z()),
 				THREE_PIXELS);
 		assertEquals(Optional.of(new ClipHit(segment.a(), 0, false)), found);
 		assertEquals(Optional.empty(),
-				graph.clipAt(host, ClipFace.UP, new Vec(spot.x() + 4.0 / 16, spot.y(), spot.z()), THREE_PIXELS));
-		assertEquals(Optional.empty(), graph.clipAt(host, ClipFace.DOWN, spot, THREE_PIXELS));
+				graph.clips().at(host, ClipFace.UP, new Vec(spot.x() + 4.0 / 16, spot.y(), spot.z()), THREE_PIXELS));
+		assertEquals(Optional.empty(), graph.clips().at(host, ClipFace.DOWN, spot, THREE_PIXELS));
 	}
 
 	@Test
 	void clipAtFindsALooseClip() {
-		graph.leave(end(0), RED, clips(10), LIMITS);
+		graph.loose().leave(end(0), RED, clips(10), LIMITS);
 		assertEquals(Optional.of(new ClipHit(socket(0), 0, true)),
-				graph.clipAt(new DevicePos(10, 0, 1), ClipFace.UP, clipAt(10).spot(), THREE_PIXELS));
+				graph.clips().at(new DevicePos(10, 0, 1), ClipFace.UP, clipAt(10).spot(), THREE_PIXELS));
 	}
 }

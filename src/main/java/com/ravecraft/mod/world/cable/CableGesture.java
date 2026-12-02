@@ -147,7 +147,7 @@ public final class CableGesture {
 
 	/** Whether a cable, laid or loose, is plugged into {@code socket}. */
 	private static boolean taken(CableGraph graph, SocketRef socket) {
-		return graph.at(socket).isPresent() || graph.loose(socket).isPresent();
+		return graph.at(socket).isPresent() || graph.loose().at(socket).isPresent();
 	}
 
 	/** Drops the started cable, whose start socket another cable took meanwhile; its clips are given back. */

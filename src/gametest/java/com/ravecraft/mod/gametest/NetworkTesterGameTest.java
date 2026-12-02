@@ -313,7 +313,7 @@ public class NetworkTesterGameTest {
 		clickTail(h, player, loose.get(1));
 		h.assertValueEqual(LooseCableGameTest.world(h) + LooseCableGameTest.carried(player), before, "units");
 		h.assertValueEqual(CableNetworkGameTest.network(h).graph().segments(at(h, TOP)).size(), 1, "the laid cable");
-		h.assertTrue(CableNetworkGameTest.network(h).graph().loose(
+		h.assertTrue(CableNetworkGameTest.network(h).graph().loose().at(
 				new SocketRef(at(h, SUB), 0)).isPresent(), "the loose cable");
 		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
 		h.assertValueEqual(NetworkSelections.anchor(player), Optional.of(at(h, SUB)), "the last click selects");

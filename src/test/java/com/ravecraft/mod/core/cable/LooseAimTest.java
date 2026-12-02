@@ -56,8 +56,8 @@ class LooseAimTest {
 		Device top = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
 		Clip near = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1 + PIXEL, 1.5));
 		Clip far = new Clip(new DevicePos(2, 0, 4), ClipFace.UP, new Vec(2.5, 1 + PIXEL, 4.5));
-		graph.leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top), 0, List.of(near), LIMITS);
-		graph.leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 1), top), 0, List.of(far), LIMITS);
+		graph.loose().leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top), 0, List.of(near), LIMITS);
+		graph.loose().leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 1), top), 0, List.of(far), LIMITS);
 		assertEquals(Optional.of(List.of(near)),
 				LooseAim.nearest(graph, FLOOR, new Vec(2.5, 1, 1.8), cable -> true).map(LooseCable::clips));
 		assertTrue(LooseAim.nearest(graph, FLOOR, new Vec(2.5, 1, 3), cable -> true).isEmpty());
@@ -68,7 +68,7 @@ class LooseAimTest {
 		CableGraph graph = new CableGraph();
 		Device top = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
 		Clip clip = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1 + PIXEL, 1.5));
-		graph.leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top), 0, List.of(clip), LIMITS);
+		graph.loose().leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top), 0, List.of(clip), LIMITS);
 		return graph;
 	}
 

@@ -26,7 +26,7 @@ final class CableJoins {
 		if (!start.socket().equals(lay.start())) {
 			throw new IllegalArgumentException("The start " + start.socket() + " is not the socket of the lay " + lay.start());
 		}
-		Optional<LooseCable> found = graph.loose(looseSocket);
+		Optional<LooseCable> found = graph.loose().at(looseSocket);
 		Optional<Device> device = graph.device(looseSocket.pos());
 		if (found.isEmpty() || device.isEmpty()) {
 			return ConnectResult.NO_FREE_SOCKET;
@@ -39,10 +39,10 @@ final class CableJoins {
 		if (clips.size() > Math.min(limits.maxClips(), Segment.MAX_CLIPS)) {
 			return ConnectResult.TOO_MANY_CLIPS;
 		}
-		graph.unplugLoose(cable);
+		graph.store().unplugLoose(cable);
 		ConnectResult result = graph.connect(start, new CableEnd(looseSocket, device.get()), lay.color(), clips, limits);
 		if (result != ConnectResult.CONNECTED) {
-			graph.plugLoose(cable);
+			graph.store().plugLoose(cable);
 		}
 		return result;
 	}

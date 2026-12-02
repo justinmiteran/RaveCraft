@@ -28,7 +28,7 @@ class CablePicksTest {
 
 	@Test
 	void aLooseCableIsLaidOnFromItsSocket() {
-		graph.leave(new CableEnd(socket(0), top()), Segment.NO_COLOR, clips(2), LIMITS);
+		graph.loose().leave(new CableEnd(socket(0), top()), Segment.NO_COLOR, clips(2), LIMITS);
 		assertEquals(Optional.of(socket(0)), CablePicks.start(graph, new ClipHit(socket(0), 1, true)));
 		assertEquals(Optional.of(socket(0)), CablePicks.start(graph, new ClipHit(socket(0), 0, true)));
 	}
@@ -40,7 +40,7 @@ class CablePicksTest {
 		assertEquals(Optional.of(socket(0)), CablePicks.start(graph, new ClipHit(socket(0), 0, false)));
 		assertEquals(Optional.of(socket(0)), CablePicks.start(graph, new ClipHit(socket(0), 1, false)));
 		assertEquals(Optional.of(socket(3)), CablePicks.start(graph, new ClipHit(socket(0), 2, false)));
-		assertEquals(graph.pick(new ClipHit(socket(0), 2, false)).hand().start(), socket(3));
+		assertEquals(graph.clips().pick(new ClipHit(socket(0), 2, false)).hand().start(), socket(3));
 	}
 
 	@Test

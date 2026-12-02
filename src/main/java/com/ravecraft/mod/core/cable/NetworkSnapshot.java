@@ -178,7 +178,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	private static Map<DevicePos, Integer> ranks(CableGraph graph, Set<DevicePos> members) {
 		Map<DevicePos, Integer> ranks = new HashMap<>();
 		playerOf(graph, members).ifPresent(found -> {
-			for (DevicePos speaker : graph.speakers(found)) {
+			for (DevicePos speaker : graph.systems().speakers(found)) {
 				ranks.putIfAbsent(speaker, ranks.size() + 1);
 			}
 		});
@@ -194,7 +194,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 		Map<DevicePos, ChainPlace> places = new HashMap<>();
 		playerOf(graph, members).ifPresent(found -> {
 			for (int socket = 0; socket < SOCKETS; socket++) {
-				List<DevicePos> chain = graph.output(found, socket);
+				List<DevicePos> chain = graph.systems().output(found, socket);
 				for (int i = 0; i < chain.size(); i++) {
 					places.putIfAbsent(chain.get(i), new ChainPlace(socket + 1, i + 1));
 				}
@@ -232,14 +232,14 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 			for (Segment segment : graph.segments(pos)) {
 				SocketRef first = segment.a().compareTo(segment.b()) < 0 ? segment.a() : segment.b();
 				if (seen.add(first)) {
-					wires.add(new Wire(graph.spot(first), segment.clipsFrom(first),
-							Optional.of(graph.spot(segment.other(first))), segment.color(), placeOf(segment, places)));
+					wires.add(new Wire(graph.store().spot(first), segment.clipsFrom(first),
+							Optional.of(graph.store().spot(segment.other(first))), segment.color(), placeOf(segment, places)));
 				}
 			}
 		}
 		for (DevicePos pos : sorted) {
 			for (LooseCable cable : looseOf(graph, pos)) {
-				wires.add(new Wire(graph.spot(cable.socket()), cable.clips(), Optional.empty(), cable.color(),
+				wires.add(new Wire(graph.store().spot(cable.socket()), cable.clips(), Optional.empty(), cable.color(),
 						ChainPlace.NONE));
 			}
 		}
@@ -249,7 +249,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	private static List<LooseCable> looseOf(CableGraph graph, DevicePos pos) {
 		List<LooseCable> found = new ArrayList<>(SOCKETS);
 		for (int socket = 0; socket < SOCKETS; socket++) {
-			graph.loose(new SocketRef(pos, socket)).ifPresent(found::add);
+			graph.loose().at(new SocketRef(pos, socket)).ifPresent(found::add);
 		}
 		return found;
 	}

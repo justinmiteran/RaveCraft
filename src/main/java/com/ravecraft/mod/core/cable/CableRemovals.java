@@ -22,23 +22,23 @@ final class CableRemovals {
 		for (Segment segment : graph.segments(pos)) {
 			SocketRef near = segment.a().pos().equals(pos) ? segment.a() : segment.b();
 			SocketRef far = segment.other(near);
-			graph.unplugSegment(segment);
+			graph.store().unplugSegment(segment);
 			if (segment.clips().isEmpty()) {
 				drops.add(new CableDrop(segment.color(), CableUnits.of(segment)));
 			} else {
 				LooseCable cable = new LooseCable(far, segment.color(), segment.clipsFrom(far));
-				graph.plugLoose(cable);
+				graph.store().plugLoose(cable);
 				left.add(cable);
 			}
-			graph.forgetAlone(far.pos());
+			graph.store().forgetAlone(far.pos());
 		}
 		for (int socket = 0; socket < 2; socket++) {
-			graph.loose(new SocketRef(pos, socket)).ifPresent(cable -> {
-				graph.unplugLoose(cable);
+			graph.loose().at(new SocketRef(pos, socket)).ifPresent(cable -> {
+				graph.store().unplugLoose(cable);
 				drops.add(new CableDrop(cable.color(), CableUnits.of(cable)));
 			});
 		}
-		graph.forgetAlone(pos);
+		graph.store().forgetAlone(pos);
 		return new Removal(left, drops);
 	}
 }

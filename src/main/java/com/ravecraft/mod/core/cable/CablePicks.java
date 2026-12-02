@@ -17,7 +17,7 @@ public final class CablePicks {
 	 */
 	public static Optional<SocketRef> start(CableGraph graph, ClipHit hit) {
 		if (hit.loose()) {
-			return graph.loose(hit.owner()).map(LooseCable::socket);
+			return graph.loose().at(hit.owner()).map(LooseCable::socket);
 		}
 		return graph.at(hit.owner())
 				.filter(segment -> segment.a().equals(hit.owner()) && hit.index() >= 0

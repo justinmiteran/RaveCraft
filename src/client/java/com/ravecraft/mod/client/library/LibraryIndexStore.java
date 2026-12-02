@@ -5,6 +5,7 @@ import com.ravecraft.mod.config.ConfigFiles;
 import com.ravecraft.mod.core.io.AtomicFiles;
 import com.ravecraft.mod.core.library.FlatScan;
 import com.ravecraft.mod.core.library.LibraryIndex;
+import com.ravecraft.mod.core.library.LibraryIndexFile;
 import com.ravecraft.mod.core.library.MusicSource;
 import java.io.IOException;
 import java.io.Reader;
@@ -184,7 +185,7 @@ public final class LibraryIndexStore {
 		Path file = file(source.id());
 		OffThread.run(() -> {
 			try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-				return LibraryIndex.read(in);
+				return LibraryIndexFile.read(in);
 			} catch (NoSuchFileException e) {
 				return Optional.<LibraryIndex>empty();
 			}
@@ -206,7 +207,7 @@ public final class LibraryIndexStore {
 		Path file = file(sourceId);
 		CompletableFuture.runAsync(() -> {
 			try {
-				AtomicFiles.write(file, index::write);
+				AtomicFiles.write(file, out -> LibraryIndexFile.write(index, out));
 			} catch (IOException e) {
 				RaveCraft.LOGGER.warn("Could not save the music library index", e);
 			}

@@ -21,23 +21,23 @@ public final class CableUnclips {
 	 */
 	public static Optional<ClipLoss> one(CableGraph graph, ClipHit hit, CableLimits limits) {
 		if (hit.loose()) {
-			return graph.loose(hit.owner()).filter(cable -> holds(cable.clips(), hit))
+			return graph.loose().at(hit.owner()).filter(cable -> holds(cable.clips(), hit))
 					.map(cable -> oneOfLoose(graph, cable, hit.index(), limits));
 		}
 		return laid(graph, hit).map(segment -> oneOfSegment(graph, segment, hit.index(), limits));
 	}
 
 	private static ClipLoss oneOfLoose(CableGraph graph, LooseCable cable, int index, CableLimits limits) {
-		CableCuts.Pieces pieces = CableCuts.lose(cable, only(cable.clips(), index), graph.spot(cable.socket()),
+		CableCuts.Pieces pieces = CableCuts.lose(cable, only(cable.clips(), index), graph.store().spot(cable.socket()),
 				limits.maxLength());
-		graph.unplugLoose(cable);
+		graph.store().unplugLoose(cable);
 		return CableEdits.settle(graph, cable.color(), List.of(cable.socket().pos()), CableUnits.of(cable), pieces);
 	}
 
 	private static ClipLoss oneOfSegment(CableGraph graph, Segment segment, int index, CableLimits limits) {
-		CableCuts.Pieces pieces = CableCuts.lose(segment, only(segment.clips(), index), graph.spot(segment.a()),
-				graph.spot(segment.b()), limits.maxLength());
-		graph.unplugSegment(segment);
+		CableCuts.Pieces pieces = CableCuts.lose(segment, only(segment.clips(), index), graph.store().spot(segment.a()),
+				graph.store().spot(segment.b()), limits.maxLength());
+		graph.store().unplugSegment(segment);
 		return CableEdits.settle(graph, segment.color(), List.of(segment.a().pos(), segment.b().pos()),
 				CableUnits.of(segment), pieces);
 	}
@@ -53,8 +53,8 @@ public final class CableUnclips {
 	 */
 	public static Optional<ClipLoss> whole(CableGraph graph, ClipHit hit) {
 		if (hit.loose()) {
-			return graph.loose(hit.owner()).filter(cable -> holds(cable.clips(), hit))
-					.flatMap(cable -> graph.resume(cable.socket()))
+			return graph.loose().at(hit.owner()).filter(cable -> holds(cable.clips(), hit))
+					.flatMap(cable -> graph.loose().resume(cable.socket()))
 					.map(cable -> new ClipLoss(cable.color(), List.of(cable.socket().pos()), cable.units()));
 		}
 		return laid(graph, hit).flatMap(segment -> graph.disconnect(segment.a()))

@@ -9,7 +9,6 @@ import com.ravecraft.mod.core.library.LibraryFolders.Result;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,10 +16,6 @@ import org.junit.jupiter.api.io.TempDir;
 class LibraryFoldersTest {
 	@TempDir
 	Path dir;
-
-	private static String quoted(Path path) {
-		return "\"" + path.toString().replace("\\", "\\\\") + "\"";
-	}
 
 	@Test
 	void addRejectsDuplicate() {
@@ -70,38 +65,6 @@ class LibraryFoldersTest {
 	}
 
 	@Test
-	void malformedJsonIsEmpty() {
-		assertTrue(LibraryFolders.fromJson("{not json").paths().isEmpty());
-		assertTrue(LibraryFolders.fromJson("[1,2]").paths().isEmpty());
-		assertTrue(LibraryFolders.fromJson("").paths().isEmpty());
-	}
-
-	@Test
-	void unknownFieldsAndBadEntriesAreSkipped() {
-		String json = "{\"other\":1,\"folders\":[3,null," + quoted(dir.resolve("a")) + "]}";
-		assertEquals(List.of(dir.resolve("a")), LibraryFolders.fromJson(json).paths());
-	}
-
-	@Test
-	void tooManyFoldersKeepsFirstThirtyTwo() {
-		List<String> names = new ArrayList<>();
-		for (int i = 0; i < 40; i++) {
-			names.add(quoted(dir.resolve("f" + i)));
-		}
-		LibraryFolders folders = LibraryFolders.fromJson("{\"folders\":[" + String.join(",", names) + "]}");
-		assertEquals(LibraryFolders.MAX, folders.paths().size());
-		assertEquals(dir.resolve("f0"), folders.paths().get(0));
-	}
-
-	@Test
-	void jsonRoundTrips() {
-		LibraryFolders folders = LibraryFolders.empty()
-				.add(dir.resolve("a")).folders()
-				.add(dir.resolve("b")).folders();
-		assertEquals(folders, LibraryFolders.fromJson(folders.toJson()));
-	}
-
-	@Test
 	void firstRunUsesMusicFolder() throws IOException {
 		assertTrue(LibraryFolders.firstRun(dir).paths().isEmpty());
 		Files.createDirectory(dir.resolve("Music"));
@@ -120,12 +83,6 @@ class LibraryFoldersTest {
 	void addNormalizesPath() {
 		LibraryFolders a = LibraryFolders.empty().add(dir.resolve("a")).folders();
 		assertEquals(Result.DUPLICATE, a.add(dir.resolve("x").resolve("..").resolve("a")).result());
-	}
-
-	@Test
-	void fromJsonSkipsBlankAndRelative() {
-		String json = "{\"folders\":[\"\",\"   \",\"music\",\"../up\"," + quoted(dir.resolve("a")) + "]}";
-		assertEquals(List.of(dir.resolve("a")), LibraryFolders.fromJson(json).paths());
 	}
 
 	@Test
@@ -174,13 +131,6 @@ class LibraryFoldersTest {
 				.exclude(dir.resolve("m").resolve("x")).folders()
 				.exclude(dir.resolve("n").resolve("y")).folders();
 		assertEquals(List.of(dir.resolve("n").resolve("y")), folders.remove(dir.resolve("m")).excluded());
-	}
-
-	@Test
-	void exclusionsSurviveJson() {
-		LibraryFolders folders = LibraryFolders.empty().add(dir).folders().exclude(dir.resolve("a")).folders();
-		assertEquals(folders, LibraryFolders.fromJson(folders.toJson()));
-		assertEquals(List.of(), LibraryFolders.fromJson("{\"folders\":[" + quoted(dir) + "]}").excluded());
 	}
 
 	@Test

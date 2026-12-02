@@ -24,18 +24,18 @@ final class CableEdits {
 		List<ClipLoss> losses = new ArrayList<>();
 		for (Segment segment : graph.all()) {
 			if (segment.clips().stream().anyMatch(gone)) {
-				Vec from = graph.spot(segment.a());
-				Vec to = graph.spot(segment.b());
+				Vec from = graph.store().spot(segment.a());
+				Vec to = graph.store().spot(segment.b());
 				CableCuts.Pieces pieces = CableCuts.lose(segment, gone, from, to, limits.maxLength());
-				graph.unplugSegment(segment);
+				graph.store().unplugSegment(segment);
 				losses.add(settle(graph, segment.color(), List.of(segment.a().pos(), segment.b().pos()),
 						CableUnits.of(segment), pieces));
 			}
 		}
-		for (LooseCable cable : List.copyOf(graph.allLoose())) {
+		for (LooseCable cable : List.copyOf(graph.loose().all())) {
 			if (cable.clips().stream().anyMatch(gone)) {
-				CableCuts.Pieces pieces = CableCuts.lose(cable, gone, graph.spot(cable.socket()), limits.maxLength());
-				graph.unplugLoose(cable);
+				CableCuts.Pieces pieces = CableCuts.lose(cable, gone, graph.store().spot(cable.socket()), limits.maxLength());
+				graph.store().unplugLoose(cable);
 				losses.add(settle(graph, cable.color(), List.of(cable.socket().pos()), CableUnits.of(cable), pieces));
 			}
 		}
@@ -45,9 +45,9 @@ final class CableEdits {
 	/** Plugs the pieces that replace a cable, forgets devices no cable holds, and counts what falls. */
 	static ClipLoss settle(CableGraph graph, int color, List<DevicePos> ends, int units,
 			CableCuts.Pieces pieces) {
-		pieces.segments().forEach(graph::plugSegment);
-		pieces.loose().forEach(graph::plugLoose);
-		ends.forEach(graph::forgetAlone);
+		pieces.segments().forEach(graph.store()::plugSegment);
+		pieces.loose().forEach(graph.store()::plugLoose);
+		ends.forEach(graph.store()::forgetAlone);
 		return new ClipLoss(color, ends, units - pieces.units());
 	}
 
@@ -61,10 +61,10 @@ final class CableEdits {
 	 */
 	static Cut pick(CableGraph graph, ClipHit hit) {
 		if (hit.loose()) {
-			LooseCable cable = graph.loose(hit.owner()).orElseThrow(() -> new IllegalArgumentException("No loose cable"));
+			LooseCable cable = graph.loose().at(hit.owner()).orElseThrow(() -> new IllegalArgumentException("No loose cable"));
 			checkIndex(hit, cable.clips().size());
-			graph.unplugLoose(cable);
-			graph.forgetAlone(cable.socket().pos());
+			graph.store().unplugLoose(cable);
+			graph.store().forgetAlone(cable.socket().pos());
 			return CableCuts.rewind(cable, hit.index());
 		}
 		Segment segment = graph.at(hit.owner()).orElseThrow(() -> new IllegalArgumentException("No cable"));
@@ -73,10 +73,10 @@ final class CableEdits {
 		}
 		checkIndex(hit, segment.clips().size());
 		Cut cut = CableCuts.cut(segment, hit.index());
-		graph.unplugSegment(segment);
-		cut.left().ifPresent(graph::plugLoose);
-		graph.forgetAlone(segment.a().pos());
-		graph.forgetAlone(segment.b().pos());
+		graph.store().unplugSegment(segment);
+		cut.left().ifPresent(graph.store()::plugLoose);
+		graph.store().forgetAlone(segment.a().pos());
+		graph.store().forgetAlone(segment.b().pos());
 		return cut;
 	}
 

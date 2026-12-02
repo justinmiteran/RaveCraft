@@ -111,7 +111,7 @@ final class CableChanges {
 		Set<DevicePos> done = new HashSet<>();
 		for (DevicePos pos : touched) {
 			if (!done.contains(pos)) {
-				Set<DevicePos> system = graph.system(pos);
+				Set<DevicePos> system = graph.systems().system(pos);
 				done.addAll(system);
 				refreshSystem(graph, level, system, listener);
 			}
@@ -121,7 +121,7 @@ final class CableChanges {
 	private static void refreshSystem(CableGraph graph, ServerLevel level, Set<DevicePos> system,
 			Consumer<UUID> listener) {
 		DevicePos any = system.iterator().next();
-		boolean on = graph.playerOf(any).flatMap(graph::device).filter(Device::powered).isPresent();
+		boolean on = graph.systems().playerOf(any).flatMap(graph::device).filter(Device::powered).isPresent();
 		for (DevicePos pos : system) {
 			BlockPos block = CableDevice.blockPos(pos);
 			light(level, block, on);

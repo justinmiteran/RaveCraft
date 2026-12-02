@@ -160,7 +160,7 @@ public class PendingCablesGameTest {
 		PendingCables.of(h.getLevel().getServer()).start(player, h.absolutePos(FLOOR), 0, Segment.NO_COLOR);
 		Clip farClip = Clip.on(CableDevice.pos(far), ClipFace.UP, new Vec(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5));
 		PendingCables.of(h.getLevel().getServer()).addClip(player, farClip, true);
-		var kept = CableGesture.keepHeld(player, PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow());
+		var kept = CableClipGesture.keepHeld(player, PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow());
 		h.assertValueEqual(kept.size(), 1, "clips kept");
 		h.assertFalse(CableChanges.loaded(h.getLevel(), far), "the chunk was not loaded for it");
 		leave(h, player);

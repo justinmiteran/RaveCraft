@@ -64,7 +64,7 @@ public final class NetworkTesterGesture {
 			return Optional.of(clicked);
 		}
 		return network.aimedClips().at(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
-				.or(() -> LooseCableGesture.looseEndNear(player, network, hit.getLocation()))
+				.or(() -> LooseEnds.looseEndNear(player, network, hit.getLocation()))
 				.map(ClipHit::owner).map(SocketRef::pos);
 	}
 }

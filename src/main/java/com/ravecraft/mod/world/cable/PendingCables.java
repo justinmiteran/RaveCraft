@@ -276,7 +276,7 @@ public final class PendingCables {
 		if (start == null) {
 			return false;
 		}
-		if (start.clips.isEmpty() || CableGesture.keepHeld(player, start).isEmpty() || !ownPiece(player,
+		if (start.clips.isEmpty() || CableClipGesture.keepHeld(player, start).isEmpty() || !ownPiece(player,
 				starts.get(player.getUUID()))) {
 			cancel(player);
 			return false;

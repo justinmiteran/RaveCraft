@@ -1,6 +1,7 @@
 package com.ravecraft.mod.item;
 
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.world.cable.CableClipGesture;
 import com.ravecraft.mod.world.cable.CableGesture;
 import com.ravecraft.mod.world.cable.LocalCableClips;
 import com.ravecraft.mod.world.cable.LocalCableStart;
@@ -71,7 +72,7 @@ public class AudioCableItem extends Item {
 	/** The server's side of a click on a block: a clip while a cable is started, else a clip aimed at. */
 	private static InteractionResult onServer(ServerPlayer player, UseOnContext context) {
 		if (PendingCables.of(player.level().getServer()).held(player).isPresent()) {
-			return CableGesture.clip(player, context.getItemInHand(), context.getClickedPos(),
+			return CableClipGesture.clip(player, context.getItemInHand(), context.getClickedPos(),
 					context.getClickedFace(), context.getClickLocation());
 		}
 		return LooseCableGesture.grab(player, context.getItemInHand(), context.getClickedPos(),

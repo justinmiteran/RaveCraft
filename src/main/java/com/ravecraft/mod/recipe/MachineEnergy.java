@@ -46,6 +46,17 @@ public record MachineEnergy(Ingredient ingredient, int operations) implements Re
 	public static final RecipeSerializer<MachineEnergy> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
 	/**
+	 * Whether a stack can go in the energy slot of a machine.
+	 *
+	 * @param level the level whose recipes are read
+	 * @param stack the stack
+	 * @return true for the items of a machine energy recipe (redstone dust and blocks by default)
+	 */
+	public static boolean isEnergy(Level level, ItemStack stack) {
+		return operations(level, stack) > 0;
+	}
+
+	/**
 	 * The operations one item of a stack gives, on either side.
 	 *
 	 * @param level the level whose recipes are read

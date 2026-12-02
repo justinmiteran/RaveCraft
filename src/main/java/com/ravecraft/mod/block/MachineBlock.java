@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -110,9 +111,15 @@ public abstract class MachineBlock extends BaseEntityBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hit) {
 		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MachineBlockEntity machine) {
-			player.openMenu(machine);
+			player.openMenu(machine.menu());
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/** The machine's menu, as vanilla finds it from the block. */
+	@Override
+	protected @Nullable MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof MachineBlockEntity machine ? machine.menu() : null;
 	}
 
 	@Override

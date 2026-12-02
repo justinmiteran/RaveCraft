@@ -22,14 +22,14 @@ public class CableClipLimitGameTest {
 		h.setBlock(FLOOR.east(), Blocks.STONE);
 		ServerPlayer player = Clicks.player(h);
 		ItemStack stack = CableGestureGameTest.cables(3);
-		AcousticSettings defaults = AcousticConfig.get();
+		AcousticSettings defaults = AcousticConfig.of(h.getLevel().getServer()).get();
 		try {
-			AcousticConfig.set(withMaxClips(defaults, 1));
+			AcousticConfig.of(h.getLevel().getServer()).set(withMaxClips(defaults, 1));
 			Clicks.click(h, player, PLAYER, stack, false);
 			Clicks.click(h, player, FLOOR, stack, false);
 			Clicks.click(h, player, FLOOR.east(), stack, false);
 		} finally {
-			AcousticConfig.set(defaults);
+			AcousticConfig.of(h.getLevel().getServer()).set(defaults);
 		}
 		h.assertValueEqual(stack.getCount(), 2, "cables after one clip and one refused");
 		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().size(), 1, "clips");

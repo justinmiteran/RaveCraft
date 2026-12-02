@@ -216,7 +216,7 @@ public final class CableGesture {
 		if (!level.getBlockState(pos).isFaceSturdy(level, pos, face)) {
 			return "no_hold";
 		}
-		if (start.clips().size() >= AcousticConfig.get().cables().maxClips()) {
+		if (start.clips().size() >= AcousticConfig.of(player.level().getServer()).get().cables().maxClips()) {
 			return "too_many_clips";
 		}
 		return !player.hasInfiniteMaterials() && stack.getCount() < 2 ? "no_spare" : null;
@@ -226,7 +226,7 @@ public final class CableGesture {
 	private static InteractionResult place(ServerPlayer player, ItemStack stack, PendingCables.Start start,
 			Clip clip) {
 		Vec last = PendingCables.last(player.level(), start).orElse(clip.spot());
-		if (!CableSpans.fits(List.of(last, clip.spot()), AcousticConfig.get().cables().maxLength())) {
+		if (!CableSpans.fits(List.of(last, clip.spot()), AcousticConfig.of(player.level().getServer()).get().cables().maxLength())) {
 			return refuse(player, "too_far");
 		}
 		boolean paid = !player.hasInfiniteMaterials();

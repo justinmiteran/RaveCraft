@@ -1,6 +1,5 @@
 package com.ravecraft.mod.network;
 
-import com.ravecraft.mod.core.audio.stream.TokenBucket;
 import com.ravecraft.mod.network.payload.QueueAddPayload;
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
@@ -10,10 +9,7 @@ import com.ravecraft.mod.network.payload.StreamStartedPayload;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,20 +17,16 @@ import net.minecraft.server.level.ServerPlayer;
 /** Server side of the shared queues: receives the speaker screen's packets, rate-limited per player. */
 public final class SpeakerNetwork {
 	/** At most this many {@link QueueAddPayload} per second and per player; extra ones are dropped. */
-	private static final long ADDS_PER_SECOND = 4;
-	private static final Map<UUID, TokenBucket> ADD_BUCKETS = new HashMap<>();
+	static final long ADDS_PER_SECOND = 4;
 	/**
 	 * At most this many {@link SpeakerCommandPayload} per second and per player: each PLAY makes the entry's owner
 	 * start a decoder, so a spammer must not be able to churn another player's PC.
 	 */
 	public static final long COMMANDS_PER_SECOND = 10;
-	private static final Map<UUID, TokenBucket> COMMAND_BUCKETS = new HashMap<>();
 	/** VOLUME commands have their own budget, so dragging the slider does not starve the other buttons. */
 	public static final long VOLUMES_PER_SECOND = 8;
-	private static final Map<UUID, TokenBucket> VOLUME_BUCKETS = new HashMap<>();
 	/** At most this many {@link StreamStartedPayload} per second and per player. */
-	private static final long STARTS_PER_SECOND = 10;
-	private static final Map<UUID, TokenBucket> START_BUCKETS = new HashMap<>();
+	static final long STARTS_PER_SECOND = 10;
 
 	private SpeakerNetwork() {
 	}
@@ -53,7 +45,7 @@ public final class SpeakerNetwork {
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(StreamStartedPayload.TYPE, (payload, context) -> {
-			if (consume(START_BUCKETS, context.player(), STARTS_PER_SECOND)) {
+			if (allow(context.player(), PacketLimits.Budget.START)) {
 				SpeakerPlayback.of(context.player().level().getServer()).onStreamStarted(context.player(), payload.sessionId(), payload.durationMs());
 			}
 		});
@@ -63,16 +55,7 @@ public final class SpeakerNetwork {
 				SpeakerPlayback.of(context.player().level().getServer()).onStreamResult(context.player(), payload.sessionId()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			UUID id = handler.player.getUUID();
-			ADD_BUCKETS.remove(id);
-			COMMAND_BUCKETS.remove(id);
-			VOLUME_BUCKETS.remove(id);
-			START_BUCKETS.remove(id);
-		});
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			ADD_BUCKETS.clear();
-			COMMAND_BUCKETS.clear();
-			VOLUME_BUCKETS.clear();
-			START_BUCKETS.clear();
+			PacketLimits.of(server).forget(id);
 		});
 	}
 
@@ -83,7 +66,7 @@ public final class SpeakerNetwork {
 	 * @return true when the command is allowed
 	 */
 	public static boolean allowCommand(ServerPlayer player) {
-		return consume(COMMAND_BUCKETS, player, COMMANDS_PER_SECOND);
+		return allow(player, PacketLimits.Budget.COMMAND);
 	}
 
 	/**
@@ -93,15 +76,14 @@ public final class SpeakerNetwork {
 	 * @return true when the change is allowed
 	 */
 	public static boolean allowVolume(ServerPlayer player) {
-		return consume(VOLUME_BUCKETS, player, VOLUMES_PER_SECOND);
+		return allow(player, PacketLimits.Budget.VOLUME);
 	}
 
 	private static boolean allowAdd(ServerPlayer player) {
-		return consume(ADD_BUCKETS, player, ADDS_PER_SECOND);
+		return allow(player, PacketLimits.Budget.ADD);
 	}
 
-	private static boolean consume(Map<UUID, TokenBucket> buckets, ServerPlayer player, long perSecond) {
-		long now = System.nanoTime();
-		return buckets.computeIfAbsent(player.getUUID(), id -> new TokenBucket(perSecond, perSecond, now)).tryConsume(1, now);
+	private static boolean allow(ServerPlayer player, PacketLimits.Budget budget) {
+		return PacketLimits.of(player.level().getServer()).allow(budget, player.getUUID(), 1);
 	}
 }

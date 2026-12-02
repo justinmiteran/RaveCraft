@@ -179,8 +179,8 @@ public final class CableNetwork extends SavedData {
 		return result;
 	}
 
-	private static CableLimits limits() {
-		return AcousticConfig.get().cables();
+	private CableLimits limits() {
+		return AcousticConfig.of(level().getServer()).get().cables();
 	}
 
 	private Optional<CableEnd> end(BlockPos pos, int socket) {

@@ -144,7 +144,7 @@ public class PartySpeakerGameTest {
 	public void brokenBackFinderIsDropped(GameTestHelper h) {
 		ServerPlayer owner = SharedQueueGameTest.online(h, 2);
 		AtomicInteger calls = new AtomicInteger();
-		SpeakerBackSlots.set((player, filter) -> {
+		SpeakerBackSlots.register((player, filter) -> {
 			calls.incrementAndGet();
 			throw new NoSuchMethodError("changed accessory API");
 		});
@@ -153,7 +153,6 @@ public class PartySpeakerGameTest {
 			h.assertTrue(SpeakerBackSlots.find(owner, stack -> true).isEmpty(), "still nothing found");
 			h.assertValueEqual(calls.get(), 1, "finder called once, then dropped");
 		} finally {
-			SpeakerBackSlots.set(null);
 			CarriedSpeakerGameTest.cleanUp(h, List.of(), owner);
 		}
 		h.succeed();

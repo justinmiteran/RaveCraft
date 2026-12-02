@@ -45,7 +45,7 @@ public final class TrinketsCompat {
 	/** Reports the back speaker each tick and installs the back slot finder. */
 	public static void init() {
 		TrinketCallback.setCallback(ModBlocks.PARTY_SPEAKER.asItem(), new BackSpeakerCallback());
-		SpeakerBackSlots.set(TrinketsCompat::findBack);
+		SpeakerBackSlots.register(TrinketsCompat::findBack);
 	}
 
 	/**

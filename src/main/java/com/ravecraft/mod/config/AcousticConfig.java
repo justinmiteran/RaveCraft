@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.io.AtomicFiles;
 import com.ravecraft.mod.network.Net;
 import com.ravecraft.mod.network.payload.AcousticSettingsPayload;
+import com.ravecraft.mod.world.ServerParts;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * The server's acoustic model, loaded from {@code config/ravecraft/server.json5} when the server starts (written
@@ -20,16 +22,27 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
  */
 public final class AcousticConfig {
 	public static final String FILE_NAME = "server.json5";
-	private static volatile AcousticSettings settings = AcousticSettings.DEFAULT;
+	private volatile AcousticSettings settings = AcousticSettings.DEFAULT;
 
-	private AcousticConfig() {
+	/** Starts with the default settings, until {@link #load} reads the file. */
+	public AcousticConfig() {
+	}
+
+	/**
+	 * The acoustic settings of {@code server}.
+	 *
+	 * @param server the server
+	 * @return its settings
+	 */
+	public static AcousticConfig of(MinecraftServer server) {
+		return ServerParts.of(server).acoustics();
 	}
 
 	/** Loads the file when the server starts and sends the settings to each player who joins. */
 	public static void init() {
-		ServerLifecycleEvents.SERVER_STARTING.register(server -> load(ConfigFiles.file(FILE_NAME)));
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> of(server).load(ConfigFiles.file(FILE_NAME)));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-				Net.send(handler.player, new AcousticSettingsPayload(settings)));
+				Net.send(handler.player, new AcousticSettingsPayload(of(server).get())));
 	}
 
 	/**
@@ -37,7 +50,7 @@ public final class AcousticConfig {
 	 *
 	 * @return the server's acoustic settings
 	 */
-	public static AcousticSettings get() {
+	public AcousticSettings get() {
 		return settings;
 	}
 
@@ -46,12 +59,12 @@ public final class AcousticConfig {
 	 *
 	 * @param value the new settings
 	 */
-	public static void set(AcousticSettings value) {
+	public void set(AcousticSettings value) {
 		settings = value;
 	}
 
 	/** Reads {@code file}, writing the defaults when it is missing and completing it when it lacks keys. */
-	static void load(Path file) {
+	void load(Path file) {
 		if (Files.notExists(file)) {
 			settings = AcousticSettings.DEFAULT;
 			try {
@@ -82,7 +95,7 @@ public final class AcousticConfig {
 	 * Brings an incomplete file up to date: the old text is kept as {@code <name>.bak}, then the new text replaces
 	 * the file as a whole, so a failure never leaves a half-written config.
 	 */
-	private static void rewrite(Path file) {
+	private void rewrite(Path file) {
 		Path backup = file.resolveSibling(file.getFileName() + ".bak");
 		try {
 			Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);

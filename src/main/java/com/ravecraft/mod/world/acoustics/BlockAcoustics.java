@@ -31,35 +31,39 @@ public final class BlockAcoustics {
 	private static final double MAX_PANEL_THICKNESS = 4.0 / 16.0;
 	private static final double EPSILON = 1e-6;
 
-	private static final Map<SoundType, String> BY_SOUND = new HashMap<>();
-	/** Blocks whose shape could not be read, each logged once. */
-	private static final Set<Block> FAILED_BLOCKS = ConcurrentHashMap.newKeySet();
+	private static final Map<SoundType, String> BY_SOUND = bySound();
 
-	static {
-		put("wood", SoundType.WOOD, SoundType.NETHER_WOOD, SoundType.BAMBOO_WOOD, SoundType.CHERRY_WOOD,
+	/** Blocks whose shape could not be read, each logged once. */
+	private final Set<Block> failedBlocks = ConcurrentHashMap.newKeySet();
+
+	/** The material of each footstep sound that is not stone. */
+	private static Map<SoundType, String> bySound() {
+		Map<SoundType, String> bySound = new HashMap<>();
+		put(bySound, "wood", SoundType.WOOD, SoundType.NETHER_WOOD, SoundType.BAMBOO_WOOD, SoundType.CHERRY_WOOD,
 				SoundType.LADDER, SoundType.SCAFFOLDING, SoundType.BAMBOO, SoundType.STEM,
 				SoundType.CHISELED_BOOKSHELF, SoundType.SHELF, SoundType.HANGING_SIGN,
 				SoundType.NETHER_WOOD_HANGING_SIGN, SoundType.BAMBOO_WOOD_HANGING_SIGN,
 				SoundType.CHERRY_WOOD_HANGING_SIGN, SoundType.CREAKING_HEART, SoundType.MANGROVE_ROOTS);
-		put("glass", SoundType.GLASS, SoundType.AMETHYST, SoundType.AMETHYST_CLUSTER, SoundType.SMALL_AMETHYST_BUD,
+		put(bySound, "glass", SoundType.GLASS, SoundType.AMETHYST, SoundType.AMETHYST_CLUSTER, SoundType.SMALL_AMETHYST_BUD,
 				SoundType.MEDIUM_AMETHYST_BUD, SoundType.LARGE_AMETHYST_BUD);
-		put("metal", SoundType.METAL, SoundType.IRON, SoundType.ANVIL, SoundType.LANTERN, SoundType.CHAIN,
+		put(bySound, "metal", SoundType.METAL, SoundType.IRON, SoundType.ANVIL, SoundType.LANTERN, SoundType.CHAIN,
 				SoundType.NETHERITE_BLOCK, SoundType.COPPER, SoundType.COPPER_BULB, SoundType.COPPER_GRATE,
 				SoundType.COPPER_GOLEM_STATUE, SoundType.HEAVY_CORE);
-		put("earth", SoundType.GRAVEL, SoundType.SAND, SoundType.SUSPICIOUS_SAND, SoundType.SUSPICIOUS_GRAVEL,
+		put(bySound, "earth", SoundType.GRAVEL, SoundType.SAND, SoundType.SUSPICIOUS_SAND, SoundType.SUSPICIOUS_GRAVEL,
 				SoundType.GRASS, SoundType.ROOTED_DIRT, SoundType.MUD, SoundType.MUDDY_MANGROVE_ROOTS,
 				SoundType.SOUL_SAND, SoundType.SOUL_SOIL, SoundType.MOSS, SoundType.NYLIUM, SoundType.SLIME_BLOCK,
 				SoundType.HONEY_BLOCK, SoundType.RESIN, SoundType.SCULK);
-		put("snow", SoundType.SNOW, SoundType.POWDER_SNOW);
-		put("wool", SoundType.WOOL, SoundType.SPONGE, SoundType.WET_SPONGE, SoundType.STRAW_BED);
-		put("foliage", SoundType.AZALEA_LEAVES, SoundType.CHERRY_LEAVES, SoundType.POPLAR_LEAVES, SoundType.AZALEA,
+		put(bySound, "snow", SoundType.SNOW, SoundType.POWDER_SNOW);
+		put(bySound, "wool", SoundType.WOOL, SoundType.SPONGE, SoundType.WET_SPONGE, SoundType.STRAW_BED);
+		put(bySound, "foliage", SoundType.AZALEA_LEAVES, SoundType.CHERRY_LEAVES, SoundType.POPLAR_LEAVES, SoundType.AZALEA,
 				SoundType.FLOWERING_AZALEA, SoundType.VINE, SoundType.CAVE_VINES, SoundType.WART_BLOCK,
 				SoundType.BIG_DRIPLEAF);
+		return Map.copyOf(bySound);
 	}
 
-	private static void put(String material, SoundType... sounds) {
+	private static void put(Map<SoundType, String> bySound, String material, SoundType... sounds) {
 		for (SoundType s : sounds) {
-			BY_SOUND.put(s, material);
+			bySound.put(s, material);
 		}
 	}
 
@@ -172,7 +176,7 @@ public final class BlockAcoustics {
 			shape = shapes.shape(state);
 		} catch (RuntimeException e) {
 			// Modded blocks may read a block entity or cast the getter: count it as a full cube of its material.
-			if (FAILED_BLOCKS.add(state.getBlock())) {
+			if (failedBlocks.add(state.getBlock())) {
 				RaveCraft.LOGGER.warn("Cannot get the collision shape of {}; it counts as a full block for sound",
 						state.getBlock(), e);
 			}

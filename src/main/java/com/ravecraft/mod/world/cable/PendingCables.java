@@ -373,7 +373,7 @@ public final class PendingCables {
 		Optional<Vec> spot = last(player.level(), start);
 		return spot.isPresent() && player.position().add(0, player.getBbHeight() * HAND_HEIGHT, 0)
 				.distanceTo(new Vec3(spot.get().x(), spot.get().y(), spot.get().z()))
-				<= AcousticConfig.get().cables().maxLength();
+				<= AcousticConfig.of(player.level().getServer()).get().cables().maxLength();
 	}
 
 	/** Whether the device at {@code pos} was removed: its chunk is loaded and it is not there. */

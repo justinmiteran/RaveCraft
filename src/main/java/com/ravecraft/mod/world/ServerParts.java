@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world;
 
+import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.world.audio.AudioNotices;
 import com.ravecraft.mod.world.audio.AudioParts;
 import com.ravecraft.mod.world.cable.CableNotices;
@@ -10,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 public final class ServerParts {
 	private final AudioParts audio;
 	private final CableParts cables;
+	private final AcousticConfig acoustics = new AcousticConfig();
 
 	/**
 	 * Builds the state of {@code server}.
@@ -49,5 +51,14 @@ public final class ServerParts {
 	 */
 	public CableParts cables() {
 		return cables;
+	}
+
+	/**
+	 * The acoustic settings, loaded when the server starts.
+	 *
+	 * @return the acoustic settings
+	 */
+	public AcousticConfig acoustics() {
+		return acoustics;
 	}
 }

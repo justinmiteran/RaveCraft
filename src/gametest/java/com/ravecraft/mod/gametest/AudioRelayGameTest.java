@@ -195,14 +195,14 @@ public class AudioRelayGameTest {
 		AcousticSettings defaults = AcousticSettings.DEFAULT;
 		try {
 			// Four times the power doubles the range: about 32 blocks at half volume.
-			AcousticConfig.set(new AcousticSettings(defaults.rolloff(), defaults.fadeFraction(),
+			AcousticConfig.of(h.getLevel().getServer()).set(new AcousticSettings(defaults.rolloff(), defaults.fadeFraction(),
 					defaults.audibilityThresholdDb(), defaults.maxRange(), defaults.referenceLevelDb(),
 					DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(80, 85, -6, 150)),
 					defaults.occlusion(),
 					defaults.reverb(), defaults.cables()));
 			h.assertTrue(hears(h, pos, playerAt(h, 1), playerAt(h, 30)), "heard with 80 W at half volume");
 		} finally {
-			AcousticConfig.set(defaults);
+			AcousticConfig.of(h.getLevel().getServer()).set(defaults);
 		}
 		h.succeed();
 	}

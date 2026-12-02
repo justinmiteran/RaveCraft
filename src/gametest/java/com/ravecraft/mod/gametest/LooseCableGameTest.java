@@ -1,8 +1,8 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.CableUnits;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
@@ -269,7 +269,7 @@ public class LooseCableGameTest {
 			h.setBlock(block, Blocks.STONE);
 			BlockPos at = h.absolutePos(block);
 			clips.add(new Clip(CableDevice.pos(at), ClipFace.UP,
-					new Vec(at.getX() + 0.5, at.getY() + 1 + 1.0 / 16, at.getZ() + 0.5)));
+					new Vec(at.getX() + 0.5, at.getY() + 1 + Pixels.ONE, at.getZ() + 0.5)));
 		}
 		return clips;
 	}
@@ -287,8 +287,8 @@ public class LooseCableGameTest {
 
 	static int world(GameTestHelper h) {
 		var graph = CableNetworkGameTest.network(h).graph();
-		return graph.all().stream().mapToInt(CableUnits::of).sum()
-				+ graph.allLoose().stream().mapToInt(CableUnits::of).sum();
+		return graph.all().stream().mapToInt(Segment::units).sum()
+				+ graph.allLoose().stream().mapToInt(LooseCable::units).sum();
 	}
 
 	static int everything(GameTestHelper h, ServerPlayer player) {
@@ -430,7 +430,7 @@ public class LooseCableGameTest {
 		ServerPlayer player = Clicks.player(h);
 		ItemStack stack = startWithClips(h, player, 1);
 		BlockPos at = h.absolutePos(FLOOR);
-		Clicks.clickAt(h, player, at, new Vec3(at.getX() + 0.5 + 5.0 / 16, at.getY() + 1, at.getZ() + 0.5), stack,
+		Clicks.clickAt(h, player, at, new Vec3(at.getX() + 0.5 + Pixels.of(5), at.getY() + 1, at.getZ() + 0.5), stack,
 				false);
 		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 2, "clips of the lay");
 		SharedQueueGameTest.leave(h, player);

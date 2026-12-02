@@ -1,6 +1,7 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
@@ -30,7 +31,6 @@ public class LayFeedbackGameTest {
 	private static final BlockPos MIDDLE = new BlockPos(5, 1, 4);
 	private static final BlockPos EAST = new BlockPos(6, 1, 4);
 	private static final int STACK = 10;
-	private static final double PIXEL = 1.0 / 16;
 	/** A held right-click repeats every 4 ticks. */
 	private static final int REPEAT = 4;
 	/** How long a clip just fixed or reached stays out of reach of a take-back. */
@@ -130,13 +130,13 @@ public class LayFeedbackGameTest {
 	private record MiddleClips(BlockPos middle) {
 		Clip at(double dx) {
 			return new Clip(CableDevice.pos(middle), ClipFace.UP,
-					new Vec(middle.getX() + 0.5 + dx, middle.getY() + 1 + PIXEL, middle.getZ() + 0.5));
+					new Vec(middle.getX() + 0.5 + dx, middle.getY() + 1 + Pixels.ONE, middle.getZ() + 0.5));
 		}
 
 		Clip east() {
 			BlockPos east = middle.east();
 			return new Clip(CableDevice.pos(east), ClipFace.UP,
-					new Vec(east.getX() + 0.5, east.getY() + 1 + PIXEL, east.getZ() + 0.5));
+					new Vec(east.getX() + 0.5, east.getY() + 1 + Pixels.ONE, east.getZ() + 0.5));
 		}
 	}
 
@@ -158,7 +158,7 @@ public class LayFeedbackGameTest {
 		ItemStack stack = layThroughThree(h, player);
 		h.runAfterDelay(SETTLED, () -> {
 			int before = LooseCableGameTest.everything(h, player);
-			click(h, player, MIDDLE, onTop(h, MIDDLE, PIXEL, 0), stack);
+			click(h, player, MIDDLE, onTop(h, MIDDLE, Pixels.ONE, 0), stack);
 			PendingCables.Start start = PendingCables.of(player).orElseThrow();
 			h.assertValueEqual(start.clips().size(), 1, "lay clips");
 			h.assertValueEqual(CableDevice.blockPos(start.clips().get(0).host()), h.absolutePos(WEST),
@@ -259,7 +259,7 @@ public class LayFeedbackGameTest {
 		int before = LooseCableGameTest.everything(h, player);
 		Vec spot = cable.clips().get(1).spot();
 		InteractionResult result = useOn(h, player, MIDDLE,
-				new Vec3(spot.x() + 2 * PIXEL, spot.y() - PIXEL, spot.z()), stack);
+				new Vec3(spot.x() + Pixels.of(2), spot.y() - Pixels.ONE, spot.z()), stack);
 		h.assertTrue(result.consumesAction(), "the click is taken: " + result);
 		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips(), cable.clips().subList(0, 1), "lay clips");
 		h.assertTrue(LooseCableGameTest.loose(h).isEmpty(), "no loose cable left");
@@ -276,7 +276,7 @@ public class LayFeedbackGameTest {
 		ItemStack stack = player.getMainHandItem();
 		int before = LooseCableGameTest.everything(h, player);
 		Vec spot = cable.clips().get(1).spot();
-		click(h, player, MIDDLE, new Vec3(spot.x(), spot.y() - PIXEL, spot.z() + 2 * PIXEL), stack);
+		click(h, player, MIDDLE, new Vec3(spot.x(), spot.y() - Pixels.ONE, spot.z() + Pixels.of(2)), stack);
 		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips(), cable.clips().subList(0, 1), "lay clips");
 		h.assertValueEqual(LooseCableGameTest.everything(h, player), before, "units");
 		SharedQueueGameTest.leave(h, player);
@@ -296,7 +296,7 @@ public class LayFeedbackGameTest {
 		int before = LooseCableGameTest.everything(h, player);
 		Vec spot = clips.get(0).spot();
 		h.assertValueEqual(CableDevice.blockPos(clips.get(0).host()), h.absolutePos(WEST), "the first clip's block");
-		InteractionResult result = useOn(h, player, WEST, new Vec3(spot.x() + PIXEL, spot.y() - PIXEL, spot.z()),
+		InteractionResult result = useOn(h, player, WEST, new Vec3(spot.x() + Pixels.ONE, spot.y() - Pixels.ONE, spot.z()),
 				stack);
 		h.assertTrue(result.consumesAction(), "the click is taken: " + result);
 		PendingCables.Start start = PendingCables.of(player).orElseThrow();

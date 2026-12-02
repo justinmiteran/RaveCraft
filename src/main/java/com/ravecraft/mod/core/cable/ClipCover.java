@@ -8,17 +8,6 @@ public final class ClipCover {
 	}
 
 	/**
-	 * The cell a clip sits in.
-	 *
-	 * @param clip the clip
-	 * @return the neighbour of its block through its face
-	 */
-	public static DevicePos cell(Clip clip) {
-		return new DevicePos(clip.host().x() + (int) clip.face().normal().x(),
-				clip.host().y() + (int) clip.face().normal().y(), clip.host().z() + (int) clip.face().normal().z());
-	}
-
-	/**
 	 * Whether a block placed in a cell would cover a clip of the graph.
 	 *
 	 * @param graph the graph
@@ -31,7 +20,7 @@ public final class ClipCover {
 		}
 		Stream<Clip> clips = Stream.concat(graph.all().stream().flatMap(segment -> segment.clips().stream()),
 				graph.allLoose().stream().flatMap(cable -> cable.clips().stream()));
-		return clips.anyMatch(clip -> cell(clip).equals(cell));
+		return clips.anyMatch(clip -> clip.cell().equals(cell));
 	}
 
 	/** The block whose {@code face} would hold a clip sitting in {@code cell}. */

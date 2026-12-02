@@ -108,9 +108,9 @@ class CableGraphLooseTest {
 
 	@Test
 	void settleConsumesOrRefundsTheDifference() {
-		assertEquals(new CableUnits.Settle(3, 0), CableUnits.settle(2, 5));
-		assertEquals(new CableUnits.Settle(0, 3), CableUnits.settle(5, 2));
-		assertEquals(new CableUnits.Settle(0, 0), CableUnits.settle(4, 4));
+		assertEquals(new CableSettle(3, 0), CableSettle.of(2, 5));
+		assertEquals(new CableSettle(0, 3), CableSettle.of(5, 2));
+		assertEquals(new CableSettle(0, 0), CableSettle.of(4, 4));
 	}
 
 	@Test
@@ -141,8 +141,8 @@ class CableGraphLooseTest {
 		assertEquals(List.of(twenty, ten), segment.clipsFrom(new SocketRef(at(30), 0)));
 		assertTrue(graph.allLoose().isEmpty());
 		assertEquals(Set.of(at(0), at(30)), graph.devices().keySet());
-		assertEquals(new CableUnits.Settle(0, 1),
-				CableUnits.settle(lay.units() + cable.units(), CableUnits.of(segment)));
+		assertEquals(new CableSettle(0, 1),
+				CableSettle.of(lay.units() + cable.units(), segment.units()));
 	}
 
 	@Test

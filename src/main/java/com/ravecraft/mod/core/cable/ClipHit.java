@@ -1,5 +1,7 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.Pixels;
+
 /**
  * A clip aimed at, found on one cable.
  *
@@ -9,5 +11,5 @@ package com.ravecraft.mod.core.cable;
  */
 public record ClipHit(SocketRef owner, int index, boolean loose) {
 	/** How far from a clip a click may land and still aim it: 3 pixels, in blocks. */
-	public static final double REACH = 3.0 / 16;
+	public static final double REACH = Pixels.of(3);
 }

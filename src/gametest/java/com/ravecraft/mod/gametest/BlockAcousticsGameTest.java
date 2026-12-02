@@ -1,5 +1,6 @@
 package com.ravecraft.mod.gametest;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMedium;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
@@ -143,7 +144,7 @@ public class BlockAcousticsGameTest {
 
 	@GameTest
 	public void carpetCountsByVolume(GameTestHelper h) {
-		assertFill(h, Blocks.CARPET.white().defaultBlockState(), Direction.Axis.Y, 1.0 / 16.0);
+		assertFill(h, Blocks.CARPET.white().defaultBlockState(), Direction.Axis.Y, Pixels.ONE);
 		h.succeed();
 	}
 

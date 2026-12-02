@@ -9,14 +9,14 @@ import com.ravecraft.mod.core.cable.CableDrop;
 import com.ravecraft.mod.core.cable.CableEnd;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
-import com.ravecraft.mod.core.cable.CableUnclips;
 import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipEdits;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ClipHit;
 import com.ravecraft.mod.core.cable.ClipLoss;
 import com.ravecraft.mod.core.cable.ConnectResult;
-import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.Cut;
+import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Lay;
 import com.ravecraft.mod.core.cable.LooseCable;
@@ -316,14 +316,14 @@ public final class CableNetwork extends SavedData {
 	}
 
 	/**
-	 * Takes clips off a cable with an empty hand. See {@link CableUnclips}.
+	 * Takes clips off a cable with an empty hand. See {@link ClipEdits}.
 	 *
 	 * @param hit the clip, from {@link #clipAt}
 	 * @param whole whether the whole cable comes off, or only that clip
 	 * @return what became of the cable, with the items to give back; nothing when it is no longer there
 	 */
 	public Optional<ClipLoss> unclip(ClipHit hit, boolean whole) {
-		Optional<ClipLoss> loss = whole ? CableUnclips.whole(graph, hit) : CableUnclips.one(graph, hit, limits());
+		Optional<ClipLoss> loss = whole ? ClipEdits.unclipWhole(graph, hit) : ClipEdits.unclipOne(graph, hit, limits());
 		loss.ifPresent(lost -> lost.ends().forEach(this::touched));
 		return loss;
 	}

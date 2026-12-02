@@ -1,6 +1,7 @@
 package com.ravecraft.mod.item;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
+import com.ravecraft.mod.block.SpeakerSupport;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.StackRules;
 import net.minecraft.network.chat.Component;
@@ -35,7 +36,7 @@ public class LinkedSpeakerItem extends BlockItem {
 	public InteractionResult place(BlockPlaceContext context) {
 		InteractionResult result = super.place(context);
 		if (result == InteractionResult.FAIL && context.getPlayer() instanceof ServerPlayer player
-				&& refused(LinkedSpeakerBlock.support(context.getLevel(), context.getClickedPos().below()))) {
+				&& refused(SpeakerSupport.at(context.getLevel(), context.getClickedPos().below()))) {
 			player.sendOverlayMessage(Component.translatable("message.ravecraft.sub_place"));
 		}
 		return result;

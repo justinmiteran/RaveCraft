@@ -18,7 +18,9 @@ import com.ravecraft.mod.client.item.property.HasGrille;
 import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.BackSpeakerRenderer;
 import com.ravecraft.mod.client.render.CableRenderer;
+import com.ravecraft.mod.client.render.ClientNetworkView;
 import com.ravecraft.mod.client.render.ClientPendingCables;
+import com.ravecraft.mod.client.render.NetworkViewRenderer;
 import com.ravecraft.mod.client.render.PendingCableRenderer;
 import com.ravecraft.mod.client.render.SpeakerMeshRefresh;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
@@ -77,6 +79,8 @@ public class RaveCraftClient implements ClientModInitializer {
 		SpeakerMeshRefresh.register();
 		ClientPendingCables.register();
 		PendingCableRenderer.register();
+		ClientNetworkView.register();
+		NetworkViewRenderer.register();
 		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.LINKED_SPEAKER, context -> new CableRenderer<>());
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {

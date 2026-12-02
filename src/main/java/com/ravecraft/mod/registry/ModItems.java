@@ -2,6 +2,7 @@ package com.ravecraft.mod.registry;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.item.AudioCableItem;
+import com.ravecraft.mod.item.NetworkTesterItem;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.core.Registry;
@@ -39,6 +40,8 @@ public final class ModItems {
 	public static final Item CABLE_SHEATH = register("cable_sheath", Item::new);
 	public static final Item SPEAKER_GRILLE = register("speaker_grille", Item::new);
 	public static final Item AUDIO_CABLE = register("audio_cable", AudioCableItem::new);
+	public static final Item NETWORK_TESTER = register("network_tester",
+			properties -> new NetworkTesterItem(properties.stacksTo(1)));
 	public static final Item BLANK_MOLD = register("blank_mold", properties -> new Item(properties.stacksTo(16)));
 	public static final Item SHEET_MOLD = registerMold("sheet_mold");
 	public static final Item CASING_MOLD = registerMold("casing_mold");

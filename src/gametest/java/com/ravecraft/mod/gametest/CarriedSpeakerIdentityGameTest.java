@@ -13,6 +13,7 @@ import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
+import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -44,9 +45,9 @@ public class CarriedSpeakerIdentityGameTest {
 		UUID id = idOf(stack);
 		h.startSequence()
 				.thenIdle(1) // a second report in the setup tick would be a copy
-				.thenExecute(() -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
-				.thenExecuteAfter(1, () -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.INVENTORY))
-				.thenExecuteAfter(1, () -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
+				.thenExecute(() -> CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
+				.thenExecuteAfter(1, () -> CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.INVENTORY))
+				.thenExecuteAfter(1, () -> CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
 				.thenExecute(() -> {
 					h.assertValueEqual(idOf(stack), id, "same id");
 					h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "still playing");
@@ -87,8 +88,8 @@ public class CarriedSpeakerIdentityGameTest {
 		second.set(ModDataComponents.SPEAKER, data);
 		owner.getInventory().setItem(0, first);
 		owner.getInventory().setItem(1, second);
-		SpeakerHosts.of(h.getLevel().getServer()).carried(owner, first, CarryPlace.HAND);
-		SpeakerHosts.of(h.getLevel().getServer()).carried(owner, second, CarryPlace.INVENTORY);
+		CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, first, CarryPlace.HAND);
+		CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, second, CarryPlace.INVENTORY);
 		UUID a = idOf(first);
 		UUID b = idOf(second);
 		h.assertTrue(a.equals(data.id()) != b.equals(data.id()), "exactly one keeps the id");

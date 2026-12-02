@@ -11,6 +11,9 @@ public final class AudioParts {
 	private final MinecraftServer server;
 	private final AudioNotices notices;
 	private final SpeakerHosts hosts;
+	private final DroppedSpeakers drops;
+	private final ParkedSpeakers parked;
+	private final CarriedSpeakers carried;
 	private final StreamSessions sessions;
 	private final PlayingSpeakers playing;
 	private final SpeakerTransport transport;
@@ -31,6 +34,9 @@ public final class AudioParts {
 		this.server = server;
 		this.notices = notices;
 		this.hosts = new SpeakerHosts(this);
+		this.drops = new DroppedSpeakers(this);
+		this.parked = new ParkedSpeakers(this);
+		this.carried = new CarriedSpeakers(this);
 		this.sessions = new StreamSessions(this);
 		this.playing = new PlayingSpeakers();
 		this.transport = new SpeakerTransport(this);
@@ -62,6 +68,18 @@ public final class AudioParts {
 
 	SpeakerHosts hosts() {
 		return hosts;
+	}
+
+	DroppedSpeakers drops() {
+		return drops;
+	}
+
+	ParkedSpeakers parked() {
+		return parked;
+	}
+
+	CarriedSpeakers carried() {
+		return carried;
 	}
 
 	StreamSessions sessions() {

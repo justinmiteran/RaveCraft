@@ -2,8 +2,8 @@ package com.ravecraft.mod.compat.trinkets;
 
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerBackSlots;
-import com.ravecraft.mod.world.audio.SpeakerHosts;
 import eu.pb4.trinkets.api.DefaultTrinketSlots;
 import eu.pb4.trinkets.api.TrinketSlotAccess;
 import eu.pb4.trinkets.api.TrinketsApi;
@@ -68,7 +68,7 @@ public final class TrinketsCompat {
 		@Override
 		public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
 			if (entity instanceof ServerPlayer player) {
-				SpeakerHosts.of(player.level().getServer()).carried(player, stack, CarryPlace.BACK);
+				CarriedSpeakers.of(player.level().getServer()).carried(player, stack, CarryPlace.BACK);
 			}
 		}
 	}

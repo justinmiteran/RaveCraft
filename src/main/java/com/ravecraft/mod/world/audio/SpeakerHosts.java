@@ -1,13 +1,8 @@
 package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
-import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
-import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.HostTracker;
-import com.ravecraft.mod.item.SpeakerItem;
-import com.ravecraft.mod.registry.ModDataComponents;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,11 +14,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Server registry of where each speaker id lives, so audio follows the id rather than a block position: a placed
@@ -41,33 +33,6 @@ public final class SpeakerHosts {
 	private final Map<SpeakerHost.Block, UUID> idsByBlock = new HashMap<>();
 	/** Last queue seen for each tracked id: what a session is paused at once its host is out of reach (a chest). */
 	private final Map<UUID, SpeakerQueue> lastQueues = new HashMap<>();
-	/** Sessions paused because their host was lost, waiting for their id to show up again. Memory only. */
-	private final Map<UUID, Parked> parkedSessions = new HashMap<>();
-	/** Speaker id of each dropped item entity: a pickup empties the stack before the entity unloads. */
-	private final Map<UUID, UUID> idsByDrop = new HashMap<>();
-	/** How each lost dropped host was lost, read when it expires. */
-	private final Map<UUID, DropLoss> dropLosses = new HashMap<>();
-	/** Tick of the last accepted carrier report of each id: tells a player moving its own speaker from a copy. */
-	private final Map<UUID, Long> carriedTicks = new HashMap<>();
-	/**
-	 * Drops that met a live placed host, tried again at the end of the tick: a broken block drops its item before
-	 * its block entity is removed. Still meeting one then, the drop is a copy and gets a fresh id.
-	 */
-	private final List<ItemEntity> pendingDrops = new ArrayList<>();
-
-	/** {@code carrier}: the player it was lost from, whose disconnect cancels {@code resume}; null otherwise. */
-	private record Parked(SpeakerQueue queue, boolean resume, @Nullable UUID carrier) {}
-
-	/** How a dropped host was lost. */
-	private enum DropLoss {
-		/** Its stack was emptied: taken by a player or a hopper, where it plays again once carried. */
-		PICKED_UP,
-		/** Its chunk unloaded (or it changed dimension and was not seen again). */
-		UNLOADED,
-		/** Despawned or fell out of the world with its stack. */
-		GONE
-	}
-
 	SpeakerHosts(AudioParts parts) {
 		this.parts = parts;
 		this.server = parts.server();
@@ -92,12 +57,12 @@ public final class SpeakerHosts {
 		});
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (entity instanceof ItemEntity item) {
-				of(level.getServer()).dropped(item);
+				DroppedSpeakers.of(level.getServer()).dropped(item);
 			}
 		});
 		ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
 			if (entity instanceof ItemEntity item) {
-				of(level.getServer()).droppedRemoved(item);
+				DroppedSpeakers.of(level.getServer()).droppedRemoved(item);
 			}
 		});
 	}
@@ -154,103 +119,6 @@ public final class SpeakerHosts {
 	}
 
 	/**
-	 * {@code player} carries {@code stack} this tick, at {@code place}: in a hand, in its inventory or on its back.
-	 * Called every tick for each carried speaker; a fresh stack gets its identity here, a copy a new one. Items that
-	 * do not play while carried (a media player) are ignored.
-	 *
-	 * @param player the player
-	 * @param stack the speaker item
-	 * @param place where it is carried: in a hand, in the inventory or on the back
-	 */
-	public void carried(ServerPlayer player, ItemStack stack, CarryPlace place) {
-		if (!(stack.getItem() instanceof SpeakerItem)) {
-			return;
-		}
-		ServerLevel level = player.level();
-		long tick = level.getServer().getTickCount();
-		SpeakerData data = stack.get(ModDataComponents.SPEAKER);
-		if (data == null) {
-			data = SpeakerData.create();
-			stack.set(ModDataComponents.SPEAKER, data);
-		}
-		SpeakerHost.Carrier host = new SpeakerHost.Carrier(player.getUUID(), level.dimension(), place);
-		UUID id = data.id();
-		// The same player moving it between hand, pocket and back, or through a portal, is a move: unless the id already
-		// reported this tick, which means two of its stacks share the id.
-		if (hostTracker.host(id).orElse(null) instanceof SpeakerHost.Carrier current && current.player().equals(host.player())
-				&& !current.equals(host) && !Long.valueOf(tick).equals(carriedTicks.get(id))) {
-			hostTracker.lose(id, current, tick);
-		}
-		HostTracker.Verdict verdict = hostTracker.report(id, host, tick);
-		if (verdict == HostTracker.Verdict.DUPLICATE) {
-			data = data.withId(UUID.randomUUID());
-			stack.set(ModDataComponents.SPEAKER, data);
-			id = data.id();
-			verdict = hostTracker.report(id, host, tick);
-		}
-		carriedTicks.put(id, tick);
-		arrived(new CarrierHandle(player, stack, place), verdict);
-	}
-
-	/**
-	 * A speaker item entity was added to or loaded in a level. Items without a speaker identity, or that do
-	 * not play on the ground (a media player), are ignored.
-	 *
-	 * @param item the item entity
-	 */
-	public void dropped(ItemEntity item) {
-		if (item.level() instanceof ServerLevel level && placeDropped(level, item, false)) {
-			pendingDrops.add(item);
-		}
-	}
-
-	/** Places {@code item} as a dropped host; returns true when it met a live placed host and should be retried. */
-	private boolean placeDropped(ServerLevel level, ItemEntity item, boolean retry) {
-		SpeakerData data = item.getItem().get(ModDataComponents.SPEAKER);
-		if (data == null || item.isRemoved() || !(item.getItem().getItem() instanceof SpeakerItem)) {
-			return false;
-		}
-		long tick = level.getServer().getTickCount();
-		SpeakerHost.Dropped host = new SpeakerHost.Dropped(item.getUUID(), level.dimension());
-		HostTracker.Verdict verdict = hostTracker.place(data.id(), host, tick);
-		if (verdict == HostTracker.Verdict.DUPLICATE) {
-			if (!retry) {
-				return true;
-			}
-			data = data.withId(UUID.randomUUID());
-			item.getItem().set(ModDataComponents.SPEAKER, data);
-			verdict = hostTracker.place(data.id(), host, tick);
-		}
-		idsByDrop.put(item.getUUID(), data.id());
-		arrived(new DroppedHandle(level, item), verdict);
-		return false;
-	}
-
-	/**
-	 * A speaker item entity left its level: picked up, unloaded with its chunk, despawned or destroyed.
-	 *
-	 * @param item the item entity
-	 */
-	public void droppedRemoved(ItemEntity item) {
-		pendingDrops.remove(item);
-		UUID id = idsByDrop.remove(item.getUUID());
-		if (id == null || !(item.level() instanceof ServerLevel level)) {
-			return;
-		}
-		SpeakerHost.Dropped host = new SpeakerHost.Dropped(item.getUUID(), level.dimension());
-		if (!hostTracker.host(id).equals(Optional.of(host))) {
-			return;
-		}
-		// A chunk hides its entities before it sets their removal reason: no reason yet also means unloaded.
-		Entity.RemovalReason reason = item.getRemovalReason();
-		DropLoss loss = item.getItem().isEmpty() ? DropLoss.PICKED_UP
-				: reason == null || !reason.shouldDestroy() ? DropLoss.UNLOADED
-				: DropLoss.GONE;
-		dropLosses.put(id, loss);
-		hostTracker.lose(id, host, level.getServer().getTickCount());
-	}
-
-	/**
 	 * The speaker item burnt, exploded or was otherwise destroyed: its session ends for good.
 	 *
 	 * @param id the speaker's id
@@ -258,7 +126,7 @@ public final class SpeakerHosts {
 	public void destroyed(UUID id) {
 		parts.playback().stopAt(id);
 		forgetId(id);
-		parkedSessions.remove(id);
+		parts.parked().remove(id);
 		// Open screens close: the next flush finds the speaker gone.
 		parts.watchers().markDirty(id);
 	}
@@ -281,26 +149,17 @@ public final class SpeakerHosts {
 				parts.watchers().markDirty(id);
 			}
 		}
-		// Paused speakers lost from this player stay paused when it comes back: a disconnect pauses.
-		parkedSessions.replaceAll((id, parked) -> parked.resume() && player.getUUID().equals(parked.carrier())
-				? new Parked(parked.queue(), false, parked.carrier())
-				: parked);
+		parts.parked().carrierLeft(player.getUUID());
 	}
 
 	/**
 	 * A host of {@code handle}'s id reported or was placed. A session parked when it was lost gets its queue back
 	 * (and plays again if asked); a playing one that moved tells its listeners where it is now.
 	 */
-	private void arrived(SpeakerHandle handle, HostTracker.Verdict verdict) {
+	void arrived(SpeakerHandle handle, HostTracker.Verdict verdict) {
 		UUID id = handle.id();
 		lastQueues.put(id, handle.data().queue());
-		Parked parked = parkedSessions.remove(id);
-		if (parked != null) {
-			handle.setData(handle.data().withQueue(parked.queue()));
-			if (parked.resume()) {
-				parts.playback().resume(handle);
-			}
-		} else if (verdict == HostTracker.Verdict.MOVED && parts.playback().isPlaying(id)) {
+		if (!parts.parked().arrived(handle) && verdict == HostTracker.Verdict.MOVED && parts.playback().isPlaying(id)) {
 			parts.hostNotices().notice(id);
 		}
 	}
@@ -319,25 +178,11 @@ public final class SpeakerHosts {
 	 * despawned stops.
 	 */
 	public void tick() {
-		retryDrops();
+		parts.drops().retry();
 		for (HostTracker.Expired<SpeakerHost> expired : hostTracker.expire(server.getTickCount())) {
 			if (settle(expired)) {
 				// Open screens close (or refresh): the next flush finds the speaker gone.
 				parts.watchers().markDirty(expired.id());
-			}
-		}
-	}
-
-	/** Places again the drops that met a live placed host this tick; still meeting one, a drop gets a fresh id. */
-	private void retryDrops() {
-		if (pendingDrops.isEmpty()) {
-			return;
-		}
-		List<ItemEntity> pending = List.copyOf(pendingDrops);
-		pendingDrops.clear();
-		for (ItemEntity item : pending) {
-			if (item.level() instanceof ServerLevel level) {
-				placeDropped(level, item, true);
 			}
 		}
 	}
@@ -349,55 +194,25 @@ public final class SpeakerHosts {
 	private boolean settle(HostTracker.Expired<SpeakerHost> expired) {
 		UUID id = expired.id();
 		SpeakerQueue last = lastQueues.remove(id);
-		DropLoss loss = dropLosses.remove(id);
-		carriedTicks.remove(id);
+		parts.carried().forget(id);
 		switch (expired.lastHost()) {
 			case SpeakerHost.Carrier carrier -> {
-				if (reportUnticked(carrier, id)) {
+				if (parts.carried().reportUnticked(carrier, id)) {
 					return false;
 				}
-				park(id, last, true, carrier.player());
+				parts.parked().park(id, last, true, carrier.player());
 			}
-			case SpeakerHost.Dropped _ -> settleDrop(id, last, loss);
-			case SpeakerHost.Block _ -> park(id, last, false, null);
+			case SpeakerHost.Dropped _ -> parts.parked().settleDrop(id, last, parts.drops().takeLoss(id));
+			case SpeakerHost.Block _ -> parts.parked().park(id, last, false, null);
 		}
 		return true;
-	}
-
-	/** A lost drop: gone with its stack, it stops; otherwise it pauses, and plays again once carried if picked up. */
-	private void settleDrop(UUID id, @Nullable SpeakerQueue last, @Nullable DropLoss loss) {
-		if (loss == DropLoss.GONE) {
-			parts.playback().stopAt(id);
-		} else {
-			park(id, last, loss == DropLoss.PICKED_UP, null);
-		}
-	}
-
-	/** Ends the session of lost speaker {@code id}; a playing one keeps its live queue until the id shows up again. */
-	private void park(UUID id, @Nullable SpeakerQueue last, boolean resume, @Nullable UUID carrier) {
-		boolean playing = parts.playback().isPlaying(id);
-		SpeakerQueue live = parts.playback().detach(id, last != null ? last : SpeakerQueue.EMPTY);
-		if (playing && last != null) {
-			parkedSessions.put(id, new Parked(live, resume, carrier));
-		}
-	}
-
-	/**
-	 * A carrier stopped reporting {@code id}: if it still holds it where nothing ticks it (cursor, crafting grid),
-	 * report it from there and keep playing. Looked up once per grace, not every tick.
-	 */
-	private boolean reportUnticked(SpeakerHost.Carrier carrier, UUID id) {
-		ServerPlayer player = server.getPlayerList().getPlayer(carrier.player());
-		Optional<ItemStack> stack = player == null ? Optional.empty() : SpeakerLookup.findUnticked(player, id);
-		stack.ifPresent(found -> carried(player, found, CarryPlace.INVENTORY));
-		return stack.isPresent();
 	}
 
 	private void forgetId(UUID id) {
 		hostTracker.forget(id);
 		lastQueues.remove(id);
-		dropLosses.remove(id);
-		carriedTicks.remove(id);
+		parts.drops().forget(id);
+		parts.carried().forget(id);
 	}
 
 	/**
@@ -410,14 +225,9 @@ public final class SpeakerHosts {
 		return hostTracker.contains(id);
 	}
 
-	/**
-	 * The queue a lost playing speaker was paused at, until its id shows up again; for tests and diagnostics.
-	 *
-	 * @param id the speaker's id
-	 * @return the paused queue, or empty
-	 */
-	public Optional<SpeakerQueue> parkedQueue(UUID id) {
-		return Optional.ofNullable(parkedSessions.get(id)).map(Parked::queue);
+	/** The tracker of every speaker id's host, shared with {@link DroppedSpeakers}. */
+	HostTracker<SpeakerHost> tracker() {
+		return hostTracker;
 	}
 
 	private SpeakerHost.Block blockHost(ServerLevel level, BlockPos pos) {

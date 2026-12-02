@@ -6,6 +6,7 @@ import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModDataComponents;
+import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
@@ -81,7 +82,7 @@ public class SpeakerItem extends BlockItem {
 	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
 		super.inventoryTick(stack, level, owner, slot);
 		if (owner instanceof ServerPlayer player) {
-			SpeakerHosts.of(player.level().getServer()).carried(player, stack, placeOf(slot));
+			CarriedSpeakers.of(player.level().getServer()).carried(player, stack, placeOf(slot));
 		}
 	}
 

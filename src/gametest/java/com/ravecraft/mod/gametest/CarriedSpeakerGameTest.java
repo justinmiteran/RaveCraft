@@ -10,11 +10,13 @@ import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
+import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.audio.SpeakerHost;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
+import com.ravecraft.mod.world.audio.ParkedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
@@ -67,7 +69,7 @@ public class CarriedSpeakerGameTest {
 	static ItemStack carriedPlaying(GameTestHelper h, ServerPlayer owner) {
 		ItemStack stack = speakerStack();
 		owner.getInventory().setItem(owner.getInventory().getSelectedSlot(), stack);
-		SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
+		CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
 		play(h, owner, idOf(stack));
 		return stack;
 	}
@@ -140,9 +142,9 @@ public class CarriedSpeakerGameTest {
 						throw h.assertionException(Component.literal("The hopper holds no speaker with id " + id));
 					}
 					owner.getInventory().setItem(5, taken[0]);
-					SpeakerHosts.of(h.getLevel().getServer()).carried(owner, taken[0], CarryPlace.INVENTORY);
+					CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, taken[0], CarryPlace.INVENTORY);
 				})
-				.thenExecuteAfter(1, () -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, taken[0], CarryPlace.INVENTORY))
+				.thenExecuteAfter(1, () -> CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, taken[0], CarryPlace.INVENTORY))
 				.thenExecute(() -> {
 					h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "resumed once carried");
 					cleanUp(h, List.of(id), owner);
@@ -157,19 +159,19 @@ public class CarriedSpeakerGameTest {
 		UUID id = idOf(stack);
 		h.startSequence()
 				.thenIdle(1) // a second report in the setup tick would be a copy
-				.thenExecuteFor(5, () -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
+				.thenExecuteFor(5, () -> CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
 				// Ticks run faster than real time here: keep carrying until the wall-clock position has moved.
 				.thenWaitUntil(() -> {
-					SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
+					CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
 					SpeakerQueue stored = stack.get(ModDataComponents.SPEAKER).queue();
 					h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).liveQueue(id, stored).positionMs() > 0, "track still at its start");
 				})
 				.thenIdle(21)
 				.thenExecute(() -> {
 					h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "paused when no longer carried");
-					SpeakerQueue parked = SpeakerHosts.of(h.getLevel().getServer()).parkedQueue(id).orElseThrow();
+					SpeakerQueue parked = ParkedSpeakers.of(h.getLevel().getServer()).parkedQueue(id).orElseThrow();
 					h.assertTrue(parked.positionMs() > 0, "position kept, got " + parked.positionMs());
-					SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
+					CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
 					h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "resumed when carried again");
 					cleanUp(h, List.of(id), owner);
 				})
@@ -211,9 +213,9 @@ public class CarriedSpeakerGameTest {
 				.thenIdle(21)
 				.thenExecute(() -> {
 					h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "paused when no longer carried");
-					h.assertTrue(SpeakerHosts.of(h.getLevel().getServer()).parkedQueue(id).isPresent(), "parked");
+					h.assertTrue(ParkedSpeakers.of(h.getLevel().getServer()).parkedQueue(id).isPresent(), "parked");
 					SpeakerHosts.of(h.getLevel().getServer()).disconnected(owner);
-					SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
+					CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
 					h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "not resumed after a disconnect");
 					cleanUp(h, List.of(id), owner);
 				})
@@ -233,7 +235,7 @@ public class CarriedSpeakerGameTest {
 		SpeakerWatchers.of(h.getLevel().getServer()).watch(owner, id, true);
 		h.assertTrue(SpeakerWatchers.of(h.getLevel().getServer()).isWatching(id, owner.getUUID()), "screen open");
 		h.runAfterDelay(22, () -> {
-			h.assertTrue(SpeakerHosts.of(h.getLevel().getServer()).parkedQueue(id).isPresent(), "parked");
+			h.assertTrue(ParkedSpeakers.of(h.getLevel().getServer()).parkedQueue(id).isPresent(), "parked");
 			h.assertFalse(SpeakerWatchers.of(h.getLevel().getServer()).isWatching(id, owner.getUUID()), "screen closed");
 			cleanUp(h, List.of(id), owner);
 			h.succeed();
@@ -293,10 +295,10 @@ public class CarriedSpeakerGameTest {
 		UUID id = idOf(stack);
 		h.startSequence()
 				.thenIdle(1) // a second report in the setup tick would be a copy
-				.thenExecuteFor(40, () -> SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
+				.thenExecuteFor(40, () -> CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND))
 				// Ticks run faster than real time here: wait until the wall-clock position has moved.
 				.thenWaitUntil(() -> {
-					SpeakerHosts.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
+					CarriedSpeakers.of(h.getLevel().getServer()).carried(owner, stack, CarryPlace.HAND);
 					SpeakerQueue stored = stack.get(ModDataComponents.SPEAKER).queue();
 					h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).liveQueue(id, stored).positionMs() > 0, "track still at its start");
 				})

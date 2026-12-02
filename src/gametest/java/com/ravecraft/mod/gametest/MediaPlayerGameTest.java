@@ -11,6 +11,7 @@ import com.ravecraft.mod.network.AudioRelay;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import java.util.List;
@@ -107,7 +108,7 @@ public class MediaPlayerGameTest {
 		stack.set(ModDataComponents.SPEAKER, data);
 		ServerPlayer carrier = online(h, 2);
 		carrier.setItemInHand(InteractionHand.MAIN_HAND, stack);
-		SpeakerHosts.of(h.getLevel().getServer()).carried(carrier, stack, CarryPlace.HAND);
+		CarriedSpeakers.of(h.getLevel().getServer()).carried(carrier, stack, CarryPlace.HAND);
 		h.assertValueEqual(SpeakerHosts.of(server(h)).handle(data.id()), Optional.empty(), "its carrier hosts nothing");
 		leave(h, carrier);
 		h.succeed();

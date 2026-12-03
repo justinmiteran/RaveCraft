@@ -36,6 +36,7 @@ public final class SessionParts {
 	private final NowPlayingToasts toasts;
 	private final ReceivedStreams receivedStreams;
 	private final LocalPlayback localPlayback;
+	private boolean closed;
 
 	/**
 	 * The state of a new connection; called once per connection, by the mixin on its listener.
@@ -183,8 +184,12 @@ public final class SessionParts {
 		return settings;
 	}
 
-	/** Frees what this connection still holds (streams, sounds) as it ends. */
+	/** Client thread: frees what this connection still holds (streams, sounds) as it ends. Safe to call twice. */
 	public void close() {
+		if (closed) {
+			return;
+		}
+		closed = true;
 		localPlayback.stopAll();
 		receivedStreams.endAll();
 		machineLoops.stopAll();

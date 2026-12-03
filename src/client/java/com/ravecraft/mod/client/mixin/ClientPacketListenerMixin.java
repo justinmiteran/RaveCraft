@@ -11,7 +11,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Gives each connection its own RaveCraft state, built at the end of its constructor and dropped with it. */
+/**
+ * Gives each connection its own RaveCraft state, built at the end of its constructor and closed on the client thread
+ * when the connection leaves its level: at disconnection ({@code close()}) and when the server sends the player back to
+ * configuration (a proxy switching servers), which builds a new listener without firing a disconnection.
+ */
 @Mixin(ClientPacketListener.class)
 abstract class ClientPacketListenerMixin implements ModConnection {
 	@Unique
@@ -20,6 +24,11 @@ abstract class ClientPacketListenerMixin implements ModConnection {
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void ravecraft$build(CallbackInfo ci) {
 		session = new SessionParts(ClientParts.of(Minecraft.getInstance()));
+	}
+
+	@Inject(method = "clearLevel", at = @At("HEAD"))
+	private void ravecraft$close(CallbackInfo ci) {
+		session.close();
 	}
 
 	@Override

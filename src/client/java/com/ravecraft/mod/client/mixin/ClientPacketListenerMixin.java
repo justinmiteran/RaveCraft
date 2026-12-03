@@ -1,7 +1,9 @@
 package com.ravecraft.mod.client.mixin;
 
+import com.ravecraft.mod.client.ClientParts;
 import com.ravecraft.mod.client.ModConnection;
 import com.ravecraft.mod.client.SessionParts;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -17,7 +19,7 @@ abstract class ClientPacketListenerMixin implements ModConnection {
 
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void ravecraft$build(CallbackInfo ci) {
-		session = new SessionParts();
+		session = new SessionParts(ClientParts.of(Minecraft.getInstance()).acoustics().renderer());
 	}
 
 	@Override

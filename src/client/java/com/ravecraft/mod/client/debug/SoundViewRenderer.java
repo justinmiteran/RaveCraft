@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.debug;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.client.audio.render.SoundViewSnapshots;
+import com.ravecraft.mod.client.ClientParts;
 import com.ravecraft.mod.core.acoustics.debug.view.Crossing;
 import com.ravecraft.mod.core.acoustics.debug.view.Detour;
 import com.ravecraft.mod.core.acoustics.debug.view.EyeAnchor;
@@ -91,7 +91,7 @@ public final class SoundViewRenderer {
 	/** The paths of the first {@link #MAX_PATHS} sources. */
 	private static void paths(Vec camera) {
 		int drawn = 0;
-		for (PathView path : SoundViewSnapshots.paths()) {
+		for (PathView path : ClientParts.of(Minecraft.getInstance()).acoustics().snapshots().paths()) {
 			if (drawn++ >= MAX_PATHS) {
 				break;
 			}
@@ -101,12 +101,12 @@ public final class SoundViewRenderer {
 
 	/** The listener's room, out of fluids, and the rooms of the reverb slots. */
 	private static void rooms(Vec camera) {
-		RoomView listener = SoundViewSnapshots.listenerRoom();
+		RoomView listener = ClientParts.of(Minecraft.getInstance()).acoustics().snapshots().listenerRoom();
 		if (listener != null && listener.fluid() == null) {
 			rays(listener, 1f, true, false, camera);
 		}
 		for (int slot = 0; slot < 2; slot++) {
-			RoomView room = SoundViewSnapshots.slotRoom(slot);
+			RoomView room = ClientParts.of(Minecraft.getInstance()).acoustics().snapshots().slotRoom(slot);
 			if (room != null) {
 				slotRoom(slot, room, camera);
 			}
@@ -228,7 +228,7 @@ public final class SoundViewRenderer {
 	/** The HUD lines about the listener's room. */
 	private static List<String> hudLines() {
 		List<String> lines = new ArrayList<>(3);
-		RoomView room = SoundViewSnapshots.listenerRoom();
+		RoomView room = ClientParts.of(Minecraft.getInstance()).acoustics().snapshots().listenerRoom();
 		RoomShape shape = room == null ? null : room.shape();
 		String fluid = room == null ? null : room.fluid();
 		if (fluid != null) {
@@ -247,7 +247,7 @@ public final class SoundViewRenderer {
 		}
 		int slots = 0;
 		for (int slot = 0; slot < 2; slot++) {
-			if (SoundViewSnapshots.slotRoom(slot) != null) {
+			if (ClientParts.of(Minecraft.getInstance()).acoustics().snapshots().slotRoom(slot) != null) {
 				slots++;
 			}
 		}

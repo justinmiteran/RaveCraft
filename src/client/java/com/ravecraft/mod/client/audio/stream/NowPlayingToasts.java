@@ -29,7 +29,17 @@ public final class NowPlayingToasts {
 	/** What each session plays, oldest first, dropped when it ends. */
 	private final Map<Integer, NowPlayingPayload> notices = new LinkedHashMap<>();
 	private final FollowedSource followed = new FollowedSource();
+	private final AcousticRenderer renderer;
 	private int ticks;
+
+	/**
+	 * The toasts of a connection whose streams {@code renderer} plays.
+	 *
+	 * @param renderer what tells how loud each stream is heard
+	 */
+	public NowPlayingToasts(AcousticRenderer renderer) {
+		this.renderer = renderer;
+	}
 
 	/**
 	 * Remembers what session {@code notice} plays, the latest notices only.
@@ -66,7 +76,7 @@ public final class NowPlayingToasts {
 		if (client.level == null || !RaveCraftOptions.notifications().get().nowPlaying()) {
 			return;
 		}
-		Map<Integer, Double> gains = AcousticRenderer.heard();
+		Map<Integer, Double> gains = renderer.heard();
 		List<Heard> heard = new ArrayList<>();
 		for (NowPlayingPayload notice : notices.values()) {
 			Double gain = gains.get(notice.sessionId());

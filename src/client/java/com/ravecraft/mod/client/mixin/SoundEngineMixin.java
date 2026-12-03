@@ -1,11 +1,14 @@
 package com.ravecraft.mod.client.mixin;
 
+import com.ravecraft.mod.client.ClientParts;
 import com.ravecraft.mod.client.audio.render.AcousticRenderer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.sounds.SoundSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -20,37 +23,42 @@ abstract class SoundEngineMixin {
 	@Shadow
 	private boolean loaded;
 
+	@Unique
+	private static AcousticRenderer renderer() {
+		return ClientParts.of(Minecraft.getInstance()).acoustics().renderer();
+	}
+
 	@Inject(method = "destroy", at = @At("HEAD"))
 	private void ravecraft$beforeDestroy(CallbackInfo ci) {
-		AcousticRenderer.onEngineStopping();
+		renderer().onEngineStopping();
 	}
 
 	@Inject(method = "emergencyShutdown", at = @At("HEAD"))
 	private void ravecraft$beforeEmergencyShutdown(CallbackInfo ci) {
-		AcousticRenderer.onEngineStopping();
+		renderer().onEngineStopping();
 	}
 
 	@Inject(method = "loadLibrary", at = @At("TAIL"))
 	private void ravecraft$afterLoad(CallbackInfo ci) {
 		if (loaded) {
-			AcousticRenderer.onEngineStarted();
+			renderer().onEngineStarted();
 		}
 	}
 
 	@Inject(method = "pauseAllExcept", at = @At("HEAD"))
 	private void ravecraft$pause(SoundSource[] ignoredSources, CallbackInfo ci) {
-		AcousticRenderer.onPause();
+		renderer().onPause();
 	}
 
 	@Inject(method = "resume", at = @At("HEAD"))
 	private void ravecraft$resume(CallbackInfo ci) {
-		AcousticRenderer.onResume();
+		renderer().onResume();
 	}
 
 	@Inject(method = "updateSource", at = @At("TAIL"))
 	private void ravecraft$listener(Camera camera, CallbackInfo ci) {
 		if (camera.isInitialized()) {
-			AcousticRenderer.onListenerMoved(camera.position());
+			renderer().onListenerMoved(camera.position());
 		}
 	}
 }

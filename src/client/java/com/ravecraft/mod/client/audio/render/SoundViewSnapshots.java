@@ -15,21 +15,18 @@ import org.jspecify.annotations.Nullable;
  * snapshot is immutable; they are swapped whole. Client thread only (ticks and level rendering both run on it).
  */
 public final class SoundViewSnapshots {
-	private static final Map<OutputKey, PathView> PATHS = new LinkedHashMap<>();
-	private static final Collection<PathView> PATHS_VIEW = Collections.unmodifiableCollection(PATHS.values());
-	private static @Nullable RoomView listenerRoom;
-	private static final @Nullable RoomView[] SLOT_ROOMS = new RoomView[2];
-
-	private SoundViewSnapshots() {
-	}
+	private final Map<OutputKey, PathView> paths = new LinkedHashMap<>();
+	private final Collection<PathView> pathsView = Collections.unmodifiableCollection(paths.values());
+	private @Nullable RoomView listenerRoom;
+	private final @Nullable RoomView[] slotRooms = new RoomView[2];
 
 	/**
 	 * The last path traced for each audible speaker, loudest first.
 	 *
 	 * @return the paths, loudest first
 	 */
-	public static Collection<PathView> paths() {
-		return PATHS_VIEW;
+	public Collection<PathView> paths() {
+		return pathsView;
 	}
 
 	/**
@@ -37,7 +34,7 @@ public final class SoundViewSnapshots {
 	 *
 	 * @return the listener's room, or null
 	 */
-	public static @Nullable RoomView listenerRoom() {
+	public @Nullable RoomView listenerRoom() {
 		return listenerRoom;
 	}
 
@@ -47,45 +44,45 @@ public final class SoundViewSnapshots {
 	 * @param slot the reverb slot, 0 or 1
 	 * @return the room of that slot's speaker, or null
 	 */
-	public static @Nullable RoomView slotRoom(int slot) {
-		return SLOT_ROOMS[slot];
+	public @Nullable RoomView slotRoom(int slot) {
+		return slotRooms[slot];
 	}
 
-	static void putPath(PathView view) {
-		PATHS.put(view.key(), view);
+	void putPath(PathView view) {
+		paths.put(view.key(), view);
 	}
 
 	/** Forgets the paths of the speakers no longer audible, and orders the rest as {@code audibleIds} (loudest first). */
-	static void retainPaths(List<OutputKey> audibleIds) {
-		if (PATHS.isEmpty()) {
+	void retainPaths(List<OutputKey> audibleIds) {
+		if (paths.isEmpty()) {
 			return;
 		}
 		Map<OutputKey, PathView> kept = new LinkedHashMap<>();
 		for (OutputKey id : audibleIds) {
-			PathView view = PATHS.get(id);
+			PathView view = paths.get(id);
 			if (view != null) {
 				kept.put(id, view);
 			}
 		}
-		PATHS.clear();
-		PATHS.putAll(kept);
+		paths.clear();
+		paths.putAll(kept);
 	}
 
-	static void clearPaths() {
-		PATHS.clear();
+	void clearPaths() {
+		paths.clear();
 	}
 
-	static void listenerRoom(@Nullable RoomView view) {
+	void listenerRoom(@Nullable RoomView view) {
 		listenerRoom = view;
 	}
 
-	static void slotRoom(int slot, @Nullable RoomView view) {
-		SLOT_ROOMS[slot] = view;
+	void slotRoom(int slot, @Nullable RoomView view) {
+		slotRooms[slot] = view;
 	}
 
-	static void clearRooms() {
+	void clearRooms() {
 		listenerRoom = null;
-		SLOT_ROOMS[0] = null;
-		SLOT_ROOMS[1] = null;
+		slotRooms[0] = null;
+		slotRooms[1] = null;
 	}
 }

@@ -34,6 +34,8 @@ final class AudioWorker extends Thread {
 	/** A longer gap between two steps (a stall) does not move the occlusion ramps further. */
 	private static final double MAX_RAMP_STEP_MS = 100;
 
+	private final AcousticRenderer renderer;
+	private final SpeakerRadiation radiation;
 	private volatile boolean running = true;
 	private final List<AlSource> free = new ArrayList<>();
 	/** The outputs holding a source. */
@@ -60,7 +62,15 @@ final class AudioWorker extends Thread {
 	private double headHighLossDb;
 	private double headBlur;
 
-	AudioWorker() {
+	/**
+	 * A worker for {@code renderer}'s streams.
+	 *
+	 * @param renderer what to play and where
+	 * @param radiation how each kind of speaker radiates
+	 */
+	AudioWorker(AcousticRenderer renderer, SpeakerRadiation radiation) {
+		this.renderer = renderer;
+		this.radiation = radiation;
 		super("RaveCraft audio");
 		setDaemon(true);
 	}
@@ -90,7 +100,7 @@ final class AudioWorker extends Thread {
 	public void run() {
 		// Sessions kept playing out while no worker ran (engine reload): start their clocks afresh.
 		long start = Util.getMillis();
-		AcousticRenderer.attached().values().forEach(session -> session.pacer.reset(start));
+		renderer.attached().values().forEach(session -> session.pacer.reset(start));
 		try {
 			setUpEfx();
 			while (running) {
@@ -99,7 +109,7 @@ final class AudioWorker extends Thread {
 			}
 		} finally {
 			releaseAll();
-			AcousticRenderer.publishEfx(false, 0);
+			renderer.stats().publishEfx(false, 0);
 		}
 	}
 
@@ -112,7 +122,7 @@ final class AudioWorker extends Thread {
 			RaveCraft.LOGGER.error("Speaker audio step failed", e);
 		}
 		stepTimer.record(System.nanoTime() - began, Util.getMillis());
-		AcousticRenderer.publishStepTimes(stepTimer.averageMs(), stepTimer.maxMs());
+		renderer.stats().publishStepTimes(stepTimer.averageMs(), stepTimer.maxMs());
 	}
 
 	/** Detects EFX and creates the reverb slots; a failure leaves the speakers without reverb, never stops them. */
@@ -135,12 +145,12 @@ final class AudioWorker extends Thread {
 	private void step(long now) {
 		dropDeadOutputs(now);
 		sessions.clear();
-		sessions.addAll(AcousticRenderer.attached().values());
+		sessions.addAll(renderer.attached().values());
 		outputs.clear();
 		sessions.forEach(session -> outputs.addAll(session.outputs()));
-		AcousticSettings settings = ActiveSettings.get();
+		AcousticSettings settings = renderer.settings();
 		configure(settings);
-		boolean paused = AcousticRenderer.paused();
+		boolean paused = renderer.listening().paused();
 		if (paused != wasPaused) {
 			togglePause(paused, now);
 		}
@@ -152,9 +162,9 @@ final class AudioWorker extends Thread {
 		stepHead(dt);
 		weigh(settings, dt);
 		assignSources(now);
-		AcousticRenderer.publishEfx(efx, slots.sends());
+		renderer.stats().publishEfx(efx, slots.sends());
 		StepMix mix = mix(settings, now, dt);
-		slots.glide(mix.reverb() ? AcousticRenderer.targets() : ReverbTargets.SILENT, now);
+		slots.glide(mix.reverb() ? renderer.listening().targets() : ReverbTargets.SILENT, now);
 		for (RenderSession session : sessions) {
 			mixer.render(session, mix);
 		}
@@ -192,7 +202,7 @@ final class AudioWorker extends Thread {
 
 	/** Diving in or out of water changes everything heard at once, smoothly. */
 	private void stepHead(double dt) {
-		ListenerPerception perception = AcousticRenderer.head();
+		ListenerPerception perception = renderer.listening().head();
 		headLossDb = headLoss.step(perception.lossDb(), dt);
 		headHighLossDb = headHighLoss.step(perception.highLossDb(), dt);
 		headBlur = headBlurRamp.step(perception.blur(), dt);
@@ -200,7 +210,7 @@ final class AudioWorker extends Thread {
 
 	/** The gain of every output at the ear, muffled, for the selection of the sources. */
 	private void weigh(AcousticSettings settings, double dt) {
-		Vec3 ear = AcousticRenderer.listener();
+		Vec3 ear = renderer.listening().listener();
 		gains.clear();
 		for (RenderOutput output : outputs) {
 			weigh(output, settings, ear, dt);
@@ -227,9 +237,9 @@ final class AudioWorker extends Thread {
 		double dy = ear.y - output.y;
 		double dz = ear.z - output.z;
 		double distance = output.nearest(ear.x, ear.y, ear.z);
-		BandGains heard = output.axis.heard(SpeakerRadiation.pattern(output.kind, output.shape), dx, dy, dz);
+		BandGains heard = output.axis.heard(radiation.pattern(output.kind, output.shape), dx, dy, dz);
 		BandGains bands = Propagation.bandGains(settings, output.profile, output.volume, output.count, distance, heard);
-		boolean filter = AcousticRenderer.efxWanted();
+		boolean filter = renderer.listening().efxWanted();
 		output.radiation = filter ? bands.relative() : BandGains.FLAT;
 		output.distance = distance;
 		double bandGain = filter ? bands.loudest() : bands.mid();
@@ -244,7 +254,7 @@ final class AudioWorker extends Thread {
 
 	/** Gives the loudest outputs a source and takes it back from the others. */
 	private void assignSources(long now) {
-		int max = AcousticRenderer.maxSources();
+		int max = renderer.listening().maxSources();
 		Set<OutputKey> chosen = SourceSelector.select(gains, held.keySet(), max);
 		for (RenderOutput output : outputs) {
 			if (output.source != null && !chosen.contains(output.key)) {
@@ -279,11 +289,11 @@ final class AudioWorker extends Thread {
 
 	/** What the outputs of this step are rendered with: the player's volume, the filters, reverb and chorus. */
 	private StepMix mix(AcousticSettings settings, long now, double dt) {
-		boolean filter = AcousticRenderer.efxWanted();
+		boolean filter = renderer.listening().efxWanted();
 		boolean enabled = settings.reverb().enabled();
 		boolean reverb = efx && slots.sends() >= 1 && filter && enabled;
-		FluidReverb chorus = filter && enabled ? AcousticRenderer.chorusFluid() : null;
-		return new StepMix(settings, now, dt, AcousticRenderer.playerVolume(), filter, reverb, chorus,
+		FluidReverb chorus = filter && enabled ? renderer.listening().chorusFluid() : null;
+		return new StepMix(settings, now, dt, renderer.listening().playerVolume(), filter, reverb, chorus,
 				filter ? headHighLossDb : 0, headBlur);
 	}
 
@@ -312,7 +322,7 @@ final class AudioWorker extends Thread {
 	 * its speaker gone from its media player) gives its source back, and so does an output that faded out.
 	 */
 	private void dropDeadOutputs(long now) {
-		Map<Integer, RenderSession> attached = AcousticRenderer.attached();
+		Map<Integer, RenderSession> attached = renderer.attached();
 		attached.values().removeIf(session -> !session.alive.getAsBoolean());
 		for (Iterator<RenderOutput> it = held.values().iterator(); it.hasNext(); ) {
 			RenderOutput output = it.next();
@@ -346,7 +356,7 @@ final class AudioWorker extends Thread {
 	private void release(RenderOutput output, long now) {
 		if (output.source != null) {
 			held.remove(output.key);
-			giveBack(output, AcousticRenderer.attached().get(output.key.session()), now);
+			giveBack(output, renderer.attached().get(output.key.session()), now);
 		}
 	}
 

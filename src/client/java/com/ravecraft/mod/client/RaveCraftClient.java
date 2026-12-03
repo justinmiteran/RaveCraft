@@ -1,9 +1,5 @@
 package com.ravecraft.mod.client;
 
-import com.ravecraft.mod.client.audio.render.AcousticRenderer;
-import com.ravecraft.mod.client.audio.render.OcclusionScheduler;
-import com.ravecraft.mod.client.audio.render.ReverbScheduler;
-import com.ravecraft.mod.client.audio.render.SpeakerRadiation;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.client.audio.stream.ClientRelay;
 import com.ravecraft.mod.client.debug.AcousticDebugEntry;
@@ -40,10 +36,6 @@ public class RaveCraftClient implements ClientModInitializer {
 		SpeakerPowered.register();
 		HasGrille.register();
 		ClientRelay.init();
-		SpeakerRadiation.start();
-		AcousticRenderer.register();
-		OcclusionScheduler.register();
-		ReverbScheduler.register();
 		AcousticDebugEntry.registerAll();
 		SoundViewEntries.register();
 		SoundViewRenderer.register();

@@ -1,5 +1,7 @@
 package com.ravecraft.mod.client;
 
+import com.ravecraft.mod.client.audio.render.Acoustics;
+import com.ravecraft.mod.client.audio.render.Acoustics;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -7,9 +9,20 @@ import net.minecraft.client.Minecraft;
  * resource load, and dropped with it; its constructor must not touch {@link Minecraft}.
  */
 public final class ClientParts {
+	private final Acoustics acoustics = new Acoustics();
+
 	/** Builds the client's state; called once, by the mixin on {@link Minecraft}. */
 	public ClientParts() {
-		// The parts are added by the following tasks of the client state move.
+		// Every part is built by its field initializer.
+	}
+
+	/**
+	 * The acoustic engine.
+	 *
+	 * @return the engine
+	 */
+	public Acoustics acoustics() {
+		return acoustics;
 	}
 
 	/**

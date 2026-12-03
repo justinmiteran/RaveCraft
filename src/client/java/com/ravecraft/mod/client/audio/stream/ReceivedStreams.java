@@ -23,14 +23,17 @@ public final class ReceivedStreams {
 	/** Ended streams still playing their buffered tail. */
 	private final List<Stream> draining = new ArrayList<>();
 	private final StreamHosts hosts;
+	private final AcousticRenderer renderer;
 
 	/**
 	 * The streams of a connection whose speakers are in {@code hosts}.
 	 *
 	 * @param hosts where the connection's speakers are
+	 * @param renderer what plays the streams
 	 */
-	public ReceivedStreams(StreamHosts hosts) {
+	public ReceivedStreams(StreamHosts hosts, AcousticRenderer renderer) {
 		this.hosts = hosts;
+		this.renderer = renderer;
 	}
 
 	/**
@@ -45,7 +48,7 @@ public final class ReceivedStreams {
 		long now = Util.getMillis();
 		streams.admit(sessionId, () -> new Stream(speakerId, new StreamPlayout(now))).ifPresent(stream -> {
 			stream.playout.offer(seq, frames, now);
-			AcousticRenderer.attach(sessionId, stream.speakerId, hosts, stream.playout, stream::alive);
+			renderer.attach(sessionId, stream.speakerId, hosts, stream.playout, stream::alive);
 		});
 	}
 
@@ -85,7 +88,7 @@ public final class ReceivedStreams {
 		streams.clear().forEach(stream -> stream.stopped = true);
 		draining.forEach(stream -> stream.stopped = true);
 		draining.clear();
-		AcousticRenderer.detachAll();
+		renderer.detachAll();
 	}
 
 	/** Drops streams that went silent (owner vanished without notice, or this player walked away). */

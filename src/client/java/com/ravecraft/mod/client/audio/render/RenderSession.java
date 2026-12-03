@@ -3,6 +3,7 @@ package com.ravecraft.mod.client.audio.render;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.block.SpeakerBlock;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.VirtualPacer;
@@ -64,6 +65,8 @@ final class RenderSession {
 	/** Client thread only: the outputs notice last matched, and its groups with their numbers. */
 	private @Nullable StreamOutputsPayload told;
 	private List<Heard> groups = List.of();
+	/** The settings of the last refresh, which give each output its device profile. Client thread only. */
+	private AcousticSettings settings = AcousticSettings.DEFAULT;
 
 	RenderSession(int sessionId, UUID speakerId, StreamHosts hosts, StreamPlayout playout, BooleanSupplier alive, long nowMs) {
 		this.sessionId = sessionId;
@@ -101,8 +104,10 @@ final class RenderSession {
 	 * a speaker).
 	 *
 	 * @param level the client's level, or null
+	 * @param current the acoustic settings in force
 	 */
-	void refresh(@Nullable ClientLevel level) {
+	void refresh(@Nullable ClientLevel level, AcousticSettings current) {
+		settings = current;
 		Optional<SpeakerHostPayload> found = hosts.host(speakerId);
 		if (found.isEmpty() || level == null) {
 			outputs.values().forEach(RenderOutput::mute);
@@ -133,7 +138,7 @@ final class RenderSession {
 			output.mute();
 			return;
 		}
-		output.place(at, kind, pointing, volumeOf(host), host.powered());
+		output.place(at, kind, pointing, volumeOf(host), host.powered(), settings.profile(kind));
 	}
 
 	/**
@@ -218,7 +223,7 @@ final class RenderSession {
 	 * A group of linked speakers: silent unless {@code level} has that speaker's model at each of its places. It
 	 * plays from the group's centre, pointing where its anchor faces.
 	 */
-	private static void placeLinked(RenderOutput output, Heard heard, @Nullable ClientLevel level,
+	private void placeLinked(RenderOutput output, Heard heard, @Nullable ClientLevel level,
 			SpeakerHostPayload host) {
 		if (level == null || !heard.read(level)) {
 			output.mute();
@@ -226,8 +231,9 @@ final class RenderSession {
 		}
 		Direction anchor = heard.anchorFacing();
 		output.group(heard.blocks(), heard.shape());
-		output.place(heard.centre(), heard.numbered().group().kind(),
-				SpeakerAxis.block(anchor.getStepX(), anchor.getStepZ()), volumeOf(host), host.powered());
+		SpeakerKind kind = heard.numbered().group().kind();
+		output.place(heard.centre(), kind, SpeakerAxis.block(anchor.getStepX(), anchor.getStepZ()), volumeOf(host),
+				host.powered(), settings.profile(kind));
 	}
 
 	/**

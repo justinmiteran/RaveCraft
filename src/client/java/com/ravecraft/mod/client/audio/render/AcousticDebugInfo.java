@@ -37,9 +37,16 @@ public final class AcousticDebugInfo {
 	private static final long RATE_WINDOW_MS = 1_000;
 
 	/** Per session: the bytes and time of the last rate sample, and the rate it gave. */
-	private static final Map<Integer, Rate> RATES = new HashMap<>();
+	private final Map<Integer, Rate> rates = new HashMap<>();
+	private final Acoustics acoustics;
 
-	private AcousticDebugInfo() {
+	/**
+	 * The debug lines of an engine.
+	 *
+	 * @param acoustics the engine
+	 */
+	AcousticDebugInfo(Acoustics acoustics) {
+		this.acoustics = acoustics;
 	}
 
 	/**
@@ -47,11 +54,11 @@ public final class AcousticDebugInfo {
 	 *
 	 * @return one line per speaker heard
 	 */
-	public static List<String> speakers() {
-		AcousticSettings settings = ActiveSettings.get();
-		Vec3 ear = AcousticRenderer.listener();
+	public List<String> speakers() {
+		AcousticSettings settings = acoustics.renderer().settings();
+		Vec3 ear = acoustics.renderer().listening().listener();
 		List<SpeakerRow> rows = new ArrayList<>();
-		for (RenderOutput output : AcousticRenderer.outputs()) {
+		for (RenderOutput output : acoustics.renderer().outputs()) {
 			if (!OcclusionScheduler.isAudible(settings, output, ear)) {
 				continue;
 			}
@@ -59,7 +66,7 @@ public final class AcousticDebugInfo {
 			rows.add(new SpeakerRow(output.label(), distance, output.heardGain, output.sounding,
 					output.occlusionKnown, output.occlusionLossDb, output.occlusionHighLossDb, output.reverbSlot));
 		}
-		return AcousticDebug.speakers(rows, AcousticRenderer.maxSources(), SHOWN_SPEAKERS);
+		return AcousticDebug.speakers(rows, acoustics.renderer().listening().maxSources(), SHOWN_SPEAKERS);
 	}
 
 	/**
@@ -67,19 +74,19 @@ public final class AcousticDebugInfo {
 	 *
 	 * @return the lines about the listener
 	 */
-	public static List<String> listener() {
-		AcousticSettings settings = ActiveSettings.get();
-		WorldAcousticGrid grid = OcclusionScheduler.grid();
+	public List<String> listener() {
+		AcousticSettings settings = acoustics.renderer().settings();
+		WorldAcousticGrid grid = acoustics.occlusion().grid();
 		String medium = "?";
 		if (grid != null) {
-			AcousticMedium head = grid.headMedium(AcousticRenderer.listener());
+			AcousticMedium head = grid.headMedium(acoustics.renderer().listening().listener());
 			medium = (head != null ? head : grid.defaultMedium()).name();
 		}
-		ListenerPerception p = AcousticRenderer.head();
-		FluidReverb chorus = AcousticRenderer.chorusFluid();
+		ListenerPerception p = acoustics.renderer().listening().head();
+		FluidReverb chorus = acoustics.renderer().listening().chorusFluid();
 		return AcousticDebug.listener(new ListenerRow(medium, p.lossDb(), p.highLossDb(), p.blur(),
 				chorus != null && chorus.chorus(), RaveCraftOptions.acousticEffects().get(),
-				AcousticRenderer.efxActive(), AcousticRenderer.efxSends(), settings.occlusion().enabled(),
+				acoustics.renderer().stats().efxActive(), acoustics.renderer().stats().efxSends(), settings.occlusion().enabled(),
 				settings.reverb().enabled()));
 	}
 
@@ -88,17 +95,17 @@ public final class AcousticDebugInfo {
 	 *
 	 * @return one line per received stream
 	 */
-	public static List<String> streams() {
+	public List<String> streams() {
 		long now = Util.getMillis();
 		ClientLevel level = Minecraft.getInstance().level;
 		List<RenderSession> streams = new ArrayList<>();
-		AcousticRenderer.sessions().forEach(streams::add);
+		acoustics.renderer().sessions().forEach(streams::add);
 		streams.sort(Comparator.comparingInt(stream -> stream.sessionId));
 		List<StreamRow> rows = new ArrayList<>();
 		Map<Integer, Rate> seen = new HashMap<>();
 		for (RenderSession stream : streams) {
 			PlayoutStats stats = stream.playout.stats();
-			Rate rate = RATES.get(stream.sessionId);
+			Rate rate = rates.get(stream.sessionId);
 			if (rate == null || stats.receivedBytes() < rate.bytes) {
 				rate = new Rate(stats.receivedBytes(), now, 0);
 			} else if (now - rate.ms >= RATE_WINDOW_MS) {
@@ -110,8 +117,8 @@ public final class AcousticDebugInfo {
 			rows.add(new StreamRow(stream.sessionId, stats.bufferedMs(), stats.lostFrames(), stats.underruns(),
 					rate.kbps, track.map(QueueEntry::title).orElse(null), track.map(QueueEntry::ownerName).orElse(null)));
 		}
-		RATES.clear();
-		RATES.putAll(seen);
+		rates.clear();
+		rates.putAll(seen);
 		return AcousticDebug.streams(rows);
 	}
 
@@ -120,14 +127,14 @@ public final class AcousticDebugInfo {
 	 *
 	 * @return the lines about the engine's cost
 	 */
-	public static List<String> perf() {
-		return AcousticDebug.perf(new PerfRow(OcclusionScheduler.lastVoxels(), OcclusionScheduler.lastBudget(),
-				ReverbScheduler.lastVoxels(), ReverbScheduler.lastBudget(), ReverbScheduler.probesRunning(),
-				AcousticRenderer.stepAverageMs(), AcousticRenderer.stepMaxMs(), AcousticRenderer.audioRunning()));
+	public List<String> perf() {
+		return AcousticDebug.perf(new PerfRow(acoustics.occlusion().lastVoxels(), acoustics.occlusion().lastBudget(),
+				acoustics.reverb().lastVoxels(), acoustics.reverb().lastBudget(), acoustics.reverb().probesRunning(),
+				acoustics.renderer().stats().stepAverageMs(), acoustics.renderer().stats().stepMaxMs(), acoustics.renderer().audioRunning()));
 	}
 
 	/** The track the speaker of {@code stream} is playing, when it is a block whose block entity knows it. */
-	private static Optional<QueueEntry> current(@Nullable ClientLevel level, RenderSession stream) {
+	private Optional<QueueEntry> current(@Nullable ClientLevel level, RenderSession stream) {
 		Optional<BlockPos> block = stream.hosts.host(stream.speakerId).flatMap(SpeakerHostPayload::block);
 		if (level != null && block.isPresent() && level.getBlockEntity(block.get()) instanceof SpeakerBlockEntity speaker
 				&& speaker.data().id().equals(stream.speakerId)) {

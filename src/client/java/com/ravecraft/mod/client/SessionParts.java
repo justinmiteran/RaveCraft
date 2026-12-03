@@ -3,6 +3,7 @@ package com.ravecraft.mod.client;
 import com.ravecraft.mod.client.audio.ClientSpeakerHosts;
 import com.ravecraft.mod.client.audio.LocalPlayback;
 import com.ravecraft.mod.client.audio.MachineLoopSounds;
+import com.ravecraft.mod.client.audio.render.AcousticRenderer;
 import com.ravecraft.mod.client.audio.render.AcousticSettingsClient;
 import com.ravecraft.mod.client.audio.render.ClientStreamOutputs;
 import com.ravecraft.mod.client.audio.stream.NowPlayingToasts;
@@ -32,9 +33,20 @@ public final class SessionParts {
 	private final ClientPendingCables pendingCables = new ClientPendingCables();
 	private final SpeakerMeshRefresh meshRefresh = new SpeakerMeshRefresh();
 	private final MachineLoopSounds machineLoops = new MachineLoopSounds();
-	private final NowPlayingToasts toasts = new NowPlayingToasts();
-	private final ReceivedStreams receivedStreams = new ReceivedStreams(hosts);
-	private final LocalPlayback localPlayback = new LocalPlayback(receivedStreams, toasts);
+	private final NowPlayingToasts toasts;
+	private final ReceivedStreams receivedStreams;
+	private final LocalPlayback localPlayback;
+
+	/**
+	 * The state of a new connection; called once per connection, by the mixin on its listener.
+	 *
+	 * @param renderer the client's audio output, which plays the connection's streams
+	 */
+	public SessionParts(AcousticRenderer renderer) {
+		toasts = new NowPlayingToasts(renderer);
+		receivedStreams = new ReceivedStreams(hosts, renderer);
+		localPlayback = new LocalPlayback(receivedStreams, toasts);
+	}
 
 	/**
 	 * The state of {@code connection}.

@@ -118,14 +118,15 @@ final class RenderOutput {
 	}
 
 	/** Client thread: where it plays from and how, for the audio thread. */
-	void place(Vec3 at, SpeakerKind soundKind, SpeakerAxis pointing, double hostVolume, boolean hostPowered) {
+	void place(Vec3 at, SpeakerKind soundKind, SpeakerAxis pointing, double hostVolume, boolean hostPowered,
+			DeviceProfile kindProfile) {
 		x = at.x;
 		y = at.y;
 		z = at.z;
 		powered = hostPowered;
 		axis = pointing;
 		kind = soundKind;
-		profile = ActiveSettings.get().profile(soundKind);
+		profile = kindProfile;
 		volume = hostVolume;
 	}
 

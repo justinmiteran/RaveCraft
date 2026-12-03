@@ -26,34 +26,36 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
  * This player's side of the shared queues: adds local tracks to a speaker's queue (sending ids and titles, never
- * paths), and streams them when the server orders it. Client thread only.
+ * paths), and streams them when the server orders it. Lives as long as the connection. Client thread only.
  */
 public final class LocalPlayback {
 	/** One {@link QueueAddPayload} every 5 ticks: the server accepts at most 4 per second. */
 	private static final int TICKS_PER_BATCH = 5;
-	private static final Map<Integer, StreamEmitter> EMITTERS = new HashMap<>();
-	private static final Deque<QueueAddPayload> PENDING = new ArrayDeque<>();
+	private final Map<Integer, StreamEmitter> emitters = new HashMap<>();
+	private final Deque<QueueAddPayload> pending = new ArrayDeque<>();
 	/** Adds whose tags are read, waiting for the earlier ones so the queue keeps the order of the calls. */
-	private static final Map<Long, Runnable> READY = new HashMap<>();
-	private static long nextTicket;
-	private static long nextToApply;
+	private final Map<Long, Runnable> ready = new HashMap<>();
+	private final ReceivedStreams receivedStreams;
+	private final NowPlayingToasts toasts;
+	private long nextTicket;
+	private long nextToApply;
 	/** Bumped on leaving the world, so reads still running then are dropped. */
-	private static int addEpoch;
-	private static int cooldown;
+	private int addEpoch;
+	private int cooldown;
 
-	private LocalPlayback() {
-	}
-
-	/** Sends the queued additions each tick and stops every local stream on leaving. */
-	public static void register() {
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> stopAll());
-		ClientTickEvents.END_CLIENT_TICK.register(client -> sendPending());
+	/**
+	 * The local playback of a connection, whose streams this player also hears through {@code receivedStreams}.
+	 *
+	 * @param receivedStreams the streams this client hears
+	 * @param toasts the "Now playing" toasts, told when a session ends
+	 */
+	public LocalPlayback(ReceivedStreams receivedStreams, NowPlayingToasts toasts) {
+		this.receivedStreams = receivedStreams;
+		this.toasts = toasts;
 	}
 
 	/**
@@ -63,7 +65,7 @@ public final class LocalPlayback {
 	 * @param speakerId the speaker
 	 * @param tracks the files to queue, in order
 	 */
-	public static void add(UUID speakerId, List<Path> tracks) {
+	public void add(UUID speakerId, List<Path> tracks) {
 		if (tracks.isEmpty() || !ClientPlayNetworking.canSend(QueueAddPayload.TYPE)) {
 			return;
 		}
@@ -87,20 +89,20 @@ public final class LocalPlayback {
 	}
 
 	/** Runs the adds that are ready, strictly in ticket order. Client thread. */
-	private static void finishAdd(int epoch, long ticket, UUID speakerId, List<Path> tracks, List<String> titles) {
+	private void finishAdd(int epoch, long ticket, UUID speakerId, List<Path> tracks, List<String> titles) {
 		if (epoch != addEpoch) {
 			return; // left the world meanwhile
 		}
-		READY.put(ticket, () -> enqueue(speakerId, tracks, titles));
+		ready.put(ticket, () -> enqueue(speakerId, tracks, titles));
 		Runnable next;
-		while ((next = READY.remove(nextToApply)) != null) {
+		while ((next = ready.remove(nextToApply)) != null) {
 			nextToApply++;
 			next.run();
 		}
 	}
 
 	/** Registers {@code tracks} under fresh entry ids and asks the server to queue them on speaker {@code speakerId}. */
-	private static void enqueue(UUID speakerId, List<Path> tracks, List<String> titles) {
+	private void enqueue(UUID speakerId, List<Path> tracks, List<String> titles) {
 		Map<UUID, Path> registered = new LinkedHashMap<>();
 		List<SpeakerCommands.NewEntry> batch = new ArrayList<>();
 		for (int i = 0; i < tracks.size(); i++) {
@@ -108,12 +110,12 @@ public final class LocalPlayback {
 			registered.put(id, tracks.get(i));
 			batch.add(new SpeakerCommands.NewEntry(id, titles.get(i)));
 			if (batch.size() == QueueAddPayload.MAX_ENTRIES) {
-				PENDING.add(new QueueAddPayload(speakerId, batch));
+				pending.add(new QueueAddPayload(speakerId, batch));
 				batch = new ArrayList<>();
 			}
 		}
 		if (!batch.isEmpty()) {
-			PENDING.add(new QueueAddPayload(speakerId, batch));
+			pending.add(new QueueAddPayload(speakerId, batch));
 		}
 		TrackTableStore.register(registered);
 		sendPending();
@@ -133,12 +135,13 @@ public final class LocalPlayback {
 		return titles;
 	}
 
-	private static void sendPending() {
+	/** Sends the next queued addition once the cooldown is over; each client tick. */
+	public void sendPending() {
 		if (cooldown > 0) {
 			cooldown--;
 			return;
 		}
-		QueueAddPayload next = PENDING.poll();
+		QueueAddPayload next = pending.poll();
 		if (next != null) {
 			ClientPlayNetworking.send(next);
 			cooldown = TICKS_PER_BATCH - 1;
@@ -146,11 +149,11 @@ public final class LocalPlayback {
 	}
 
 	/** Leaving the world: the server already ends everything, so nothing is sent. */
-	public static void stopAll() {
-		EMITTERS.values().forEach(StreamEmitter::cancel);
-		EMITTERS.clear();
-		PENDING.clear();
-		READY.clear();
+	public void stopAll() {
+		emitters.values().forEach(StreamEmitter::cancel);
+		emitters.clear();
+		pending.clear();
+		ready.clear();
 		addEpoch++;
 		nextToApply = nextTicket;
 		cooldown = 0;
@@ -161,15 +164,15 @@ public final class LocalPlayback {
 	 *
 	 * @param order the server's order
 	 */
-	public static void onOrder(StreamOrderPayload order) {
+	public void onOrder(StreamOrderPayload order) {
 		int id = order.sessionId();
 		if (!order.start()) {
-			StreamEmitter emitter = EMITTERS.remove(id);
+			StreamEmitter emitter = emitters.remove(id);
 			if (emitter != null) {
 				emitter.cancel();
 			}
-			ReceivedStreams.end(id, false);
-			NowPlayingToasts.onSessionEnd(id);
+			receivedStreams.end(id, false);
+			toasts.onSessionEnd(id);
 			return;
 		}
 		Optional<Path> track = TrackTableStore.resolve(order.entryId()).filter(Files::isReadable);
@@ -177,29 +180,30 @@ public final class LocalPlayback {
 			ClientPlayNetworking.send(new StreamResultPayload(id));
 			return;
 		}
-		StreamEmitter previous = EMITTERS.remove(id);
+		StreamEmitter previous = emitters.remove(id);
 		if (previous != null) {
 			previous.cancel();
 		}
-		StreamEmitter emitter = new StreamEmitter(id, order.speakerId(), track.get(), order.positionMs(),
+		StreamEmitter emitter = new StreamEmitter(id, track.get(), order.positionMs(),
 				new StreamEmitter.Callbacks(durationMs -> ClientPlayNetworking.send(new StreamStartedPayload(id, durationMs)),
-						() -> finished(id), e -> failed(id)));
-		EMITTERS.put(id, emitter);
+						() -> finished(id), e -> failed(id),
+						(frames, seq) -> receivedStreams.echo(id, order.speakerId(), seq, frames)));
+		emitters.put(id, emitter);
 		emitter.start();
 	}
 
-	private static void finished(int id) {
-		if (EMITTERS.remove(id) != null) {
-			ReceivedStreams.end(id, true);
-			NowPlayingToasts.onSessionEnd(id);
+	private void finished(int id) {
+		if (emitters.remove(id) != null) {
+			receivedStreams.end(id, true);
+			toasts.onSessionEnd(id);
 			ClientPlayNetworking.send(new StreamClosePayload(id, true));
 		}
 	}
 
-	private static void failed(int id) {
-		if (EMITTERS.remove(id) != null) {
-			ReceivedStreams.end(id, false);
-			NowPlayingToasts.onSessionEnd(id);
+	private void failed(int id) {
+		if (emitters.remove(id) != null) {
+			receivedStreams.end(id, false);
+			toasts.onSessionEnd(id);
 			ClientPlayNetworking.send(new StreamResultPayload(id));
 		}
 	}

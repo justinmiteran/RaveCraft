@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.screen;
 
+import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
@@ -9,6 +10,7 @@ import com.ravecraft.mod.client.screen.widget.ControlRow;
 import com.ravecraft.mod.client.screen.widget.LibraryTree;
 import com.ravecraft.mod.client.screen.widget.PlayerBand;
 import com.ravecraft.mod.client.screen.widget.QueuePanel;
+import com.ravecraft.mod.client.screen.widget.QueueTarget;
 import com.ravecraft.mod.client.screen.widget.SourceTabs;
 import com.ravecraft.mod.client.screen.widget.IconButton;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
@@ -60,6 +62,7 @@ public final class SpeakerScreen extends Screen {
 	/** How far around the player the speaker's block is looked for, to tint the band with its fabric. */
 	private static final int BLOCK_SEARCH_RADIUS = 8;
 
+	private final SessionParts session;
 	private final UUID speakerId;
 	/** The speaker's block, found once by its id when the screen opens; null when not found. */
 	private final @Nullable BlockPos block;
@@ -86,16 +89,18 @@ public final class SpeakerScreen extends Screen {
 	/**
 	 * The screen of speaker {@code speakerId}, titled {@code title}.
 	 *
+	 * @param session the state of the connection
 	 * @param speakerId the speaker
 	 * @param title the screen's title
 	 */
-	public SpeakerScreen(UUID speakerId, Component title) {
+	public SpeakerScreen(SessionParts session, UUID speakerId, Component title) {
 		super(title);
+		this.session = session;
 		this.speakerId = speakerId;
 		this.block = findBlock(speakerId);
 		this.carriedColour = block == null ? findCarriedColour(speakerId) : null;
 		// A state kept from an earlier opening may be stale: wait for the one the server sends on watching.
-		SpeakerStates.forget(speakerId);
+		session.speakerStates().forget(speakerId);
 	}
 
 	/**
@@ -167,7 +172,8 @@ public final class SpeakerScreen extends Screen {
 		layout = SpeakerLayout.of(width, height);
 		left = (width - layout.width()) / 2;
 		top = (height - layout.height()) / 2;
-		addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId, this::fabricColour));
+		addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId,
+				session.speakerStates(), this::fabricColour));
 		controls = new ControlRow(left, top + CONTROLS_Y, layout.controlsWidth(), speakerId, this::addRenderableWidget);
 		initLibrary();
 		Rect q = layout.queue();
@@ -209,7 +215,7 @@ public final class SpeakerScreen extends Screen {
 			library.close(); // the screen is being rebuilt (resize)
 		}
 		library = addRenderableWidget(new LibraryTree(libX, treeY, lib.w(), lib.h() - (treeY - libY), sources.get(0),
-				speakerId));
+				new QueueTarget(speakerId, session.speakerStates(), session.localPlayback())));
 		library.setFilter(filter);
 		library.setFlat(flatView);
 		addRenderableWidget(new IconButton(libX + lib.w() - 2 * SEARCH_H - 2, libY, SEARCH_H,
@@ -287,7 +293,7 @@ public final class SpeakerScreen extends Screen {
 
 	@Override
 	public void tick() {
-		SpeakerStatePayload state = SpeakerStates.get(speakerId).orElse(null);
+		SpeakerStatePayload state = session.speakerStates().get(speakerId).orElse(null);
 		if (state != shownState) {
 			shownState = state;
 			queue.show(state);

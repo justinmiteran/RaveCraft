@@ -141,7 +141,7 @@ public final class ReverbScheduler {
 	/** Measures the spaces due this tick, within the tick's budget. */
 	private static void measureTick(Minecraft minecraft) {
 		tick++;
-		AcousticSettings settings = AcousticSettingsClient.get();
+		AcousticSettings settings = ActiveSettings.get();
 		ReverbSettings reverb = settings.reverb();
 		ClientLevel level = minecraft.level;
 		WorldAcousticGrid grid = OcclusionScheduler.grid();

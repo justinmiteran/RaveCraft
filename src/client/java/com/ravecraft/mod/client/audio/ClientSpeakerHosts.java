@@ -1,39 +1,41 @@
 package com.ravecraft.mod.client.audio;
 
 import com.ravecraft.mod.client.audio.render.ClientStreamOutputs;
+import com.ravecraft.mod.client.audio.render.StreamHosts;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.network.payload.SpeakerHostPayload;
+import com.ravecraft.mod.network.payload.StreamOutputsPayload;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Where each speaker heard by this client plays from, as the server last said ({@link SpeakerHostPayload}): a block,
- * or an entity whose position is read live. Client thread only.
+ * or an entity whose position is read live; and the outputs of each media player. Lives as long as the connection.
+ * Client thread only.
  */
-public final class ClientSpeakerHosts {
+public final class ClientSpeakerHosts implements StreamHosts {
 	/** Hosts kept at most; the oldest told is forgotten first (a speaker still playing is told again on change). */
 	private static final int MAX_HOSTS = 256;
 	/** Height of the chest of a player carrying a speaker in its inventory or on its back, as a fraction of its height. */
 	private static final double CHEST_HEIGHT = 0.6;
-	private static final Map<UUID, SpeakerHostPayload> HOSTS = new LinkedHashMap<>();
+	private final Map<UUID, SpeakerHostPayload> hosts = new LinkedHashMap<>();
+	private final ClientStreamOutputs streamOutputs;
 
-	private ClientSpeakerHosts() {
-	}
-
-	/** Receives the host notices from the server, and forgets them all on disconnect. */
-	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(SpeakerHostPayload.TYPE, (payload, context) -> put(payload));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+	/**
+	 * Hosts of a connection whose media players sound from {@code streamOutputs}.
+	 *
+	 * @param streamOutputs the outputs of the connection's media players
+	 */
+	public ClientSpeakerHosts(ClientStreamOutputs streamOutputs) {
+		this.streamOutputs = streamOutputs;
 	}
 
 	/**
@@ -41,11 +43,11 @@ public final class ClientSpeakerHosts {
 	 *
 	 * @param host the notice
 	 */
-	public static void put(SpeakerHostPayload host) {
-		HOSTS.remove(host.speakerId());
-		HOSTS.put(host.speakerId(), host);
-		if (HOSTS.size() > MAX_HOSTS) {
-			Iterator<UUID> oldest = HOSTS.keySet().iterator();
+	public void put(SpeakerHostPayload host) {
+		hosts.remove(host.speakerId());
+		hosts.put(host.speakerId(), host);
+		if (hosts.size() > MAX_HOSTS) {
+			Iterator<UUID> oldest = hosts.keySet().iterator();
 			oldest.next();
 			oldest.remove();
 		}
@@ -57,8 +59,9 @@ public final class ClientSpeakerHosts {
 	 * @param speakerId the speaker
 	 * @return the notice, or empty
 	 */
-	public static Optional<SpeakerHostPayload> get(UUID speakerId) {
-		return Optional.ofNullable(HOSTS.get(speakerId));
+	@Override
+	public Optional<SpeakerHostPayload> host(UUID speakerId) {
+		return Optional.ofNullable(hosts.get(speakerId));
 	}
 
 	/**
@@ -69,8 +72,9 @@ public final class ClientSpeakerHosts {
 	 * @param level the client level, or null
 	 * @return the position, or null
 	 */
-	public static @Nullable Vec3 position(UUID speakerId, @Nullable ClientLevel level) {
-		SpeakerHostPayload host = HOSTS.get(speakerId);
+	@Override
+	public @Nullable Vec3 position(UUID speakerId, @Nullable Level level) {
+		SpeakerHostPayload host = hosts.get(speakerId);
 		if (host == null || level == null || !level.dimension().equals(host.dimension())) {
 			return null;
 		}
@@ -90,9 +94,8 @@ public final class ClientSpeakerHosts {
 		return entity == null ? null : entity.position();
 	}
 
-	/** Forgets every host, and the outputs of every media player. */
-	public static void clear() {
-		HOSTS.clear();
-		ClientStreamOutputs.clear();
+	@Override
+	public Optional<StreamOutputsPayload> outputs(UUID speakerId) {
+		return streamOutputs.get(speakerId);
 	}
 }

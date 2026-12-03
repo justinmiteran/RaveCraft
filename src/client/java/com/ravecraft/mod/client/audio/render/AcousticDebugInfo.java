@@ -1,7 +1,6 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
-import com.ravecraft.mod.client.audio.ClientSpeakerHosts;
 import com.ravecraft.mod.client.audio.occlusion.WorldAcousticGrid;
 import com.ravecraft.mod.client.options.RaveCraftOptions;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
@@ -49,7 +48,7 @@ public final class AcousticDebugInfo {
 	 * @return one line per speaker heard
 	 */
 	public static List<String> speakers() {
-		AcousticSettings settings = AcousticSettingsClient.get();
+		AcousticSettings settings = ActiveSettings.get();
 		Vec3 ear = AcousticRenderer.listener();
 		List<SpeakerRow> rows = new ArrayList<>();
 		for (RenderOutput output : AcousticRenderer.outputs()) {
@@ -69,7 +68,7 @@ public final class AcousticDebugInfo {
 	 * @return the lines about the listener
 	 */
 	public static List<String> listener() {
-		AcousticSettings settings = AcousticSettingsClient.get();
+		AcousticSettings settings = ActiveSettings.get();
 		WorldAcousticGrid grid = OcclusionScheduler.grid();
 		String medium = "?";
 		if (grid != null) {
@@ -129,7 +128,7 @@ public final class AcousticDebugInfo {
 
 	/** The track the speaker of {@code stream} is playing, when it is a block whose block entity knows it. */
 	private static Optional<QueueEntry> current(@Nullable ClientLevel level, RenderSession stream) {
-		Optional<BlockPos> block = ClientSpeakerHosts.get(stream.speakerId).flatMap(SpeakerHostPayload::block);
+		Optional<BlockPos> block = stream.hosts.host(stream.speakerId).flatMap(SpeakerHostPayload::block);
 		if (level != null && block.isPresent() && level.getBlockEntity(block.get()) instanceof SpeakerBlockEntity speaker
 				&& speaker.data().id().equals(stream.speakerId)) {
 			SpeakerQueue queue = speaker.data().queue();

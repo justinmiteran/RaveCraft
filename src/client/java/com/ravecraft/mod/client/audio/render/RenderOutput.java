@@ -125,7 +125,7 @@ final class RenderOutput {
 		powered = hostPowered;
 		axis = pointing;
 		kind = soundKind;
-		profile = AcousticSettingsClient.get().profile(soundKind);
+		profile = ActiveSettings.get().profile(soundKind);
 		volume = hostVolume;
 	}
 

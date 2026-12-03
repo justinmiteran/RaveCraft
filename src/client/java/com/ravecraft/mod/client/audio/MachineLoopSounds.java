@@ -1,10 +1,9 @@
 package com.ravecraft.mod.client.audio;
 
 import com.ravecraft.mod.block.MachineBlock;
-import com.ravecraft.mod.block.MachineSounds;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
@@ -13,29 +12,35 @@ import net.minecraft.world.level.Level;
 /**
  * Plays one loop per working machine: started the first tick a machine works, and again whenever the sound engine
  * dropped it (sounds reloaded, sound volume back from zero), until the loop stops on its own ({@link MachineLoopSound}).
- * Client thread only.
+ * Lives as long as the connection. Client thread only.
  */
 public final class MachineLoopSounds {
-	private static final Map<BlockPos, MachineLoopSound> PLAYING = new HashMap<>();
+	private final Map<BlockPos, MachineLoopSound> playing = new HashMap<>();
 
-	private MachineLoopSounds() {
-	}
-
-	/** Installs the player for the machines' client ticker, and forgets every loop on disconnect. */
-	public static void register() {
-		MachineSounds.install(MachineLoopSounds::working);
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> PLAYING.clear());
-	}
-
-	private static void working(Level level, BlockPos pos, MachineBlock machine) {
+	/**
+	 * Machine {@code machine} at {@code pos} works this tick: starts its loop unless it already plays.
+	 *
+	 * @param level the client level
+	 * @param pos the machine's position
+	 * @param machine the machine's block
+	 */
+	public void working(Level level, BlockPos pos, MachineBlock machine) {
 		SoundManager sounds = Minecraft.getInstance().getSoundManager();
-		MachineLoopSound playing = PLAYING.get(pos);
-		if (playing != null && sounds.isActive(playing)) {
+		MachineLoopSound current = playing.get(pos);
+		if (current != null && sounds.isActive(current)) {
 			return;
 		}
 		BlockPos key = pos.immutable();
-		MachineLoopSound sound = new MachineLoopSound(level, key, machine, () -> PLAYING.remove(key));
-		PLAYING.put(key, sound);
+		MachineLoopSound sound = new MachineLoopSound(level, key, machine, () -> playing.remove(key));
+		playing.put(key, sound);
 		sounds.play(sound);
+	}
+
+	/** Stops every loop, as the connection ends. */
+	public void stopAll() {
+		SoundManager sounds = Minecraft.getInstance().getSoundManager();
+		List<MachineLoopSound> loops = List.copyOf(playing.values());
+		playing.clear();
+		loops.forEach(sounds::stop);
 	}
 }

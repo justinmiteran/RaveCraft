@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.render;
 
+import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.world.cable.NetworkView;
 import com.ravecraft.mod.core.acoustics.Vec;
@@ -98,7 +99,7 @@ public final class NetworkViewRenderer {
 
 	/** Never throws: an exception out of level extraction would crash the client. */
 	private static void emit(LevelExtractionContext context) {
-		Optional<NetworkView> view = ClientNetworkView.current();
+		Optional<NetworkView> view = SessionParts.current(Minecraft.getInstance()).flatMap(s -> s.networkView().current());
 		if (view.isEmpty()) {
 			traced = null;
 			traces = List.of();
@@ -260,7 +261,7 @@ public final class NetworkViewRenderer {
 
 	/** The summary of the system, one line centred above the hotbar. */
 	private static void hud(GuiGraphicsExtractor graphics) {
-		Optional<NetworkView> view = ClientNetworkView.current();
+		Optional<NetworkView> view = SessionParts.current(Minecraft.getInstance()).flatMap(s -> s.networkView().current());
 		if (view.isEmpty()) {
 			return;
 		}

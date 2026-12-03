@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client;
 
-import com.ravecraft.mod.client.audio.render.AcousticSettingsClient;
+import com.ravecraft.mod.client.audio.render.ActiveSettings;
 import com.ravecraft.mod.client.audio.render.SpeakerRadiation;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
@@ -41,7 +41,7 @@ public final class SpeakerTooltip {
 
 	/** Adds the lines of the speaker item {@code stack}: its specs, with {@code Shift} its volume and track too. */
 	private static void addLines(ItemStack stack, SpeakerKind kind, List<Component> lines) {
-		AcousticSettings settings = AcousticSettingsClient.get();
+		AcousticSettings settings = ActiveSettings.get();
 		DeviceProfile profile = settings.profile(kind);
 		SpeakerData data = stack.get(ModDataComponents.SPEAKER);
 		int volume = data != null ? data.settings().volume() : SpeakerSettings.DEFAULT_VOLUME;
@@ -70,7 +70,7 @@ public final class SpeakerTooltip {
 
 	/** Adds the lines of a top or a sub: its specs at full volume, as its player sets its volume. */
 	private static void addLinkedLines(SpeakerKind kind, List<Component> lines) {
-		AcousticSettings settings = AcousticSettingsClient.get();
+		AcousticSettings settings = ActiveSettings.get();
 		DeviceProfile profile = settings.profile(kind);
 		lines.add(gray("tooltip.ravecraft.speaker.base", number(profile.powerWatts()),
 				Math.round(Propagation.range(settings, profile, 1)), directivityText(kind)));

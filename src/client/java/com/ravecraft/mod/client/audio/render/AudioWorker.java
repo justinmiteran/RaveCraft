@@ -138,7 +138,7 @@ final class AudioWorker extends Thread {
 		sessions.addAll(AcousticRenderer.attached().values());
 		outputs.clear();
 		sessions.forEach(session -> outputs.addAll(session.outputs()));
-		AcousticSettings settings = AcousticSettingsClient.get();
+		AcousticSettings settings = ActiveSettings.get();
 		configure(settings);
 		boolean paused = AcousticRenderer.paused();
 		if (paused != wasPaused) {

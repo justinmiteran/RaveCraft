@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.render;
 
+import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.world.cable.PendingStart;
 import com.ravecraft.mod.core.acoustics.Vec;
@@ -74,7 +75,8 @@ public final class PendingCableRenderer {
 		FRAME.clear();
 		ClientLevel level = context.level();
 		float partialTicks = context.deltaTracker().getGameTimeDeltaPartialTick(false);
-		for (Map.Entry<Integer, PendingStart> held : ClientPendingCables.all().entrySet()) {
+		for (Map.Entry<Integer, PendingStart> held : SessionParts.current(Minecraft.getInstance())
+				.map(s -> s.pendingCables().all()).orElse(Map.of()).entrySet()) {
 			if (level.getEntity(held.getKey()) instanceof Player player) {
 				drawn(level, held.getValue(), hand(player, context.camera(), partialTicks)).ifPresent(FRAME::add);
 			}

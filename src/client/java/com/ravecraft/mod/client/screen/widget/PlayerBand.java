@@ -41,6 +41,7 @@ public final class PlayerBand extends AbstractWidget {
 	private static final float[] BARS = {0.35F, 0.75F, 1.0F, 0.5F};
 
 	private final UUID speakerId;
+	private final SpeakerStates states;
 	/** The speaker's fabric colour (opaque RGB), read each frame so a new dye shows at once. */
 	private final IntSupplier fabricColour;
 	private boolean seeking;
@@ -53,11 +54,13 @@ public final class PlayerBand extends AbstractWidget {
 	 * @param y the top
 	 * @param width the width
 	 * @param speakerId the speaker
+	 * @param states the speakers' latest states
 	 * @param fabricColour gives the fabric's RGB colour
 	 */
-	public PlayerBand(int x, int y, int width, UUID speakerId, IntSupplier fabricColour) {
+	public PlayerBand(int x, int y, int width, UUID speakerId, SpeakerStates states, IntSupplier fabricColour) {
 		super(x, y, width, HEIGHT, Component.empty());
 		this.speakerId = speakerId;
+		this.states = states;
 		this.fabricColour = fabricColour;
 	}
 
@@ -83,7 +86,7 @@ public final class PlayerBand extends AbstractWidget {
 	// --- State ------------------------------------------------------------------------------------------------
 
 	private Optional<SpeakerStatePayload> state() {
-		return SpeakerStates.get(speakerId);
+		return states.get(speakerId);
 	}
 
 	private static Optional<Entry> current(SpeakerStatePayload state) {
@@ -229,7 +232,7 @@ public final class PlayerBand extends AbstractWidget {
 	/** Draws the progress bar and the times, the bar filled while {@code hasCurrent}. */
 	private void drawProgress(GuiGraphicsExtractor graphics, Font font, boolean hasCurrent) {
 		long duration = duration();
-		long position = seeking ? seekMs : SpeakerStates.positionMs(speakerId);
+		long position = seeking ? seekMs : states.positionMs(speakerId);
 		int textY = trackY() - 2;
 		if (hasCurrent) {
 			graphics.text(font, time(position), getX() + TEXT_X, textY, SpeakerSprites.COPPER_LIGHT);

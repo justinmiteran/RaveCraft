@@ -65,15 +65,17 @@ public final class AcousticRenderer {
 	 *
 	 * @param sessionId the stream's session
 	 * @param speakerId the speaker
+	 * @param hosts where the speakers of the stream's connection are
 	 * @param playout the decoded audio to play
 	 * @param alive false once the stream must stop
 	 */
-	public static void attach(int sessionId, UUID speakerId, StreamPlayout playout, BooleanSupplier alive) {
+	public static void attach(int sessionId, UUID speakerId, StreamHosts hosts, StreamPlayout playout,
+			BooleanSupplier alive) {
 		SESSIONS.compute(sessionId, (id, old) -> {
 			if (old != null && old.playout == playout) {
 				return old;
 			}
-			RenderSession session = new RenderSession(id, speakerId, playout, alive, Util.getMillis());
+			RenderSession session = new RenderSession(id, speakerId, hosts, playout, alive, Util.getMillis());
 			session.refresh(Minecraft.getInstance().level);
 			return session;
 		});

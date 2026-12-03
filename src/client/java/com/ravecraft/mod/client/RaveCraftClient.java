@@ -1,15 +1,12 @@
 package com.ravecraft.mod.client;
 
 import com.ravecraft.mod.client.audio.render.AcousticRenderer;
-import com.ravecraft.mod.client.audio.render.AcousticSettingsClient;
 import com.ravecraft.mod.client.audio.render.OcclusionScheduler;
 import com.ravecraft.mod.client.audio.render.ReverbScheduler;
 import com.ravecraft.mod.client.audio.render.SpeakerRadiation;
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.block.MachineSounds;
 import com.ravecraft.mod.block.SpeakerScreenOpener;
-import com.ravecraft.mod.client.audio.LocalPlayback;
-import com.ravecraft.mod.client.audio.MachineLoopSounds;
-import com.ravecraft.mod.client.audio.render.ClientStreamOutputs;
 import com.ravecraft.mod.client.audio.stream.ClientRelay;
 import com.ravecraft.mod.client.debug.AcousticDebugEntry;
 import com.ravecraft.mod.client.debug.SoundViewEntries;
@@ -18,11 +15,8 @@ import com.ravecraft.mod.client.item.property.HasGrille;
 import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.BackSpeakerRenderer;
 import com.ravecraft.mod.client.render.CableRenderer;
-import com.ravecraft.mod.client.render.ClientNetworkView;
-import com.ravecraft.mod.client.render.ClientPendingCables;
 import com.ravecraft.mod.client.render.NetworkViewRenderer;
 import com.ravecraft.mod.client.render.PendingCableRenderer;
-import com.ravecraft.mod.client.render.SpeakerMeshRefresh;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.client.screen.machine.MachineScreen;
 import com.ravecraft.mod.compat.trinkets.TrinketsClientCompat;
@@ -30,6 +24,7 @@ import com.ravecraft.mod.network.payload.SpeakerClosedPayload;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModMenus;
+import com.ravecraft.mod.world.cable.LocalCableStart;
 import java.util.List;
 import java.util.stream.Stream;
 import net.fabricmc.api.ClientModInitializer;
@@ -48,11 +43,8 @@ public class RaveCraftClient implements ClientModInitializer {
 		ClientEvents.register();
 		SpeakerPowered.register();
 		HasGrille.register();
-		LocalPlayback.register();
-		MachineLoopSounds.register();
 		ClientRelay.init();
-		ClientStreamOutputs.register();
-		AcousticSettingsClient.register();
+		installCommonHooks();
 		SpeakerRadiation.start();
 		AcousticRenderer.register();
 		OcclusionScheduler.register();
@@ -67,7 +59,6 @@ public class RaveCraftClient implements ClientModInitializer {
 		ComponentTooltip.register();
 		MenuScreens.register(ModMenus.MACHINE, MachineScreen::new);
 		OpenSpeakerKey.register();
-		SpeakerScreenOpener.set((speakerId, title) -> Minecraft.getInstance().gui.setScreen(new SpeakerScreen(speakerId, title)));
 		// The server no longer lets this player control the speaker (gone, or out of reach): close its screen.
 		ClientPlayNetworking.registerGlobalReceiver(SpeakerClosedPayload.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof SpeakerScreen screen && screen.speakerId().equals(payload.speakerId())) {
@@ -77,16 +68,24 @@ public class RaveCraftClient implements ClientModInitializer {
 		BlockColorRegistry.register(List.of(new SpeakerFabricTint()),
 				Stream.concat(ModBlocks.speakers().stream(), ModBlocks.linkedSpeakers().stream()).toArray(Block[]::new));
 		BackSpeakerRenderer.register();
-		SpeakerMeshRefresh.register();
-		ClientPendingCables.register();
 		PendingCableRenderer.register();
-		ClientNetworkView.register();
 		NetworkViewRenderer.register();
 		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.LINKED_SPEAKER, context -> new CableRenderer<>());
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {
 			initTrinkets();
 		}
+	}
+
+	/** Gives the common code's client hooks the state of the current connection. */
+	private static void installCommonHooks() {
+		Minecraft minecraft = Minecraft.getInstance();
+		SpeakerScreenOpener.set((speakerId, title) -> SessionParts.current(minecraft)
+				.ifPresent(session -> minecraft.gui.setScreen(new SpeakerScreen(session, speakerId, title))));
+		MachineSounds.install((level, pos, machine) -> SessionParts.current(minecraft)
+				.ifPresent(session -> session.machineLoops().working(level, pos, machine)));
+		LocalCableStart.set((player, color) -> SessionParts.current(minecraft)
+				.map(session -> session.pendingCables().started(player, color)).orElse(false));
 	}
 
 	/** Draws the party speaker in the Trinkets back slot; on failure, only the chest slot one is drawn. */

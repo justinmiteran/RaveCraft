@@ -3,7 +3,6 @@ package com.ravecraft.mod.client.audio.render;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.block.SpeakerBlock;
-import com.ravecraft.mod.client.audio.ClientSpeakerHosts;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.VirtualPacer;
@@ -44,8 +43,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One session as the renderer sees it: its playout, read once per block into a ring every output plays from, and its
- * outputs, refreshed each client tick from its host ({@link ClientSpeakerHosts}) and, for a media player, from the
- * speakers the server told ({@link ClientStreamOutputs}).
+ * outputs, refreshed each client tick from its host and, for a media player, from the speakers the server told, both
+ * read in the {@link StreamHosts} of its connection.
  */
 final class RenderSession {
 	/** From a block's corner to its centre. */
@@ -53,6 +52,8 @@ final class RenderSession {
 
 	final int sessionId;
 	final UUID speakerId;
+	/** Where the speakers of the session's connection are. */
+	final StreamHosts hosts;
 	final StreamPlayout playout;
 	final BooleanSupplier alive;
 	/** Audio thread only: the session's last blocks, and its clock while no output has a source. */
@@ -64,9 +65,10 @@ final class RenderSession {
 	private @Nullable StreamOutputsPayload told;
 	private List<Heard> groups = List.of();
 
-	RenderSession(int sessionId, UUID speakerId, StreamPlayout playout, BooleanSupplier alive, long nowMs) {
+	RenderSession(int sessionId, UUID speakerId, StreamHosts hosts, StreamPlayout playout, BooleanSupplier alive, long nowMs) {
 		this.sessionId = sessionId;
 		this.speakerId = speakerId;
+		this.hosts = hosts;
 		this.playout = playout;
 		this.alive = alive;
 		this.ring = new BlockRing(playout::nextBlock);
@@ -101,7 +103,7 @@ final class RenderSession {
 	 * @param level the client's level, or null
 	 */
 	void refresh(@Nullable ClientLevel level) {
-		Optional<SpeakerHostPayload> found = ClientSpeakerHosts.get(speakerId);
+		Optional<SpeakerHostPayload> found = hosts.host(speakerId);
 		if (found.isEmpty() || level == null) {
 			outputs.values().forEach(RenderOutput::mute);
 			return;
@@ -125,7 +127,7 @@ final class RenderSession {
 		}
 		output.alone = true;
 		output.group(List.of(), null);
-		Vec3 at = ClientSpeakerHosts.position(speakerId, level);
+		Vec3 at = hosts.position(speakerId, level);
 		SpeakerAxis pointing = at == null ? null : axisOf(host, level);
 		if (at == null || pointing == null) {
 			output.mute();
@@ -139,7 +141,7 @@ final class RenderSession {
 	 * number. The outputs of groups that went away stay where they were while they fade out, then leave.
 	 */
 	private void refreshPlayer(SpeakerHostPayload host, ClientLevel level) {
-		StreamOutputsPayload now = ClientStreamOutputs.get(speakerId).orElse(null);
+		StreamOutputsPayload now = hosts.outputs(speakerId).orElse(null);
 		if (now == null) {
 			forget();
 			outputs.clear();

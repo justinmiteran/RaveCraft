@@ -114,7 +114,7 @@ public final class OcclusionScheduler {
 	/** Traces the occlusion of the streams due this tick, within the tick's budget. */
 	private static void traceTick(Minecraft minecraft) {
 		tick++;
-		AcousticSettings settings = AcousticSettingsClient.get();
+		AcousticSettings settings = ActiveSettings.get();
 		OcclusionSettings occlusion = settings.occlusion();
 		refreshAcoustics(occlusion);
 		ClientLevel level = minecraft.level;

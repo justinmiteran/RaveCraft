@@ -1,10 +1,8 @@
 package com.ravecraft.mod.client.screen.widget;
 
-import com.ravecraft.mod.client.audio.LocalPlayback;
 import com.ravecraft.mod.client.library.LibraryIndexStore;
 import com.ravecraft.mod.client.library.OffThread;
 import com.ravecraft.mod.client.library.TrackInfos;
-import com.ravecraft.mod.client.screen.SpeakerStates;
 import com.ravecraft.mod.core.library.LibraryIndex;
 import com.ravecraft.mod.core.library.LibraryTreeModel;
 import com.ravecraft.mod.core.library.LibraryTreeModel.Row;
@@ -14,7 +12,6 @@ import com.ravecraft.mod.core.queue.SpeakerQueue;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.nio.file.Path;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -36,25 +33,25 @@ public final class LibraryTree extends TreeList {
 	private static final int SEPARATOR = 0xFF6A6A6A;
 
 	private final MusicSource source;
-	private final UUID speakerId;
+	private final QueueTarget queue;
 	/** The index the rows were last built from, and its version then. */
 	private @org.jspecify.annotations.Nullable LibraryIndex index;
 	private int indexVersion;
 
 	/**
-	 * The library of {@code source}, adding to the queue of speaker {@code speakerId}.
+	 * The library of {@code source}, adding to {@code queue}.
 	 *
 	 * @param x the left edge
 	 * @param y the top
 	 * @param width the width
 	 * @param height the height
 	 * @param source the music source shown
-	 * @param speakerId the speaker
+	 * @param queue the queue of the speaker
 	 */
-	public LibraryTree(int x, int y, int width, int height, MusicSource source, UUID speakerId) {
+	public LibraryTree(int x, int y, int width, int height, MusicSource source, QueueTarget queue) {
 		super(x, y, width, height, Component.translatable(SpeakerSprites.KEY + "library"));
 		this.source = source;
-		this.speakerId = speakerId;
+		this.queue = queue;
 		loadRoots();
 		LibraryIndexStore.open(source);
 		syncIndex();
@@ -133,29 +130,25 @@ public final class LibraryTree extends TreeList {
 		if (node.kind() == SourceNode.Kind.FOLDER) {
 			// A folder brings its subfolders' tracks too, as found by the library walk.
 			List<Path> indexed =
-					LibraryIndexStore.get(source).tracksUnder(node.id(), SpeakerQueue.roomLeft(queued()));
+					LibraryIndexStore.get(source).tracksUnder(node.id(), SpeakerQueue.roomLeft(queue.queued()));
 			if (!indexed.isEmpty()) {
-				LocalPlayback.add(speakerId, indexed);
+				queue.add(indexed);
 				return;
 			}
 		}
 		OffThread.run(() -> source.tracksOf(node), tracks -> {
 			// Cap to the room left now, so no entry is registered for an id the server would drop.
-			int room = Math.min(tracks.size(), SpeakerQueue.roomLeft(queued()));
+			int room = Math.min(tracks.size(), SpeakerQueue.roomLeft(queue.queued()));
 			if (room > 0) {
-				LocalPlayback.add(speakerId, tracks.subList(0, room));
+				queue.add(tracks.subList(0, room));
 			}
 		}, () -> {
 		});
 	}
 
-	/** Entries in the queue as last reported by the server. */
-	private int queued() {
-		return SpeakerStates.get(speakerId).map(state -> state.entries().size()).orElse(0);
-	}
 
 	private boolean full() {
-		return SpeakerQueue.roomLeft(queued()) == 0;
+		return SpeakerQueue.roomLeft(queue.queued()) == 0;
 	}
 
 	// --- Layout -----------------------------------------------------------------------------------------------

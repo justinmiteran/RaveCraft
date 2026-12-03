@@ -14,12 +14,9 @@ import net.minecraft.util.Util;
 
 /** Loads and saves the chosen library folders in the config directory. Errors are logged, never thrown. */
 public final class LibraryFoldersStore {
-	private static LibraryFolders cached;
+	private LibraryFolders cached;
 	/** The last save, so saves run in order. */
-	private static CompletableFuture<Void> saving = CompletableFuture.completedFuture(null);
-
-	private LibraryFoldersStore() {
-	}
+	private CompletableFuture<Void> saving = CompletableFuture.completedFuture(null);
 
 	private static Path file() {
 		return ConfigFiles.file("library.json");
@@ -30,7 +27,7 @@ public final class LibraryFoldersStore {
 	 *
 	 * @return the chosen folders
 	 */
-	public static synchronized LibraryFolders get() {
+	public synchronized LibraryFolders get() {
 		if (cached == null) {
 			cached = load();
 		}
@@ -42,7 +39,7 @@ public final class LibraryFoldersStore {
 	 *
 	 * @param folders the new chosen folders
 	 */
-	public static synchronized void set(LibraryFolders folders) {
+	public synchronized void set(LibraryFolders folders) {
 		cached = folders;
 		Path file = file();
 		String json = LibraryFoldersJson.write(folders);
@@ -55,7 +52,7 @@ public final class LibraryFoldersStore {
 		}, Util.ioPool());
 	}
 
-	private static LibraryFolders load() {
+	private LibraryFolders load() {
 		Path file = file();
 		if (!Files.exists(file)) {
 			return LibraryFolders.firstRun(Path.of(System.getProperty("user.home")));

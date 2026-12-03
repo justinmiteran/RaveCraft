@@ -5,6 +5,7 @@ import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.client.audio.stream.ReceivedStreams;
 import com.ravecraft.mod.client.audio.stream.StreamEmitter;
 import com.ravecraft.mod.client.library.OffThread;
+import com.ravecraft.mod.client.library.Library;
 import com.ravecraft.mod.client.library.TrackInfos;
 import com.ravecraft.mod.core.audio.tags.TrackInfo;
 import com.ravecraft.mod.core.library.AudioFiles;
@@ -41,6 +42,8 @@ public final class LocalPlayback {
 	private final Map<Long, Runnable> ready = new HashMap<>();
 	private final ReceivedStreams receivedStreams;
 	private final NowPlayingToasts toasts;
+	private final TrackTableStore trackTable;
+	private final TrackInfos trackInfos;
 	private long nextTicket;
 	private long nextToApply;
 	/** Bumped on leaving the world, so reads still running then are dropped. */
@@ -52,10 +55,13 @@ public final class LocalPlayback {
 	 *
 	 * @param receivedStreams the streams this client hears
 	 * @param toasts the "Now playing" toasts, told when a session ends
+	 * @param library the player's library: which file each queued entry plays, and the info of the tracks
 	 */
-	public LocalPlayback(ReceivedStreams receivedStreams, NowPlayingToasts toasts) {
+	public LocalPlayback(ReceivedStreams receivedStreams, NowPlayingToasts toasts, Library library) {
 		this.receivedStreams = receivedStreams;
 		this.toasts = toasts;
+		this.trackTable = library.trackTable();
+		this.trackInfos = library.trackInfos();
 	}
 
 	/**
@@ -75,7 +81,7 @@ public final class LocalPlayback {
 		// instead of after the whole folder, and the tickets keep the chunks in order.
 		for (int from = 0; from < capped.size(); from += QueueAddPayload.MAX_ENTRIES) {
 			List<Path> chunk = capped.subList(from, Math.min(capped.size(), from + QueueAddPayload.MAX_ENTRIES));
-			List<Optional<TrackInfo>> known = chunk.stream().map(TrackInfos::cached).toList();
+			List<Optional<TrackInfo>> known = chunk.stream().map(trackInfos::cached).toList();
 			long ticket = nextTicket++;
 			OffThread.run(() -> {
 				List<String> titles = new ArrayList<>(chunk.size());
@@ -117,7 +123,7 @@ public final class LocalPlayback {
 		if (!batch.isEmpty()) {
 			pending.add(new QueueAddPayload(speakerId, batch));
 		}
-		TrackTableStore.register(registered);
+		trackTable.register(registered);
 		sendPending();
 	}
 
@@ -175,7 +181,7 @@ public final class LocalPlayback {
 			toasts.onSessionEnd(id);
 			return;
 		}
-		Optional<Path> track = TrackTableStore.resolve(order.entryId()).filter(Files::isReadable);
+		Optional<Path> track = trackTable.resolve(order.entryId()).filter(Files::isReadable);
 		if (track.isEmpty()) {
 			ClientPlayNetworking.send(new StreamResultPayload(id));
 			return;

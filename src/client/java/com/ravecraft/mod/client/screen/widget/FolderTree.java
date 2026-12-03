@@ -46,6 +46,7 @@ public final class FolderTree extends TreeList {
 	}
 
 	private final Actions actions;
+	private final LibraryIndexStore index;
 	private LibraryFolders folders = LibraryFolders.empty();
 	/** The chosen folders the roots are listed from. */
 	private volatile List<Path> roots = List.of();
@@ -55,9 +56,11 @@ public final class FolderTree extends TreeList {
 	 *
 	 * @param width the tree's width
 	 * @param height the tree's height
+	 * @param index the indexes, which count the tracks under each folder
 	 * @param actions does what the items ask
 	 */
-	public FolderTree(int width, int height, Actions actions) {
+	public FolderTree(int width, int height, LibraryIndexStore index, Actions actions) {
+		this.index = index;
 		super(0, 0, width, height, Component.translatable(SpeakerSprites.KEY + "folders.title"));
 		this.actions = actions;
 	}
@@ -134,7 +137,7 @@ public final class FolderTree extends TreeList {
 				? RowItem.button(SpeakerSprites.EXCLUDED, tip("folders.reveal"), () -> reveal(path))
 				: null;
 		RowItem count = excluded ? null : RowItem.text(node.missing() ? tip("missing").getString()
-				: LibraryIndexStore.countLabel("local", node.id()).orElse("…"));
+				: index.countLabel("local", node.id()).orElse("…"));
 		return folder(row).item(action).item(reveal).item(count)
 				.greyed(excluded || node.missing())
 				.label(root(row) ? node.id() : node.name());

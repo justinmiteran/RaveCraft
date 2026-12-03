@@ -33,6 +33,8 @@ public final class LibraryTree extends TreeList {
 	private static final int SEPARATOR = 0xFF6A6A6A;
 
 	private final MusicSource source;
+	private final LibraryIndexStore indexes;
+	private final TrackInfos infos;
 	private final QueueTarget queue;
 	/** The index the rows were last built from, and its version then. */
 	private @org.jspecify.annotations.Nullable LibraryIndex index;
@@ -45,15 +47,17 @@ public final class LibraryTree extends TreeList {
 	 * @param y the top
 	 * @param width the width
 	 * @param height the height
-	 * @param source the music source shown
+	 * @param shown the music source shown, with its index and track info
 	 * @param queue the queue of the speaker
 	 */
-	public LibraryTree(int x, int y, int width, int height, MusicSource source, QueueTarget queue) {
+	public LibraryTree(int x, int y, int width, int height, IndexedSource shown, QueueTarget queue) {
 		super(x, y, width, height, Component.translatable(SpeakerSprites.KEY + "library"));
-		this.source = source;
+		this.source = shown.source();
+		this.indexes = shown.index();
+		this.infos = shown.infos();
 		this.queue = queue;
 		loadRoots();
-		LibraryIndexStore.open(source);
+		indexes.open(source);
 		syncIndex();
 	}
 
@@ -63,7 +67,7 @@ public final class LibraryTree extends TreeList {
 	 */
 	public void reload() {
 		reloadAll();
-		LibraryIndexStore.refresh(source);
+		indexes.refresh(source);
 		syncIndex();
 	}
 
@@ -91,7 +95,7 @@ public final class LibraryTree extends TreeList {
 
 	/** Hands the index's entries to the flat list when the index changed since the last look. */
 	private LibraryIndex syncIndex() {
-		LibraryIndex current = LibraryIndexStore.get(source);
+		LibraryIndex current = indexes.get(source);
 		if (current != index || current.version() != indexVersion) {
 			index = current;
 			indexVersion = current.version();
@@ -130,7 +134,7 @@ public final class LibraryTree extends TreeList {
 		if (node.kind() == SourceNode.Kind.FOLDER) {
 			// A folder brings its subfolders' tracks too, as found by the library walk.
 			List<Path> indexed =
-					LibraryIndexStore.get(source).tracksUnder(node.id(), SpeakerQueue.roomLeft(queue.queued()));
+					indexes.get(source).tracksUnder(node.id(), SpeakerQueue.roomLeft(queue.queued()));
 			if (!indexed.isEmpty()) {
 				queue.add(indexed);
 				return;
@@ -161,7 +165,7 @@ public final class LibraryTree extends TreeList {
 
 	/** The last row: the index being brought up to date, or, in the flat view, that it stopped at its limit. */
 	private boolean footerShown() {
-		return LibraryIndexStore.refreshing(source) || model.flat() && syncIndex().truncated();
+		return indexes.refreshing(source) || model.flat() && syncIndex().truncated();
 	}
 
 	/** No row at all for an empty library, so the panel shows its message instead. */
@@ -205,7 +209,7 @@ public final class LibraryTree extends TreeList {
 		if (node.kind() == SourceNode.Kind.TRACK) {
 			return line.tooltip(() -> {
 				Path track = Path.of(node.id());
-				return TrackTooltip.lines(track, TrackInfos.get(track).orElse(null), Minecraft.getInstance().hasShiftDown(),
+				return TrackTooltip.lines(track, infos.get(track).orElse(null), Minecraft.getInstance().hasShiftDown(),
 						model.flat() ? source.parentName(node) : null);
 			});
 		}
@@ -233,14 +237,14 @@ public final class LibraryTree extends TreeList {
 
 	/** The tracks under a folder; {@code …} while the index has not seen it yet. */
 	private String countLabel(SourceNode folder) {
-		return LibraryIndexStore.countLabel(source.id(), folder.id()).orElse("…");
+		return indexes.countLabel(source.id(), folder.id()).orElse("…");
 	}
 
 	/** The status line: the index being brought up to date, or how many entries the flat list holds. */
 	@Override
 	protected ListRow extraRow(int index) {
 		LibraryIndex current = syncIndex();
-		boolean refreshing = LibraryIndexStore.refreshing(source);
+		boolean refreshing = indexes.refreshing(source);
 		return new ListRow() {
 			@Override
 			public boolean highlights() {

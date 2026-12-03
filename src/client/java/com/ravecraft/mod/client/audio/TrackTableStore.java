@@ -25,17 +25,14 @@ import java.util.UUID;
  */
 public final class TrackTableStore {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static TrackTable table;
-
-	private TrackTableStore() {
-	}
+	private TrackTable table;
 
 	/**
 	 * Remembers which file each new entry id plays, and saves the table.
 	 *
 	 * @param added the file of each new entry id
 	 */
-	public static void register(Map<UUID, Path> added) {
+	public void register(Map<UUID, Path> added) {
 		TrackTable loaded = table();
 		added.forEach((id, path) -> loaded.put(id, path.toAbsolutePath().toString()));
 		save(loaded);
@@ -47,7 +44,7 @@ public final class TrackTableStore {
 	 * @param entryId the queue entry
 	 * @return the entry's file, or empty when this player did not queue it
 	 */
-	public static Optional<Path> resolve(UUID entryId) {
+	public Optional<Path> resolve(UUID entryId) {
 		return table().get(entryId).flatMap(TrackTableStore::toPath);
 	}
 
@@ -63,7 +60,7 @@ public final class TrackTableStore {
 		return ConfigFiles.file("tracks.json");
 	}
 
-	private static TrackTable table() {
+	private TrackTable table() {
 		if (table == null) {
 			table = load(file());
 		}

@@ -2,6 +2,7 @@ package com.ravecraft.mod.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.client.library.Library;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.SpeakerKeyTarget;
@@ -76,8 +77,9 @@ public final class OpenSpeakerKey {
 
 	private static void open(Minecraft minecraft, ItemStack stack) {
 		SpeakerData data = stack.get(ModDataComponents.SPEAKER);
-		SessionParts.current(minecraft)
-				.ifPresent(session -> minecraft.gui.setScreen(new SpeakerScreen(session, data.id(), stack.getHoverName())));
+		Library library = ClientParts.of(minecraft).library();
+		SessionParts.current(minecraft).ifPresent(session -> minecraft.gui.setScreen(
+				new SpeakerScreen(session, library, data.id(), stack.getHoverName())));
 	}
 
 	/** Core numbers the back 38 and the offhand 40; the inventory has its own constants for them. */

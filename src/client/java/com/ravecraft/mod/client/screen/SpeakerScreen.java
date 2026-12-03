@@ -5,8 +5,9 @@ import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.registry.ModDataComponents;
-import com.ravecraft.mod.client.library.LibraryFoldersStore;
+import com.ravecraft.mod.client.library.Library;
 import com.ravecraft.mod.client.screen.widget.ControlRow;
+import com.ravecraft.mod.client.screen.widget.IndexedSource;
 import com.ravecraft.mod.client.screen.widget.LibraryTree;
 import com.ravecraft.mod.client.screen.widget.PlayerBand;
 import com.ravecraft.mod.client.screen.widget.QueuePanel;
@@ -63,6 +64,7 @@ public final class SpeakerScreen extends Screen {
 	private static final int BLOCK_SEARCH_RADIUS = 8;
 
 	private final SessionParts session;
+	private final Library musicLibrary;
 	private final UUID speakerId;
 	/** The speaker's block, found once by its id when the screen opens; null when not found. */
 	private final @Nullable BlockPos block;
@@ -90,12 +92,14 @@ public final class SpeakerScreen extends Screen {
 	 * The screen of speaker {@code speakerId}, titled {@code title}.
 	 *
 	 * @param session the state of the connection
+	 * @param musicLibrary the player's music library
 	 * @param speakerId the speaker
 	 * @param title the screen's title
 	 */
-	public SpeakerScreen(SessionParts session, UUID speakerId, Component title) {
+	public SpeakerScreen(SessionParts session, Library musicLibrary, UUID speakerId, Component title) {
 		super(title);
 		this.session = session;
+		this.musicLibrary = musicLibrary;
 		this.speakerId = speakerId;
 		this.block = findBlock(speakerId);
 		this.carriedColour = block == null ? findCarriedColour(speakerId) : null;
@@ -199,8 +203,8 @@ public final class SpeakerScreen extends Screen {
 	 * folder…} button shown over an empty tree, and {@code Folders…} at the bottom.
 	 */
 	private void initLibrary() {
-		List<MusicSource> sources = List.of(new LocalFolderSource(() -> LibraryFoldersStore.get().paths(),
-				() -> LibraryFoldersStore.get().excluded()),
+		List<MusicSource> sources = List.of(new LocalFolderSource(() -> musicLibrary.folders().get().paths(),
+				() -> musicLibrary.folders().get().excluded()),
 				new UnavailableSource("usb"), new UnavailableSource("stream"));
 		Rect lib = layout.library();
 		int libX = left + lib.x();
@@ -214,7 +218,8 @@ public final class SpeakerScreen extends Screen {
 		if (library != null) {
 			library.close(); // the screen is being rebuilt (resize)
 		}
-		library = addRenderableWidget(new LibraryTree(libX, treeY, lib.w(), lib.h() - (treeY - libY), sources.get(0),
+		library = addRenderableWidget(new LibraryTree(libX, treeY, lib.w(), lib.h() - (treeY - libY),
+				new IndexedSource(sources.get(0), musicLibrary.index(), musicLibrary.trackInfos()),
 				new QueueTarget(speakerId, session.speakerStates(), session.localPlayback())));
 		library.setFilter(filter);
 		library.setFlat(flatView);
@@ -253,7 +258,7 @@ public final class SpeakerScreen extends Screen {
 	public void openFolders() {
 		if (folders == null) {
 			clearFocus();
-			folders = new FoldersPopup(this, this::reloadLibrary);
+			folders = new FoldersPopup(this, musicLibrary, this::reloadLibrary);
 			folders.layout(width, height);
 		}
 	}

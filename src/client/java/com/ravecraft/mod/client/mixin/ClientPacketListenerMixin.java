@@ -19,7 +19,7 @@ abstract class ClientPacketListenerMixin implements ModConnection {
 
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void ravecraft$build(CallbackInfo ci) {
-		session = new SessionParts(ClientParts.of(Minecraft.getInstance()).acoustics().renderer());
+		session = new SessionParts(ClientParts.of(Minecraft.getInstance()));
 	}
 
 	@Override

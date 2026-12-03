@@ -26,25 +26,23 @@ import org.jspecify.annotations.Nullable;
  */
 final class WindowsFolderDialog {
 	private static final String SCRIPT = "/ravecraft/folder_dialog.ps1";
-	private static final Object LOCK = new Object();
+	private final Object lock = new Object();
 	/** A started helper waiting for a request, if any. */
-	private static @Nullable Helper idle;
+	private @Nullable Helper idle;
 	/** True between {@link #warmUp} and {@link #coolDown}: a helper is kept waiting. */
-	private static boolean wanted;
-	private static boolean starting;
-
-	private WindowsFolderDialog() {}
+	private boolean wanted;
+	private boolean starting;
 
 	static boolean supported() {
 		return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 	}
 
 	/** Starts a helper in the background, unless one is already waiting or starting. */
-	static void warmUp() {
+	void warmUp() {
 		if (!supported()) {
 			return;
 		}
-		synchronized (LOCK) {
+		synchronized (lock) {
 			wanted = true;
 			if (starting || idle != null && idle.alive()) {
 				return;
@@ -58,7 +56,7 @@ final class WindowsFolderDialog {
 			} catch (IOException | RuntimeException e) {
 				RaveCraft.LOGGER.debug("Could not start the folder dialog helper", e);
 			}
-			synchronized (LOCK) {
+			synchronized (lock) {
 				starting = false;
 				if (helper != null && wanted && idle == null) {
 					idle = helper;
@@ -74,9 +72,9 @@ final class WindowsFolderDialog {
 	}
 
 	/** Stops the waiting helper; a dialog already open stays open until the player closes it. */
-	static void coolDown() {
+	void coolDown() {
 		Helper helper;
-		synchronized (LOCK) {
+		synchronized (lock) {
 			wanted = false;
 			helper = idle;
 			idle = null;
@@ -90,9 +88,9 @@ final class WindowsFolderDialog {
 	 * Blocks until the dialog closes: the chosen folder, or empty when the player cancelled. Uses the waiting helper,
 	 * or starts one. Throws when the dialog could not be shown, so the caller can fall back to another one.
 	 */
-	static Optional<Path> pick(String title, @Nullable String start) throws IOException {
+	Optional<Path> pick(String title, @Nullable String start) throws IOException {
 		Helper helper;
-		synchronized (LOCK) {
+		synchronized (lock) {
 			helper = idle;
 			idle = null;
 		}
@@ -104,7 +102,7 @@ final class WindowsFolderDialog {
 		}
 		try {
 			Optional<Path> chosen = helper.pick(title, start != null ? start : "");
-			synchronized (LOCK) {
+			synchronized (lock) {
 				if (wanted && idle == null) {
 					idle = helper; // kept for the next click
 					helper = null;

@@ -13,17 +13,14 @@ import net.minecraft.util.Util;
 
 /** Track tag info for the screens: cached, and read off the client thread. */
 public final class TrackInfos {
-	private static final TrackInfoCache CACHE = new TrackInfoCache();
-	private static final HoverDwell DWELL = new HoverDwell();
+	private final TrackInfoCache cache = new TrackInfoCache();
+	private final HoverDwell dwell = new HoverDwell();
 	/** One thread for every tag read: hovering rows never starts more than one at a time. */
-	private static final Executor LOADER = Executors.newSingleThreadExecutor(task -> {
+	private final Executor loader = Executors.newSingleThreadExecutor(task -> {
 		Thread thread = new Thread(task, "RaveCraft track info");
 		thread.setDaemon(true);
 		return thread;
 	});
-
-	private TrackInfos() {
-	}
 
 	/**
 	 * Client thread only. Empty while the info is still loading. A load starts only once the same track has been asked
@@ -32,22 +29,22 @@ public final class TrackInfos {
 	 * @param track the audio file
 	 * @return the track's info, or empty while it loads
 	 */
-	public static Optional<TrackInfo> get(Path track) {
+	public Optional<TrackInfo> get(Path track) {
 		String key = track.toString();
 		long now = Util.getMillis();
-		if (!DWELL.ready(key, now)) {
-			return CACHE.peek(key);
+		if (!dwell.ready(key, now)) {
+			return cache.peek(key);
 		}
-		TrackInfoCache.Lookup lookup = CACHE.lookup(key, now);
+		TrackInfoCache.Lookup lookup = cache.lookup(key, now);
 		if (lookup.load()) {
 			long known = lookup.knownModified();
-			OffThread.run(LOADER, () -> TrackInfoLoad.load(track, known), result -> {
+			OffThread.run(loader, () -> TrackInfoLoad.load(track, known), result -> {
 				if (result.unchanged()) {
-					CACHE.unchanged(key, Util.getMillis());
+					cache.unchanged(key, Util.getMillis());
 				} else {
-					CACHE.loaded(key, result.modified(), result.info(), Util.getMillis());
+					cache.loaded(key, result.modified(), result.info(), Util.getMillis());
 				}
-			}, () -> CACHE.failed(key, Util.getMillis()));
+			}, () -> cache.failed(key, Util.getMillis()));
 		}
 		return lookup.info();
 	}
@@ -58,8 +55,8 @@ public final class TrackInfos {
 	 * @param track the audio file
 	 * @return the cached info, or empty
 	 */
-	public static Optional<TrackInfo> cached(Path track) {
-		return CACHE.peek(track.toString());
+	public Optional<TrackInfo> cached(Path track) {
+		return cache.peek(track.toString());
 	}
 
 	/**

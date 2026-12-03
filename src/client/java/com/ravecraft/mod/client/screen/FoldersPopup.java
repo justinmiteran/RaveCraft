@@ -1,9 +1,8 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.client.library.FolderPicker;
 import com.ravecraft.mod.client.library.FolderPicker.PickResult;
-import com.ravecraft.mod.client.library.LibraryFoldersStore;
+import com.ravecraft.mod.client.library.Library;
 import com.ravecraft.mod.client.screen.widget.FolderBrowser;
 import com.ravecraft.mod.client.screen.widget.FolderTree;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
@@ -57,6 +56,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 	private final Button addButton;
 	private final Button cancelButton;
 	private final Button doneButton;
+	private final Library library;
 	private Mode mode = Mode.ACTIONS;
 	private int left;
 	private int top;
@@ -72,12 +72,14 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 	 * A popup over {@code parent}; {@code onChanged} runs when the folders change.
 	 *
 	 * @param parent the screen the popup opens over
+	 * @param library the library whose folders it edits
 	 * @param onChanged runs when the folders change
 	 */
-	public FoldersPopup(SpeakerScreen parent, Runnable onChanged) {
+	public FoldersPopup(SpeakerScreen parent, Library library, Runnable onChanged) {
+		this.library = library;
 		this.onChanged = onChanged;
-		FolderPicker.warmUp();
-		tree = new FolderTree(INNER_W, LIST_H, new FolderTree.Actions() {
+		library.folderPicker().warmUp();
+		tree = new FolderTree(INNER_W, LIST_H, library.index(), new FolderTree.Actions() {
 			@Override
 			public void remove(Path chosen) {
 				FoldersPopup.this.remove(chosen);
@@ -90,16 +92,16 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 
 			@Override
 			public void include(Path folder) {
-				save(LibraryFoldersStore.get().include(folder));
+				save(library.folders().get().include(folder));
 				setMessage(null, false);
 			}
 		});
 		browser = new FolderBrowser(INNER_W, BUTTON_Y - 4 - BROWSER_Y, this::add);
-		browser.setCovered(folder -> LibraryFoldersStore.get().covers(folder));
+		browser.setCovered(folder -> library.folders().get().covers(folder));
 		addButton = Button.builder(text("add"), b -> pickWithDialog()).size(ACTION_W, BUTTON_H).build();
 		cancelButton = Button.builder(text("cancel"), b -> cancelPick()).size(ACTION_W / 2, BUTTON_H).build();
 		doneButton = Button.builder(text("done"), b -> parent.closeFolders()).size(DONE_W, BUTTON_H).build();
-		tree.setFolders(LibraryFoldersStore.get());
+		tree.setFolders(library.folders().get());
 	}
 
 	private static Component text(String key, Object... args) {
@@ -131,7 +133,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 		pickRequest++;
 		tree.close();
 		browser.close();
-		FolderPicker.coolDown();
+		library.folderPicker().coolDown();
 	}
 
 	private int listHeight() {
@@ -168,7 +170,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 		setMessage(null, false);
 		int request = ++pickRequest;
 		Path home = Path.of(System.getProperty("user.home"));
-		FolderPicker.pick(text("dialog_title").getString(), home)
+		library.folderPicker().pick(text("dialog_title").getString(), home)
 				.thenAccept(result -> Minecraft.getInstance().execute(() -> picked(request, result)));
 	}
 
@@ -205,7 +207,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 
 	/** Adds {@code folder} to the chosen folders and says how it went. */
 	private void add(Path folder) {
-		LibraryFolders.Added added = LibraryFoldersStore.get().add(folder);
+		LibraryFolders.Added added = library.folders().get().add(folder);
 		switch (added.result()) {
 			case ADDED -> {
 				save(added.folders());
@@ -226,7 +228,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 
 	/** Excludes {@code folder} from the library and says how it went. */
 	private void exclude(Path folder) {
-		LibraryFolders.Added added = LibraryFoldersStore.get().exclude(folder);
+		LibraryFolders.Added added = library.folders().get().exclude(folder);
 		switch (added.result()) {
 			case ADDED -> {
 				save(added.folders());
@@ -246,14 +248,14 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 	}
 
 	private void remove(Path folder) {
-		save(LibraryFoldersStore.get().remove(folder));
+		save(library.folders().get().remove(folder));
 		setMessage(null, false);
 	}
 
 	/** Saves the lists (a tiny JSON file, written on the client thread) and reloads what depends on them. */
-	private void save(LibraryFolders folders) {
-		LibraryFoldersStore.set(folders);
-		tree.setFolders(folders);
+	private void save(LibraryFolders chosen) {
+		library.folders().set(chosen);
+		tree.setFolders(chosen);
 		onChanged.run();
 	}
 

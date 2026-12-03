@@ -40,12 +40,13 @@ public final class SessionParts {
 	/**
 	 * The state of a new connection; called once per connection, by the mixin on its listener.
 	 *
-	 * @param renderer the client's audio output, which plays the connection's streams
+	 * @param client the state of the client, whose audio output and track table the connection uses
 	 */
-	public SessionParts(AcousticRenderer renderer) {
+	public SessionParts(ClientParts client) {
+		AcousticRenderer renderer = client.acoustics().renderer();
 		toasts = new NowPlayingToasts(renderer);
 		receivedStreams = new ReceivedStreams(hosts, renderer);
-		localPlayback = new LocalPlayback(receivedStreams, toasts);
+		localPlayback = new LocalPlayback(receivedStreams, toasts, client.library());
 	}
 
 	/**

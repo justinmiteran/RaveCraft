@@ -3,7 +3,9 @@
 	"package": "com.ravecraft.mod.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"ClientPacketListenerMixin",
 		"KeyboardHandlerMixin",
+		"MinecraftMixin",
 		"OptionsMixin",
 		"SoundEngineMixin",
 		"SoundOptionsScreenMixin"

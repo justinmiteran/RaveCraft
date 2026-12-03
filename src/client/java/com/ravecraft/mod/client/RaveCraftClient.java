@@ -45,6 +45,7 @@ import net.minecraft.world.level.block.Block;
 public class RaveCraftClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		ClientEvents.register();
 		SpeakerPowered.register();
 		HasGrille.register();
 		LocalPlayback.register();

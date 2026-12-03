@@ -109,3 +109,13 @@ Propre au client :
 - **Deux objets plutôt qu'un** (option A, choisie par l'utilisateur) : l'état d'une connexion est séparé de celui du jeu, les remises à zéro disparaissent. Coût si c'est faux : un mixin et une interface de plus.
 - **Le code commun passe par `ClientLevel`** plutôt que par un crochet statique installé au démarrage : `src/main` n'importe toujours pas le client, et il n'y a plus d'état statique. Coût si c'est faux : un `instanceof` par appel, sur des chemins froids (clic, ouverture d'écran, tick d'une machine allumée).
 - **`LocalCableClips` reste dans `src/main`** : son calcul (un clic tombe-t-il sur un clip ?) est celui du serveur, il doit rester à côté.
+
+- **Le moteur audio reçoit ce qu'il utilise** : `AcousticRenderer(SpeakerRadiation)`, `AudioWorker(renderer, radiation)` ; les ordonnanceurs et `AcousticDebugInfo` reçoivent `Acoustics` (des paramètres plus étroits dépassaient la limite de fan-out). Ce que le renderer publie pour le fil audio sort dans `ListenerState` et `AudioThreadStats`, sinon il dépassait `TooManyMethods` et le couplage. Coût si c'est faux : deux petites classes à refondre.
+- **Les réglages passent par le tick** : `ClientEvents` publie à chaque tick les réglages de la connexion (ou les défauts hors partie) dans le renderer, avant les ordonnanceurs ; `RenderSession.refresh(level, settings)` les garde. L'infobulle des enceintes lit les réglages publiés, comme l'ancien `ActiveSettings`. Coût si c'est faux : un tick de retard après un changement de réglages.
+- **Un seul tick de session** : lecture locale, flux reçus, toasts, puis le moteur, puis le maillage et la vue réseau (qui passaient avant après le moteur ; ils ne partagent aucun état avec lui).
+- **`LocalCables` a des méthodes par défaut** (« aucun câble connu ») et `LocalCables.NONE` ; `ClientPendingCables` garde les clips de la connexion, qui meurent avec elle.
+- **Records pour tenir à six paramètres** : `QueueTarget` (enceinte, états, lecture) et `IndexedSource` (source, index, infos des pistes) pour `LibraryTree`.
+- **`SpeakerScreen` reçoit `ClientParts`** et lit la vue à plat dans `ScreenPreferences` à sa construction ; `FoldersPopup` garde un seul champ `Library`.
+- **Les renderers sont construits par `RaveCraftClient`** et ne lisent les parts qu'au rendu : on ne lit jamais `ClientParts` pendant `onInitializeClient`.
+- **`HasGrille` et `SpeakerPowered` s'enregistrent sans garde** : `LateBoundIdMapper.put` lie le même id au même codec dans une `HashBiMap`, sans effet la deuxième fois ; sortie du datagen vérifiée identique.
+- **Les helpers sans état restent statiques** : `SpeakerStates.send…`, `OcclusionScheduler.isAudible`, `TrackInfos.readNow`, `WindowsFolderDialog.supported`, lecture et écriture JSON.

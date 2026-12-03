@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.audio;
 
 import com.ravecraft.mod.block.MachineBlock;
+import com.ravecraft.mod.block.MachineLoops;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +15,7 @@ import net.minecraft.world.level.Level;
  * dropped it (sounds reloaded, sound volume back from zero), until the loop stops on its own ({@link MachineLoopSound}).
  * Lives as long as the connection. Client thread only.
  */
-public final class MachineLoopSounds {
+public final class MachineLoopSounds implements MachineLoops {
 	private final Map<BlockPos, MachineLoopSound> playing = new HashMap<>();
 
 	/**
@@ -24,6 +25,7 @@ public final class MachineLoopSounds {
 	 * @param pos the machine's position
 	 * @param machine the machine's block
 	 */
+	@Override
 	public void working(Level level, BlockPos pos, MachineBlock machine) {
 		SoundManager sounds = Minecraft.getInstance().getSoundManager();
 		MachineLoopSound current = playing.get(pos);

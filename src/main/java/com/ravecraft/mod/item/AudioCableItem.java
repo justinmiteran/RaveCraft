@@ -1,10 +1,10 @@
 package com.ravecraft.mod.item;
 
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableClipGesture;
 import com.ravecraft.mod.world.cable.CableGesture;
-import com.ravecraft.mod.world.cable.LocalCableClips;
-import com.ravecraft.mod.world.cable.LocalCableStart;
+import com.ravecraft.mod.world.cable.LocalCables;
 import com.ravecraft.mod.world.cable.LooseCableGesture;
 import com.ravecraft.mod.world.cable.PendingCables;
 import net.minecraft.core.component.DataComponents;
@@ -66,7 +66,7 @@ public class AudioCableItem extends Item {
 				return result;
 			}
 		}
-		return elsewhere(player, context);
+		return clientClick(player, context, ClientSide.of(context.getLevel()).localCables());
 	}
 
 	/** The server's side of a click on a block: a clip while a cable is started, else a clip aimed at. */
@@ -82,20 +82,25 @@ public class AudioCableItem extends Item {
 	/**
 	 * A click that neither takes a device nor fixes a clip on the server: a sneaking one stops there; on the client,
 	 * one the server takes for a clip succeeds, so that the other hand is not tried after it.
+	 *
+	 * @param player the clicking player
+	 * @param context the click
+	 * @param cables the cables the client knows
+	 * @return what the click does
 	 */
-	private static InteractionResult elsewhere(Player player, UseOnContext context) {
+	public static InteractionResult clientClick(Player player, UseOnContext context, LocalCables cables) {
 		if (player.isSecondaryUseActive()) {
 			return InteractionResult.FAIL;
 		}
 		boolean clipsOnClient = !(player instanceof ServerPlayer)
-				&& (LocalCableStart.started(player, color(context.getItemInHand())) || aimsAClip(context));
+				&& (cables.started(player, color(context.getItemInHand())) || aimsAClip(context, cables));
 		return clipsOnClient ? InteractionResult.SUCCESS : InteractionResult.PASS;
 	}
 
 	/** Whether a click aims a clip this client knows, or near a loose end, which the server takes as it does. */
-	private static boolean aimsAClip(UseOnContext context) {
-		return LocalCableClips.near(context.getClickedPos(), context.getClickedFace(), context.getClickLocation())
-				|| LocalCableClips.nearLooseEnd(context.getLevel(), context.getClickLocation());
+	private static boolean aimsAClip(UseOnContext context, LocalCables cables) {
+		return cables.near(context.getClickedPos(), context.getClickedFace(), context.getClickLocation())
+				|| cables.nearLooseEnd(context.getLevel(), context.getClickLocation());
 	}
 
 	/** A sneaking click in the air leaves the cable the player started hanging, or cancels it when it has no clip. */

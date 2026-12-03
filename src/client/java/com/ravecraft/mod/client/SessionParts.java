@@ -11,7 +11,6 @@ import com.ravecraft.mod.client.render.ClientNetworkView;
 import com.ravecraft.mod.client.render.ClientPendingCables;
 import com.ravecraft.mod.client.render.SpeakerMeshRefresh;
 import com.ravecraft.mod.client.screen.SpeakerStates;
-import com.ravecraft.mod.world.cable.LocalCableClips;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -176,6 +175,5 @@ public final class SessionParts {
 		localPlayback.stopAll();
 		receivedStreams.endAll();
 		machineLoops.stopAll();
-		LocalCableClips.clear();
 	}
 }

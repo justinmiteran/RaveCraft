@@ -5,10 +5,10 @@ import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
+import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableCodecs;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import com.ravecraft.mod.world.cable.CableViews;
-import com.ravecraft.mod.world.cable.LocalCableClips;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -99,7 +99,7 @@ public interface CableDevice {
 		if (device.getLevel() instanceof ServerLevel level) {
 			return CableViews.at(CableNetwork.get(level).graph(), device.getBlockPos());
 		}
-		LocalCableClips.received(pos(device.getBlockPos()), received);
+		ClientSide.of(device.getLevel()).localCables().received(pos(device.getBlockPos()), received);
 		return received;
 	}
 

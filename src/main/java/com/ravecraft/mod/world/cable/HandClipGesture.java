@@ -1,6 +1,7 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.core.cable.ClipLoss;
+import com.ravecraft.mod.world.ClientSide;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +31,7 @@ public final class HandClipGesture {
 		if (player instanceof ServerPlayer server) {
 			return unclip(server, hit);
 		}
-		boolean aimed = LocalCableClips.near(hit.getBlockPos(), hit.getDirection(), hit.getLocation());
+		boolean aimed = ClientSide.of(player.level()).localCables().near(hit.getBlockPos(), hit.getDirection(), hit.getLocation());
 		return aimed ? InteractionResult.SUCCESS : InteractionResult.PASS;
 	}
 

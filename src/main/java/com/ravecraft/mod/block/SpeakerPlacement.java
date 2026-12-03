@@ -2,6 +2,7 @@ package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -43,7 +44,7 @@ final class SpeakerPlacement {
 				speaker.togglePower();
 			}
 		} else if (level.isClientSide()) {
-			SpeakerScreenOpener.open(speaker.data().id(), speaker.customName() != null ? speaker.customName() : name);
+			ClientSide.of(level).speakerScreens().open(speaker.data().id(), speaker.customName() != null ? speaker.customName() : name);
 		}
 	}
 }

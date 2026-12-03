@@ -20,8 +20,8 @@ import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.registry.ModItems;
-import com.ravecraft.mod.world.cable.LocalCableStart;
+import com.ravecraft.mod.item.AudioCableItem;
+import com.ravecraft.mod.world.cable.LocalCables;
 import com.ravecraft.mod.world.cable.PendingCables;
 import java.util.Collections;
 import java.util.List;
@@ -170,13 +170,16 @@ public class CableClipGestureGameTest {
 		BlockPos at = h.absolutePos(FLOOR);
 		UseOnContext click = new UseOnContext(player, InteractionHand.MAIN_HAND,
 				new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false));
-		try {
-			h.assertValueEqual(ModItems.AUDIO_CABLE.useOn(click), InteractionResult.PASS, "with no cable started");
-			LocalCableStart.set((clicking, color) -> clicking == player && color == Segment.NO_COLOR);
-			h.assertValueEqual(ModItems.AUDIO_CABLE.useOn(click), InteractionResult.SUCCESS, "with a cable started");
-		} finally {
-			LocalCableStart.reset();
-		}
+		h.assertValueEqual(AudioCableItem.clientClick(player, click, LocalCables.NONE), InteractionResult.PASS,
+				"with no cable started");
+		LocalCables started = new LocalCables() {
+			@Override
+			public boolean started(Player clicking, int color) {
+				return clicking == player && color == Segment.NO_COLOR;
+			}
+		};
+		h.assertValueEqual(AudioCableItem.clientClick(player, click, started), InteractionResult.SUCCESS,
+				"with a cable started");
 		h.succeed();
 	}
 }

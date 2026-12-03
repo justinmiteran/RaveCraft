@@ -3,6 +3,7 @@
 	"package": "com.ravecraft.mod.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"ClientLevelMixin",
 		"ClientPacketListenerMixin",
 		"KeyboardHandlerMixin",
 		"MinecraftMixin",

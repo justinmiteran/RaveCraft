@@ -38,7 +38,7 @@ public class RaveCraftClient implements ClientModInitializer {
 		ClientRelay.init();
 		AcousticDebugEntry.registerAll();
 		SoundViewEntries.register();
-		SoundViewRenderer.register();
+		new SoundViewRenderer().register();
 		if (FabricLoader.getInstance().isModLoaded("sound_physics_remastered")) {
 			RaveCraft.LOGGER.info("Sound Physics Remastered is loaded: RaveCraft speakers keep their own occlusion");
 		}
@@ -55,8 +55,8 @@ public class RaveCraftClient implements ClientModInitializer {
 		BlockColorRegistry.register(List.of(new SpeakerFabricTint()),
 				Stream.concat(ModBlocks.speakers().stream(), ModBlocks.linkedSpeakers().stream()).toArray(Block[]::new));
 		BackSpeakerRenderer.register();
-		PendingCableRenderer.register();
-		NetworkViewRenderer.register();
+		new PendingCableRenderer().register();
+		new NetworkViewRenderer().register();
 		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.LINKED_SPEAKER, context -> new CableRenderer<>());
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {

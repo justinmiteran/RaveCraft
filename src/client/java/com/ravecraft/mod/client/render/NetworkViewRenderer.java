@@ -80,25 +80,22 @@ public final class NetworkViewRenderer {
 	private static final int HUD_BACKGROUND = 0x90000000;
 	private static final Identifier HUD_ID = RaveCraft.id("network_view");
 	private static final long FAILURE_LOG_MS = 60_000;
-	private static long lastFailureLog = Long.MIN_VALUE;
+	private long lastFailureLog = Long.MIN_VALUE;
 	/** The traces of the view last drawn, and when they were shaped. */
-	private static NetworkView traced;
-	private static long tracedAt;
-	private static List<WireTrace> traces = List.of();
+	private NetworkView traced;
+	private long tracedAt;
+	private List<WireTrace> traces = List.of();
 	/** The lines left to draw this frame. */
-	private static LineBudget budget = new LineBudget(0);
-
-	private NetworkViewRenderer() {
-	}
+	private LineBudget budget = new LineBudget(0);
 
 	/** Registers the drawing of the view in the world and its summary on the HUD. */
-	public static void register() {
-		LevelExtractionEvents.END_EXTRACTION.register(NetworkViewRenderer::emit);
+	public void register() {
+		LevelExtractionEvents.END_EXTRACTION.register(this::emit);
 		HudElementRegistry.addLast(HUD_ID, (graphics, delta) -> hud(graphics));
 	}
 
 	/** Never throws: an exception out of level extraction would crash the client. */
-	private static void emit(LevelExtractionContext context) {
+	private void emit(LevelExtractionContext context) {
 		Optional<NetworkView> view = SessionParts.current(Minecraft.getInstance()).flatMap(s -> s.networkView().current());
 		if (view.isEmpty()) {
 			traced = null;
@@ -118,13 +115,13 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The device the player looks at, through the blocks. */
-	private static OptionalInt aimed(NetworkView view, Vec3 camera, Vector3fc forward) {
+	private OptionalInt aimed(NetworkView view, Vec3 camera, Vector3fc forward) {
 		List<Vec> centres = view.devices().stream().map(entry -> vec(Vec3.atCenterOf(entry.pos()))).toList();
 		return AimPick.nearest(vec(camera), new Vec(forward.x(), forward.y(), forward.z()), centres, DRAW_DISTANCE);
 	}
 
 	/** The place whose way from the media player stays lit: null when nothing, or the media player, is aimed at. */
-	private static @Nullable ChainPlace focus(NetworkView view, OptionalInt aimed) {
+	private @Nullable ChainPlace focus(NetworkView view, OptionalInt aimed) {
 		if (aimed.isEmpty() || view.devices().get(aimed.getAsInt()).player()) {
 			return null;
 		}
@@ -132,7 +129,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The box and the label of each device within the draw distance. */
-	private static void devices(NetworkView view, Vec3 camera, OptionalInt aimed,
+	private void devices(NetworkView view, Vec3 camera, OptionalInt aimed,
 			@Nullable ChainPlace focus) {
 		List<NetworkView.Entry> entries = view.devices();
 		for (int i = 0; i < entries.size(); i++) {
@@ -145,7 +142,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** One device's box, and its label when it stays lit. */
-	private static void device(NetworkView.Entry entry, boolean aimed, @Nullable ChainPlace focus) {
+	private void device(NetworkView.Entry entry, boolean aimed, @Nullable ChainPlace focus) {
 		boolean lit = aimed || entry.player() || NetworkFocus.lit(focus, entry.place());
 		int colour = entry.player() ? IVORY : outputColour(entry.place());
 		Gizmos.cuboid(entry.pos(), OUTLINE_PADDING, box(colour, lit, aimed)).setAlwaysOnTop();
@@ -157,7 +154,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The stroke and fill of a device's box: strongest when aimed at, faint when faded. */
-	private static GizmoStyle box(int colour, boolean lit, boolean aimed) {
+	private GizmoStyle box(int colour, boolean lit, boolean aimed) {
 		if (aimed) {
 			return GizmoStyle.strokeAndFill(colour, AIMED_LINE_WIDTH, withAlpha(colour, AIMED_FILL_ALPHA));
 		}
@@ -171,7 +168,7 @@ public final class NetworkViewRenderer {
 	 * The label of a device: the media player's name; a speaker's tag, followed by its name when aimed at; the name
 	 * alone of a device behind no media player, when aimed at.
 	 */
-	private static String label(NetworkView.Entry entry, boolean aimed) {
+	private String label(NetworkView.Entry entry, boolean aimed) {
 		if (entry.player()) {
 			return I18n.get(entry.nameKey());
 		}
@@ -184,19 +181,19 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The colour of the output a device or cable is on. */
-	private static int outputColour(ChainPlace place) {
+	private int outputColour(ChainPlace place) {
 		if (place.output() == ChainPlace.NO_OUTPUT) {
 			return TEAL;
 		}
 		return place.output() == OUTPUT_TWO ? ORANGE : BLUE;
 	}
 
-	private static int withAlpha(int argb, int alpha) {
+	private int withAlpha(int argb, int alpha) {
 		return alpha << ALPHA_SHIFT | argb & RGB;
 	}
 
 	/** Each cable along its curve, and its clips, faded when off the way to the focus. */
-	private static void wires(NetworkView view, ClientLevel level, Vec3 camera,
+	private void wires(NetworkView view, ClientLevel level, Vec3 camera,
 			@Nullable ChainPlace focus) {
 		List<WireTrace> shaped = traces(view, level);
 		List<NetworkSnapshot.Wire> wires = view.wires();
@@ -213,7 +210,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The traces of the view's cables, shaped again when the view changed or the ground may have. */
-	private static List<WireTrace> traces(NetworkView view, ClientLevel level) {
+	private List<WireTrace> traces(NetworkView view, ClientLevel level) {
 		long time = level.getGameTime();
 		if (view != traced || Math.abs(time - tracedAt) >= GROUND_TICKS) {
 			CableCurve.Ground ground = loadedGround(level);
@@ -229,14 +226,14 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The ground of {@code level} where its chunks are loaded; none elsewhere, where the cable hangs freely. */
-	private static CableCurve.Ground loadedGround(ClientLevel level) {
+	private CableCurve.Ground loadedGround(ClientLevel level) {
 		CableCurve.Ground ground = CableGround.of(level);
 		return (x, y, z) -> level.hasChunkAt((int) Math.floor(x), (int) Math.floor(z)) ? ground.top(x, y, z)
 				: Double.NaN;
 	}
 
 	/** One line per step between neighbouring points; every other step skipped when dashed. */
-	private static void steps(List<Vec> points, int argb, float width, boolean dashed, Vec3 camera) {
+	private void steps(List<Vec> points, int argb, float width, boolean dashed, Vec3 camera) {
 		int stride = dashed ? 2 : 1;
 		for (int i = 0; i + 1 < points.size() && budget.left() > 0; i += stride) {
 			Vec3 a = vec3(points.get(i));
@@ -249,7 +246,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** A small square at each clip within the draw distance. */
-	private static void clips(NetworkSnapshot.Wire wire, int argb, Vec3 camera) {
+	private void clips(NetworkSnapshot.Wire wire, int argb, Vec3 camera) {
 		for (Clip clip : wire.clips()) {
 			Vec3 spot = vec3(clip.spot());
 			if (spot.distanceToSqr(camera) <= DRAW_DISTANCE_SQR && budget.take(LineBudget.CUBOID)) {
@@ -260,7 +257,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The summary of the system, one line centred above the hotbar. */
-	private static void hud(GuiGraphicsExtractor graphics) {
+	private void hud(GuiGraphicsExtractor graphics) {
 		Optional<NetworkView> view = SessionParts.current(Minecraft.getInstance()).flatMap(s -> s.networkView().current());
 		if (view.isEmpty()) {
 			return;
@@ -280,7 +277,7 @@ public final class NetworkViewRenderer {
 	}
 
 	/** The summary line, translated. */
-	private static String summary(NetworkSnapshot.Summary summary) {
+	private String summary(NetworkSnapshot.Summary summary) {
 		StringJoiner line = new StringJoiner(NetworkSummaryText.SEPARATOR);
 		for (NetworkSummaryText.Part part : NetworkSummaryText.parts(summary)) {
 			line.add(part.count().isPresent() ? I18n.get(part.key(), part.count().getAsInt()) : I18n.get(part.key()));
@@ -288,15 +285,15 @@ public final class NetworkViewRenderer {
 		return line.toString();
 	}
 
-	private static Vec vec(Vec3 v) {
+	private Vec vec(Vec3 v) {
 		return new Vec(v.x, v.y, v.z);
 	}
 
-	private static Vec3 vec3(Vec v) {
+	private Vec3 vec3(Vec v) {
 		return new Vec3(v.x(), v.y(), v.z());
 	}
 
-	private static void logFailure(RuntimeException e) {
+	private void logFailure(RuntimeException e) {
 		long now = System.currentTimeMillis();
 		if (lastFailureLog == Long.MIN_VALUE || now - lastFailureLog >= FAILURE_LOG_MS) {
 			lastFailureLog = now;

@@ -1,11 +1,11 @@
 package com.ravecraft.mod.client.screen;
 
+import com.ravecraft.mod.client.ClientParts;
 import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.registry.ModDataComponents;
-import com.ravecraft.mod.client.library.Library;
 import com.ravecraft.mod.client.screen.widget.ControlRow;
 import com.ravecraft.mod.client.screen.widget.IndexedSource;
 import com.ravecraft.mod.client.screen.widget.LibraryTree;
@@ -64,7 +64,7 @@ public final class SpeakerScreen extends Screen {
 	private static final int BLOCK_SEARCH_RADIUS = 8;
 
 	private final SessionParts session;
-	private final Library musicLibrary;
+	private final ClientParts client;
 	private final UUID speakerId;
 	/** The speaker's block, found once by its id when the screen opens; null when not found. */
 	private final @Nullable BlockPos block;
@@ -80,7 +80,7 @@ public final class SpeakerScreen extends Screen {
 	private EditBox search;
 	private Button chooseButton;
 	/** Whether the library shows the flat list instead of the tree; kept for the game session. */
-	private static boolean flatView;
+	private boolean flatView;
 	private IconButton viewButton;
 	/** The search text, kept when the screen is rebuilt (resize). */
 	private String filter = "";
@@ -92,14 +92,15 @@ public final class SpeakerScreen extends Screen {
 	 * The screen of speaker {@code speakerId}, titled {@code title}.
 	 *
 	 * @param session the state of the connection
-	 * @param musicLibrary the player's music library
+	 * @param client the state of the client: the player's music library and screen preferences
 	 * @param speakerId the speaker
 	 * @param title the screen's title
 	 */
-	public SpeakerScreen(SessionParts session, Library musicLibrary, UUID speakerId, Component title) {
+	public SpeakerScreen(SessionParts session, ClientParts client, UUID speakerId, Component title) {
 		super(title);
 		this.session = session;
-		this.musicLibrary = musicLibrary;
+		this.client = client;
+		this.flatView = client.screenPreferences().flatView();
 		this.speakerId = speakerId;
 		this.block = findBlock(speakerId);
 		this.carriedColour = block == null ? findCarriedColour(speakerId) : null;
@@ -203,8 +204,8 @@ public final class SpeakerScreen extends Screen {
 	 * folder…} button shown over an empty tree, and {@code Folders…} at the bottom.
 	 */
 	private void initLibrary() {
-		List<MusicSource> sources = List.of(new LocalFolderSource(() -> musicLibrary.folders().get().paths(),
-				() -> musicLibrary.folders().get().excluded()),
+		List<MusicSource> sources = List.of(new LocalFolderSource(() -> client.library().folders().get().paths(),
+				() -> client.library().folders().get().excluded()),
 				new UnavailableSource("usb"), new UnavailableSource("stream"));
 		Rect lib = layout.library();
 		int libX = left + lib.x();
@@ -219,7 +220,7 @@ public final class SpeakerScreen extends Screen {
 			library.close(); // the screen is being rebuilt (resize)
 		}
 		library = addRenderableWidget(new LibraryTree(libX, treeY, lib.w(), lib.h() - (treeY - libY),
-				new IndexedSource(sources.get(0), musicLibrary.index(), musicLibrary.trackInfos()),
+				new IndexedSource(sources.get(0), client.library().index(), client.library().trackInfos()),
 				new QueueTarget(speakerId, session.speakerStates(), session.localPlayback())));
 		library.setFilter(filter);
 		library.setFlat(flatView);
@@ -242,15 +243,16 @@ public final class SpeakerScreen extends Screen {
 	/** The view button shows the current view: the tree or the flat list. */
 	private void toggleView() {
 		flatView = !flatView;
+		client.screenPreferences().flatView(flatView);
 		library.setFlat(flatView);
 		viewButton.show(viewIcon(), viewLabel());
 	}
 
-	private static Identifier viewIcon() {
+	private Identifier viewIcon() {
 		return flatView ? SpeakerSprites.VIEW_LIST : SpeakerSprites.VIEW_TREE;
 	}
 
-	private static Component viewLabel() {
+	private Component viewLabel() {
 		return Component.translatable(SpeakerSprites.KEY + (flatView ? "view.flat" : "view.tree"));
 	}
 
@@ -258,7 +260,7 @@ public final class SpeakerScreen extends Screen {
 	public void openFolders() {
 		if (folders == null) {
 			clearFocus();
-			folders = new FoldersPopup(this, musicLibrary, this::reloadLibrary);
+			folders = new FoldersPopup(this, client.library(), this::reloadLibrary);
 			folders.layout(width, height);
 		}
 	}

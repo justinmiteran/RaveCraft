@@ -58,19 +58,16 @@ public final class SoundViewRenderer {
 	private static final int HUD_BACKGROUND = 0x90000000;
 	private static final Identifier HUD_ID = RaveCraft.id("sound_view");
 	private static final long FAILURE_LOG_MS = 60_000;
-	private static long lastFailureLog = Long.MIN_VALUE;
-
-	private SoundViewRenderer() {
-	}
+	private long lastFailureLog = Long.MIN_VALUE;
 
 	/** Registers the drawing of the sound view in the world and its HUD lines. */
-	public static void register() {
+	public void register() {
 		LevelExtractionEvents.END_EXTRACTION.register(context -> emit());
 		HudElementRegistry.addLast(HUD_ID, (graphics, delta) -> hud(graphics));
 	}
 
 	/** Never throws: an exception out of level extraction would crash the client. */
-	private static void emit() {
+	private void emit() {
 		SoundViewMode mode = SoundViewEntries.mode();
 		if (mode == SoundViewMode.NONE) {
 			return;
@@ -89,7 +86,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** The paths of the first {@link #MAX_PATHS} sources. */
-	private static void paths(Vec camera) {
+	private void paths(Vec camera) {
 		int drawn = 0;
 		for (PathView path : ClientParts.of(Minecraft.getInstance()).acoustics().snapshots().paths()) {
 			if (drawn++ >= MAX_PATHS) {
@@ -100,7 +97,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** The listener's room, out of fluids, and the rooms of the reverb slots. */
-	private static void rooms(Vec camera) {
+	private void rooms(Vec camera) {
 		RoomView listener = ClientParts.of(Minecraft.getInstance()).acoustics().snapshots().listenerRoom();
 		if (listener != null && listener.fluid() == null) {
 			rays(listener, 1f, true, false, camera);
@@ -113,12 +110,12 @@ public final class SoundViewRenderer {
 		}
 	}
 
-	private static Vec camera() {
+	private Vec camera() {
 		return vec(Minecraft.getInstance().gameRenderer.mainCamera().position());
 	}
 
 	/** Draws {@code path}, each piece coloured by the loss so far, and the blocks it loses in. */
-	private static void path(PathView path, Vec camera) {
+	private void path(PathView path, Vec camera) {
 		Vec3 source = vec3(path.source());
 		direct(path, source, vec3(EyeAnchor.of(path.listener(), camera)));
 		detours(path, camera);
@@ -134,7 +131,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** The direct path from {@code source} to {@code listener} and the blocks it loses in. */
-	private static void direct(PathView path, Vec3 source, Vec3 listener) {
+	private void direct(PathView path, Vec3 source, Vec3 listener) {
 		// The direct path, cut where it enters each block it loses in, each piece the colour of the loss so far.
 		Vec3 from = source;
 		double cumulative = 0;
@@ -153,7 +150,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** Each detour, dashed, the last piece ending at the eye. */
-	private static void detours(PathView path, Vec camera) {
+	private void detours(PathView path, Vec camera) {
 		for (Detour detour : path.detours()) {
 			int colour = LossColors.forLoss(detour.lossDb());
 			List<Vec> points = detour.points();
@@ -166,7 +163,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** The waypoints of the detours, each labelled with the losses through it. */
-	private static void waypoints(PathView path) {
+	private void waypoints(PathView path) {
 		// The points the detours bend at (by a door, round a corner), each once, with the loss of every detour
 		// through it: detours often share the waypoint by a door.
 		for (Waypoint waypoint : Waypoint.of(path.detours())) {
@@ -186,7 +183,7 @@ public final class SoundViewRenderer {
 	 * Where the segment source → listener enters the block of {@code crossing} (slab method), or the source when it
 	 * starts inside it.
 	 */
-	private static Vec3 entry(Vec3 source, Vec3 listener, Crossing crossing) {
+	private Vec3 entry(Vec3 source, Vec3 listener, Crossing crossing) {
 		double[] from = {source.x, source.y, source.z};
 		double[] delta = {listener.x - source.x, listener.y - source.y, listener.z - source.z};
 		int[] min = {crossing.x(), crossing.y(), crossing.z()};
@@ -204,7 +201,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** The listener's room on the HUD, at the top of the screen. */
-	private static void hud(GuiGraphicsExtractor graphics) {
+	private void hud(GuiGraphicsExtractor graphics) {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (!SoundViewEntries.mode().rooms() || minecraft.level == null) {
 			return;
@@ -226,7 +223,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** The HUD lines about the listener's room. */
-	private static List<String> hudLines() {
+	private List<String> hudLines() {
 		List<String> lines = new ArrayList<>(3);
 		RoomView room = ClientParts.of(Minecraft.getInstance()).acoustics().snapshots().listenerRoom();
 		RoomShape shape = room == null ? null : room.shape();
@@ -256,7 +253,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** A speaker's room is another room than the player's: drawn on top of the walls that hide it. */
-	private static void slotRoom(int slot, RoomView room, Vec camera) {
+	private void slotRoom(int slot, RoomView room, Vec camera) {
 		rays(room, SLOT_ALPHA, false, true, camera);
 		text(I18n.get("debug.ravecraft.sound_view.slot", slot + 1, twoDecimals(room.rt60())),
 				vec3(room.origin()).add(0, ROOM_LABEL_HEIGHT, 0), LossColors.withAlpha(WHITE, SLOT_ALPHA + 0.3f))
@@ -267,7 +264,7 @@ public final class SoundViewRenderer {
 	 * At most {@value #MAX_RAYS} rays, evenly picked, plus every ray of the echo when {@code echo} is shown. Drawn from
 	 * below the eye when the camera is at the origin, else they would be seen end-on.
 	 */
-	private static void rays(RoomView room, float alpha, boolean echo, boolean onTop, Vec camera) {
+	private void rays(RoomView room, float alpha, boolean echo, boolean onTop, Vec camera) {
 		Vec3 measured = vec3(room.origin());
 		Vec3 origin = vec3(EyeAnchor.of(room.origin(), camera));
 		List<Ray> rays = room.rays();
@@ -300,7 +297,7 @@ public final class SoundViewRenderer {
 	}
 
 	/** Dashes of half a period, at most {@code maxDashes} of them. */
-	private static void dashed(Vec3 a, Vec3 b, int argb, float width, boolean onTop, int maxDashes) {
+	private void dashed(Vec3 a, Vec3 b, int argb, float width, boolean onTop, int maxDashes) {
 		double length = a.distanceTo(b);
 		if (length <= 0) {
 			return;
@@ -312,22 +309,22 @@ public final class SoundViewRenderer {
 		}
 	}
 
-	private static void line(Vec3 a, Vec3 b, int argb, float width, boolean onTop) {
+	private void line(Vec3 a, Vec3 b, int argb, float width, boolean onTop) {
 		GizmoProperties line = Gizmos.line(a, b, argb, width);
 		if (onTop) {
 			line.setAlwaysOnTop();
 		}
 	}
 
-	private static Vec vec(Vec3 v) {
+	private Vec vec(Vec3 v) {
 		return new Vec(v.x, v.y, v.z);
 	}
 
-	private static GizmoProperties text(String text, Vec3 pos, int argb) {
+	private GizmoProperties text(String text, Vec3 pos, int argb) {
 		return Gizmos.billboardText(text, pos, TextGizmo.Style.forColorAndCentered(argb));
 	}
 
-	private static void logFailure(RuntimeException e) {
+	private void logFailure(RuntimeException e) {
 		long now = System.currentTimeMillis();
 		if (lastFailureLog == Long.MIN_VALUE || now - lastFailureLog >= FAILURE_LOG_MS) {
 			lastFailureLog = now;
@@ -335,20 +332,20 @@ public final class SoundViewRenderer {
 		}
 	}
 
-	private static Vec3 vec3(Vec v) {
+	private Vec3 vec3(Vec v) {
 		return new Vec3(v.x(), v.y(), v.z());
 	}
 
 	/** A loss for a label: one decimal, or ∞ for a mute block. */
-	private static String db(double lossDb) {
+	private String db(double lossDb) {
 		return Double.isInfinite(lossDb) ? "∞" : oneDecimal(lossDb);
 	}
 
-	private static String oneDecimal(double value) {
+	private String oneDecimal(double value) {
 		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
-	private static String twoDecimals(double value) {
+	private String twoDecimals(double value) {
 		return String.format(Locale.ROOT, "%.2f", value);
 	}
 }

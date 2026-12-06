@@ -1,12 +1,11 @@
 package com.ravecraft.mod.client.screen;
 
-import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.client.library.FolderPicker.PickResult;
 import com.ravecraft.mod.client.library.Library;
 import com.ravecraft.mod.client.screen.widget.FolderBrowser;
 import com.ravecraft.mod.client.screen.widget.FolderTree;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.client.screen.widget.TreeList;
+import com.ravecraft.mod.core.library.FolderOutcome;
 import com.ravecraft.mod.core.library.LibraryFolders;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -57,6 +56,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 	private final Button cancelButton;
 	private final Button doneButton;
 	private final Library library;
+	private final FolderDialog dialog;
 	private Mode mode = Mode.ACTIONS;
 	private int left;
 	private int top;
@@ -64,9 +64,6 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 	private int screenHeight;
 	private @Nullable Component message;
 	private boolean warning;
-	/** Bumped when a dialog request is started or abandoned: a dialog result for an older request is ignored. */
-	private int pickRequest;
-	private boolean closed;
 
 	/**
 	 * A popup over {@code parent}; {@code onChanged} runs when the folders change.
@@ -102,6 +99,24 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 		cancelButton = Button.builder(text("cancel"), b -> cancelPick()).size(ACTION_W / 2, BUTTON_H).build();
 		doneButton = Button.builder(text("done"), b -> parent.closeFolders()).size(DONE_W, BUTTON_H).build();
 		tree.setFolders(library.folders().get());
+		dialog = new FolderDialog(library, new FolderDialog.Listener() {
+			@Override
+			public void chosen(Path folder) {
+				setMode(Mode.ACTIONS);
+				add(folder);
+			}
+
+			@Override
+			public void cancelled() {
+				setMode(Mode.ACTIONS);
+			}
+
+			@Override
+			public void unavailable() {
+				openBrowser();
+				setMessage(text("unavailable"), true);
+			}
+		});
 	}
 
 	private static Component text(String key, Object... args) {
@@ -129,8 +144,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 
 	/** Stops applying late results (dialog, disk listings) once the popup is gone. */
 	public void close() {
-		closed = true;
-		pickRequest++;
+		dialog.close();
 		tree.close();
 		browser.close();
 		library.folderPicker().coolDown();
@@ -168,34 +182,12 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 	private void pickWithDialog() {
 		setMode(Mode.WAITING);
 		setMessage(null, false);
-		int request = ++pickRequest;
-		Path home = Path.of(System.getProperty("user.home"));
-		library.folderPicker().pick(text("dialog_title").getString(), home)
-				.thenAccept(result -> Minecraft.getInstance().execute(() -> picked(request, result)));
-	}
-
-	/** The dialog of request {@code request} closed with {@code result}. */
-	private void picked(int request, PickResult result) {
-		if (closed || request != pickRequest || mode != Mode.WAITING) {
-			return;
-		}
-		switch (result) {
-			case PickResult.Chosen(Path folder) -> {
-				setMode(Mode.ACTIONS);
-				add(folder);
-			}
-			case PickResult.Cancelled() -> setMode(Mode.ACTIONS);
-			case PickResult.Unavailable(String reason) -> {
-				RaveCraft.LOGGER.warn("System folder dialog unavailable ({}), using the in-game browser", reason);
-				openBrowser();
-				setMessage(text("unavailable"), true);
-			}
-		}
+		dialog.pick(text("dialog_title").getString());
 	}
 
 	/** {@code Cancel} only stops waiting: the system dialog cannot be closed from here, its result is ignored. */
 	private void cancelPick() {
-		pickRequest++;
+		dialog.abandon();
 		setMode(Mode.ACTIONS);
 	}
 
@@ -207,43 +199,24 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 
 	/** Adds {@code folder} to the chosen folders and says how it went. */
 	private void add(Path folder) {
-		LibraryFolders.Added added = library.folders().get().add(folder);
-		switch (added.result()) {
-			case ADDED -> {
-				save(added.folders());
-				setMessage(text("added"), false);
-			}
-			case REPLACED_CHILDREN -> {
-				save(added.folders());
-				setMessage(text("replaced"), false);
-			}
-			case DUPLICATE -> setMessage(text("duplicate"), true);
-			case INSIDE_EXISTING -> setMessage(text("inside_existing"), true);
-			case FULL -> setMessage(text("full", LibraryFolders.MAX), true);
-			case OUTSIDE_CHOSEN -> {
-				// only exclusions are refused this way
-			}
-		}
+		var added = library.folders().get().add(folder);
+		report(FolderOutcome.ofAdd(added.result()), added.folders());
 	}
 
 	/** Excludes {@code folder} from the library and says how it went. */
 	private void exclude(Path folder) {
-		LibraryFolders.Added added = library.folders().get().exclude(folder);
-		switch (added.result()) {
-			case ADDED -> {
-				save(added.folders());
-				setMessage(text("excluded"), false);
-			}
-			case REPLACED_CHILDREN -> {
-				save(added.folders());
-				setMessage(text("excluded_replaced"), false);
-			}
-			case DUPLICATE -> setMessage(text("already_excluded"), true);
-			case INSIDE_EXISTING -> setMessage(text("inside_excluded"), true);
-			case FULL -> setMessage(text("full", LibraryFolders.MAX), true);
-			case OUTSIDE_CHOSEN -> {
-				// the tree only offers subfolders of chosen folders
-			}
+		var added = library.folders().get().exclude(folder);
+		report(FolderOutcome.ofExclude(added.result()), added.folders());
+	}
+
+	/** Saves the new lists if {@code outcome} says so, and shows its message. */
+	private void report(FolderOutcome outcome, LibraryFolders folders) {
+		if (outcome.save()) {
+			save(folders);
+		}
+		if (outcome.hasMessage()) {
+			// only the "full" message shows the count
+			setMessage(text(outcome.key(), LibraryFolders.MAX), outcome.warning());
 		}
 	}
 

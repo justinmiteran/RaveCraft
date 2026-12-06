@@ -1,8 +1,7 @@
-package com.ravecraft.mod.core.acoustics.occlusion;
+package com.ravecraft.mod.core.acoustics.radiation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.ravecraft.mod.core.acoustics.radiation.BandGains;
 import org.junit.jupiter.api.Test;
 
 class OutputGainTest {

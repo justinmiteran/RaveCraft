@@ -1,6 +1,6 @@
-package com.ravecraft.mod.core.acoustics.occlusion;
+package com.ravecraft.mod.core.acoustics.radiation;
 
-import com.ravecraft.mod.core.acoustics.radiation.BandGains;
+import com.ravecraft.mod.core.acoustics.occlusion.OcclusionGate;
 
 /** The gain an output is heard at, muffled, which ranks it for a source. */
 public final class OutputGain {

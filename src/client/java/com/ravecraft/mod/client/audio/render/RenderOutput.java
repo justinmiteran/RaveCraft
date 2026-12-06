@@ -4,7 +4,7 @@ import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.Equalizer;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.acoustics.occlusion.LossSmoother;
+import com.ravecraft.mod.core.acoustics.occlusion.OcclusionRamp;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionFilter;
 import com.ravecraft.mod.core.acoustics.radiation.BandGains;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
@@ -95,8 +95,7 @@ final class RenderOutput {
 	/** This step's smoothed occlusion losses, in dB. */
 	double lossDb;
 	double highLossDb;
-	final LossSmoother lossRamp = new LossSmoother(OCCLUSION_RAMP_MS);
-	final LossSmoother highRamp = new LossSmoother(OCCLUSION_RAMP_MS);
+	final OcclusionRamp occlusionRamp = new OcclusionRamp(OCCLUSION_RAMP_MS);
 	/** The number of the next block of the session's ring this output queues. */
 	long nextBlock;
 	/** Its fade-in, from 0 to 1. */

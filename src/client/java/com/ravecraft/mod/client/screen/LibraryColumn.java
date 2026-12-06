@@ -87,6 +87,7 @@ final class LibraryColumn {
 		library.setFilter(filter);
 		library.setFlat(flatView);
 		add.accept(library);
+		buildIconButtons(libX, libY, lib.w(), add);
 		chooseButton = Button.builder(Component.translatable(SpeakerSprites.KEY + "choose_folder"),
 				b -> openFolders.run()).bounds(libX + 6, treeY + 20, lib.w() - 12, CHOOSE_H).build();
 		chooseButton.visible = false;
@@ -95,7 +96,7 @@ final class LibraryColumn {
 				.bounds(libX, top + layout.buttonsY(), lib.w(), layout.buttonsHeight()).build());
 	}
 
-	/** The search field and, right of it, the refresh and view buttons. */
+	/** The search field; the tree comes next in the focus order, then the buttons right of the field. */
 	private void buildSearch(int libX, int libY, int libW, Consumer<AbstractWidget> add) {
 		Component label = Component.translatable(SpeakerSprites.KEY + "search");
 		search = new EditBox(Minecraft.getInstance().font, libX, libY, libW - 2 * SEARCH_H - 4, SEARCH_H, label);
@@ -106,6 +107,10 @@ final class LibraryColumn {
 			library.setFilter(text);
 		});
 		add.accept(search);
+	}
+
+	/** The refresh and view buttons, right of the search field. */
+	private void buildIconButtons(int libX, int libY, int libW, Consumer<AbstractWidget> add) {
 		add.accept(new IconButton(libX + libW - 2 * SEARCH_H - 2, libY, SEARCH_H, SpeakerSprites.REFRESH,
 				Component.translatable(SpeakerSprites.KEY + "refresh"), this::reload));
 		viewButton = new IconButton(libX + libW - SEARCH_H, libY, SEARCH_H, viewIcon(), viewLabel(), this::toggleView);

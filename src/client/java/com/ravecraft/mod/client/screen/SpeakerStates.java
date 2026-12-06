@@ -4,6 +4,7 @@ import com.ravecraft.mod.network.payload.SpeakerCommandPayload;
 import com.ravecraft.mod.world.audio.SpeakerState;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
+import com.ravecraft.mod.network.payload.SpeakerWatchPayload;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -107,6 +108,18 @@ public final class SpeakerStates {
 	 */
 	public static void send(UUID speakerId, Command command, UUID entryId, long value) {
 		post(new SpeakerCommandPayload(speakerId, command, Optional.of(entryId), value));
+	}
+
+	/**
+	 * Starts or stops watching speaker {@code speakerId}'s state, when the server accepts it.
+	 *
+	 * @param speakerId the speaker
+	 * @param watching true while its screen is open
+	 */
+	public static void watch(UUID speakerId, boolean watching) {
+		if (ClientPlayNetworking.canSend(SpeakerWatchPayload.TYPE)) {
+			ClientPlayNetworking.send(new SpeakerWatchPayload(speakerId, watching));
+		}
 	}
 
 	private static void post(SpeakerCommandPayload payload) {

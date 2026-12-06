@@ -6,26 +6,19 @@ import com.ravecraft.mod.client.debug.SoundViewEntries;
 import com.ravecraft.mod.client.options.RaveCraftOptions;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
-import com.ravecraft.mod.core.acoustics.debug.view.PathView;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.acoustics.occlusion.AudibleRoster;
 import com.ravecraft.mod.core.acoustics.occlusion.ListenerPerception;
-import com.ravecraft.mod.core.acoustics.occlusion.Occlusion;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionPass;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionRota;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionTracer;
 import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
-import com.ravecraft.mod.core.acoustics.occlusion.PathLoss;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
-import com.ravecraft.mod.world.acoustics.BlockAcoustics;
-import com.ravecraft.mod.world.acoustics.MediumResolver;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -50,27 +43,14 @@ public final class OcclusionScheduler {
 	private final OcclusionRota<OutputKey> rota = new OcclusionRota<>();
 	private final List<RenderOutput> audible = new ArrayList<>();
 	private final List<OutputKey> audibleIds = new ArrayList<>();
+	private final AudibleRoster<OutputKey, RenderOutput> roster = new AudibleRoster<>();
+	private final OcclusionWorld world = new OcclusionWorld();
 	private final List<RenderOutput> due = new ArrayList<>();
 	/** Sessions whose trace already failed once: each is logged once. */
 	private final Set<OutputKey> failedSessions = new HashSet<>();
 	/** Logs an unexpected failure of the whole tick at most once a minute. */
 	private static final long TICK_FAILURE_LOG_MS = 60_000;
 	private long lastTickFailureLog = Long.MIN_VALUE;
-	private final Set<OutputKey> alive = new HashSet<>();
-	private Map<OutputKey, RenderOutput> byId = new HashMap<>();
-	/** Last tick's audible streams, to notice a session that restarted with a new stream under the same id. */
-	private Map<OutputKey, RenderOutput> previousById = new HashMap<>();
-
-	/** Set when the client received new tags: the block materials are measured again. */
-	private volatile boolean tagsReloaded;
-
-	// The tracer, block acoustics and medium resolver are always built from the same OcclusionSettings instance:
-	// the tracer recognises air by equality with the media the resolver hands out.
-	private @Nullable OcclusionSettings built;
-	private @Nullable BlockAcoustics blocks;
-	private @Nullable MediumResolver media;
-	private @Nullable WorldAcousticGrid grid;
-	private @Nullable OcclusionTracer tracer;
 	private long tick;
 	/** Reused by every trace while the sound view shows the paths. */
 	private final PathCapture capture = new PathCapture();
@@ -86,7 +66,7 @@ public final class OcclusionScheduler {
 
 	/** The client's tags were reloaded: the block acoustics are built again at the next tick. Any thread. */
 	public void onTagsReloaded() {
-		tagsReloaded = true;
+		world.onTagsReloaded();
 	}
 
 	/**
@@ -94,7 +74,7 @@ public final class OcclusionScheduler {
 	 * there is no level. Client thread only.
 	 */
 	@Nullable WorldAcousticGrid grid() {
-		return grid;
+		return world.grid();
 	}
 
 	/**
@@ -120,7 +100,7 @@ public final class OcclusionScheduler {
 		tick++;
 		AcousticSettings settings = acoustics.renderer().settings();
 		OcclusionSettings occlusion = settings.occlusion();
-		refreshAcoustics(occlusion);
+		world.refresh(occlusion);
 		boolean showPaths = level != null && SoundViewEntries.mode().paths();
 		if (!showPaths) {
 			acoustics.snapshots().clearPaths();
@@ -129,62 +109,31 @@ public final class OcclusionScheduler {
 			leaveLevel();
 			return;
 		}
-		OcclusionTracer pathTracer = tracerFor(level, occlusion);
+		OcclusionTracer pathTracer = world.tracerFor(level, occlusion);
 		Vec3 ear = acoustics.renderer().listening().listener();
-		WorldAcousticGrid world = Objects.requireNonNull(grid);
-		acoustics.renderer().listening().headPerception(occlusion.enabled() ? world.perceptionAt(ear) : ListenerPerception.NONE);
+		WorldAcousticGrid grid = Objects.requireNonNull(world.grid());
+		acoustics.renderer().listening().headPerception(occlusion.enabled() ? grid.perceptionAt(ear) : ListenerPerception.NONE);
 		sortAudible(settings, ear);
 		if (!occlusion.enabled()) {
 			publishUnoccluded();
 			return;
 		}
-		trace(new TraceOps(pathTracer, settings, ear, showPaths ? capture : null));
+		trace(new OcclusionTraceOps(pathTracer, acoustics, ear, showPaths ? capture : null, rota, failedSessions));
 		if (showPaths) {
 			acoustics.snapshots().retainPaths(audibleIds);
 		}
 	}
 
-	/** Builds the block acoustics again when the settings changed, or forgets the materials after new tags. */
-	private void refreshAcoustics(OcclusionSettings occlusion) {
-		BlockAcoustics blockAcoustics = blocks;
-		if (occlusion != built || blockAcoustics == null || media == null) {
-			built = occlusion;
-			blocks = new BlockAcoustics(occlusion);
-			media = new MediumResolver(occlusion);
-			grid = null;
-			tracer = null;
-			tagsReloaded = false;
-		} else if (tagsReloaded) {
-			tagsReloaded = false;
-			blockAcoustics.clearCache();
-		}
-	}
-
 	/** No level: every stream's occlusion becomes unknown and the per-level state is dropped. */
 	private void leaveLevel() {
-		grid = null;
-		tracer = null;
+		world.leave();
 		acoustics.renderer().listening().headPerception(ListenerPerception.NONE);
 		for (RenderOutput stream : acoustics.renderer().outputs()) {
 			stream.occlusionKnown = false;
 		}
 		rota.forget(Set.of());
-		previousById.clear();
-		byId.clear();
+		roster.clear();
 		failedSessions.clear();
-	}
-
-	/** The tracer for {@code level}, built again with its grid when the level or the settings changed. */
-	private OcclusionTracer tracerFor(ClientLevel level, OcclusionSettings occlusion) {
-		OcclusionTracer current = tracer;
-		WorldAcousticGrid world = grid;
-		if (world == null || current == null || world.level() != level) {
-			world = new WorldAcousticGrid(level, Objects.requireNonNull(blocks), Objects.requireNonNull(media), occlusion);
-			grid = world;
-			current = new OcclusionTracer(world, occlusion);
-			tracer = current;
-		}
-		return current;
 	}
 
 	/**
@@ -203,22 +152,8 @@ public final class OcclusionScheduler {
 		}
 		audible.sort(LOUDEST_FIRST);
 		audibleIds.clear();
-		alive.clear();
-		Map<OutputKey, RenderOutput> swap = previousById;
-		previousById = byId;
-		byId = swap;
-		byId.clear();
-		for (RenderOutput stream : audible) {
-			audibleIds.add(stream.key);
-			byId.put(stream.key, stream);
-			RenderOutput previous = previousById.get(stream.key);
-			// A stream that replaced another one under the same id is left out once, so that it comes back as new
-			// and is traced at once instead of waiting for the old one's slot.
-			if (previous == null || previous == stream) {
-				alive.add(stream.key);
-			}
-		}
-		rota.forget(alive);
+		audible.forEach(stream -> audibleIds.add(stream.key));
+		rota.forget(roster.update(audible, stream -> stream.key));
 	}
 
 	/** Occlusion is off: every audible stream is heard without loss. */
@@ -226,82 +161,20 @@ public final class OcclusionScheduler {
 		lastVoxels = 0;
 		acoustics.snapshots().clearPaths();
 		for (RenderOutput stream : audible) {
-			publish(stream, 0, 0);
+			OcclusionTraceOps.publish(stream, 0, 0);
 		}
 	}
 
 	/** Traces the streams the rota picks this tick, within the player's voxel budget. */
-	private void trace(TraceOps ops) {
+	private void trace(OcclusionTraceOps ops) {
 		due.clear();
 		for (OutputKey id : rota.pick(audibleIds, tick)) {
-			due.add(byId.get(id));
+			due.add(roster.get(id));
 		}
 		lastBudget = RaveCraftOptions.occlusionQuality().get().voxelsPerTick();
 		TraceBudget budget = new TraceBudget(lastBudget);
 		OcclusionPass.run(due, budget, ops);
 		lastVoxels = budget.used();
-	}
-
-	/** How a tick's pass traces a stream, publishes the result and reports failures. */
-	private final class TraceOps implements OcclusionPass.Ops<RenderOutput> {
-		private final OcclusionTracer pathTracer;
-		private final AcousticSettings settings;
-		private final Vec3 ear;
-		private final double rolloff;
-		/** Where the traces record their paths while the sound view shows them, else null. */
-		private final @Nullable PathCapture capture;
-
-		TraceOps(OcclusionTracer pathTracer, AcousticSettings settings, Vec3 ear, @Nullable PathCapture capture) {
-			this.pathTracer = pathTracer;
-			this.settings = settings;
-			this.ear = ear;
-			this.rolloff = settings.rolloff();
-			this.capture = capture;
-		}
-
-		@Override
-		public boolean known(RenderOutput stream) {
-			return stream.occlusionKnown;
-		}
-
-		@Override
-		public @Nullable Occlusion occlusion(RenderOutput stream, TraceBudget budget) {
-			// From the speaker nearest the ear: a group's centre may be inside one of its speakers.
-			Vec from = stream.source(ear);
-			Occlusion result = pathTracer.occlusion(new Vec(ear.x, ear.y, ear.z), from,
-					rolloff,
-					range(settings, stream), budget, capture);
-			// Only a finished trace is shown: a budget-out or the direct fallback would draw a partial path.
-			if (capture != null && result != null) {
-				acoustics.snapshots().putPath(PathView.of(stream.key, stream.label(), from,
-						new Vec(ear.x, ear.y, ear.z), capture, result));
-			}
-			return result;
-		}
-
-		@Override
-		public Occlusion direct(RenderOutput stream) {
-			Vec from = stream.source(ear);
-			return OcclusionScheduler.direct(pathTracer, ear, from.x(), from.y(), from.z());
-		}
-
-		@Override
-		public void publish(RenderOutput stream, Occlusion occlusion) {
-			OcclusionScheduler.this.publish(stream, occlusion.lossDb(), occlusion.highLossDb());
-		}
-
-		@Override
-		public void unfinished(RenderOutput stream) {
-			rota.unfinished(stream.key);
-		}
-
-		@Override
-		public void failed(RenderOutput stream, RuntimeException e) {
-			if (failedSessions.add(stream.key)) {
-				RaveCraft.LOGGER.error("Occlusion trace failed for speaker output {}; it keeps its last value",
-						stream.label(), e);
-			}
-		}
 	}
 
 	/** Voxels the last tick's traces used (debug screen). */
@@ -323,24 +196,8 @@ public final class OcclusionScheduler {
 		return stream.nearest(ear.x, ear.y, ear.z) < range(settings, stream);
 	}
 
-	private static double range(AcousticSettings settings, RenderOutput stream) {
+	/** How far {@code stream} carries. */
+	static double range(AcousticSettings settings, RenderOutput stream) {
 		return Propagation.range(settings, stream.profile, stream.volume, stream.count);
-	}
-
-	/** The straight-line occlusion alone, without a voxel budget (a segment visits a bounded number of voxels). */
-	private static Occlusion direct(OcclusionTracer tracer, Vec3 ear, double sx, double sy, double sz) {
-		PathLoss path = tracer.trace(new Vec(ear.x, ear.y, ear.z), new Vec(sx, sy, sz),
-				new TraceBudget(Integer.MAX_VALUE));
-		if (path == null || path.mute()) {
-			return Occlusion.MUTE;
-		}
-		return new Occlusion(path.lossDb(), path.highLossDb());
-	}
-
-	/** Both losses first, then the flag: the audio thread never sees a known stream with stale losses. */
-	private void publish(RenderOutput stream, double lossDb, double highLossDb) {
-		stream.occlusionLossDb = lossDb;
-		stream.occlusionHighLossDb = highLossDb;
-		stream.occlusionKnown = true;
 	}
 }

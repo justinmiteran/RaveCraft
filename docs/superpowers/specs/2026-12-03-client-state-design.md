@@ -119,4 +119,7 @@ Propre au client :
 - **`SpeakerScreen` reçoit `ClientParts`** et lit la vue à plat dans `ScreenPreferences` à sa construction ; `FoldersPopup` garde un seul champ `Library`.
 - **Les renderers sont construits par `RaveCraftClient`** et ne lisent les parts qu'au rendu : on ne lit jamais `ClientParts` pendant `onInitializeClient`.
 - **`HasGrille` et `SpeakerPowered` s'enregistrent sans garde** : `LateBoundIdMapper.put` lie le même id au même codec dans une `HashBiMap`, sans effet la deuxième fois ; sortie du datagen vérifiée identique.
+- **7b : des aides de plus que le plan pour tenir le couplage.** `RenderSession` restait à 23-24 classes après les déplacements prévus : la conversion de la notice en groupes (`LinkedGroup.groupsOf`) et le placement d'une enceinte seule (`HostPointing.placeAlone`) sortent aussi. Coût si c'est faux : deux petites méthodes à remettre.
+- **7b : `OcclusionTraceOps` reçoit `Acoustics`** plutôt que les réglages et les instantanés séparément, pour tenir à six paramètres ; les réglages sont relus une fois de plus par tick, sur le même fil.
+- **7b : `ListenerSpace.measure` reçoit la grille** (le fluide autour de la tête s'y lit) et les deux espaces ont un `stop()` pour le tick qui échoue (une sonde interrompue repart de zéro).
 - **Les helpers sans état restent statiques** : `SpeakerStates.send…`, `OcclusionScheduler.isAudible`, `TrackInfos.readNow`, `WindowsFolderDialog.supported`, lecture et écriture JSON.

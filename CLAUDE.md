@@ -59,7 +59,7 @@ Pour monter de version : vérifier les combinaisons sur `https://meta.fabricmc.n
 python tools/textures/gen_textures.py   # régénère les textures + art/textures/preview.png
 ```
 
-Règle : **ne jamais déclarer une tâche terminée sans `./gradlew build` vert et `./gradlew codeQuality` sans violation dans le code touché** (vert tout court une fois la mise en conformité terminée, voir « Principes de conception »). Le build lance `runDatagen` tout seul quand le code ou les ressources ont changé.
+Règle : **ne jamais déclarer une tâche terminée sans `./gradlew build` et `./gradlew codeQuality` verts**. Le build lance `runDatagen` tout seul quand le code ou les ressources ont changé.
 
 ## ⚠️ Noms Mojang, pas Yarn
 
@@ -118,8 +118,6 @@ Principes de conception (SOLID et architecture). Les règles marquées « outil 
 - **État et cycle de vie.** Pas d'état `static` mutable (outil : champ non `final`, ou collection modifiable dans un champ `static`). L'état d'un serveur vit dans un objet créé au démarrage et jeté à l'arrêt. Les événements d'un sous-système (tick, connexion, déconnexion, arrêt) s'enregistrent dans une seule classe.
 - **Java moderne.** `record` pour les valeurs, `sealed` et `switch` par motif pour les variantes, collections immuables (`List.copyOf`) aux frontières, `Optional` en retour seulement (outil : jamais en champ ni en paramètre), pas de `null` retourné en silence dans `core`.
 - **Testabilité.** Une décision testable (calcul, choix, règle) qui traîne dans `client` ou `world` sort dans `core` avec son test JUnit. Toute nouvelle classe de `core` a son test.
-
-Le code existant ne respecte pas encore toutes ces règles. La liste des violations et l'ordre de mise en conformité sont dans [docs/superpowers/specs/2026-12-02-java-dev-rules-design.md](docs/superpowers/specs/2026-12-02-java-dev-rules-design.md). Une PR n'ajoute aucune violation et laisse conformes les classes qu'elle touche.
 
 Tags communs (`c:`), partagés avec les autres mods :
 - **Utiliser le tag commun dès qu'il existe** : une recette demande le tag, jamais l'objet, et chaque objet ou bloc du mod va dans les tags communs qui lui correspondent.

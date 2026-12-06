@@ -45,4 +45,12 @@ class RowDragTest {
 	void moveIndexFromPlayed() {
 		assertEquals(1, RowDrag.moveIndex(6, 2, FIRST_GAP));
 	}
+
+	@Test
+	void movesOnlyAwayFromOwnGaps() {
+		assertFalse(RowDrag.moves(3, 3));
+		assertFalse(RowDrag.moves(3, 4));
+		assertTrue(RowDrag.moves(3, 2));
+		assertTrue(RowDrag.moves(3, 5));
+	}
 }

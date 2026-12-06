@@ -134,10 +134,10 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 			Level level) {
 		BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
 		@Nullable Direction otherOut = view.loose() ? null : back(level, otherEnd).orElse(null);
-		Vec start = CableMesh.plugTip(view.from(), selfOut);
-		Vec end = CableMesh.plugTip(view.to(), otherOut);
+		Vec start = CablePlug.tip(view.from(), selfOut);
+		Vec end = CablePlug.tip(view.to(), otherOut);
 		List<Vec> curve = ClippedCurve.points(start, view.clips(), end, ground);
-		List<Vec> points = CableMesh.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
+		List<Vec> points = CablePlug.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
 		LooseTail tail = null;
 		if (view.loose()) {
 			tail = LooseTail.of(points.size() > 1 ? points.get(points.size() - 2) : start, view.to(), ground);
@@ -161,13 +161,13 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 			int[] lights = drawn.lights();
 			CableMesh.submit(poseStack, collector, cable.points(), lights, cable.color(), origin);
 			ClippedCable.submit(poseStack, collector, cable.held(), drawn.clipLights(), origin);
-			drawn.fromOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.from(), out,
-					CableMesh.plugPaint(lights[0], cable.color()), origin));
-			drawn.toOut().ifPresent(out -> CableMesh.submitPlug(poseStack, collector, cable.to(), out,
-					CableMesh.plugPaint(lights[lights.length - 1], cable.color()), origin));
+			drawn.fromOut().ifPresent(out -> CablePlug.submit(poseStack, collector, cable.from(), out,
+					CablePlug.paint(lights[0], cable.color()), origin));
+			drawn.toOut().ifPresent(out -> CablePlug.submit(poseStack, collector, cable.to(), out,
+					CablePlug.paint(lights[lights.length - 1], cable.color()), origin));
 			if (cable.tail() != null) {
-				CableMesh.submitPlug(poseStack, collector, cable.tail().plug(), way(cable.tail().out()),
-						CableMesh.plugPaint(lights[lights.length - 1], cable.color()), origin);
+				CablePlug.submit(poseStack, collector, cable.tail().plug(), way(cable.tail().out()),
+						CablePlug.paint(lights[lights.length - 1], cable.color()), origin);
 			}
 		}
 	}

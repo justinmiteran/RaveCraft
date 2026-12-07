@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.config.ConfigFiles;
+import com.ravecraft.mod.core.io.AtomicFiles;
 import com.ravecraft.mod.core.queue.TrackTable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,14 +19,19 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.util.Util;
 
 /**
  * This player's {@link TrackTable}, kept in {@code config/ravecraft/tracks.json} so queued tracks survive a restart.
- * Loaded on first use; a missing or corrupt file starts an empty table. Client thread only.
+ * Loaded on first use; a missing or corrupt file starts an empty table. Saved whole and off thread, one save after
+ * the other. Client thread only.
  */
 public final class TrackTableStore {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private TrackTable table;
+	/** The last save, so saves run in order. */
+	private CompletableFuture<Void> saving = CompletableFuture.completedFuture(null);
 
 	/**
 	 * Remembers which file each new entry id plays, and saves the table.
@@ -85,8 +91,8 @@ public final class TrackTableStore {
 		}
 	}
 
-	/** Writes {@code table} to its file, logging a failure. */
-	private static void save(TrackTable table) {
+	/** Writes {@code table} to its file off thread, after the previous save, logging a failure. */
+	private void save(TrackTable table) {
 		JsonArray array = new JsonArray();
 		table.snapshot().forEach((id, path) -> {
 			JsonObject entry = new JsonObject();
@@ -95,11 +101,13 @@ public final class TrackTableStore {
 			array.add(entry);
 		});
 		Path file = file();
-		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, GSON.toJson(array), StandardCharsets.UTF_8);
-		} catch (IOException e) {
-			RaveCraft.LOGGER.warn("Cannot write {}: {}", file, e.getMessage());
-		}
+		String json = GSON.toJson(array);
+		saving = saving.thenRunAsync(() -> {
+			try {
+				AtomicFiles.write(file, json);
+			} catch (IOException e) {
+				RaveCraft.LOGGER.warn("Cannot write {}: {}", file, e.getMessage());
+			}
+		}, Util.ioPool());
 	}
 }

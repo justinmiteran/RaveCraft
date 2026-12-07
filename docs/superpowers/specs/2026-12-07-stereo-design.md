@@ -39,7 +39,7 @@ Réussi quand, en jeu, un morceau test dont un instrument n'est qu'à gauche ne 
 ### 3.3 Testeur de réseau
 
 - Couleurs inchangées : sortie gauche en bleu, sortie droite en orange, lecteur en ivoire.
-- Les étiquettes « 1 » et « 2 » deviennent des clés de traduction : « G » et « D » en français, « L » et « R » en anglais. Les étiquettes combinées (« 1·2 ») suivent (« G·D », « L·R »).
+- Les étiquettes « 1 » et « 2 » deviennent des clés de traduction : « G » et « D » en français, « L » et « R » en anglais. Les étiquettes combinées (« 1·2 », prise puis rang dans la chaîne) suivent : « G·2 » est la deuxième enceinte de la prise gauche, « L·2 » en anglais.
 - Le résumé au-dessus de la barre d'objets indique le mode du lecteur (« Mono » ou « Stéréo », traduit).
 
 ## 4. Le son
@@ -113,7 +113,7 @@ En jeu (`runClient`) :
 - Une seule chaîne branchée en stéréo : elle ne joue que son canal.
 - Un caisson sur chaque prise : les deux jouent toute la basse.
 - Changer de mode en cours de morceau : reprise à la même position, coupure de moins d'une seconde.
-- Testeur de réseau en français et en anglais : « G·D » et « L·R ».
+- Testeur de réseau en français et en anglais : « G·2 » et « L·2 ».
 
 ## 7. Hors sujet
 

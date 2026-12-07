@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.cable;
 
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -7,7 +8,7 @@ import org.jspecify.annotations.Nullable;
  * output; and the short tag naming a speaker's output and step.
  */
 public final class NetworkFocus {
-	/** What goes between the output and the step in a tag. */
+	/** What goes between the socket's name and the step when a tag is written. */
 	public static final String TAG_SEPARATOR = "·";
 
 	private NetworkFocus() {
@@ -25,12 +26,22 @@ public final class NetworkFocus {
 	}
 
 	/**
-	 * The short tag of a speaker, such as "1·2" for the second speaker of output 1.
+	 * The tag of a speaker: the socket it hangs on and its step along that socket's chain.
+	 *
+	 * @param output the media player's socket, 0 for the first, 1 for the second
+	 * @param step the speaker's position along the chain, 1 for the first
+	 */
+	public record Tag(int output, int step) {
+	}
+
+	/**
+	 * The tag of a speaker, such as socket 0, step 2 for the second speaker of the first socket.
 	 *
 	 * @param place its place
 	 * @return the tag, empty for a place behind no media player
 	 */
-	public static String tag(ChainPlace place) {
-		return place.output() == ChainPlace.NO_OUTPUT ? "" : place.output() + TAG_SEPARATOR + place.step();
+	public static Optional<Tag> tag(ChainPlace place) {
+		return place.output() == ChainPlace.NO_OUTPUT ? Optional.empty()
+				: Optional.of(new Tag(place.output() - 1, place.step()));
 	}
 }

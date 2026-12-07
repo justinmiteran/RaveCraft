@@ -63,7 +63,7 @@ public final class NetworkViewRenderer {
 			return;
 		}
 		try {
-			NetworkViewHud.extract(graphics, Minecraft.getInstance().font, view.get().summary());
+			NetworkViewHud.extract(graphics, Minecraft.getInstance().font, view.get());
 		} catch (RuntimeException e) {
 			logFailure(e);
 		}

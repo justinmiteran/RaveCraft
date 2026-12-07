@@ -46,7 +46,7 @@ Réussi quand, en jeu, un morceau test dont un instrument n'est qu'à gauche ne 
 
 ### 4.1 Canal d'une sortie
 
-Chaque sortie d'une session a un **canal** : `LEFT`, `RIGHT` ou `BOTH` (moyenne de tous les canaux du flux). Une disposition future ajoutera ses canaux à l'enum (`CENTER`, `LFE`…) et ses lignes à la règle. Règle, en Java pur (`core.audio.stream.OutputChannel`, qui donne aussi l'indice du canal dans une disposition) :
+Chaque sortie d'une session a un **canal** : `LEFT`, `RIGHT` ou `BOTH` (moyenne de tous les canaux du flux). Une disposition future ajoutera ses canaux à l'enum (`CENTER`, `LFE`…) et ses lignes à la règle. Règle, en Java pur (`core.speaker.OutputChannel`, qui donne aussi l'indice du canal dans une disposition) :
 
 | Mode du lecteur | Enceinte | Canal |
 |---|---|---|
@@ -84,8 +84,8 @@ La prise d'une enceinte est celle du lecteur dont part sa chaîne, déjà connue
 
 | Unité | Rôle | Package |
 |---|---|---|
-| `ChannelLayout` | enum `MONO`, `STEREO` : nombre de canaux, débit, identifiant texte | `core.audio` |
-| `OutputChannel` | enum `LEFT`, `RIGHT`, `BOTH`, la règle du § 4.1 et l'indice d'un canal dans une disposition | `core.audio.stream` |
+| `ChannelLayout` | enum `MONO`, `STEREO` : nombre de canaux, débit, identifiant texte | `core.speaker` |
+| `OutputChannel` | enum `LEFT`, `RIGHT`, `BOTH`, la règle du § 4.1 et l'indice d'un canal dans une disposition | `core.speaker` |
 | `ChannelSplit` | prend le canal d'indice `i` ou la moyenne dans du PCM entrelacé à `n` canaux | `core.audio` |
 | `OpusEncoderN`, `OpusDecoderN` | encodeur et décodeur à 1 ou 2 canaux, remplacent les versions mono | `core.audio.opus` |
 | `SpeakerSettings` | gagne `layout` (`ChannelLayout`, défaut `MONO`) et son codec | `core.speaker`, `component` |

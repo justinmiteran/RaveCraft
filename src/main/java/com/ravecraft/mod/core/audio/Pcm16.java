@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.audio;
 
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import java.util.Arrays;
 
 /** Helpers for 16-bit signed little-endian interleaved PCM. */
@@ -73,6 +74,33 @@ public final class Pcm16 {
 		short[] out = new short[length / SAMPLE_BYTES];
 		for (int i = 0; i < out.length; i++) {
 			out[i] = sampleAt(le, i * SAMPLE_BYTES);
+		}
+		return out;
+	}
+
+	/**
+	 * Converts PCM to a layout. Mono is the downmix; stereo copies a stereo source, duplicates a mono one and
+	 * downmixes anything wider before duplicating.
+	 *
+	 * @param src interleaved PCM
+	 * @param length the bytes of {@code src} to read
+	 * @param channels the channels per frame of {@code src}
+	 * @param layout the target layout
+	 * @return interleaved PCM with {@code layout.channels()} channels
+	 */
+	public static byte[] toLayout(byte[] src, int length, int channels, ChannelLayout layout) {
+		if (layout == ChannelLayout.MONO) {
+			return downmixToMono(src, length, channels);
+		}
+		if (channels == layout.channels()) {
+			return Arrays.copyOf(src, length);
+		}
+		byte[] mono = downmixToMono(src, length, channels);
+		byte[] out = new byte[mono.length * layout.channels()];
+		for (int at = 0; at < mono.length; at += SAMPLE_BYTES) {
+			for (int channel = 0; channel < layout.channels(); channel++) {
+				put(out, at * layout.channels() + channel * SAMPLE_BYTES, sampleAt(mono, at));
+			}
 		}
 		return out;
 	}

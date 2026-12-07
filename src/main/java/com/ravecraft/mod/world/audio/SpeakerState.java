@@ -1,6 +1,7 @@
 package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.queue.RepeatMode;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -18,9 +19,11 @@ import org.jspecify.annotations.Nullable;
  * @param volume the volume
  * @param powered whether it is on
  * @param nextRoundIndex the index of the first entry of the next round, or -1
+ * @param layout the media player's channel layout, or null for any other speaker
  */
 public record SpeakerState(UUID speakerId, boolean playing, @Nullable UUID current, long positionMs, List<Entry> entries,
-		RepeatMode repeat, boolean shuffle, int volume, boolean powered, int nextRoundIndex) {
+		RepeatMode repeat, boolean shuffle, int volume, boolean powered, int nextRoundIndex,
+		@Nullable ChannelLayout layout) {
 	/**
 	 * One entry of the queue, as a screen shows it.
 	 *
@@ -46,6 +49,7 @@ public record SpeakerState(UUID speakerId, boolean playing, @Nullable UUID curre
 	 * @param volume the volume
 	 * @param powered whether it is on
 	 * @param nextRoundIndex the index of the first entry of the next round, or -1
+	 * @param layout the media player's channel layout, or null for any other speaker
 	 */
 	public SpeakerState {
 		entries = List.copyOf(entries);

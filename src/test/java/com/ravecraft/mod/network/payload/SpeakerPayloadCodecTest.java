@@ -52,7 +52,7 @@ class SpeakerPayloadCodecTest {
 	@Test
 	void stateRoundTripsModes() {
 		SpeakerStatePayload payload = new SpeakerStatePayload(SPEAKER, true, Optional.of(UUID.randomUUID()), 90_000L,
-				entries(5), RepeatMode.ONE, true, 35, true, 3);
+				entries(5), RepeatMode.ONE, true, 35, true, 3, Optional.of(com.ravecraft.mod.core.speaker.ChannelLayout.STEREO));
 		SpeakerStatePayload read = roundTrip(SpeakerStatePayload.CODEC, payload);
 		assertEquals(payload, read);
 		assertEquals(RepeatMode.ONE, read.repeat());
@@ -62,7 +62,7 @@ class SpeakerPayloadCodecTest {
 	@Test
 	void stateCapsEntriesAndSeparator() {
 		SpeakerStatePayload payload = new SpeakerStatePayload(SPEAKER, false, Optional.empty(), 0L, entries(250),
-				RepeatMode.ALL, false, 70, false, 230);
+				RepeatMode.ALL, false, 70, false, 230, Optional.empty());
 		SpeakerStatePayload read = roundTrip(SpeakerStatePayload.CODEC, payload);
 		assertEquals(200, read.entries().size());
 		assertEquals(-1, read.nextRoundIndex());

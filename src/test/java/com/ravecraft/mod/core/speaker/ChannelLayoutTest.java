@@ -26,6 +26,12 @@ class ChannelLayoutTest {
 	}
 
 	@Test
+	void nextCyclesThroughTheLayouts() {
+		assertEquals(ChannelLayout.STEREO, ChannelLayout.MONO.next());
+		assertEquals(ChannelLayout.MONO, ChannelLayout.STEREO.next());
+	}
+
+	@Test
 	void byChannels() {
 		assertEquals(Optional.of(ChannelLayout.MONO), ChannelLayout.byChannels(1));
 		assertEquals(Optional.of(ChannelLayout.STEREO), ChannelLayout.byChannels(2));

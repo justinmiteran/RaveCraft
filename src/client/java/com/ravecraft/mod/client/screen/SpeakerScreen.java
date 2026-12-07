@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 public final class SpeakerScreen extends Screen {
 	private static final int BAND_Y = 17;
 	private static final int CONTROLS_Y = 65;
+	private static final int MODE_Y = 3;
 
 	private final SessionParts session;
 	private final ClientParts client;
@@ -83,6 +84,7 @@ public final class SpeakerScreen extends Screen {
 		addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId,
 				session.speakerStates(), fabric::colour));
 		controls = new ControlRow(left, top + CONTROLS_Y, layout.controlsWidth(), speakerId, this::addRenderableWidget);
+		controls.addModeButton(left + layout.width() - 7, top + MODE_Y, this::addRenderableWidget);
 		library.build(layout, left, top, this::addRenderableWidget, this::openFolders);
 		var q = layout.queue();
 		queue = addRenderableWidget(new QueuePanel(left + q.x(), top + q.y(), q.w(), q.h(), speakerId));
@@ -242,7 +244,7 @@ public final class SpeakerScreen extends Screen {
 		int screenY = folders != null ? -1 : mouseY;
 		var lib = layout.library();
 		var q = layout.queue();
-		graphics.text(font, SpeakerSprites.fit(font, title.getString(), layout.titleWidth()), left + 8, top + 6,
+		graphics.text(font, SpeakerSprites.fit(font, title.getString(), Math.max(0, layout.titleWidth() - controls.titleReserve())), left + 8, top + 6,
 				SpeakerSprites.LABEL, false);
 		graphics.text(font, Component.translatable(SpeakerSprites.KEY + "library"), left + lib.x() + 1,
 				top + lib.y() - 10, SpeakerSprites.LABEL, false);

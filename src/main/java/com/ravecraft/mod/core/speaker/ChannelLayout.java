@@ -47,6 +47,15 @@ public enum ChannelLayout {
 	}
 
 	/**
+	 * The layout a click on the mode button switches to.
+	 *
+	 * @return the next layout, wrapping round
+	 */
+	public ChannelLayout next() {
+		return values()[(ordinal() + 1) % values().length];
+	}
+
+	/**
 	 * Finds a layout by its short name.
 	 *
 	 * @param id the short name

@@ -31,6 +31,7 @@ public final class ControlRow {
 	private final IconButton repeat;
 	private final VolumeSlider volume;
 	private final IconButton power;
+	private @Nullable ModeButton mode;
 	private @Nullable SpeakerStatePayload state;
 	private boolean powered;
 
@@ -61,6 +62,28 @@ public final class ControlRow {
 		update(null, false);
 	}
 
+	/**
+	 * Adds the mono/stereo button, which only the media player shows, ending at {@code right}.
+	 *
+	 * @param right the button's right edge
+	 * @param y the button's top
+	 * @param add receives the button
+	 */
+	public void addModeButton(int right, int y, Consumer<AbstractWidget> add) {
+		mode = new ModeButton(right - ModeButton.WIDTH, y, speakerId);
+		add.accept(mode.widget());
+		mode.update(state);
+	}
+
+	/**
+	 * The room the title must leave free for the mode button.
+	 *
+	 * @return the width taken, 0 when the button is hidden
+	 */
+	public int titleReserve() {
+		return mode != null && mode.visible() ? ModeButton.WIDTH + 4 : 0;
+	}
+
 	private static Component label(String key) {
 		return Component.translatable(KEY + key);
 	}
@@ -74,6 +97,9 @@ public final class ControlRow {
 	public void update(@Nullable SpeakerStatePayload state, boolean powered) {
 		this.state = state;
 		this.powered = powered;
+		if (mode != null) {
+			mode.update(state);
+		}
 		boolean known = state != null;
 		// Off, only the volume and the power button work; play says the speaker is off.
 		boolean on = known && powered;

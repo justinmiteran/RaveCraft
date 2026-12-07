@@ -5,6 +5,7 @@ import com.ravecraft.mod.world.audio.SpeakerState.Entry;
 import com.ravecraft.mod.world.audio.SpeakerState;
 import com.ravecraft.mod.component.QueueCodecs;
 import com.ravecraft.mod.core.queue.RepeatMode;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +22,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  */
 public record SpeakerStatePayload(UUID speakerId, boolean playing, Optional<UUID> current, long positionMs,
 		List<Entry> entries, RepeatMode repeat, boolean shuffle, int volume, boolean powered,
-		int nextRoundIndex) implements CustomPacketPayload {
+		int nextRoundIndex, Optional<ChannelLayout> layout) implements CustomPacketPayload {
 	public static final int MAX_ENTRIES = 200;
 
 	/** A queued track on the wire. */
@@ -36,6 +37,9 @@ public record SpeakerStatePayload(UUID speakerId, boolean playing, Optional<UUID
 	public static final Type<SpeakerStatePayload> TYPE = new Type<>(RaveCraft.id("speaker_state"));
 
 	private static final StreamCodec<ByteBuf, Optional<UUID>> CURRENT = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
+	private static final StreamCodec<ByteBuf, Optional<ChannelLayout>> LAYOUT = ByteBufCodecs.optional(
+			ByteBufCodecs.VAR_INT.map(i -> ChannelLayout.values()[Math.floorMod(i, ChannelLayout.values().length)],
+					ChannelLayout::ordinal));
 	private static final StreamCodec<ByteBuf, List<Entry>> ENTRIES =
 			ENTRY_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES));
 
@@ -52,6 +56,7 @@ public record SpeakerStatePayload(UUID speakerId, boolean playing, Optional<UUID
 				ByteBufCodecs.VAR_INT.encode(buf, p.volume);
 				ByteBufCodecs.BOOL.encode(buf, p.powered);
 				ByteBufCodecs.VAR_INT.encode(buf, p.nextRoundIndex);
+				LAYOUT.encode(buf, p.layout);
 			},
 			buf -> new SpeakerStatePayload(
 					UUIDUtil.STREAM_CODEC.decode(buf),
@@ -63,7 +68,8 @@ public record SpeakerStatePayload(UUID speakerId, boolean playing, Optional<UUID
 					ByteBufCodecs.BOOL.decode(buf),
 					ByteBufCodecs.VAR_INT.decode(buf),
 					ByteBufCodecs.BOOL.decode(buf),
-					ByteBufCodecs.VAR_INT.decode(buf)));
+					ByteBufCodecs.VAR_INT.decode(buf),
+						LAYOUT.decode(buf)));
 
 	/** Keeps the first {@link #MAX_ENTRIES} entries; a separator past that cap becomes -1. */
 	public SpeakerStatePayload {
@@ -82,7 +88,7 @@ public record SpeakerStatePayload(UUID speakerId, boolean playing, Optional<UUID
 	public static SpeakerStatePayload of(SpeakerState state) {
 		return new SpeakerStatePayload(state.speakerId(), state.playing(), Optional.ofNullable(state.current()),
 				state.positionMs(), state.entries(), state.repeat(), state.shuffle(), state.volume(), state.powered(),
-				state.nextRoundIndex());
+				state.nextRoundIndex(), Optional.ofNullable(state.layout()));
 	}
 
 	@Override

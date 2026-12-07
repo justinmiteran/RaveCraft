@@ -70,7 +70,7 @@ class QueuePayloadsTest {
 	@Test
 	void stateRoundTrips() {
 		SpeakerStatePayload payload = new SpeakerStatePayload(SPEAKER, true, Optional.of(UUID.randomUUID()), 90_000L, stateEntries(200),
-				RepeatMode.ALL, false, 70, true, -1);
+				RepeatMode.ALL, false, 70, true, -1, Optional.empty());
 		assertEquals(payload, roundTrip(SpeakerStatePayload.CODEC, payload));
 	}
 
@@ -107,7 +107,7 @@ class QueuePayloadsTest {
 	void stateOver200IsCapped() {
 		assertEquals(200, SpeakerStatePayload.MAX_ENTRIES);
 		assertEquals(200, new SpeakerStatePayload(SPEAKER, false, Optional.empty(), 0, stateEntries(201),
-				RepeatMode.ALL, false, 70, true, -1).entries().size());
+				RepeatMode.ALL, false, 70, true, -1, Optional.empty()).entries().size());
 	}
 
 	@Test

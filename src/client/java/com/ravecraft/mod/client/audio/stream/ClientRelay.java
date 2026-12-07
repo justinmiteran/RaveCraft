@@ -23,7 +23,7 @@ public final class ClientRelay {
 	/** Registers the receivers of the relayed audio, of the session ends, of what plays and where it plays from. */
 	public static void init() {
 		SessionParts.receive(RelayedChunkPayload.TYPE, (s, payload) ->
-				s.receivedStreams().offer(payload.sessionId(), payload.speakerId(), payload.seq(), payload.frames()));
+				s.receivedStreams().offer(payload.sessionId(), payload.speakerId(), payload.seq(), payload.channels(), payload.frames()));
 		SessionParts.receive(SessionEndPayload.TYPE, (s, payload) -> {
 			s.receivedStreams().end(payload.sessionId(), payload.drain());
 			s.toasts().onSessionEnd(payload.sessionId());

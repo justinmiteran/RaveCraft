@@ -11,8 +11,8 @@ public final class BlockRing {
 	/** Blocks kept. */
 	public static final int SIZE = 8;
 
-	private final Supplier<byte[]> pull;
-	private final byte[][] blocks = new byte[SIZE][];
+	private final Supplier<PcmBlock> pull;
+	private final PcmBlock[] blocks = new PcmBlock[SIZE];
 	private long next;
 
 	/**
@@ -20,7 +20,7 @@ public final class BlockRing {
 	 *
 	 * @param pull gives the next block of the session
 	 */
-	public BlockRing(Supplier<byte[]> pull) {
+	public BlockRing(Supplier<PcmBlock> pull) {
 		this.pull = pull;
 	}
 
@@ -48,7 +48,7 @@ public final class BlockRing {
 	 * @param number the block
 	 * @return the block, or null when it is older than the ring
 	 */
-	public byte @Nullable [] block(long number) {
+	public @Nullable PcmBlock block(long number) {
 		while (next <= number) {
 			blocks[Math.floorMod(next, SIZE)] = pull.get();
 			next++;

@@ -101,6 +101,15 @@ public final class JitterBuffer {
 		return new Audio(frame);
 	}
 
+	/**
+	 * The index of the next frame to play: after a frame or a lost frame was handed out, one more than its index.
+	 *
+	 * @return the cursor
+	 */
+	public long cursor() {
+		return cursor;
+	}
+
 	/** Starts playing once enough frames are buffered; false while still buffering. */
 	private boolean start() {
 		if (frames.isEmpty() || !draining && frames.lastKey() - frames.firstKey() < targetFrames) {

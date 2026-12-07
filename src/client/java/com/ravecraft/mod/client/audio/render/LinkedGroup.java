@@ -10,6 +10,7 @@ import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.network.payload.StreamOutputsPayload;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import java.util.ArrayList;
@@ -53,6 +54,23 @@ final class LinkedGroup {
 			places.add(new SpeakerPlace(new DevicePos(pos.getX(), pos.getY(), pos.getZ()), output.kind()));
 		}
 		return SpeakerGroups.of(places);
+	}
+
+	/**
+	 * The channel this group plays: that of its first speaker in {@code now}.
+	 *
+	 * @param now the outputs notice
+	 * @return the channel, both mixed when the notice does not list the speaker
+	 */
+	OutputChannel channelIn(StreamOutputsPayload now) {
+		DevicePos first = numbered.group().members().get(0).pos();
+		for (StreamOutputsNotice.Output output : now.outputs()) {
+			BlockPos pos = output.pos();
+			if (pos.getX() == first.x() && pos.getY() == first.y() && pos.getZ() == first.z()) {
+				return output.channel();
+			}
+		}
+		return OutputChannel.BOTH;
 	}
 
 	LinkedGroup(Numbered numbered) {

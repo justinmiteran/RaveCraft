@@ -193,7 +193,7 @@ public final class LocalPlayback {
 		StreamEmitter emitter = new StreamEmitter(id, track.get(), order.positionMs(), order.layout(),
 				new StreamEmitter.Callbacks(durationMs -> ClientPlayNetworking.send(new StreamStartedPayload(id, durationMs)),
 						() -> finished(id), e -> failed(id),
-						(frames, seq, channels) -> receivedStreams.echo(id, order.speakerId(), seq, frames)));
+						(frames, seq, channels) -> receivedStreams.echo(id, order.speakerId(), seq, channels, frames)));
 		emitters.put(id, emitter);
 		emitter.start();
 	}

@@ -214,7 +214,7 @@ Chaque sous-projet aura sa propre spec, son plan et sa réalisation. L'ordre res
   - [x] Recettes des machines dans Roughly Enough Items (PR `feat/rei-compat`, spec [2026-11-24-rei-compat-design.md](superpowers/specs/2026-11-24-rei-compat-design.md), plan [2026-11-24-rei-compat.md](superpowers/plans/2026-11-24-rei-compat.md)) : mêmes pages que dans JEI, disposition partagée ; machine comme poste de fabrication, flèche de l'écran cliquable, bouton `+` qui remplit une opération. (vérifié en jeu)
 - [x] Logo du mod (PR `feat/mod-logo`) : le logo égaliseur en cuivre des enceintes, sur le tissu noir de l'enceinte portable, est l'icône du mod. (vérifié en jeu)
 - [x] Choisir le troisième sous-projet : **Gamme d'enceintes et amplification**
-- [ ] Gamme d'enceintes et amplification, en trois tranches, dans cet ordre, chacune avec sa spec et son plan :
+- [ ] Gamme d'enceintes et amplification, en trois tranches, dans cet ordre, chacune avec sa spec et son plan ; release `v0.3.0` une fois les trois tranches terminées :
   - [ ] 1. Enceintes reliées : plusieurs enceintes jouent le même morceau en même temps ; un caisson de basses et une tête
     - [ ] Direction du son calculée (PR `feat/speaker-radiation`, spec [2026-11-25-speaker-radiation-design.md](superpowers/specs/2026-11-25-speaker-radiation-design.md), plan [2026-11-25-speaker-radiation.md](superpowers/plans/2026-11-25-speaker-radiation.md)) : une enceinte se décrit par sa caisse et ses haut-parleurs, le moteur calcule la direction des basses, des médiums et des aigus
     - Les quatre PR suivantes partagent la spec [2026-11-25-linked-speakers-design.md](superpowers/specs/2026-11-25-linked-speakers-design.md).

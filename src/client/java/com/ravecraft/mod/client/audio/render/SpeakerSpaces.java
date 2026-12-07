@@ -187,6 +187,7 @@ final class SpeakerSpaces {
 		}
 		outside.clear();
 		byId.clear();
+		memory.clear();
 	}
 
 	/**

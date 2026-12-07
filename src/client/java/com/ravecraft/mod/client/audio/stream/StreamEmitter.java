@@ -6,7 +6,8 @@ import com.ravecraft.mod.core.audio.decode.Decoders;
 import com.ravecraft.mod.core.audio.decode.PcmDecoder;
 import com.ravecraft.mod.core.audio.decode.PcmFormat;
 import com.ravecraft.mod.core.audio.decode.TrackDuration;
-import com.ravecraft.mod.core.audio.opus.OpusMonoEncoder;
+import com.ravecraft.mod.core.audio.opus.OpusEncoderN;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.audio.stream.EmitterPacer;
 import com.ravecraft.mod.core.audio.stream.FrameSkipper;
 import com.ravecraft.mod.core.audio.stream.LinearResampler;
@@ -127,7 +128,7 @@ public final class StreamEmitter {
 		private final PcmFormat format;
 		private final LinearResampler resampler;
 		private final MonoFramer framer = new MonoFramer();
-		private final OpusMonoEncoder encoder = new OpusMonoEncoder();
+		private final OpusEncoderN encoder = new OpusEncoderN(ChannelLayout.MONO);
 		private final EmitterPacer pacer = new EmitterPacer(StreamFormat.LEAD_MS);
 		private final FrameSkipper skipper = new FrameSkipper(startMs);
 		private List<byte[]> chunk = new ArrayList<>(StreamFormat.FRAMES_PER_CHUNK);

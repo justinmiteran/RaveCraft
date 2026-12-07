@@ -6,7 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.audio.Pcm16;
 import com.ravecraft.mod.core.audio.StreamFormat;
-import com.ravecraft.mod.core.audio.opus.OpusMonoEncoder;
+import com.ravecraft.mod.core.audio.opus.OpusEncoderN;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class StreamPlayoutTest {
 	@Test
 	void playsEncodedToneAfterPrebuffer() {
 		StreamPlayout playout = new StreamPlayout(0);
-		OpusMonoEncoder encoder = new OpusMonoEncoder();
+		OpusEncoderN encoder = new OpusEncoderN(ChannelLayout.MONO);
 		int frame = 0;
 		for (int seq = 0; seq < 12; seq++) {
 			List<byte[]> frames = new ArrayList<>();
@@ -62,7 +63,7 @@ class StreamPlayoutTest {
 	@Test
 	void finishPlaysTailThenDrains() {
 		StreamPlayout playout = new StreamPlayout(0);
-		OpusMonoEncoder encoder = new OpusMonoEncoder();
+		OpusEncoderN encoder = new OpusEncoderN(ChannelLayout.MONO);
 		List<byte[]> frames = new ArrayList<>();
 		for (int i = 0; i < StreamFormat.FRAMES_PER_CHUNK; i++) {
 			short[] pcm = new short[StreamFormat.FRAME_SAMPLES];

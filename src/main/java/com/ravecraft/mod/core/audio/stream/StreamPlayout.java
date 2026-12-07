@@ -2,7 +2,7 @@ package com.ravecraft.mod.core.audio.stream;
 
 import com.ravecraft.mod.core.audio.Pcm16;
 import com.ravecraft.mod.core.audio.StreamFormat;
-import com.ravecraft.mod.core.audio.opus.OpusMonoDecoder;
+import com.ravecraft.mod.core.audio.opus.OpusDecoderN;
 import com.ravecraft.mod.core.audio.stream.JitterBuffer.Audio;
 import com.ravecraft.mod.core.audio.stream.JitterBuffer.Lost;
 import com.ravecraft.mod.core.audio.stream.JitterBuffer.Slot;
@@ -16,7 +16,7 @@ public final class StreamPlayout {
 	/** Blocks the sound engine may still hold queued when the buffer runs empty. */
 	public static final int TAIL_BLOCKS = 4;
 	private final JitterBuffer buffer = new JitterBuffer(StreamFormat.JITTER_TARGET_FRAMES, StreamFormat.MAX_AHEAD_FRAMES);
-	private final OpusMonoDecoder decoder = new OpusMonoDecoder();
+	private final OpusDecoderN decoder = new OpusDecoderN(1);
 	private long lastOfferMillis;
 	private long receivedBytes;
 	private boolean finished;

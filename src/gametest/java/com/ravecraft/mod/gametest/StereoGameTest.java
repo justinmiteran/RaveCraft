@@ -24,11 +24,13 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 
 /** The channel layout saved with the media player. */
 public class StereoGameTest {
@@ -68,6 +70,23 @@ public class StereoGameTest {
 		old.remove("queue");
 		SpeakerData data = SpeakerData.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow();
 		h.assertValueEqual(data.settings().layout(), ChannelLayout.MONO, "mono by default");
+		h.succeed();
+	}
+
+	// The network tester reads the layout from the client's copy of the block: a change must reach it.
+	@GameTest
+	public void layoutChangeIsSentToClients(GameTestHelper h) {
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
+		UUID id = speaker(h).data().id();
+		ServerPlayer owner = Clicks.player(h);
+		BlockPos pos = h.absolutePos(POS);
+		ChunkHolder holder = h.getLevel().getChunkSource().chunkMap.getUpdatingChunkIfPresent(ChunkPos.pack(pos));
+		h.assertTrue(holder != null, "chunk holder");
+		holder.broadcastChanges(h.getLevel().getChunkAt(pos));
+		h.assertFalse(holder.hasChangesToBroadcast(), "nothing pending before the command");
+		SpeakerCommands.command(owner, id, Command.LAYOUT, ChannelLayout.STEREO.ordinal());
+		h.assertTrue(holder.hasChangesToBroadcast(), "the block entity update is queued for the clients");
+		CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
 		h.succeed();
 	}
 

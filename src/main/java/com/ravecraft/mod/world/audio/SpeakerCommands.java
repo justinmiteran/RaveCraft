@@ -186,7 +186,12 @@ public final class SpeakerCommands {
 		if (playing) {
 			transport(speaker).pause(speaker);
 		}
-		speaker.setData(speaker.data().withSettings(speaker.data().settings().withLayout(ChannelLayout.values()[(int) ordinal])));
+		ChannelLayout layout = ChannelLayout.values()[(int) ordinal];
+		if (speaker instanceof BlockHandle block) {
+			block.speaker().setLayout(layout);
+		} else {
+			speaker.setData(speaker.data().withSettings(speaker.data().settings().withLayout(layout)));
+		}
 		if (playing) {
 			transport(speaker).play(speaker);
 		}

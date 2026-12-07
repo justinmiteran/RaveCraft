@@ -5,6 +5,7 @@ import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -93,6 +94,19 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	 */
 	public void setVolume(int volume) {
 		setData(data.withSettings(data.settings().withVolume(volume)));
+		if (level != null && !level.isClientSide()) {
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/**
+	 * Sets the channel layout and sends it to everyone tracking the chunk: the network tester reads it from the
+	 * client's copy of the block entity.
+	 *
+	 * @param layout the new layout
+	 */
+	public void setLayout(ChannelLayout layout) {
+		setData(data.withSettings(data.settings().withLayout(layout)));
 		if (level != null && !level.isClientSide()) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		}

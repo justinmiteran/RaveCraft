@@ -23,4 +23,12 @@ class SpeakerSettingsTest {
 		assertEquals(new SpeakerSettings(true, 40), on);
 		assertEquals(new SpeakerSettings(false, 40), on.togglePower());
 	}
+
+	@Test
+	void layoutDefaultsToMonoAndKeepsTheRest() {
+		assertEquals(ChannelLayout.MONO, SpeakerSettings.DEFAULT.layout());
+		SpeakerSettings stereo = SpeakerSettings.DEFAULT.togglePower().withVolume(40).withLayout(ChannelLayout.STEREO);
+		assertEquals(new SpeakerSettings(true, 40, ChannelLayout.STEREO), stereo);
+		assertEquals(ChannelLayout.STEREO, stereo.withVolume(10).togglePower().layout());
+	}
 }

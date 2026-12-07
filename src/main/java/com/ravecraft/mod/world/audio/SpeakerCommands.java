@@ -3,6 +3,7 @@ package com.ravecraft.mod.world.audio;
 import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.RepeatMode;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -20,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 public final class SpeakerCommands {
 	/** What the speaker screen asks a speaker to do. */
 	public enum Command {
-		PLAY, PAUSE, NEXT, REMOVE, CLEAR, PREVIOUS, SEEK, VOLUME, POWER, REPEAT, SHUFFLE, MOVE
+		PLAY, PAUSE, NEXT, REMOVE, CLEAR, PREVIOUS, SEEK, VOLUME, POWER, REPEAT, SHUFFLE, MOVE, LAYOUT
 	}
 
 	/**
@@ -132,6 +133,7 @@ public final class SpeakerCommands {
 		h.put(Command.REPEAT, (s, id, v) -> repeat(s, v));
 		h.put(Command.SHUFFLE, (s, id, v) -> shuffle(s, v != 0));
 		h.put(Command.MOVE, (s, id, v) -> queued(s, id).ifPresent(e -> move(s, e, v)));
+		h.put(Command.LAYOUT, (s, id, v) -> layout(s, v));
 		return h;
 	}
 
@@ -172,6 +174,21 @@ public final class SpeakerCommands {
 	private static void repeat(SpeakerHandle speaker, long mode) {
 		if (mode >= 0 && mode < RepeatMode.values().length) {
 			speaker.setQueue(speaker.queue().withRepeat(RepeatMode.values()[(int) mode]));
+		}
+	}
+
+	/** Media player only: keeps the layout, and restarts a playing stream at the same position under it. */
+	private static void layout(SpeakerHandle speaker, long ordinal) {
+		if (speaker.kind().isPresent() || ordinal < 0 || ordinal >= ChannelLayout.values().length) {
+			return;
+		}
+		boolean playing = playback(speaker).isPlaying(speaker.id());
+		if (playing) {
+			transport(speaker).pause(speaker);
+		}
+		speaker.setData(speaker.data().withSettings(speaker.data().settings().withLayout(ChannelLayout.values()[(int) ordinal])));
+		if (playing) {
+			transport(speaker).play(speaker);
 		}
 	}
 

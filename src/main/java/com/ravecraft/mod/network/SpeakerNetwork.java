@@ -9,8 +9,6 @@ import com.ravecraft.mod.network.payload.StreamStartedPayload;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
-import java.util.UUID;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -31,7 +29,7 @@ public final class SpeakerNetwork {
 	private SpeakerNetwork() {
 	}
 
-	/** Registers the server handlers of the speaker screen's requests and drops a player's budgets when they leave. */
+	/** Registers the server handlers of the speaker screen's requests; {@link AudioRelay} forgets budgets on leave. */
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(QueueAddPayload.TYPE, (payload, context) -> {
 			if (allowAdd(context.player())) {
@@ -53,10 +51,6 @@ public final class SpeakerNetwork {
 				SpeakerWatchers.of(context.player().level().getServer()).watch(context.player(), payload.speakerId(), payload.open()));
 		ServerPlayNetworking.registerGlobalReceiver(StreamResultPayload.TYPE, (payload, context) ->
 				SpeakerPlayback.of(context.player().level().getServer()).onStreamResult(context.player(), payload.sessionId()));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			UUID id = handler.player.getUUID();
-			PacketLimits.of(server).forget(id);
-		});
 	}
 
 	/**

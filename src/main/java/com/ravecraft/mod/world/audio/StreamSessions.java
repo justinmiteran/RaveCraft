@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.audio.stream.SessionTable;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import java.util.HashMap;
@@ -120,7 +121,7 @@ public final class StreamSessions {
 		if (tellOwner && entryId != null) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(session.owner());
 			if (owner != null) {
-				parts.notices().streamOrder(owner, new StreamOrder(session.id(), session.key(), false, entryId, 0));
+				parts.notices().streamOrder(owner, new StreamOrder(session.id(), session.key(), false, entryId, 0, ChannelLayout.MONO));
 			}
 		}
 		Set<ServerPlayer> hearers = new LinkedHashSet<>();

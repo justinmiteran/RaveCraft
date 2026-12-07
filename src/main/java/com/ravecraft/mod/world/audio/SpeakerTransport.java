@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import com.ravecraft.mod.core.queue.PlayHistory;
 import com.ravecraft.mod.core.queue.QueueEntry;
@@ -63,11 +64,12 @@ public final class SpeakerTransport {
 			queue = queue.afterAdvance(entry.entryId(), RNG);
 		}
 		long startMs = queue.positionMs();
-		parts.playing().put(speaker.id(), session.get().id(), entry.entryId(), startMs, server.getTickCount());
+		ChannelLayout layout = speaker.data().settings().layout();
+		parts.playing().put(speaker.id(), session.get().id(), entry.entryId(), startMs, server.getTickCount(), layout);
 		speaker.setQueue(queue);
 		// Hosts first: the owner must know where its own stream plays from before its first chunk.
 		parts.hostNotices().notice(speaker.id());
-		parts.notices().streamOrder(owner, new StreamOrder(session.get().id(), speaker.id(), true, entry.entryId(), startMs));
+		parts.notices().streamOrder(owner, new StreamOrder(session.get().id(), speaker.id(), true, entry.entryId(), startMs, layout));
 		parts.nowPlaying().start(owner, session.get().id(), speaker.id(), entry);
 	}
 

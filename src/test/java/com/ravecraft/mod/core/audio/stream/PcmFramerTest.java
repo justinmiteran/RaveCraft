@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 
-class MonoFramerTest {
+class PcmFramerTest {
 	@Test
 	void framerSplitsAndPads() {
-		MonoFramer framer = new MonoFramer();
+		PcmFramer framer = new PcmFramer(1);
 		short[] samples = new short[2_000];
 		for (int i = 0; i < samples.length; i++) {
 			samples[i] = (short) (i + 1);
@@ -35,11 +35,23 @@ class MonoFramerTest {
 
 	@Test
 	void framerKeepsPartialFramesAcrossPushes() {
-		MonoFramer framer = new MonoFramer();
+		PcmFramer framer = new PcmFramer(1);
 		framer.push(new short[500], 500);
 		assertNull(framer.poll());
 		framer.push(new short[500], 500);
 		assertNotNull(framer.poll());
+		assertNull(framer.poll());
+	}
+
+	@Test
+	void stereoFramesHoldBothChannels() {
+		PcmFramer framer = new PcmFramer(2);
+		framer.push(new short[1_000], 1_000);
+		assertNull(framer.poll());
+		framer.push(new short[920], 920);
+		short[] frame = framer.poll();
+		assertNotNull(frame);
+		assertEquals(1_920, frame.length);
 		assertNull(framer.poll());
 	}
 }

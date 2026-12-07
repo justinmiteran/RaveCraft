@@ -47,7 +47,7 @@ public final class NetworkNotices implements AudioNotices, CableNotices {
 	@Override
 	public void streamOrder(ServerPlayer to, StreamOrder order) {
 		Net.send(to, new StreamOrderPayload(order.sessionId(), order.speakerId(), order.start(), order.entryId(),
-				order.positionMs()));
+				order.positionMs(), order.layout()));
 	}
 
 	@Override

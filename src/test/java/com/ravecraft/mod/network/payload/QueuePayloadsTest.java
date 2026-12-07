@@ -1,5 +1,6 @@
 package com.ravecraft.mod.network.payload;
 
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.ravecraft.mod.world.audio.SpeakerState;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
@@ -76,10 +77,11 @@ class QueuePayloadsTest {
 	@Test
 	void streamOrderRoundTrips() {
 		UUID speaker = UUID.randomUUID();
-		StreamOrderPayload payload = new StreamOrderPayload(12, speaker, true, UUID.randomUUID(), 61_250L);
+		StreamOrderPayload payload = new StreamOrderPayload(12, speaker, true, UUID.randomUUID(), 61_250L, ChannelLayout.STEREO);
 		StreamOrderPayload read = roundTrip(StreamOrderPayload.CODEC, payload);
 		assertEquals(payload, read);
 		assertEquals(speaker, read.speakerId());
+		assertEquals(ChannelLayout.STEREO, read.layout());
 	}
 
 	@Test

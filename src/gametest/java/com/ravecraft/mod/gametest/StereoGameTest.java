@@ -7,8 +7,12 @@ import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
+import com.ravecraft.mod.world.audio.SpeakerHandle;
+import com.ravecraft.mod.world.audio.SpeakerHosts;
+import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.StreamSessions;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -73,6 +77,42 @@ public class StereoGameTest {
 		SpeakerCommands.command(owner, id, Command.LAYOUT, ChannelLayout.STEREO.ordinal());
 		h.assertValueEqual(speaker(h).data().settings().layout(), ChannelLayout.STEREO, "set");
 		h.assertTrue(StreamSessions.of(h.getLevel().getServer()).table().byKey(id).isEmpty(), "no session opened");
+		CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
+		h.succeed();
+	}
+
+	@GameTest
+	public void playAfterLayoutOrdersStereo(GameTestHelper h) {
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
+		speaker(h).togglePower();
+		UUID id = speaker(h).data().id();
+		ServerPlayer owner = SharedQueueGameTest.online(h, 2);
+		SpeakerCommands.add(owner, id, SharedQueueGameTest.newEntries(1));
+		SpeakerCommands.command(owner, id, Command.LAYOUT, ChannelLayout.STEREO.ordinal());
+		SpeakerCommands.command(owner, id, Command.PLAY);
+		h.assertValueEqual(SpeakerPlayback.of(h.getLevel().getServer()).orderLayout(id), Optional.of(ChannelLayout.STEREO),
+				"ordered in stereo");
+		CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
+		h.succeed();
+	}
+
+	@GameTest
+	public void layoutWhilePlayingRestartsInPlace(GameTestHelper h) {
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
+		speaker(h).togglePower();
+		UUID id = speaker(h).data().id();
+		ServerPlayer owner = SharedQueueGameTest.online(h, 2);
+		SpeakerCommands.add(owner, id, SharedQueueGameTest.newEntries(1));
+		SpeakerHandle handle = SpeakerHosts.of(h.getLevel().getServer()).handle(id).orElseThrow();
+		SpeakerCommands.command(owner, id, Command.PLAY);
+		SpeakerPlayback playback = SpeakerPlayback.of(h.getLevel().getServer());
+		playback.onStreamStarted(owner, StreamSessions.of(h.getLevel().getServer()).table().byKey(id).orElseThrow().id(), 100_000);
+		SpeakerCommands.command(owner, id, Command.SEEK, 30_000);
+		h.assertValueEqual(playback.orderLayout(id), Optional.of(ChannelLayout.MONO), "ordered in mono");
+		SpeakerCommands.command(owner, id, Command.LAYOUT, ChannelLayout.STEREO.ordinal());
+		h.assertTrue(playback.isPlaying(id), "still playing");
+		h.assertValueEqual(playback.orderLayout(id), Optional.of(ChannelLayout.STEREO), "reordered in stereo");
+		h.assertTrue(playback.liveQueue(id, handle.queue()).positionMs() >= 30_000, "position kept");
 		CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
 		h.succeed();
 	}

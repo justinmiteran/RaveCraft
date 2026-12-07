@@ -10,8 +10,8 @@ import com.ravecraft.mod.core.audio.opus.OpusEncoderN;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.audio.stream.EmitterPacer;
 import com.ravecraft.mod.core.audio.stream.FrameSkipper;
-import com.ravecraft.mod.core.audio.stream.LinearResampler;
-import com.ravecraft.mod.core.audio.stream.MonoFramer;
+import com.ravecraft.mod.core.audio.stream.InterleavedResampler;
+import com.ravecraft.mod.core.audio.stream.PcmFramer;
 import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
 import java.io.IOException;
@@ -21,12 +21,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
-import java.util.function.ObjIntConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
 /**
- * Streams one track of this player's PC into a session: decode, mono, 48 kHz, Opus, 100 ms chunks sent at most
+ * Streams one track of this player's PC into a session: decode, mono or stereo, 48 kHz, Opus, 100 ms chunks sent at most
  * {@link StreamFormat#LEAD_MS} ahead of real time. Runs on its own daemon thread; every network send and callback
  * happens on the client thread, and nothing is sent once {@link #cancel()} was called there.
  */
@@ -42,8 +41,9 @@ public final class StreamEmitter {
 	private final LongConsumer onStarted;
 	private final Runnable onFinished;
 	private final Consumer<Exception> onFailed;
-	/** Called on the client thread with each chunk sent and its number, so this player can hear it too. */
-	private final ObjIntConsumer<List<byte[]>> onSent;
+	/** Called on the client thread with each chunk sent, its number and its channel count, so this player can hear it too. */
+	private final Sent onSent;
+	private final ChannelLayout layout;
 	private volatile boolean cancelled;
 	private Thread thread;
 
@@ -56,8 +56,20 @@ public final class StreamEmitter {
 	 * @param onFailed told of the failure
 	 * @param onSent told of each chunk sent
 	 */
-	public record Callbacks(LongConsumer onStarted, Runnable onFinished, Consumer<Exception> onFailed,
-			ObjIntConsumer<List<byte[]>> onSent) {
+	public record Callbacks(LongConsumer onStarted, Runnable onFinished, Consumer<Exception> onFailed, Sent onSent) {
+	}
+
+	/** Told of each chunk sent. */
+	@FunctionalInterface
+	public interface Sent {
+		/**
+		 * A chunk was sent.
+		 *
+		 * @param frames its Opus frames
+		 * @param seq its number
+		 * @param channels its channel count
+		 */
+		void accept(List<byte[]> frames, int seq, int channels);
 	}
 
 	/**
@@ -66,9 +78,11 @@ public final class StreamEmitter {
 	 * @param sessionId the session
 	 * @param track the file to stream
 	 * @param startMs where to start in the track, in milliseconds
+	 * @param layout the channels to encode in
 	 * @param callbacks told of the emitter's progress
 	 */
-	public StreamEmitter(int sessionId, Path track, long startMs, Callbacks callbacks) {
+	public StreamEmitter(int sessionId, Path track, long startMs, ChannelLayout layout, Callbacks callbacks) {
+		this.layout = layout;
 		this.sessionId = sessionId;
 		this.track = track;
 		this.startMs = startMs;
@@ -126,9 +140,9 @@ public final class StreamEmitter {
 	/** One streaming of the track: the chain from decoded PCM to the Opus chunks sent. */
 	private final class Pass {
 		private final PcmFormat format;
-		private final LinearResampler resampler;
-		private final MonoFramer framer = new MonoFramer();
-		private final OpusEncoderN encoder = new OpusEncoderN(ChannelLayout.MONO);
+		private final InterleavedResampler resampler;
+		private final PcmFramer framer = new PcmFramer(layout.channels());
+		private final OpusEncoderN encoder = new OpusEncoderN(layout);
 		private final EmitterPacer pacer = new EmitterPacer(StreamFormat.LEAD_MS);
 		private final FrameSkipper skipper = new FrameSkipper(startMs);
 		private List<byte[]> chunk = new ArrayList<>(StreamFormat.FRAMES_PER_CHUNK);
@@ -138,14 +152,14 @@ public final class StreamEmitter {
 
 		Pass(PcmFormat format, long start) {
 			this.format = format;
-			this.resampler = new LinearResampler(format.sampleRate());
+			this.resampler = new InterleavedResampler(format.sampleRate(), layout.channels());
 			this.start = start;
 		}
 
 		/** Converts {@code read} bytes of decoded PCM and sends each chunk they complete. */
 		void push(byte[] buffer, int read) throws InterruptedException {
-			byte[] mono = Pcm16.downmixToMono(buffer, read, format.channels());
-			short[] samples = resampler.process(Pcm16.toShorts(mono, mono.length), mono.length / 2);
+			byte[] pcm = Pcm16.toLayout(buffer, read, format.channels(), layout);
+			short[] samples = resampler.process(Pcm16.toShorts(pcm, pcm.length), pcm.length / 2);
 			framer.push(samples, samples.length);
 			for (short[] frame = framer.poll(); frame != null; frame = framer.poll()) {
 				add(frame);
@@ -192,8 +206,8 @@ public final class StreamEmitter {
 		StreamPacing.sleep(delay);
 		List<byte[]> copy = List.copyOf(frames);
 		onClientThread(() -> {
-			ClientPlayNetworking.send(new AudioChunkPayload(sessionId, seq, copy));
-			onSent.accept(copy, seq);
+			ClientPlayNetworking.send(new AudioChunkPayload(sessionId, seq, layout.channels(), copy));
+			onSent.accept(copy, seq, layout.channels());
 		});
 	}
 

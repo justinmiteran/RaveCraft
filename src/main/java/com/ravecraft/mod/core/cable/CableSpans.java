@@ -34,7 +34,7 @@ public final class CableSpans {
 	public static double longest(List<Vec> points) {
 		double longest = 0;
 		for (int i = 1; i < points.size(); i++) {
-			longest = Math.max(longest, SocketSpots.distance(points.get(i - 1), points.get(i)));
+			longest = Math.max(longest, points.get(i - 1).distance(points.get(i)));
 		}
 		return longest;
 	}

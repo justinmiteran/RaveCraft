@@ -22,13 +22,13 @@ public final class DeviceMoves {
 
 	/**
 	 * Takes a device out of the graph. Each of its cables with clips stays as a loose cable hanging from the clip
-	 * nearest to it, and the others fall. See {@link CableRemovals}.
+	 * nearest to it, and the others fall. See {@link DeviceEdits}.
 	 *
 	 * @param pos the device
 	 * @return the loose cables left and the items that fall
 	 */
 	public Removal remove(DevicePos pos) {
-		return CableRemovals.remove(graph, pos);
+		return DeviceEdits.remove(graph, pos);
 	}
 
 	/**
@@ -40,7 +40,7 @@ public final class DeviceMoves {
 	 * @return true when no cable would be too long and the place is free
 	 */
 	public boolean canMove(DevicePos from, DevicePos to, CableLimits limits) {
-		return store.device(to) == null && CableMoves.fits(graph, from, to, limits.maxLength());
+		return store.device(to) == null && DeviceEdits.fits(graph, from, to, limits.maxLength());
 	}
 
 	/**
@@ -56,8 +56,8 @@ public final class DeviceMoves {
 		}
 		List<Segment> held = graph.segments(from);
 		held.forEach(store::unplugSegment);
-		held.forEach(segment -> store.plugSegment(CableMoves.moved(segment, from, to)));
-		CableMoves.carryLoose(graph, from, to);
+		held.forEach(segment -> store.plugSegment(DeviceEdits.moved(segment, from, to)));
+		DeviceEdits.carryLoose(graph, from, to);
 		store.removeDevice(from);
 		store.putDevice(to, device);
 	}

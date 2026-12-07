@@ -115,7 +115,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	 */
 	@Override
 	public boolean shouldRender(T device, Vec3 camera) {
-		return BlockEntityRenderer.super.shouldRender(device, camera) 
+		return BlockEntityRenderer.super.shouldRender(device, camera)
 				|| CableVisibility.near(device.cables(), hanging.known(device), camera);
 	}
 }

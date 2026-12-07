@@ -46,7 +46,7 @@ public final class CableClips {
 	 * @return what became of each cable that lost clips, with the items that fall at the block
 	 */
 	public List<ClipLoss> loseAt(DevicePos host, Predicate<ClipFace> lost, CableLimits limits) {
-		return store.clipHosts().contains(host) ? CableEdits.lose(graph, host, lost, limits) : new ArrayList<>();
+		return store.clipHosts().contains(host) ? ClipEdits.lose(graph, host, lost, limits) : new ArrayList<>();
 	}
 
 	/**
@@ -59,7 +59,7 @@ public final class CableClips {
 	 * @return the nearest clip of that block and face within reach, on a cable between two sockets or a loose one
 	 */
 	public Optional<ClipHit> at(DevicePos host, ClipFace face, Vec hit, double reach) {
-		return ClipSearch.nearest(store.segments(), store.allLoose(), host, face, hit, reach);
+		return ClipHit.nearest(store.segments(), store.allLoose(), host, face, hit, reach);
 	}
 
 	/**
@@ -72,6 +72,6 @@ public final class CableClips {
 	 * @throws IllegalArgumentException when no such cable holds that clip
 	 */
 	public Cut pick(ClipHit hit) {
-		return CableEdits.pick(graph, hit);
+		return LayEdits.pick(graph, hit);
 	}
 }

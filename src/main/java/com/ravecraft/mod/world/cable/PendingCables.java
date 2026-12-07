@@ -1,13 +1,13 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Lay;
-import com.ravecraft.mod.core.cable.LayClips;
+import com.ravecraft.mod.core.cable.LayEdits;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -208,7 +208,7 @@ public final class PendingCables {
 	 *         only a new click, {@link #SETTLE_TICKS} after the last one, takes clips back
 	 */
 	boolean takeBack(ServerPlayer player, Start start, BlockPos pos, Direction face, Vec3 hit) {
-		OptionalInt aimed = LayClips.aimed(start.clips, CableDevice.pos(pos), ClipFace.valueOf(face.name()),
+		OptionalInt aimed = Clip.aimed(start.clips, CableDevice.pos(pos), ClipFace.valueOf(face.name()),
 				new Vec(hit.x, hit.y, hit.z));
 		if (aimed.isEmpty()) {
 			return false;
@@ -218,7 +218,7 @@ public final class PendingCables {
 			return true;
 		}
 		int taken = start.clips.size() - aimed.getAsInt();
-		prune(player, start.clips.subList(0, aimed.getAsInt()), LayClips.takeBackRefund(taken, start.paid, start.owned));
+		prune(player, start.clips.subList(0, aimed.getAsInt()), LayEdits.takeBackRefund(taken, start.paid, start.owned));
 		return true;
 	}
 

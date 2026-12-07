@@ -14,6 +14,7 @@ import static com.ravecraft.mod.gametest.LooseCableGameTest.sneakInTheAir;
 import static com.ravecraft.mod.gametest.LooseCableGameTest.startWithClips;
 import static com.ravecraft.mod.gametest.LooseCableGameTest.threeClips;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ConnectResult;
@@ -169,7 +170,7 @@ public class LooseCableResumeGameTest {
 		ServerPlayer player = Clicks.player(h);
 		ItemStack stack = startWithClips(h, player, 1);
 		BlockPos at = h.absolutePos(FLOOR);
-		Clicks.clickAt(h, player, at, new Vec3(at.getX() + 0.5 + 5.0 / 16, at.getY() + 1, at.getZ() + 0.5), stack,
+		Clicks.clickAt(h, player, at, new Vec3(at.getX() + 0.5 + Pixels.of(5), at.getY() + 1, at.getZ() + 0.5), stack,
 				false);
 		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().size(), 2, "clips of the lay");
 		SharedQueueGameTest.leave(h, player);

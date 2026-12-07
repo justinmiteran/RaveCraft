@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
-class CablePicksTest {
+class LayEditsTest {
 	private static final CableLimits LIMITS = new CableLimits(12, 3, Segment.MAX_CLIPS);
 	private final CableGraph graph = new CableGraph();
 
@@ -29,23 +29,32 @@ class CablePicksTest {
 	@Test
 	void aLooseCableIsLaidOnFromItsSocket() {
 		graph.loose().leave(new CableEnd(socket(0), top()), Segment.NO_COLOR, clips(2), LIMITS);
-		assertEquals(Optional.of(socket(0)), CablePicks.start(graph, new ClipHit(socket(0), 1, true)));
-		assertEquals(Optional.of(socket(0)), CablePicks.start(graph, new ClipHit(socket(0), 0, true)));
+		assertEquals(Optional.of(socket(0)), LayEdits.start(graph, new ClipHit(socket(0), 1, true)));
+		assertEquals(Optional.of(socket(0)), LayEdits.start(graph, new ClipHit(socket(0), 0, true)));
 	}
 
 	@Test
 	void aCutIsLaidOnFromTheSideOfTheHand() {
 		graph.connect(new CableEnd(socket(0), top()), new CableEnd(socket(3), top()), Segment.NO_COLOR, clips(3),
 				LIMITS);
-		assertEquals(Optional.of(socket(0)), CablePicks.start(graph, new ClipHit(socket(0), 0, false)));
-		assertEquals(Optional.of(socket(0)), CablePicks.start(graph, new ClipHit(socket(0), 1, false)));
-		assertEquals(Optional.of(socket(3)), CablePicks.start(graph, new ClipHit(socket(0), 2, false)));
+		assertEquals(Optional.of(socket(0)), LayEdits.start(graph, new ClipHit(socket(0), 0, false)));
+		assertEquals(Optional.of(socket(0)), LayEdits.start(graph, new ClipHit(socket(0), 1, false)));
+		assertEquals(Optional.of(socket(3)), LayEdits.start(graph, new ClipHit(socket(0), 2, false)));
 		assertEquals(graph.clips().pick(new ClipHit(socket(0), 2, false)).hand().start(), socket(3));
 	}
 
 	@Test
 	void aClipThatIsGoneHasNoStart() {
-		assertEquals(Optional.empty(), CablePicks.start(graph, new ClipHit(socket(0), 0, true)));
-		assertEquals(Optional.empty(), CablePicks.start(graph, new ClipHit(socket(0), 0, false)));
+		assertEquals(Optional.empty(), LayEdits.start(graph, new ClipHit(socket(0), 0, true)));
+		assertEquals(Optional.empty(), LayEdits.start(graph, new ClipHit(socket(0), 0, false)));
+	}
+
+	@Test
+	void takingClipsBackRefundsTheirPaidItems() {
+		assertEquals(2, LayEdits.takeBackRefund(2, 3, false), "two of three paid clips");
+		assertEquals(3, LayEdits.takeBackRefund(3, 3, false), "all paid clips");
+		assertEquals(2, LayEdits.takeBackRefund(3, 3, true), "the owned piece is not refunded");
+		assertEquals(0, LayEdits.takeBackRefund(2, 0, false), "creative clips cost nothing");
+		assertEquals(0, LayEdits.takeBackRefund(2, 0, true), "never negative");
 	}
 }

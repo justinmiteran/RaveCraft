@@ -5,6 +5,7 @@ import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableCurve;
 import com.ravecraft.mod.core.cable.ClipCover;
+import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ClipHit;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.LooseAim;
@@ -49,9 +50,10 @@ public final class LocalCableClips implements LocalCables {
 	@Override
 	public boolean near(BlockPos host, Direction face, Vec3 hit) {
 		DevicePos block = CableDevice.pos(host);
+		ClipFace side = ClipFace.valueOf(face.name());
+		Vec aimed = new Vec(hit.x, hit.y, hit.z);
 		return devices.values().stream().flatMap(List::stream).flatMap(view -> view.clips().stream())
-				.anyMatch(clip -> clip.host().equals(block) && clip.face().name().equals(face.name())
-						&& distance(clip.spot(), hit) <= ClipHit.REACH);
+				.anyMatch(clip -> clip.sitsOn(block, side) && clip.spot().distance(aimed) <= ClipHit.REACH);
 	}
 
 	/**
@@ -80,11 +82,6 @@ public final class LocalCableClips implements LocalCables {
 	public boolean covers(BlockPos cell) {
 		DevicePos aimed = CableDevice.pos(cell);
 		return devices.values().stream().flatMap(List::stream).flatMap(view -> view.clips().stream())
-				.anyMatch(clip -> ClipCover.cell(clip).equals(aimed));
-	}
-
-	private static double distance(Vec spot, Vec3 hit) {
-		return Math.sqrt(Math.pow(spot.x() - hit.x, 2) + Math.pow(spot.y() - hit.y, 2)
-				+ Math.pow(spot.z() - hit.z, 2));
+				.anyMatch(clip -> clip.cell().equals(aimed));
 	}
 }

@@ -9,6 +9,7 @@ import static com.ravecraft.mod.gametest.CableNetworkGameTest.network;
 import static com.ravecraft.mod.gametest.CableNetworkGameTest.sent;
 import static com.ravecraft.mod.gametest.CableNetworkGameTest.unplugged;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
@@ -43,7 +44,7 @@ public class CableClipBlockGameTest {
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, high);
 		h.getLevel().setBlock(h.absolutePos(host), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
 		BlockPos at = h.absolutePos(host);
-		Clip clip = new Clip(CableDevice.pos(at), ClipFace.UP, new Vec(at.getX() + 0.5, at.getY() + 1 + 1.0 / 16,
+		Clip clip = new Clip(CableDevice.pos(at), ClipFace.UP, new Vec(at.getX() + 0.5, at.getY() + 1 + Pixels.ONE,
 				at.getZ() + 0.5));
 		ConnectResult result = network(h).connect(h.absolutePos(low), 0, h.absolutePos(high), 0, RED, List.of(clip));
 		h.assertValueEqual(result, ConnectResult.CONNECTED, "cable held by a clip");
@@ -120,7 +121,7 @@ public class CableClipBlockGameTest {
 	private static Clip stoneClip(GameTestHelper h, BlockPos host) {
 		h.getLevel().setBlock(h.absolutePos(host), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
 		BlockPos at = h.absolutePos(host);
-		return new Clip(CableDevice.pos(at), ClipFace.UP, new Vec(at.getX() + 0.5, at.getY() + 1 + 1.0 / 16,
+		return new Clip(CableDevice.pos(at), ClipFace.UP, new Vec(at.getX() + 0.5, at.getY() + 1 + Pixels.ONE,
 				at.getZ() + 0.5));
 	}
 

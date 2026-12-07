@@ -3,7 +3,7 @@ package com.ravecraft.mod.world.cable;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.CableUnclips;
+import com.ravecraft.mod.core.cable.ClipEdits;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ClipHit;
 import com.ravecraft.mod.core.cable.ClipLoss;
@@ -60,7 +60,7 @@ public final class AimedClips {
 	}
 
 	/**
-	 * Takes clips off a cable with an empty hand. See {@link CableUnclips}.
+	 * Takes clips off a cable with an empty hand. See {@link ClipEdits}.
 	 *
 	 * @param hit the clip, from {@link #at}
 	 * @param whole whether the whole cable comes off, or only that clip
@@ -68,7 +68,7 @@ public final class AimedClips {
 	 */
 	public Optional<ClipLoss> unclip(ClipHit hit, boolean whole) {
 		CableGraph graph = network.graph();
-		Optional<ClipLoss> loss = whole ? CableUnclips.whole(graph, hit) : CableUnclips.one(graph, hit, network.limits());
+		Optional<ClipLoss> loss = whole ? ClipEdits.unclipWhole(graph, hit) : ClipEdits.unclipOne(graph, hit, network.limits());
 		loss.ifPresent(lost -> lost.ends().forEach(network::touched));
 		return loss;
 	}

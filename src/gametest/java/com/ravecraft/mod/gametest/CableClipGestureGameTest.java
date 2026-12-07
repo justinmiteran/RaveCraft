@@ -14,6 +14,7 @@ import static com.ravecraft.mod.gametest.CableGestureGameTest.devices;
 import static com.ravecraft.mod.gametest.CableGestureGameTest.pending;
 import static com.ravecraft.mod.gametest.CableGestureGameTest.socket;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.Clip;
@@ -44,7 +45,7 @@ import net.minecraft.world.phys.Vec3;
 public class CableClipGestureGameTest {
 	private static Clip clipOn(GameTestHelper h, BlockPos block) {
 		BlockPos at = h.absolutePos(block);
-		return new Clip(CableDevice.pos(at), ClipFace.UP, new Vec(at.getX() + 0.5, at.getY() + 1 + 1.0 / 16, at.getZ() + 0.5));
+		return new Clip(CableDevice.pos(at), ClipFace.UP, new Vec(at.getX() + 0.5, at.getY() + 1 + Pixels.ONE, at.getZ() + 0.5));
 	}
 
 	private static void layClips(GameTestHelper h, int color, int count) {

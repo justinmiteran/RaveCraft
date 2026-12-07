@@ -3,6 +3,7 @@ package com.ravecraft.mod.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -33,12 +34,12 @@ public final class BackSpeakerRenderer implements ArmorRenderer {
 	private static final BlockDisplayContext DISPLAY_CONTEXT = BlockDisplayContext.create();
 	private static final float SCALE = 0.6F;
 	/** Centre of the torso, below the neck (model space, y down): 6 of its 12 pixels. */
-	private static final float BACK_Y = 6.0F / 16.0F;
+	private static final float BACK_Y = (float) Pixels.of(6);
 	/** The back surface of the torso (2 px behind its centre) plus half the speaker's depth (6 px) once scaled. */
-	private static final float BACK_Z = 2.0F / 16.0F + 6.0F / 16.0F * SCALE;
+	private static final float BACK_Z = (float) (Pixels.of(2) + Pixels.of(6) * SCALE);
 	/** Centre of the speaker's outer box in block space: x 1..15, y 0..20, z 2..14 pixels. */
 	private static final float MODEL_CENTRE_X = 0.5F;
-	private static final float MODEL_CENTRE_Y = 10.0F / 16.0F;
+	private static final float MODEL_CENTRE_Y = (float) Pixels.of(10);
 	private static final float MODEL_CENTRE_Z = 0.5F;
 	/** Tint layer of the grille, as {@link com.ravecraft.mod.client.SpeakerFabricTint}. */
 	private static final int GRILLE_TINT = 0;

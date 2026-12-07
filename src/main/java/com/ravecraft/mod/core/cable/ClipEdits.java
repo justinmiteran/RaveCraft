@@ -1,12 +1,58 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.acoustics.Vec;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-/** Takes clips off cables with an empty hand: one clip, or the whole cable at once. */
-public final class CableUnclips {
-	private CableUnclips() {
+/**
+ * Edits a cable graph at its clips: takes clips off by hand, and settles the cables of a block that lost faces. The
+ * arithmetic of the pieces is in {@link CableCuts}; the search for the clip aimed at is {@link ClipHit#nearest}.
+ */
+public final class ClipEdits {
+	private ClipEdits() {
+	}
+
+	/**
+	 * Replaces every cable that holds a lost clip by what stays of it.
+	 *
+	 * @param graph the graph
+	 * @param host the block that lost faces
+	 * @param lost whether a face of that block can no longer hold a clip
+	 * @param limits the server's limits
+	 * @return what became of each cable that lost clips
+	 */
+	static List<ClipLoss> lose(CableGraph graph, DevicePos host, Predicate<ClipFace> lost, CableLimits limits) {
+		Predicate<Clip> gone = clip -> clip.host().equals(host) && lost.test(clip.face());
+		List<ClipLoss> losses = new ArrayList<>();
+		for (Segment segment : graph.all()) {
+			if (segment.clips().stream().anyMatch(gone)) {
+				Vec from = graph.store().spot(segment.a());
+				Vec to = graph.store().spot(segment.b());
+				CableCuts.Pieces pieces = CableCuts.lose(segment, gone, from, to, limits.maxLength());
+				graph.store().unplugSegment(segment);
+				losses.add(settle(graph, segment.color(), List.of(segment.a().pos(), segment.b().pos()),
+						segment.units(), pieces));
+			}
+		}
+		for (LooseCable cable : List.copyOf(graph.loose().all())) {
+			if (cable.clips().stream().anyMatch(gone)) {
+				CableCuts.Pieces pieces = CableCuts.lose(cable, gone, graph.store().spot(cable.socket()), limits.maxLength());
+				graph.store().unplugLoose(cable);
+				losses.add(settle(graph, cable.color(), List.of(cable.socket().pos()), cable.units(), pieces));
+			}
+		}
+		return losses;
+	}
+
+	/** Plugs the pieces that replace a cable, forgets devices no cable holds, and counts what falls. */
+	static ClipLoss settle(CableGraph graph, int color, List<DevicePos> ends, int units,
+			CableCuts.Pieces pieces) {
+		pieces.segments().forEach(graph.store()::plugSegment);
+		pieces.loose().forEach(graph.store()::plugLoose);
+		ends.forEach(graph.store()::forgetAlone);
+		return new ClipLoss(color, ends, units - pieces.units());
 	}
 
 	/**
@@ -19,7 +65,7 @@ public final class CableUnclips {
 	 * @param limits the server's limits
 	 * @return what became of the cable, with the items given back; nothing when no such cable holds that clip
 	 */
-	public static Optional<ClipLoss> one(CableGraph graph, ClipHit hit, CableLimits limits) {
+	public static Optional<ClipLoss> unclipOne(CableGraph graph, ClipHit hit, CableLimits limits) {
 		if (hit.loose()) {
 			return graph.loose().at(hit.owner()).filter(cable -> holds(cable.clips(), hit))
 					.map(cable -> oneOfLoose(graph, cable, hit.index(), limits));
@@ -31,15 +77,15 @@ public final class CableUnclips {
 		CableCuts.Pieces pieces = CableCuts.lose(cable, only(cable.clips(), index), graph.store().spot(cable.socket()),
 				limits.maxLength());
 		graph.store().unplugLoose(cable);
-		return CableEdits.settle(graph, cable.color(), List.of(cable.socket().pos()), CableUnits.of(cable), pieces);
+		return settle(graph, cable.color(), List.of(cable.socket().pos()), cable.units(), pieces);
 	}
 
 	private static ClipLoss oneOfSegment(CableGraph graph, Segment segment, int index, CableLimits limits) {
 		CableCuts.Pieces pieces = CableCuts.lose(segment, only(segment.clips(), index), graph.store().spot(segment.a()),
 				graph.store().spot(segment.b()), limits.maxLength());
 		graph.store().unplugSegment(segment);
-		return CableEdits.settle(graph, segment.color(), List.of(segment.a().pos(), segment.b().pos()),
-				CableUnits.of(segment), pieces);
+		return settle(graph, segment.color(), List.of(segment.a().pos(), segment.b().pos()),
+				segment.units(), pieces);
 	}
 
 	/**
@@ -51,7 +97,7 @@ public final class CableUnclips {
 	 * @return the cable's colour, its devices and its value, all given back; nothing when no such cable holds that
 	 *         clip
 	 */
-	public static Optional<ClipLoss> whole(CableGraph graph, ClipHit hit) {
+	public static Optional<ClipLoss> unclipWhole(CableGraph graph, ClipHit hit) {
 		if (hit.loose()) {
 			return graph.loose().at(hit.owner()).filter(cable -> holds(cable.clips(), hit))
 					.flatMap(cable -> graph.loose().resume(cable.socket()))
@@ -59,7 +105,7 @@ public final class CableUnclips {
 		}
 		return laid(graph, hit).flatMap(segment -> graph.disconnect(segment.a()))
 				.map(segment -> new ClipLoss(segment.color(), List.of(segment.a().pos(), segment.b().pos()),
-						CableUnits.of(segment)));
+						segment.units()));
 	}
 
 	/** The cable between two sockets a hit names, when it holds that clip. */

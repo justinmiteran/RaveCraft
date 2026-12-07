@@ -45,6 +45,15 @@ public record Segment(SocketRef a, SocketRef b, int color, List<Clip> clips) {
 	}
 
 	/**
+	 * What the cable is worth in cable items.
+	 *
+	 * @return its clips plus one
+	 */
+	public int units() {
+		return clips.size() + 1;
+	}
+
+	/**
 	 * The end facing {@code end}.
 	 *
 	 * @param end one of the two ends

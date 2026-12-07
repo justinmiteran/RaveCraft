@@ -1,5 +1,6 @@
 package com.ravecraft.mod.gametest;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.Clip;
@@ -36,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 public class NetworkTesterGameTest {
 	/** Along the tail that trails east of the floor clip: past the reach of the clip, within the wide aim. */
 	private static final double TAIL_AIM = 0.35;
-	private static final double CLIP_HEIGHT = 1.0 / 16;
+	private static final double CLIP_HEIGHT = Pixels.ONE;
 	private static final BlockPos PLAYER = new BlockPos(1, 2, 1);
 	private static final BlockPos TOP = new BlockPos(3, 2, 1);
 	private static final BlockPos SUB = new BlockPos(5, 2, 1);

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.List;
 import org.joml.Vector3f;
@@ -11,10 +12,11 @@ import org.joml.Vector3f;
  */
 public final class CableTube {
 	/** One pixel, in blocks. */
-	public static final float PIXEL = 1F / 16;
+	public static final float PIXEL = (float) Pixels.ONE;
 	/** The sides of the tube, and the corners of its section. */
 	public static final int SIDES = 4;
-	private static final float HALF_WIDTH = PIXEL / 2;
+	private static final float HALF_WIDTH = PIXEL / 2;
+
 	private static final float MIDDLE = 0.5F;
 	/** Below this horizontal length a tangent counts as vertical, and the tube's sides follow the x axis. */
 	private static final float VERTICAL = 1.0E-4F;

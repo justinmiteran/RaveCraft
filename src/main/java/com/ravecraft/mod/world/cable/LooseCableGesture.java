@@ -2,13 +2,13 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.CablePicks;
-import com.ravecraft.mod.core.cable.CableUnits;
+import com.ravecraft.mod.core.cable.CableSettle;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipHit;
 import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Cut;
 import com.ravecraft.mod.core.cable.Lay;
+import com.ravecraft.mod.core.cable.LayEdits;
 import com.ravecraft.mod.core.cable.LooseAim;
 import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.SocketRef;
@@ -62,7 +62,7 @@ public final class LooseCableGesture {
 	 * plugged nor left, so it is not taken. The chunk is never loaded for this.
 	 */
 	private static boolean startLoaded(ServerPlayer player, CableGraph graph, ClipHit hit) {
-		return CablePicks.start(graph, hit)
+		return LayEdits.start(graph, hit)
 				.map(socket -> CableChanges.loaded(player.level(), CableDevice.blockPos(socket.pos()))).orElse(true);
 	}
 
@@ -143,7 +143,7 @@ public final class LooseCableGesture {
 		List<Clip> kept = CableClipGesture.keepHeld(player, start);
 		int paid = PendingCables.of(player.level().getServer()).held(player).map(PendingCables.Start::paid).orElse(start.paid());
 		Lay lay = new Lay(new SocketRef(CableDevice.pos(start.pos()), start.socket()), start.color(), kept);
-		CableUnits.Settle settle = CableUnits.settle(paid + CableUnits.of(cable),
+		CableSettle settle = CableSettle.of(paid + cable.units(),
 				kept.size() + cable.clips().size() + 1);
 		if (!player.hasInfiniteMaterials() && settle.consume() > stack.getCount()) {
 			return CableRefusals.refuse(player, "no_spare");

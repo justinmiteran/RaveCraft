@@ -95,6 +95,6 @@ public final class LooseCables {
 	 * @throws IllegalArgumentException when {@code start} is not the socket the lay is plugged into
 	 */
 	public ConnectResult join(CableEnd start, Lay lay, SocketRef looseSocket, CableLimits limits) {
-		return CableJoins.join(graph, start, lay, looseSocket, limits);
+		return LayEdits.join(graph, start, lay, looseSocket, limits);
 	}
 }

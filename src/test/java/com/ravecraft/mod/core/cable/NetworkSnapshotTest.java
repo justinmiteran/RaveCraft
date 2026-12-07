@@ -111,7 +111,7 @@ class NetworkSnapshotTest {
 		Segment segment = new Segment(new SocketRef(player, 0), new SocketRef(speaker, 0), Segment.NO_COLOR,
 				List.of(middle));
 		CableGraph graph = SavedCables.restore(devices, List.of(segment));
-		long expected = Math.round(SocketSpots.distance(from, middle.spot()) + SocketSpots.distance(middle.spot(), to));
+		long expected = Math.round(from.distance(middle.spot()) + middle.spot().distance(to));
 		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, player).orElseThrow();
 		assertEquals(12, expected);
 		assertEquals(expected, snapshot.summary().length());
@@ -166,7 +166,7 @@ class NetworkSnapshotTest {
 				clips.add(clipAt(start.x() + (stop.x() - start.x()) * t, start.y(), start.z()));
 			}
 			segments.add(new Segment(from, to, Segment.NO_COLOR, clips));
-			length += SocketSpots.distance(start, stop);
+			length += start.distance(stop);
 		}
 		NetworkSnapshot snapshot = NetworkSnapshot.of(SavedCables.restore(devices, segments), at(0)).orElseThrow();
 		assertTrue(points(snapshot) <= NetworkSnapshot.MAX_POINTS);

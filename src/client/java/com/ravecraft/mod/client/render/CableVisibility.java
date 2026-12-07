@@ -2,13 +2,12 @@ package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.CableSight;
 import com.ravecraft.mod.core.cable.Clip;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/** Whether the camera is near any part of the cables a device draws. Allocates nothing. */
+/** Whether the camera is near any part of the cables a device draws. */
 final class CableVisibility {
 	/** How far from the camera a cable is drawn, in blocks. */
 	static final int VIEW_DISTANCE = 64;
@@ -56,8 +55,19 @@ final class CableVisibility {
 		if (known == null) {
 			return false;
 		}
+		Vec eye = new Vec(camera.x, camera.y, camera.z);
 		for (int i = 0; i < known.size(); i++) {
-			if (CableSight.anyNear(known.get(i).points(), camera.x, camera.y, camera.z, VIEW_DISTANCE)) {
+			if (anyInView(known.get(i).points(), eye)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Whether any point of a cable, not only its ends, is in view distance. */
+	private static boolean anyInView(List<Vec> points, Vec eye) {
+		for (int i = 0; i < points.size(); i++) {
+			if (points.get(i).closerThan(eye, VIEW_DISTANCE)) {
 				return true;
 			}
 		}
@@ -65,6 +75,6 @@ final class CableVisibility {
 	}
 
 	private static boolean near(Vec point, Vec3 camera) {
-		return CableSight.near(point, camera.x, camera.y, camera.z, VIEW_DISTANCE);
+		return point.closerThan(new Vec(camera.x, camera.y, camera.z), VIEW_DISTANCE);
 	}
 }

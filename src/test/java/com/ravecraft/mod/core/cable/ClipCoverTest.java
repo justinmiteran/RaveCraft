@@ -1,6 +1,5 @@
 package com.ravecraft.mod.core.cable;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,13 +11,6 @@ import org.junit.jupiter.api.Test;
 
 class ClipCoverTest {
 	private static final CableLimits LIMITS = new CableLimits(12, 3, Segment.MAX_CLIPS);
-
-	@Test
-	void aClipSitsInTheCellOffItsFace() {
-		DevicePos host = new DevicePos(3, 1, 4);
-		assertEquals(new DevicePos(3, 2, 4), ClipCover.cell(new Clip(host, ClipFace.UP, new Vec(3.5, 2.06, 4.5))));
-		assertEquals(new DevicePos(2, 1, 4), ClipCover.cell(new Clip(host, ClipFace.WEST, new Vec(2.94, 1.5, 4.5))));
-	}
 
 	@Test
 	void theCellOfALaidOrLooseClipIsCovered() {

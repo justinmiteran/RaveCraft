@@ -33,6 +33,6 @@ public record LooseCable(SocketRef socket, int color, List<Clip> clips) {
 	 * @return its clips plus one
 	 */
 	public int units() {
-		return CableUnits.of(this);
+		return clips.size() + 1;
 	}
 }

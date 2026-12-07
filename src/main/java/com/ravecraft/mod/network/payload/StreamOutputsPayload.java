@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice.Output;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import io.netty.buffer.ByteBuf;
@@ -29,6 +30,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 	public static final StreamCodec<ByteBuf, Output> OUTPUT_CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, Output::pos,
 			SpeakerHostPayload.KIND_CODEC, Output::kind,
+			ByteBufCodecs.idMapper(i -> OutputChannel.values()[i], OutputChannel::ordinal), Output::channel,
 			Output::new);
 
 	public static final Type<StreamOutputsPayload> TYPE = new Type<>(RaveCraft.id("stream_outputs"));

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.UUID;
@@ -20,13 +21,15 @@ public record StreamOutputsNotice(UUID speakerId, ResourceKey<Level> dimension, 
 	 *
 	 * @param pos where it stands
 	 * @param kind what it is
+	 * @param channel the channel it plays
 	 */
-	public record Output(BlockPos pos, SpeakerKind kind) {
+	public record Output(BlockPos pos, SpeakerKind kind, OutputChannel channel) {
 		/**
 		 * Keeps an immutable copy of the position.
 		 *
 		 * @param pos where it stands
 		 * @param kind what it is
+		 * @param channel the channel it plays
 		 */
 		public Output {
 			pos = pos.immutable();

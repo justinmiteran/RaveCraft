@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collection;
 import java.util.List;
@@ -60,13 +61,17 @@ record BlockHandle(ServerLevel level, BlockPos pos, SpeakerBlockEntity speaker) 
 	/** A media player sounds from its loaded speakers, a speaker from itself. */
 	@Override
 	public List<SpeakerOutput> outputs() {
-		return speaker.kind().isPresent() ? SpeakerHandle.super.outputs() : AudioParts.of(level.getServer()).outputs().loaded(level, pos, id());
+		return speaker.kind().isPresent() ? SpeakerHandle.super.outputs() : AudioParts.of(level.getServer()).outputs().loaded(level, pos, id(), layout());
+	}
+
+	private ChannelLayout layout() {
+		return speaker.data().settings().layout();
 	}
 
 	/** The group sizes of the loaded speakers of a media player; a speaker alone is its own group. */
 	@Override
 	public List<Integer> groupSizes() {
-		return speaker.kind().isPresent() ? SpeakerHandle.super.groupSizes() : AudioParts.of(level.getServer()).outputs().groupSizes(level, pos, id());
+		return speaker.kind().isPresent() ? SpeakerHandle.super.groupSizes() : AudioParts.of(level.getServer()).outputs().groupSizes(level, pos, id(), layout());
 	}
 
 	/** The players tracking the chunk of the output. */

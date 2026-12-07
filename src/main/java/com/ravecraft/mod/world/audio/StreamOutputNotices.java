@@ -37,7 +37,8 @@ public final class StreamOutputNotices {
 		CableSystemChanged.EVENT.register((level, speakerId) -> of(level.getServer()).systemChanged(speakerId));
 	}
 
-	private void systemChanged(UUID speakerId) {
+	/** The system of media player {@code speakerId} changed: looks its speakers up again and tells its listeners. */
+	void systemChanged(UUID speakerId) {
 		parts.outputs().changed(speakerId);
 		if (parts.sessions().table().byKey(speakerId).isPresent()) {
 			parts.hostNotices().notice(speakerId);
@@ -88,7 +89,7 @@ public final class StreamOutputNotices {
 
 	private StreamOutputsNotice noticeOf(SpeakerHandle handle) {
 		List<StreamOutputsNotice.Output> outputs = handle.outputs().stream()
-				.flatMap(output -> output.block().map(pos -> new StreamOutputsNotice.Output(pos, output.kind())).stream())
+				.flatMap(output -> output.block().map(pos -> new StreamOutputsNotice.Output(pos, output.kind(), output.channel())).stream())
 				.toList();
 		return new StreamOutputsNotice(handle.id(), handle.level().dimension(), outputs);
 	}

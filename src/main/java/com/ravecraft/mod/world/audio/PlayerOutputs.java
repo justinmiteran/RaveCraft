@@ -4,7 +4,10 @@ import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.SocketSpeaker;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,26 +28,28 @@ final class PlayerOutputs {
 	 * The outputs of the player at {@code pos} in {@code dimension}, with the size of the group of each: the same id
 	 * placed elsewhere is looked up again.
 	 */
-	private record Cached(ResourceKey<Level> dimension, BlockPos pos, List<SpeakerOutput> outputs, List<Integer> sizes) {}
+	private record Cached(ResourceKey<Level> dimension, BlockPos pos, ChannelLayout layout, List<SpeakerOutput> outputs,
+			List<Integer> sizes) {}
 
 	PlayerOutputs() {
 	}
 
 	/** The loaded speakers of the media player {@code id} at {@code pos}, from the cache when it is still valid. */
-	List<SpeakerOutput> loaded(ServerLevel level, BlockPos pos, UUID id) {
-		return cached(level, pos, id).outputs();
+	List<SpeakerOutput> loaded(ServerLevel level, BlockPos pos, UUID id, ChannelLayout layout) {
+		return cached(level, pos, id, layout).outputs();
 	}
 
 	/** For each output of {@link #loaded}, in the same order, how many speakers touch in its group (1 when alone). */
-	List<Integer> groupSizes(ServerLevel level, BlockPos pos, UUID id) {
-		return cached(level, pos, id).sizes();
+	List<Integer> groupSizes(ServerLevel level, BlockPos pos, UUID id, ChannelLayout layout) {
+		return cached(level, pos, id, layout).sizes();
 	}
 
-	private Cached cached(ServerLevel level, BlockPos pos, UUID id) {
+	private Cached cached(ServerLevel level, BlockPos pos, UUID id, ChannelLayout layout) {
 		Cached cached = cachedOutputs.get(id);
-		if (cached == null || !cached.dimension().equals(level.dimension()) || !cached.pos().equals(pos)) {
-			List<SpeakerOutput> outputs = load(level, pos);
-			cached = new Cached(level.dimension(), pos.immutable(), outputs, sizesOf(outputs));
+		if (cached == null || !cached.dimension().equals(level.dimension()) || !cached.pos().equals(pos)
+				|| cached.layout() != layout) {
+			List<SpeakerOutput> outputs = load(level, pos, layout);
+			cached = new Cached(level.dimension(), pos.immutable(), layout, outputs, sizesOf(outputs));
 			cachedOutputs.put(id, cached);
 		}
 		return cached;
@@ -66,11 +71,12 @@ final class PlayerOutputs {
 		return List.copyOf(sizes);
 	}
 
-	private List<SpeakerOutput> load(ServerLevel level, BlockPos pos) {
+	private List<SpeakerOutput> load(ServerLevel level, BlockPos pos, ChannelLayout layout) {
 		List<SpeakerOutput> outputs = new ArrayList<>();
-		for (BlockPos speaker : CableNetwork.get(level).loadedSpeakers(pos)) {
-			if (level.getBlockEntity(speaker) instanceof LinkedSpeakerBlockEntity linked) {
-				outputs.add(new SpeakerOutput(Vec3.atCenterOf(speaker), Optional.of(speaker), linked.kind()));
+		for (SocketSpeaker placed : CableNetwork.get(level).loadedSpeakers(pos)) {
+			if (level.getBlockEntity(placed.pos()) instanceof LinkedSpeakerBlockEntity linked) {
+				OutputChannel channel = OutputChannel.of(layout, placed.socket(), linked.kind());
+				outputs.add(new SpeakerOutput(Vec3.atCenterOf(placed.pos()), Optional.of(placed.pos()), linked.kind(), channel));
 			}
 		}
 		return List.copyOf(outputs);

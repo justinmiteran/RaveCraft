@@ -2,7 +2,9 @@ package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
@@ -10,6 +12,8 @@ import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.audio.SpeakerHandle;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
+import com.ravecraft.mod.world.audio.StreamOutputNotices;
+import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.world.audio.StreamSessions;
 import java.util.List;
 import java.util.Optional;
@@ -123,5 +127,73 @@ public class StereoGameTest {
 		SpeakerCommands.command(Clicks.player(h), speaker(h).data().id(), Command.LAYOUT, ChannelLayout.STEREO.ordinal());
 		h.assertValueEqual(speaker(h).data().settings().layout(), ChannelLayout.MONO, "still mono");
 		h.succeed();
+	}
+
+	private static final BlockPos TOP_LEFT = new BlockPos(7, 2, 1);
+	private static final BlockPos TOP_RIGHT = new BlockPos(7, 2, 3);
+	private static final BlockPos SUB = new BlockPos(7, 2, 5);
+
+	/** A powered player in {@code layout}, playing. Returns its id. */
+	private static UUID playing(GameTestHelper h, ChannelLayout layout, ServerPlayer owner) {
+		speaker(h).togglePower();
+		UUID id = speaker(h).data().id();
+		SpeakerCommands.command(owner, id, Command.LAYOUT, layout.ordinal());
+		CarriedSpeakerGameTest.play(h, owner, id);
+		return id;
+	}
+
+	private static List<OutputChannel> channels(GameTestHelper h, UUID id) {
+		int session = StreamSessions.of(h.getLevel().getServer()).table().byKey(id).orElseThrow().id();
+		return StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session).orElseThrow().outputs().stream()
+				.map(StreamOutputsNotice.Output::channel).toList();
+	}
+
+	private static void wireTopsAndSub(GameTestHelper h) {
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP_LEFT);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP_RIGHT);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_SUB, SUB);
+		CableNetworkGameTest.link(h, POS, 0, TOP_LEFT, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, POS, 1, TOP_RIGHT, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, TOP_RIGHT, 1, SUB, 0, Segment.NO_COLOR);
+	}
+
+	@GameTest(maxTicks = 40)
+	public void stereoOutputsFollowSockets(GameTestHelper h) {
+		ServerPlayer owner = Clicks.player(h);
+		wireTopsAndSub(h);
+		UUID id = playing(h, ChannelLayout.STEREO, owner);
+		h.assertValueEqual(channels(h, id), List.of(OutputChannel.LEFT, OutputChannel.RIGHT, OutputChannel.BOTH), "channels");
+		SharedQueueGameTest.finish(h, h.absolutePos(POS), owner);
+	}
+
+	@GameTest(maxTicks = 40)
+	public void oneSocketStaysItsChannel(GameTestHelper h) {
+		ServerPlayer owner = Clicks.player(h);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP_RIGHT);
+		CableNetworkGameTest.link(h, POS, 1, TOP_RIGHT, 0, Segment.NO_COLOR);
+		UUID id = playing(h, ChannelLayout.STEREO, owner);
+		h.assertValueEqual(channels(h, id), List.of(OutputChannel.RIGHT), "right");
+		SharedQueueGameTest.finish(h, h.absolutePos(POS), owner);
+	}
+
+	@GameTest(maxTicks = 40)
+	public void monoOutputsAreBoth(GameTestHelper h) {
+		ServerPlayer owner = Clicks.player(h);
+		wireTopsAndSub(h);
+		UUID id = playing(h, ChannelLayout.MONO, owner);
+		h.assertValueEqual(channels(h, id), List.of(OutputChannel.BOTH, OutputChannel.BOTH, OutputChannel.BOTH), "all");
+		SharedQueueGameTest.finish(h, h.absolutePos(POS), owner);
+	}
+
+	@GameTest(maxTicks = 40)
+	public void layoutResendsOutputs(GameTestHelper h) {
+		ServerPlayer owner = Clicks.player(h);
+		wireTopsAndSub(h);
+		UUID id = playing(h, ChannelLayout.MONO, owner);
+		SpeakerCommands.command(owner, id, Command.LAYOUT, ChannelLayout.STEREO.ordinal());
+		h.assertValueEqual(channels(h, id), List.of(OutputChannel.LEFT, OutputChannel.RIGHT, OutputChannel.BOTH), "new notice");
+		SharedQueueGameTest.finish(h, h.absolutePos(POS), owner);
 	}
 }

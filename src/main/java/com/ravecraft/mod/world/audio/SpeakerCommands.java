@@ -190,6 +190,7 @@ public final class SpeakerCommands {
 		if (playing) {
 			transport(speaker).play(speaker);
 		}
+		StreamOutputNotices.of(speaker.level().getServer()).systemChanged(speaker.id());
 	}
 
 	private static void shuffle(SpeakerHandle speaker, boolean on) {

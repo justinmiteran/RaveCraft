@@ -3,6 +3,7 @@ package com.ravecraft.mod.network.payload;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -24,8 +25,8 @@ class StreamOutputsPayloadTest {
 	@Test
 	void roundTripsTheOutputs() {
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(
-				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP),
-				new StreamOutputsNotice.Output(new BlockPos(-4, 5, 6), SpeakerKind.MOLDED_SUB)));
+				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT),
+				new StreamOutputsNotice.Output(new BlockPos(-4, 5, 6), SpeakerKind.MOLDED_SUB, OutputChannel.BOTH)));
 		ByteBuf buf = Unpooled.buffer();
 		StreamOutputsPayload.CODEC.encode(buf, payload);
 		StreamOutputsPayload decoded = StreamOutputsPayload.CODEC.decode(buf);
@@ -37,7 +38,7 @@ class StreamOutputsPayloadTest {
 	void holdsTheFirstOutputsOnly() {
 		List<StreamOutputsNotice.Output> outputs = new ArrayList<>();
 		for (int i = 0; i < 300; i++) {
-			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_SUB));
+			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_SUB, OutputChannel.RIGHT));
 		}
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, outputs);
 		assertEquals(StreamOutputsPayload.MAX_OUTPUTS, payload.outputs().size(), "capped");

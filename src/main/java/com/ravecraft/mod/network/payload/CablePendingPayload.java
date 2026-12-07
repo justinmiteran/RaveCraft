@@ -23,12 +23,12 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record CablePendingPayload(int playerEntityId, Optional<Start> start) implements CustomPacketPayload {
 	private static final StreamCodec<ByteBuf, ClipFace> FACE = ByteBufCodecs.idMapper(
 			id -> ClipFace.values()[Math.floorMod(id, ClipFace.values().length)], ClipFace::ordinal);
-	private static final StreamCodec<ByteBuf, Vec> VEC = StreamCodec.composite(
+	static final StreamCodec<ByteBuf, Vec> VEC = StreamCodec.composite(
 			ByteBufCodecs.DOUBLE, Vec::x,
 			ByteBufCodecs.DOUBLE, Vec::y,
 			ByteBufCodecs.DOUBLE, Vec::z,
 			Vec::new);
-	private static final StreamCodec<ByteBuf, Clip> CLIP = StreamCodec.composite(
+	static final StreamCodec<ByteBuf, Clip> CLIP = StreamCodec.composite(
 			BlockPos.STREAM_CODEC.map(CableDevice::pos, CableDevice::blockPos), Clip::host,
 			FACE, Clip::face,
 			VEC, Clip::spot,

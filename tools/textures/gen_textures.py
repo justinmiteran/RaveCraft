@@ -20,6 +20,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 import cable_parts  # sibling module: parts of the linked speakers and their cables
+import network_tester  # sibling module: the hand-held network tester
 import linked_speakers  # sibling module: tops, subs, their grille and the stands
 import machines  # sibling module: coil winder, its products and the machine screen
 import materials  # sibling module: shale family, ores, raw materials
@@ -409,6 +410,7 @@ BLOCKS.update(machines.BLOCKS)
 ANIMATED.update(machines.ANIMATED)
 ITEMS.update(machines.ITEMS)
 ITEMS.update(cable_parts.ITEMS)
+ITEMS.update(network_tester.ITEMS)
 ITEMS.update(linked_speakers.ITEMS)
 BLOCKS.update(linked_speakers.BLOCKS)
 

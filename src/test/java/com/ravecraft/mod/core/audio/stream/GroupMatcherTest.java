@@ -10,6 +10,7 @@ import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Result;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.Set;
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 class GroupMatcherTest {
 	private static SpeakerPlace at(int x, int y, int z) {
-		return new SpeakerPlace(new DevicePos(x, y, z), SpeakerKind.RUBBER_TOP);
+		return new SpeakerPlace(new DevicePos(x, y, z), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH);
 	}
 
 	private static List<Group> groups(SpeakerPlace... places) {

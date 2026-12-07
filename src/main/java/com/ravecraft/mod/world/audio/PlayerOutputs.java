@@ -59,7 +59,7 @@ final class PlayerOutputs {
 	private List<Integer> sizesOf(List<SpeakerOutput> outputs) {
 		List<SpeakerPlace> places = new ArrayList<>();
 		for (SpeakerOutput output : outputs) {
-			output.block().ifPresent(block -> places.add(new SpeakerPlace(CableDevice.pos(block), output.kind())));
+			output.block().ifPresent(block -> places.add(new SpeakerPlace(CableDevice.pos(block), output.kind(), output.channel())));
 		}
 		List<Integer> grouped = SpeakerGroups.sizes(places);
 		List<Integer> sizes = new ArrayList<>();

@@ -7,6 +7,7 @@ import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,7 +17,11 @@ import org.junit.jupiter.api.Test;
 
 class SpeakerGroupsTest {
 	private static SpeakerPlace at(int x, int y, int z, SpeakerKind kind) {
-		return new SpeakerPlace(new DevicePos(x, y, z), kind);
+		return at(x, y, z, kind, OutputChannel.BOTH);
+	}
+
+	private static SpeakerPlace at(int x, int y, int z, SpeakerKind kind, OutputChannel channel) {
+		return new SpeakerPlace(new DevicePos(x, y, z), kind, channel);
 	}
 
 	private static SpeakerPlace sub(int x, int y, int z) {
@@ -52,6 +57,15 @@ class SpeakerGroupsTest {
 		List<Group> groups = SpeakerGroups.of(List.of(
 			sub(0, 0, 0), at(0, 1, 0, SpeakerKind.RUBBER_TOP), at(1, 1, 0, SpeakerKind.MOLDED_TOP)));
 		assertEquals(List.of(1, 1, 1), counts(groups));
+	}
+
+	@Test
+	void differentChannelsNeverGroup() {
+		SpeakerKind top = SpeakerKind.RUBBER_TOP;
+		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(
+			at(0, 0, 0, top, OutputChannel.LEFT), at(1, 0, 0, top, OutputChannel.RIGHT)))));
+		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(
+			at(0, 0, 0, top, OutputChannel.LEFT), at(1, 0, 0, top, OutputChannel.LEFT)))));
 	}
 
 	@Test

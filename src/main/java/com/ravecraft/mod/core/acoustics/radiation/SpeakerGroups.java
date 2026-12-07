@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Splits the speakers of a player into groups: speakers of the same model that touch by a face, within a box of at most
+ * Splits the speakers of a player into groups: speakers of the same model and channel that touch by a face, within a box of at most
  * {@link #MAX_SIDE} blocks per side. A group is heard as one bigger speaker.
  */
 public final class SpeakerGroups {
@@ -187,7 +187,8 @@ public final class SpeakerGroups {
 		DevicePos p = from.pos();
 		DevicePos at = new DevicePos(p.x() + step[0], p.y() + step[1], p.z() + step[2]);
 		SpeakerPlace found = byPos.get(at);
-		boolean usable = found != null && found.kind() == from.kind() && !taken.containsKey(at);
+		boolean usable = found != null && found.kind() == from.kind()
+			&& found.channel() == from.channel() && !taken.containsKey(at);
 		return usable ? found : null;
 	}
 }

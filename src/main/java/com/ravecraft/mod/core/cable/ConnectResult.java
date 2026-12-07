@@ -13,5 +13,7 @@ public enum ConnectResult {
 	/** Both ends already have their own media player. */
 	TWO_PLAYERS,
 	/** The media player would drive too many speakers. */
-	TOO_MANY
+	TOO_MANY,
+	/** The cable would hold more clips than the server allows. */
+	TOO_MANY_CLIPS
 }

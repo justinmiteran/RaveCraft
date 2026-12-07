@@ -3,6 +3,7 @@ package com.ravecraft.mod.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,14 +29,16 @@ public final class CableMesh {
 	public static final Identifier TEXTURE = RaveCraft.id("textures/entity/cable.png");
 	/** The colour of a cable that was never dyed, as its icon shows it. */
 	public static final int UNDYED = 0x484B56;
-	private static final float PIXEL = 1F / 16;
+	/** One pixel, in blocks. */
+	static final float PIXEL = (float) Pixels.ONE;
 	private static final float HALF_WIDTH = PIXEL / 2;
 	private static final float PLUG_HALF = 1.5F * PIXEL;
 	/** The depth of each of the plug's two parts, its body and its tip. */
 	private static final float PART_DEPTH = PIXEL;
 	/** How far the plug sticks out of its socket: its body and its tip. */
 	private static final double PLUG_LENGTH = 2 * PART_DEPTH;
-	private static final float TEXEL = 1F / 16;
+	/** One texel, in texture coordinates: the texture is 16 texels wide. */
+	static final float TEXEL = 1F / 16;
 	/** Where the texture keeps each face of the plug, in texels: x, y, width, height. */
 	private static final int[] TIP_END = {0, 8, 3, 3};
 	private static final int[] TIP_ACROSS = {4, 8, 3, 1};
@@ -46,7 +49,7 @@ public final class CableMesh {
 	private static final float SHEATH_TEXELS = 8;
 	private static final int SIDES = 4;
 	private static final int OPAQUE = 0xFF;
-	private static final int WHITE = 0xFFFFFFFF;
+	static final int WHITE = 0xFFFFFFFF;
 	private static final int BYTE = 0xFF;
 	private static final int RED_SHIFT = 16;
 	private static final int GREEN_SHIFT = 8;
@@ -174,7 +177,7 @@ public final class CableMesh {
 		return from.add(out.getStepX() * distance, out.getStepY() * distance, out.getStepZ() * distance);
 	}
 
-	private static RenderType renderType() {
+	static RenderType renderType() {
 		return RenderTypes.entitySolid(TEXTURE);
 	}
 
@@ -392,7 +395,7 @@ public final class CableMesh {
 	public record Paint(int light, int color, Vector3f normal) {
 	}
 
-	private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vector3f at, float u, float v, Paint paint) {
+	static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vector3f at, float u, float v, Paint paint) {
 		int color = paint.color();
 		Vector3f normal = paint.normal();
 		buffer.addVertex(pose, at.x, at.y, at.z)
@@ -403,7 +406,7 @@ public final class CableMesh {
 				.setNormal(pose, normal.x, normal.y, normal.z);
 	}
 
-	private static Vector3f local(Vec point, Vec origin) {
+	static Vector3f local(Vec point, Vec origin) {
 		return new Vector3f((float) (point.x() - origin.x()), (float) (point.y() - origin.y()),
 				(float) (point.z() - origin.z()));
 	}

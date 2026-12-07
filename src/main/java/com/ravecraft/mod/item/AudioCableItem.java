@@ -2,6 +2,9 @@ package com.ravecraft.mod.item;
 
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.world.cable.CableGesture;
+import com.ravecraft.mod.world.cable.LocalCableClips;
+import com.ravecraft.mod.world.cable.LocalCableStart;
+import com.ravecraft.mod.world.cable.LooseCableGesture;
 import com.ravecraft.mod.world.cable.PendingCables;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,26 +41,70 @@ public class AudioCableItem extends Item {
 		return dye == null ? Segment.NO_COLOR : dye.rgb() & RGB;
 	}
 
-	/** Devices take the cable of a sneaking player too. Another block stops the click, which would cancel the cable. */
+	/**
+	 * Devices take the cable of a sneaking player. Another block takes a clip while a cable is started, on the client
+	 * too so that the other hand's item does not run after it; otherwise it stops a sneaking click, which would cancel
+	 * the cable.
+	 */
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Player player = context.getPlayer();
-		if (player == null || !player.isSecondaryUseActive()) {
+		if (player == null) {
 			return InteractionResult.PASS;
 		}
-		InteractionResult result = CableGesture.use(player, context.getItemInHand(), context.getClickedPos(),
-				context.getClickLocation());
-		return result == InteractionResult.PASS ? InteractionResult.FAIL : result;
+		if (player.isSecondaryUseActive()) {
+			InteractionResult result = CableGesture.use(player, context.getItemInHand(), context.getClickedPos(),
+					context.getClickLocation());
+			if (result != InteractionResult.PASS) {
+				return result;
+			}
+		}
+		if (player instanceof ServerPlayer server) {
+			InteractionResult result = onServer(server, context);
+			if (result != InteractionResult.PASS) {
+				return result;
+			}
+		}
+		return elsewhere(player, context);
 	}
 
-	/** A sneaking click in the air cancels the cable the player started. */
+	/** The server's side of a click on a block: a clip while a cable is started, else a clip aimed at. */
+	private static InteractionResult onServer(ServerPlayer player, UseOnContext context) {
+		if (PendingCables.of(player).isPresent()) {
+			return CableGesture.clip(player, context.getItemInHand(), context.getClickedPos(),
+					context.getClickedFace(), context.getClickLocation());
+		}
+		return LooseCableGesture.grab(player, context.getItemInHand(), context.getClickedPos(),
+				context.getClickedFace(), context.getClickLocation());
+	}
+
+	/**
+	 * A click that neither takes a device nor fixes a clip on the server: a sneaking one stops there; on the client,
+	 * one the server takes for a clip succeeds, so that the other hand is not tried after it.
+	 */
+	private static InteractionResult elsewhere(Player player, UseOnContext context) {
+		if (player.isSecondaryUseActive()) {
+			return InteractionResult.FAIL;
+		}
+		boolean clipsOnClient = !(player instanceof ServerPlayer)
+				&& (LocalCableStart.started(player, color(context.getItemInHand())) || aimsAClip(context));
+		return clipsOnClient ? InteractionResult.SUCCESS : InteractionResult.PASS;
+	}
+
+	/** Whether a click aims a clip this client knows, or near a loose end, which the server takes as it does. */
+	private static boolean aimsAClip(UseOnContext context) {
+		return LocalCableClips.near(context.getClickedPos(), context.getClickedFace(), context.getClickLocation())
+				|| LocalCableClips.nearLooseEnd(context.getLevel(), context.getClickLocation());
+	}
+
+	/** A sneaking click in the air leaves the cable the player started hanging, or cancels it when it has no clip. */
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (!player.isSecondaryUseActive()) {
 			return InteractionResult.PASS;
 		}
 		if (player instanceof ServerPlayer server) {
-			PendingCables.cancel(server);
+			PendingCables.pause(server);
 		}
 		return InteractionResult.SUCCESS;
 	}

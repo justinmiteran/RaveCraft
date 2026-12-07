@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.acoustics;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
 import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.EnumMap;
 import java.util.Map;
@@ -33,6 +34,7 @@ public record AcousticSettings(double rolloff, double fadeFraction, double audib
 	private static final Bound CUT_HZ = new Bound(20, 20_000);
 	private static final Bound CABLE_LENGTH = new Bound(1, 64);
 	private static final Bound LINKED_SPEAKERS = new Bound(1, 256);
+	private static final Bound CABLE_CLIPS = new Bound(0, Segment.MAX_CLIPS);
 
 	/** How much treble the air absorbs, in dB per block: the extra loss of the {@code air} medium. */
 	public double airAbsorptionDbPerBlock() {
@@ -56,7 +58,8 @@ public record AcousticSettings(double rolloff, double fadeFraction, double audib
 				occlusion.clamped(warn),
 				reverb.clamped(warn),
 				new CableLimits(CABLE_LENGTH.apply("maxCableLength", cables.maxLength(), warn),
-						(int) LINKED_SPEAKERS.apply("maxLinkedSpeakers", cables.maxSpeakers(), warn)));
+						(int) LINKED_SPEAKERS.apply("maxLinkedSpeakers", cables.maxSpeakers(), warn),
+						(int) CABLE_CLIPS.apply("maxCableClips", cables.maxClips(), warn)));
 	}
 
 	private DeviceProfiles clampedProfiles(Consumer<String> warn) {

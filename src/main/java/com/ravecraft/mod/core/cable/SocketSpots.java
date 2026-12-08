@@ -3,6 +3,8 @@ package com.ravecraft.mod.core.cable;
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.OptionalInt;
 
@@ -20,15 +22,12 @@ public final class SocketSpots {
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
 	private static final Spots HOME_SUB = new Spots(10.5, 5.5, 5, 14.5);
 
-	private static final Map<SpeakerKind, Spots> SPEAKERS = Map.of(
-			SpeakerKind.RUBBER_TOP, RUBBER_TOP, SpeakerKind.RUBBER_SUB, RUBBER_SUB,
-			SpeakerKind.MOLDED_TOP, MOLDED_TOP, SpeakerKind.MOLDED_SUB, MOLDED_SUB,
-			SpeakerKind.BOOKSHELF, BOOKSHELF, SpeakerKind.TOWER, TOWER, SpeakerKind.HOME_SUB, HOME_SUB);
+	private static final Map<SpeakerKind, Spots> SPEAKERS = speakers();
 
 	private SocketSpots() {
 	}
 
-	/** The sockets of a speaker; only the PA speakers have some. */
+	/** The sockets of a speaker, for the speakers that have cable sockets. */
 	private static Spots speaker(SpeakerKind kind) {
 		Spots spots = SPEAKERS.get(kind);
 		if (spots == null) {
@@ -82,5 +81,18 @@ public final class SocketSpots {
 			return OptionalInt.empty();
 		}
 		return OptionalInt.of(first <= second ? 0 : 1);
+	}
+
+	/** The sockets of every speaker that has cable sockets. */
+	private static Map<SpeakerKind, Spots> speakers() {
+		Map<SpeakerKind, Spots> speakers = new EnumMap<>(SpeakerKind.class);
+		speakers.put(SpeakerKind.RUBBER_TOP, RUBBER_TOP);
+		speakers.put(SpeakerKind.RUBBER_SUB, RUBBER_SUB);
+		speakers.put(SpeakerKind.MOLDED_TOP, MOLDED_TOP);
+		speakers.put(SpeakerKind.MOLDED_SUB, MOLDED_SUB);
+		speakers.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
+		speakers.put(SpeakerKind.TOWER, TOWER);
+		speakers.put(SpeakerKind.HOME_SUB, HOME_SUB);
+		return Collections.unmodifiableMap(speakers);
 	}
 }

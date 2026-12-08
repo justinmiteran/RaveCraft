@@ -201,6 +201,7 @@
   "message.ravecraft.tripod.blocked": "No room above",
   "message.ravecraft.tripod.not_one_top": "The tripod only moves a single top",
   "message.ravecraft.tripod.cable": "Cable too short",
+  "message.ravecraft.ground_only": "This speaker stands only on the ground",
   "message.ravecraft.sub_place": "A sub stands on the ground or on another sub",
   "tooltip.ravecraft.speaker.base": "%s W · range %s blocks · %s",
   "tooltip.ravecraft.speaker.base_short": "%s W · %s",

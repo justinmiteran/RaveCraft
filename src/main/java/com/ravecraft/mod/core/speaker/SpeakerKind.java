@@ -14,7 +14,7 @@ public enum SpeakerKind {
 	MOLDED_TOP("molded_top"),
 	/** The molded plastic sub: lows. */
 	MOLDED_SUB("molded_sub"),
-	/** The home bookshelf speaker: a small two-way passive-looking top. */
+	/** The home bookshelf speaker: a small two-way speaker. */
 	BOOKSHELF("bookshelf_speaker"),
 	/** The home tower speaker: a tall three-way floor speaker. */
 	TOWER("tower_speaker"),

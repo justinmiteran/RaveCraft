@@ -2,6 +2,7 @@ package com.ravecraft.mod.registry;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.TowerSpeakerBlock;
+import com.ravecraft.mod.core.speaker.HomeSpeakerOutline;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.item.LinkedSpeakerItem;
@@ -16,14 +17,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** The home speakers, one block per kind and wood, registered in the order of {@link HomeSpeakerWood#allBlockIds()}. */
+/**
+ * The home speakers, one block per kind and wood, registered in the order of {@link HomeSpeakerWood#allBlockIds()},
+ * each outlined by the bounding box of its model.
+ */
 public final class HomeSpeakerBlocks {
-	private static final List<SpeakerKind> REGISTERED =
-			List.of(SpeakerKind.BOOKSHELF, SpeakerKind.TOWER, SpeakerKind.HOME_SUB);
-	private static final VoxelShape BOOKSHELF = Block.box(4, 0, 3.5, 12, 14, 13);
-	private static final VoxelShape TOWER_LOWER = Block.box(4, 0, 4, 12, 16, 12.5);
-	private static final VoxelShape TOWER_UPPER = Block.box(4, 0, 4, 12, 8, 12.5);
-	private static final VoxelShape HOME_SUB = Block.box(2, 0, 2, 14, 13, 14.5);
 	private static final Map<String, Block> BLOCKS = registerAll();
 
 	private HomeSpeakerBlocks() {
@@ -40,7 +38,7 @@ public final class HomeSpeakerBlocks {
 	public static Block of(SpeakerKind kind, HomeSpeakerWood wood) {
 		Block block = BLOCKS.get(wood.blockId(kind));
 		if (block == null) {
-			throw new IllegalArgumentException("No home speaker registered for " + kind);
+			throw new IllegalArgumentException("No home speaker registered for the " + wood + " " + kind);
 		}
 		return block;
 	}
@@ -56,7 +54,7 @@ public final class HomeSpeakerBlocks {
 
 	private static Map<String, Block> registerAll() {
 		Map<String, Block> blocks = new LinkedHashMap<>();
-		for (SpeakerKind kind : REGISTERED) {
+		for (SpeakerKind kind : HomeSpeakerWood.homeKinds()) {
 			for (HomeSpeakerWood wood : HomeSpeakerWood.values()) {
 				blocks.put(wood.blockId(kind), register(kind, wood));
 			}
@@ -66,15 +64,20 @@ public final class HomeSpeakerBlocks {
 
 	private static Block register(SpeakerKind kind, HomeSpeakerWood wood) {
 		int color = wood.grilleColor();
+		HomeSpeakerOutline outline = HomeSpeakerOutline.of(kind, wood);
 		Function<BlockBehaviour.Properties, Block> block = switch (kind) {
-			case TOWER -> p -> new TowerSpeakerBlock(p.pushReaction(PushReaction.POPPED), TOWER_LOWER, TOWER_UPPER,
-					color);
-			case BOOKSHELF -> p -> new LinkedSpeakerBlock(p, kind, BOOKSHELF, color);
-			default -> p -> new LinkedSpeakerBlock(p, kind, HOME_SUB, color);
+			case TOWER -> p -> new TowerSpeakerBlock(p.pushReaction(PushReaction.POPPED), shape(outline.lowerHalf()),
+					shape(outline.upperHalf()), color);
+			default -> p -> new LinkedSpeakerBlock(p, kind, shape(outline), color);
 		};
 		return BlockRegistrar.register(wood.blockId(kind), block, ModBlockProperties.homeSpeaker(),
 				LinkedSpeakerItem::new,
 				new Item.Properties().component(ModDataComponents.GRILLE, true));
+	}
+
+	private static VoxelShape shape(HomeSpeakerOutline outline) {
+		return Block.box(outline.minX(), outline.minY(), outline.minZ(), outline.maxX(), outline.maxY(),
+				outline.maxZ());
 	}
 
 	/** Forces class loading, hence registration. */

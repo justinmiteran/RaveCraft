@@ -1,6 +1,7 @@
 package com.ravecraft.mod.core.acoustics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
@@ -11,6 +12,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class DeviceProfilesTest {
+	@Test
+	void everyKindHasADefaultProfile() {
+		for (SpeakerKind kind : SpeakerKind.values()) {
+			assertNotNull(DeviceProfiles.DEFAULT.of(kind), kind.name());
+		}
+	}
+
 	@ParameterizedTest
 	@CsvSource({"RUBBER_TOP, 111.8, 154", "RUBBER_SUB, 112.8, 173", "MOLDED_TOP, 113.0, 178", "MOLDED_SUB, 111.4, 149",
 			"BOOKSHELF, 102.0, 50", "TOWER, 108.0, 100", "HOME_SUB, 107.8, 97"})

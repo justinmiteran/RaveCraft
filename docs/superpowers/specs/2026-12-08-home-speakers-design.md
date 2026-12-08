@@ -29,14 +29,14 @@ Progression visée :
 | Id (un par bois, §5) | `ravecraft:<bois>_bookshelf_speaker` | `ravecraft:<bois>_tower_speaker` | `ravecraft:<bois>_home_sub` |
 | Taille | caisse **plus petite qu'un bloc** | 1,5 bloc de haut (bloc double, §4) | caisse **plus petite qu'un bloc** |
 | Pose | là où une tête pro peut se poser : sol, dessus d'un caisson, treillis, plaque du pied réglable | au sol seulement | au sol seulement, comme les caissons pro |
-| Forme (contour) | `box(4, 0, 3.5, 12, 14, 13)` | bas `box(4, 0, 4, 12, 16, 12.5)`, haut `box(4, 0, 4, 12, 8, 12.5)` | `box(2, 0, 2, 14, 13, 14.5)` |
+| Forme (contour) | la boîte englobante du modèle de son bois | celle du modèle de son bois, coupée à 16 px : bas de 0 à 16, haut au-dessus de 16, descendu d'un bloc (plafonné à 16) | la boîte englobante du modèle de son bois |
 | Joue | médiums et aigus, rien sous 70 Hz | toute la bande, basses un peu faibles | basses seules, de 35 à 120 Hz |
 | Fiche (`DeviceProfile`) | 40 W, 86 dB, rien sous 70 Hz | 100 W, 88 dB, basses −2 dB sous 60 Hz, toute la bande | 150 W, 86 dB, de 35 à 120 Hz |
 | Portée sur l'axe (mesurée, environ) | 50 blocs | 100 blocs | 97 blocs |
 | Haut-parleurs (`Cabinets`) | un petit boomer et un tweeter | deux boomers et un tweeter | un haut-parleur de 25 cm vers l'avant |
 
 - Toutes restent sous les têtes et caissons pro (150 à 350 W, 150 à 180 blocs) et proches de l'enceinte de soirée (120 W, environ 97 blocs).
-- L'étagère et le caisson de maison ne remplissent pas leur bloc, et leur forme de collision suit le contour du tableau.
+- L'étagère et le caisson de maison ne remplissent pas leur bloc, et leur forme de collision suit leur contour : la boîte englobante du modèle de chaque bois (§6).
 - Rien ne se pose sur une enceinte de maison.
 - Pas de diode à l'arrière. L'icône d'inventaire est le modèle 3D.
 - Les valeurs se règlent dans `config/ravecraft/server.json5`, comme celles des autres enceintes, et apparaissent dans l'infobulle (détail avec Maj).
@@ -56,7 +56,7 @@ Elles se comportent comme les têtes et caissons actuels :
 ## 4. La colonne, bloc double
 
 - `TowerSpeakerBlock`, bloc double sur le modèle des portes : propriété de moitié (bas, haut). Un piston la fait sauter.
-- La **moitié basse** porte tout : block entity, prises, son, grille. La **moitié haute** ne fait qu'un demi-bloc (contour du tableau §2) et renvoie les clics (grille, câbles, testeur) vers la moitié basse.
+- La **moitié basse** porte tout : block entity, prises, son, grille. La **moitié haute** ne fait qu'un demi-bloc (la partie du contour au-dessus du bloc bas, §2) et renvoie les clics (grille, câbles, testeur) vers la moitié basse.
 - Pose refusée si la place au-dessus n'est pas libre (remplaçable) ou si le bloc dessous n'est pas un sol accepté par `StackRules`.
 - Casser une moitié casse l'autre ; un seul objet tombe (avec sa grille), rien en créatif. Les câbles branchés laissent des bouts libres, comme pour toute enceinte cassée.
 - Le son part du centre de la caisse, à 0,25 bloc au-dessus du centre du bloc bas (`SpeakerKind.centreLift()`). La moitié haute n'a pas de matière acoustique. Le testeur de réseau l'encadre sur toute sa hauteur.
@@ -77,7 +77,7 @@ Recettes à l'établi, sans nouveau composant. La caisse demande les **planches 
 La grille est un ingrédient, pas un résultat : l'enceinte fabriquée prend la couleur par défaut de son bois (§6), quelle que soit la grille utilisée. Une grille non teinte remise sur l'enceinte prend la couleur du bois. Les formes exactes des recettes sont fixées dans le plan.
 
 - Noms : le bois puis le modèle, sur le modèle des noms vanilla, par exemple « Enceinte d'étagère en chêne » / « Oak Bookshelf Speaker », « Enceinte colonne en sapin » / « Spruce Tower Speaker », « Caisson de maison en cerisier » / « Cherry Home Subwoofer ».
-- Onglet créatif : entre l'enceinte de soirée et les têtes pro.
+- Onglet créatif : après le lecteur multimédia (qui suit l'enceinte de soirée) et avant les têtes pro.
 - Outil : caisses en bois, donc `mineable/axe` (les enceintes pro sont à la pioche).
 - Tags communs : aucun. `ConventionalItemTags` et `ConventionalBlockTags` (fabric-convention-tags-v2 4.10.5, branche 26.3) n'ont pas de tag pour les enceintes ou le matériel audio ; les enceintes reliées actuelles n'en ont pas non plus.
 
@@ -88,7 +88,8 @@ Sources de travail : `art/proposals/home-speakers/` (`designs.py`, `grilles.py`,
 Base commune :
 
 - Caisse aux tons des planches du bois, avec du grain, sans contour noir. La façade reprend le même bois dans un ton plus clair, avec un cadre d'un pixel. Le dos est dans le même bois, avec une plaque de prises en acier.
-- Façades de largeur paire et centrées : 8 px pour l'étagère et la colonne, 12 px pour le caisson. L'étagère et le caisson ne remplissent pas leur bloc, et la colonne monte à 1,5 bloc (tailles exactes dans `designs.py`).
+- Façades de largeur paire et centrées : 8 px pour l'étagère et la colonne, 12 px pour le caisson. L'étagère et le caisson ne remplissent pas leur bloc, et la colonne monte à 1,5 bloc (tailles exactes dans `tools/textures/home_speakers.py`).
+- Le contour de chaque enceinte est la boîte englobante de son modèle, bois par bois : le tableau `HomeSpeakerOutline` (`core`), que `HomeSpeakerOutlineTest` compare aux modèles écrits par `home_speakers.py`.
 - Chaque bois a **ses propres haut-parleurs**, visibles quand la grille est retirée :
 
 | Bois | Style |
@@ -119,19 +120,21 @@ Grille :
   - `HomeSpeakerWood` : les 12 bois, avec leur id, leur couleur de grille par défaut et leur style ; les 36 ids en sont déduits ;
   - `DeviceProfile` et `DeviceProfiles` : les trois fiches, lues et écrites dans `server.json5` ;
   - `Cabinets` : caisses et haut-parleurs ;
-  - `StackRules` : colonne et caisson au sol seulement, étagère là où une tête pro se pose, rien sur une enceinte de maison ;
+  - `HomeSpeakerOutline` : le contour de chaque enceinte, la boîte englobante de son modèle ;
+  - `StackRules` : colonne et caisson au sol seulement (`groundOnly`, qui choisit aussi le message de refus « Cette enceinte se pose seulement au sol »), étagère là où une tête pro se pose, rien sur une enceinte de maison ;
   - `OutputChannel` : le caisson de maison est un caisson (somme en stéréo) ;
   - `SocketSpots` : place des prises de chaque modèle (moitié basse pour la colonne).
-- Jeu : étagère et caisson en `LinkedSpeakerBlock` avec leur forme ; colonne en `TowerSpeakerBlock` ; les 36 variantes enregistrées en boucle sur `HomeSpeakerWood` dans `ModBlocks.linkedSpeakers()` et l'onglet créatif ; le groupe compare le modèle, jamais le bois.
+- Jeu : étagère et caisson en `LinkedSpeakerBlock` avec leur forme ; colonne en `TowerSpeakerBlock` ; les 36 variantes enregistrées dans `HomeSpeakerBlocks`, en boucle sur `HomeSpeakerWood.homeKinds()` puis les bois, chacune avec son contour `HomeSpeakerOutline` ; `ModBlocks.linkedSpeakers()` et l'onglet créatif les prennent dans `HomeSpeakerBlocks.all()` ; le groupe compare le modèle, jamais le bois.
 - Assets : modèles Blockbench (`art/models`), textures générées par `tools/textures/`, datagen (modèles, blockstates, butin, recettes, tags d'outil), traductions `en_us` et `fr_fr`.
 
 ## 8. Tests
 
-- JUnit : 36 ids uniques déduits des bois, couleur de grille par défaut de chaque bois ; fiches et portées des trois modèles ; directivité (`Cabinets`, motif calculé) ; règles de pose et de groupe ; somme gauche + droite du caisson de maison ; place des prises ; lecture et écriture des réglages.
+- JUnit : 36 ids uniques déduits des bois, couleur de grille par défaut de chaque bois ; fiches et portées des trois modèles ; directivité (`Cabinets`, motif calculé) ; règles de pose et de groupe ; somme gauche + droite du caisson de maison ; place des prises ; contour de chaque bois égal à la boîte englobante de son modèle ; chaque modèle a une caisse et une fiche ; lecture et écriture des réglages.
 - GameTests :
   - colonne : pose, place du dessus occupée (refus), casse par le haut et par le bas, un seul objet tombé ;
   - colonne et caisson refusés sur le pied, étagère acceptée ;
-  - un câble branché sur une colonne (prise de la moitié basse) ;
+  - un câble branché sur une colonne (prise de la moitié basse), aussi d'un clic accroupi sur la moitié haute ;
+  - colonne refusée quand une attache de câble occupe la case du dessus ;
   - une chaîne lecteur → étagère → colonne → caisson de maison envoie le son aux trois ;
   - grille retirée puis remise ; une enceinte fraîchement posée a la grille de la couleur de son bois ;
   - une étagère en chêne et une en sapin côte à côte, câblées, forment un groupe de 2 (`mixedWoodsGroup`) ;

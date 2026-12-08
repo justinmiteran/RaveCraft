@@ -6,8 +6,12 @@ import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
+import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.ClipFace;
+import com.ravecraft.mod.core.cable.ConnectResult;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
@@ -196,6 +200,16 @@ public class TowerSpeakerGameTest {
 
 	@GameTest
 	public void cableOnTheUpperHalf(GameTestHelper h) {
+		cableOnTheUpperHalf(h, false);
+	}
+
+	@GameTest
+	public void sneakingCableOnTheUpperHalf(GameTestHelper h) {
+		cableOnTheUpperHalf(h, true);
+	}
+
+	/** A cable from a media player, ended by a click on the tower's upper half, plugs into its lower half. */
+	private static void cableOnTheUpperHalf(GameTestHelper h, boolean sneaking) {
 		place(h, POS);
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, OTHER);
 		ServerPlayer player = Clicks.player(h);
@@ -204,8 +218,28 @@ public class TowerSpeakerGameTest {
 		BlockPos lower = h.absolutePos(POS);
 		CableDevice device = (CableDevice) h.getLevel().getBlockEntity(lower);
 		Vec spot = SocketSpots.of(device.device().orElseThrow(), CableDevice.pos(lower), 0);
-		Clicks.clickAt(h, player, lower.above(), new Vec3(spot.x(), spot.y(), spot.z()), stack, false);
+		Clicks.clickAt(h, player, lower.above(), new Vec3(spot.x(), spot.y(), spot.z()), stack, sneaking);
 		h.assertTrue(CableGestureGameTest.at(h, POS, 0).isPresent(), "plugged into the lower half");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void refusedUnderAClip(GameTestHelper h) {
+		h.setBlock(POS.below(), Blocks.STONE);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, OTHER);
+		BlockPos host = h.absolutePos(POS.above(2));
+		h.getLevel().setBlock(host, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+		Clip clip = new Clip(CableDevice.pos(host), ClipFace.DOWN,
+				new Vec(host.getX() + 0.5, host.getY() - Pixels.ONE, host.getZ() + 0.5));
+		ConnectResult left = CableNetworkGameTest.network(h).leave(h.absolutePos(OTHER), 0, Segment.NO_COLOR,
+				List.of(clip));
+		h.assertValueEqual(left, ConnectResult.CONNECTED, "cable left hanging");
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = new ItemStack(tower());
+		click(h, player, POS.below(), stack, false);
+		h.assertBlockPresent(Blocks.AIR, POS);
+		h.assertValueEqual(stack.getCount(), 1, "stack kept");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}

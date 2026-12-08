@@ -11,16 +11,7 @@ import java.util.Map;
  * @param byKind the data sheets, one per kind
  */
 public record DeviceProfiles(Map<SpeakerKind, DeviceProfile> byKind) {
-	private static final Map<SpeakerKind, DeviceProfile> DEFAULTS = Map.of(
-			SpeakerKind.PORTABLE, DeviceProfile.PORTABLE,
-			SpeakerKind.PARTY, DeviceProfile.PARTY,
-			SpeakerKind.RUBBER_TOP, DeviceProfile.RUBBER_TOP,
-			SpeakerKind.RUBBER_SUB, DeviceProfile.RUBBER_SUB,
-			SpeakerKind.MOLDED_TOP, DeviceProfile.MOLDED_TOP,
-			SpeakerKind.MOLDED_SUB, DeviceProfile.MOLDED_SUB,
-				SpeakerKind.BOOKSHELF, DeviceProfile.BOOKSHELF,
-				SpeakerKind.TOWER, DeviceProfile.TOWER,
-				SpeakerKind.HOME_SUB, DeviceProfile.HOME_SUB);
+	private static final Map<SpeakerKind, DeviceProfile> DEFAULTS = defaults();
 	/** The data sheets of a server that changed nothing. */
 	public static final DeviceProfiles DEFAULT = new DeviceProfiles(DEFAULTS);
 
@@ -56,5 +47,20 @@ public record DeviceProfiles(Map<SpeakerKind, DeviceProfile> byKind) {
 		Map<SpeakerKind, DeviceProfile> all = new EnumMap<>(byKind);
 		all.put(kind, profile);
 		return new DeviceProfiles(all);
+	}
+
+	/** The data sheet of every kind, as shipped. */
+	private static Map<SpeakerKind, DeviceProfile> defaults() {
+		Map<SpeakerKind, DeviceProfile> defaults = new EnumMap<>(SpeakerKind.class);
+		defaults.put(SpeakerKind.PORTABLE, DeviceProfile.PORTABLE);
+		defaults.put(SpeakerKind.PARTY, DeviceProfile.PARTY);
+		defaults.put(SpeakerKind.RUBBER_TOP, DeviceProfile.RUBBER_TOP);
+		defaults.put(SpeakerKind.RUBBER_SUB, DeviceProfile.RUBBER_SUB);
+		defaults.put(SpeakerKind.MOLDED_TOP, DeviceProfile.MOLDED_TOP);
+		defaults.put(SpeakerKind.MOLDED_SUB, DeviceProfile.MOLDED_SUB);
+		defaults.put(SpeakerKind.BOOKSHELF, DeviceProfile.BOOKSHELF);
+		defaults.put(SpeakerKind.TOWER, DeviceProfile.TOWER);
+		defaults.put(SpeakerKind.HOME_SUB, DeviceProfile.HOME_SUB);
+		return Collections.unmodifiableMap(defaults);
 	}
 }

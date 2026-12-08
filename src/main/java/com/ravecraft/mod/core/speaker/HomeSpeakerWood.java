@@ -87,6 +87,15 @@ public enum HomeSpeakerWood {
 	}
 
 	/**
+	 * The home speaker kinds: bookshelf, tower, then home sub.
+	 *
+	 * @return the immutable list of kinds
+	 */
+	public static List<SpeakerKind> homeKinds() {
+		return HOME_KINDS;
+	}
+
+	/**
 	 * Every home speaker block id: bookshelves, then towers, then subs, each in wood order.
 	 *
 	 * @return the immutable list of ids

@@ -201,6 +201,7 @@
   "message.ravecraft.tripod.blocked": "Pas de place au-dessus",
   "message.ravecraft.tripod.not_one_top": "Le trépied ne déplace qu'une seule tête",
   "message.ravecraft.tripod.cable": "Câble trop court",
+  "message.ravecraft.ground_only": "Cette enceinte se pose seulement au sol",
   "message.ravecraft.sub_place": "Un caisson se pose au sol ou sur un caisson",
   "tooltip.ravecraft.speaker.base": "%s W · portée %s blocs · %s",
   "tooltip.ravecraft.speaker.base_short": "%s W · %s",

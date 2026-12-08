@@ -59,6 +59,9 @@ public class HomeSpeakerGameTest {
 		}
 		h.assertFalse(grille.isEmpty(), "grille taken");
 		h.assertValueEqual(grille.get(DataComponents.DYED_COLOR).rgb() & RGB, CHERRY_PINK, "grille colour");
+		click(h, player, POS, new ItemStack(ModItems.SPEAKER_GRILLE), false);
+		h.assertValueEqual(h.getBlockEntity(POS, LinkedSpeakerBlockEntity.class).fabricColor() & RGB, CHERRY_PINK,
+				"an undyed grille takes the wood colour");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
@@ -104,6 +107,12 @@ public class HomeSpeakerGameTest {
 				new ItemStack(ModItems.AMPLIFIER_BOARD), new ItemStack(ModItems.FEMALE_CONNECTOR), bamboo);
 		h.assertTrue(homeSub.is(HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, HomeSpeakerWood.BAMBOO).asItem()),
 				"bamboo home sub");
+		ItemStack cherry = new ItemStack(Items.CHERRY_PLANKS);
+		ItemStack woofer = new ItemStack(ModItems.WOOFER);
+		ItemStack tower = craft(h, cherry, grille, cherry, woofer, new ItemStack(ModItems.AMPLIFIER_BOARD), woofer,
+				new ItemStack(ModItems.HORN_DRIVER), new ItemStack(ModItems.FEMALE_CONNECTOR), cherry);
+		h.assertTrue(tower.is(HomeSpeakerBlocks.of(SpeakerKind.TOWER, HomeSpeakerWood.CHERRY).asItem()),
+				"cherry tower speaker");
 		h.succeed();
 	}
 

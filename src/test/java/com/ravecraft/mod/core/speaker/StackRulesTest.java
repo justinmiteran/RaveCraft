@@ -27,4 +27,10 @@ class StackRulesTest {
 	void whatASpeakerOffersAbove(SpeakerKind kind, StackRules.Support offered) {
 		assertEquals(offered, StackRules.supportOf(kind));
 	}
+
+	@ParameterizedTest
+	@CsvSource({"TOWER, true", "HOME_SUB, true", "BOOKSHELF, false", "RUBBER_SUB, false", "MOLDED_TOP, false"})
+	void groundOnlySpeakers(SpeakerKind kind, boolean groundOnly) {
+		assertEquals(groundOnly, StackRules.groundOnly(kind));
+	}
 }

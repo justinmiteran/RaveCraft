@@ -27,11 +27,20 @@ public final class StackRules {
 	 * @return true when it may stand there
 	 */
 	public static boolean accepts(SpeakerKind kind, Support below) {
-		return switch (kind) {
-			case TOWER, HOME_SUB -> below == Support.GROUND;
-			case BOOKSHELF -> below != Support.NONE;
-			default -> acceptsPa(kind, below);
-		};
+		if (groundOnly(kind)) {
+			return below == Support.GROUND;
+		}
+		return kind == SpeakerKind.BOOKSHELF ? below != Support.NONE : acceptsPa(kind, below);
+	}
+
+	/**
+	 * Whether a speaker stands only on the ground.
+	 *
+	 * @param kind the kind of speaker
+	 * @return true for the tower and the home sub
+	 */
+	public static boolean groundOnly(SpeakerKind kind) {
+		return kind == SpeakerKind.TOWER || kind == SpeakerKind.HOME_SUB;
 	}
 
 	private static boolean acceptsPa(SpeakerKind kind, Support below) {

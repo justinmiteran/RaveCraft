@@ -2,6 +2,8 @@ package com.ravecraft.mod.core.acoustics.radiation;
 
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -45,11 +47,7 @@ public final class Cabinets {
 	private static final Cabinet HOME_SUB = new Cabinet(0.75, 0.6875, 0.75,
 			List.of(new Driver(0, 0, 0, 0, 0, 0.125, 0, 120)));
 
-	private static final Map<SpeakerKind, Cabinet> BY_KIND = Map.of(
-			SpeakerKind.PORTABLE, PORTABLE, SpeakerKind.PARTY, PARTY,
-			SpeakerKind.RUBBER_TOP, RUBBER_TOP, SpeakerKind.RUBBER_SUB, RUBBER_SUB,
-			SpeakerKind.MOLDED_TOP, MOLDED_TOP, SpeakerKind.MOLDED_SUB, MOLDED_SUB,
-			SpeakerKind.BOOKSHELF, BOOKSHELF, SpeakerKind.TOWER, TOWER, SpeakerKind.HOME_SUB, HOME_SUB);
+	private static final Map<SpeakerKind, Cabinet> BY_KIND = byKind();
 
 	private Cabinets() {
 	}
@@ -72,5 +70,20 @@ public final class Cabinets {
 			drivers.add(new Driver(azimuth, 0, 0, 0, 0, PORTABLE_TWEETER_RADIUS, PORTABLE_CROSSOVER_HZ, 0));
 		}
 		return drivers;
+	}
+
+	/** The cabinet of every kind. */
+	private static Map<SpeakerKind, Cabinet> byKind() {
+		Map<SpeakerKind, Cabinet> byKind = new EnumMap<>(SpeakerKind.class);
+		byKind.put(SpeakerKind.PORTABLE, PORTABLE);
+		byKind.put(SpeakerKind.PARTY, PARTY);
+		byKind.put(SpeakerKind.RUBBER_TOP, RUBBER_TOP);
+		byKind.put(SpeakerKind.RUBBER_SUB, RUBBER_SUB);
+		byKind.put(SpeakerKind.MOLDED_TOP, MOLDED_TOP);
+		byKind.put(SpeakerKind.MOLDED_SUB, MOLDED_SUB);
+		byKind.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
+		byKind.put(SpeakerKind.TOWER, TOWER);
+		byKind.put(SpeakerKind.HOME_SUB, HOME_SUB);
+		return Collections.unmodifiableMap(byKind);
 	}
 }

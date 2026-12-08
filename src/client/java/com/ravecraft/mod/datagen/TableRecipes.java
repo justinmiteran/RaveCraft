@@ -86,7 +86,7 @@ final class TableRecipes extends KeyedRecipes {
 		dyedItem(ModItems.AUDIO_CABLE, "audio_cable_dye");
 	}
 
-	/** The bookshelf speakers and the home subs, of each wood. */
+	/** The bookshelf speakers, the towers and the home subs, of each wood. */
 	private void homeSpeakers() {
 		Key grille = key(ModItems.SPEAKER_GRILLE);
 		for (HomeSpeakerWood wood : HomeSpeakerWood.values()) {

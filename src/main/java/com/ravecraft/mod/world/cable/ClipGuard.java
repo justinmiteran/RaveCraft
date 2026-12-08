@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.ClipCover;
+import com.ravecraft.mod.world.ClientSide;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,7 +28,7 @@ public final class ClipGuard {
 			return false;
 		}
 		if (!(context.getLevel() instanceof ServerLevel level)) {
-			return LocalCableClips.covers(context.getClickedPos());
+			return ClientSide.of(context.getLevel()).localCables().covers(context.getClickedPos());
 		}
 		boolean covered = ClipCover.covered(CableNetwork.get(level).graph(), CableDevice.pos(context.getClickedPos()));
 		if (covered && context.getPlayer() instanceof ServerPlayer player) {

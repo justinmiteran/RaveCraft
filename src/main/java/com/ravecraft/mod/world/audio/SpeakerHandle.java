@@ -1,6 +1,7 @@
 package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collection;
 import java.util.List;
@@ -47,6 +48,24 @@ public interface SpeakerHandle {
 	 * @param data the new data
 	 */
 	void setData(SpeakerData data);
+
+	/**
+	 * Its queue, read where it lives.
+	 *
+	 * @return the queue
+	 */
+	default SpeakerQueue queue() {
+		return data().queue();
+	}
+
+	/**
+	 * Writes its queue where it lives; its open screens are marked dirty.
+	 *
+	 * @param queue the new queue
+	 */
+	default void setQueue(SpeakerQueue queue) {
+		setData(data().withQueue(queue));
+	}
 
 	/**
 	 * Which kind of speaker it is, which picks its acoustic profile: from its block, or from its item.

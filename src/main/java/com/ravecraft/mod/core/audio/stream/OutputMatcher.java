@@ -1,7 +1,6 @@
 package com.ravecraft.mod.core.audio.stream;
 
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -18,20 +17,12 @@ public final class OutputMatcher {
 	}
 
 	/**
-	 * Where a speaker is and what it is.
-	 *
-	 * @param pos its block
-	 * @param kind its model
-	 */
-	public record Place(DevicePos pos, SpeakerKind kind) {}
-
-	/**
 	 * A speaker with its output number.
 	 *
 	 * @param output its number
 	 * @param place the speaker
 	 */
-	public record Placed(int output, Place place) {}
+	public record Placed(int output, SpeakerPlace place) {}
 
 	/**
 	 * Numbers the speakers {@code now}: same place first, then the same model one block straight up or down, then
@@ -41,7 +32,7 @@ public final class OutputMatcher {
 	 * @param now the speakers told now, in order
 	 * @return the speakers now, in the same order, with their numbers
 	 */
-	public static List<Placed> match(List<Placed> before, List<Place> now) {
+	public static List<Placed> match(List<Placed> before, List<SpeakerPlace> now) {
 		List<Placed> left = new ArrayList<>(before);
 		int[] outputs = new int[now.size()];
 		for (int i = 0; i < outputs.length; i++) {
@@ -61,13 +52,13 @@ public final class OutputMatcher {
 	}
 
 	/** Whether a place is {@code place}'s model one block above or below it. */
-	private static Predicate<Place> raised(Place place) {
+	private static Predicate<SpeakerPlace> raised(SpeakerPlace place) {
 		return other -> other.kind() == place.kind() && other.pos().x() == place.pos().x()
 				&& other.pos().z() == place.pos().z() && Math.abs(other.pos().y() - place.pos().y()) == 1;
 	}
 
 	/** Takes out of {@code left} the first speaker whose place passes {@code test}, and returns its number. */
-	private static int take(List<Placed> left, Predicate<Place> test) {
+	private static int take(List<Placed> left, Predicate<SpeakerPlace> test) {
 		Iterator<Placed> it = left.iterator();
 		while (it.hasNext()) {
 			Placed placed = it.next();

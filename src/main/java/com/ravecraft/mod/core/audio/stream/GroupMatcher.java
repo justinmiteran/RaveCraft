@@ -1,9 +1,9 @@
 package com.ravecraft.mod.core.audio.stream;
 
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
-import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
 import com.ravecraft.mod.core.audio.stream.OutputMatcher.Placed;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -107,7 +107,7 @@ public final class GroupMatcher {
 			}
 		}
 		List<Integer> indexes = new ArrayList<>();
-		List<Place> places = new ArrayList<>();
+		List<SpeakerPlace> places = new ArrayList<>();
 		for (int i = 0; i < outputs.length; i++) {
 			if (outputs[i] == NONE && now.get(i).count() == 1) {
 				indexes.add(i);

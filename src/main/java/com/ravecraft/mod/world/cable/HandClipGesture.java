@@ -1,6 +1,7 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.core.cable.ClipLoss;
+import com.ravecraft.mod.world.ClientSide;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,14 +31,14 @@ public final class HandClipGesture {
 		if (player instanceof ServerPlayer server) {
 			return unclip(server, hit);
 		}
-		boolean aimed = LocalCableClips.near(hit.getBlockPos(), hit.getDirection(), hit.getLocation());
+		boolean aimed = ClientSide.of(player.level()).localCables().near(hit.getBlockPos(), hit.getDirection(), hit.getLocation());
 		return aimed ? InteractionResult.SUCCESS : InteractionResult.PASS;
 	}
 
 	private static InteractionResult unclip(ServerPlayer player, BlockHitResult hit) {
 		CableNetwork network = CableNetwork.get(player.level());
-		Optional<ClipLoss> loss = network.clipAt(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
-				.flatMap(clip -> network.unclip(clip, player.isShiftKeyDown()));
+		Optional<ClipLoss> loss = network.aimedClips().at(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
+				.flatMap(clip -> network.aimedClips().unclip(clip, player.isShiftKeyDown()));
 		loss.filter(lost -> lost.dropped() > 0)
 				.ifPresent(lost -> CableGesture.give(player, CableDrops.stack(lost.color(), lost.dropped())));
 		return loss.isPresent() ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;

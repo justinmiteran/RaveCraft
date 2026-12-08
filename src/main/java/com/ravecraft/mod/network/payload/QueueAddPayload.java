@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.world.audio.SpeakerCommands.NewEntry;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.UUID;
@@ -15,17 +16,15 @@ public record QueueAddPayload(UUID speakerId, List<NewEntry> entries) implements
 	public static final int MAX_TITLE = 128;
 
 	/** A track to add: its id and its title. */
-	public record NewEntry(UUID entryId, String title) {
-		public static final StreamCodec<ByteBuf, NewEntry> CODEC = StreamCodec.composite(
-				UUIDUtil.STREAM_CODEC, NewEntry::entryId,
-				ByteBufCodecs.stringUtf8(MAX_TITLE), NewEntry::title,
-				NewEntry::new);
-	}
+	public static final StreamCodec<ByteBuf, NewEntry> NEW_ENTRY_CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, NewEntry::entryId,
+			ByteBufCodecs.stringUtf8(MAX_TITLE), NewEntry::title,
+			NewEntry::new);
 
 	public static final Type<QueueAddPayload> TYPE = new Type<>(RaveCraft.id("queue_add"));
 	public static final StreamCodec<ByteBuf, QueueAddPayload> CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, QueueAddPayload::speakerId,
-			NewEntry.CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)), QueueAddPayload::entries,
+			NEW_ENTRY_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)), QueueAddPayload::entries,
 			QueueAddPayload::new);
 
 	/** Copies {@code entries}. */

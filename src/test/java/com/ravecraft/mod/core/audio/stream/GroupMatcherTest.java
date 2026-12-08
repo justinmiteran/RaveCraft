@@ -8,19 +8,19 @@ import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Result;
-import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class GroupMatcherTest {
-	private static Place at(int x, int y, int z) {
-		return new Place(new DevicePos(x, y, z), SpeakerKind.RUBBER_TOP);
+	private static SpeakerPlace at(int x, int y, int z) {
+		return new SpeakerPlace(new DevicePos(x, y, z), SpeakerKind.RUBBER_TOP);
 	}
 
-	private static List<Group> groups(Place... places) {
+	private static List<Group> groups(SpeakerPlace... places) {
 		return SpeakerGroups.of(List.of(places));
 	}
 

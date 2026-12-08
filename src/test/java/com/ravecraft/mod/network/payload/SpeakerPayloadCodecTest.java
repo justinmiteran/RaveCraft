@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.ravecraft.mod.core.queue.RepeatMode;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
-import com.ravecraft.mod.network.payload.SpeakerStatePayload.StateEntry;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
+import com.ravecraft.mod.world.audio.SpeakerState.Entry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -32,10 +32,10 @@ class SpeakerPayloadCodecTest {
 		return decoded;
 	}
 
-	private static List<StateEntry> entries(int count) {
-		List<StateEntry> list = new ArrayList<>();
+	private static List<Entry> entries(int count) {
+		List<Entry> list = new ArrayList<>();
 		for (int i = 0; i < count; i++) {
-			list.add(new StateEntry(UUID.randomUUID(), "Alex", "track " + i, i % 2 == 0, 1000L * i));
+			list.add(new Entry(UUID.randomUUID(), "Alex", "track " + i, i % 2 == 0, 1000L * i));
 		}
 		return list;
 	}

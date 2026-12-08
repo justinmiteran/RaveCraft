@@ -14,7 +14,7 @@ import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.RepeatMode;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.network.SpeakerNetwork;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
@@ -29,7 +29,7 @@ import net.minecraft.world.level.ChunkPos;
 
 public class SpeakerPlayerGameTest {
 	private static void command(GameTestHelper h, ServerPlayer player, BlockPos pos, Command command, long value) {
-		SpeakerCommands.command(player, Speakers.idAt(h, pos), command, Optional.empty(), value);
+		SpeakerCommands.command(player, Speakers.idAt(h, pos), command, value);
 	}
 
 	/** Makes entry {@code index} current at {@code positionMs} without playing, optionally with a known duration. */
@@ -49,12 +49,12 @@ public class SpeakerPlayerGameTest {
 		ServerPlayer owner = online(h, 2);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(2));
 		UUID second = entryId(h, 1);
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		int first = sessionId(h, pos);
-		SpeakerPlayback.onStreamClose(owner, first, true);
+		SpeakerPlayback.of(h.getLevel().getServer()).onStreamClose(owner, first, true);
 		h.assertValueEqual(queue(h).entries().size(), 2, "played entry kept");
 		h.assertValueEqual(queue(h).current(), Optional.of(second), "next");
-		h.assertTrue(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "playing");
+		h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "playing");
 		h.assertTrue(sessionId(h, pos) != first, "new session");
 		finish(h, pos, owner);
 	}
@@ -66,11 +66,11 @@ public class SpeakerPlayerGameTest {
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(2));
 		UUID second = entryId(h, 1);
 		command(h, owner, pos, Command.REPEAT, RepeatMode.OFF.ordinal());
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY, Optional.empty());
-		SpeakerPlayback.onStreamClose(owner, sessionId(h, pos), true);
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
+		SpeakerPlayback.of(h.getLevel().getServer()).onStreamClose(owner, sessionId(h, pos), true);
 		h.assertValueEqual(queue(h).current(), Optional.of(second), "second");
-		SpeakerPlayback.onStreamClose(owner, sessionId(h, pos), true);
-		h.assertFalse(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "paused after the last");
+		SpeakerPlayback.of(h.getLevel().getServer()).onStreamClose(owner, sessionId(h, pos), true);
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "paused after the last");
 		h.assertValueEqual(queue(h).current(), Optional.of(second), "cursor on the last");
 		h.assertValueEqual(queue(h).positionMs(), 0L, "from its start");
 		h.assertValueEqual(queue(h).entries().size(), 2, "entries kept");
@@ -83,18 +83,18 @@ public class SpeakerPlayerGameTest {
 		ServerPlayer owner = online(h, 2);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(2));
 		UUID second = entryId(h, 1);
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		// NEXT fills the history, so going back would be possible under 3 s.
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.NEXT, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.NEXT);
 		// The session clock starts at the stored position: 5 s into the second entry.
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PAUSE, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PAUSE);
 		setCurrent(h, 1, 5_000, QueueEntry.UNKNOWN_DURATION);
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		int before = sessionId(h, pos);
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PREVIOUS, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PREVIOUS);
 		h.assertValueEqual(queue(h).current(), Optional.of(second), "same entry");
 		h.assertValueEqual(queue(h).positionMs(), 0L, "from its start");
-		h.assertTrue(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "playing");
+		h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "playing");
 		h.assertTrue(sessionId(h, pos) != before, "restarted");
 		finish(h, pos, owner);
 	}
@@ -106,15 +106,15 @@ public class SpeakerPlayerGameTest {
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(3));
 		UUID first = entryId(h, 0);
 		UUID second = entryId(h, 1);
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY, Optional.empty());
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.NEXT, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.NEXT);
 		h.assertValueEqual(queue(h).current(), Optional.of(second), "moved on");
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PREVIOUS, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PREVIOUS);
 		h.assertValueEqual(queue(h).current(), Optional.of(first), "back");
 		h.assertValueEqual(queue(h).positionMs(), 0L, "from its start");
-		h.assertTrue(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "playing");
+		h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "playing");
 		// History empty now: previous restarts the current entry.
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PREVIOUS, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PREVIOUS);
 		h.assertValueEqual(queue(h).current(), Optional.of(first), "stays");
 		finish(h, pos, owner);
 	}
@@ -138,7 +138,7 @@ public class SpeakerPlayerGameTest {
 		setCurrent(h, 0, 0, 10_000);
 		command(h, owner, pos, Command.SEEK, 4_000);
 		h.assertValueEqual(queue(h).positionMs(), 4_000L, "stored");
-		h.assertFalse(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "still paused");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "still paused");
 		finish(h, pos, owner);
 	}
 
@@ -147,12 +147,12 @@ public class SpeakerPlayerGameTest {
 		BlockPos pos = poweredSpeaker(h);
 		ServerPlayer owner = online(h, 2);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(1));
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		int first = sessionId(h, pos);
-		SpeakerPlayback.onStreamStarted(owner, first, 10_000);
+		SpeakerPlayback.of(h.getLevel().getServer()).onStreamStarted(owner, first, 10_000);
 		command(h, owner, pos, Command.SEEK, 99_000);
 		h.assertValueEqual(queue(h).positionMs(), 10_000L, "clamped to the duration");
-		h.assertTrue(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "still playing");
+		h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "still playing");
 		h.assertTrue(sessionId(h, pos) != first, "restreamed from the new position");
 		command(h, owner, pos, Command.SEEK, -50);
 		h.assertValueEqual(queue(h).positionMs(), 0L, "clamped to zero");
@@ -200,13 +200,13 @@ public class SpeakerPlayerGameTest {
 	public void sneakTogglingPowerRefreshesWatchers(GameTestHelper h) {
 		BlockPos pos = poweredSpeaker(h);
 		ServerPlayer watcher = online(h, 2);
-		SpeakerWatchers.watch(watcher, Speakers.idAt(h, pos), true);
-		SpeakerWatchers.flush(h.getLevel().getServer());
-		h.assertFalse(SpeakerWatchers.isDirty(Speakers.idAt(h, pos)), "clean after the flush");
+		SpeakerWatchers.of(h.getLevel().getServer()).watch(watcher, Speakers.idAt(h, pos), true);
+		SpeakerWatchers.of(h.getLevel().getServer()).flush();
+		h.assertFalse(SpeakerWatchers.of(h.getLevel().getServer()).isDirty(Speakers.idAt(h, pos)), "clean after the flush");
 		be(h).togglePower();
-		h.assertTrue(SpeakerWatchers.isDirty(Speakers.idAt(h, pos)), "power toggled while paused marks the screen stale");
-		SpeakerWatchers.flush(h.getLevel().getServer());
-		SpeakerWatchers.watch(watcher, Speakers.idAt(h, pos), false);
+		h.assertTrue(SpeakerWatchers.of(h.getLevel().getServer()).isDirty(Speakers.idAt(h, pos)), "power toggled while paused marks the screen stale");
+		SpeakerWatchers.of(h.getLevel().getServer()).flush();
+		SpeakerWatchers.of(h.getLevel().getServer()).watch(watcher, Speakers.idAt(h, pos), false);
 		finish(h, pos, watcher);
 	}
 
@@ -215,10 +215,10 @@ public class SpeakerPlayerGameTest {
 		BlockPos pos = poweredSpeaker(h);
 		ServerPlayer owner = online(h, 2);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(1));
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		command(h, owner, pos, Command.POWER, 0);
 		h.assertFalse(be(h).data().settings().powered(), "off");
-		h.assertFalse(SpeakerPlayback.isPlaying(Speakers.idAt(h, pos)), "paused");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "paused");
 		command(h, owner, pos, Command.POWER, 0);
 		h.assertFalse(be(h).data().settings().powered(), "still off: not a toggle");
 		command(h, owner, pos, Command.POWER, 1);
@@ -244,13 +244,13 @@ public class SpeakerPlayerGameTest {
 		ServerPlayer owner = online(h, 2);
 		ServerPlayer other = online(h, -2);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(1));
-		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY, Optional.empty());
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		int id = sessionId(h, pos);
-		SpeakerPlayback.onStreamStarted(other, id, 1_000);
+		SpeakerPlayback.of(h.getLevel().getServer()).onStreamStarted(other, id, 1_000);
 		h.assertValueEqual(queue(h).entries().getFirst().durationMs(), QueueEntry.UNKNOWN_DURATION, "not the owner");
-		SpeakerPlayback.onStreamStarted(owner, id, 215_000);
+		SpeakerPlayback.of(h.getLevel().getServer()).onStreamStarted(owner, id, 215_000);
 		h.assertValueEqual(queue(h).entries().getFirst().durationMs(), 215_000L, "stored");
-		SpeakerPlayback.onStreamStarted(owner, id, -1);
+		SpeakerPlayback.of(h.getLevel().getServer()).onStreamStarted(owner, id, -1);
 		h.assertValueEqual(queue(h).entries().getFirst().durationMs(), 215_000L, "unknown ignored");
 		finish(h, pos, owner, other);
 	}

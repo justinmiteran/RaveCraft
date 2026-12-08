@@ -1,9 +1,9 @@
 package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.client.screen.SpeakerStates;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
-import com.ravecraft.mod.network.payload.SpeakerStatePayload.StateEntry;
+import com.ravecraft.mod.world.audio.SpeakerState.Entry;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The band at the top of the speaker screen, on the speaker's fabric tinted with its colour: the copper equaliser
@@ -40,6 +41,7 @@ public final class PlayerBand extends AbstractWidget {
 	private static final float[] BARS = {0.35F, 0.75F, 1.0F, 0.5F};
 
 	private final UUID speakerId;
+	private final SpeakerStates states;
 	/** The speaker's fabric colour (opaque RGB), read each frame so a new dye shows at once. */
 	private final IntSupplier fabricColour;
 	private boolean seeking;
@@ -52,11 +54,13 @@ public final class PlayerBand extends AbstractWidget {
 	 * @param y the top
 	 * @param width the width
 	 * @param speakerId the speaker
+	 * @param states the speakers' latest states
 	 * @param fabricColour gives the fabric's RGB colour
 	 */
-	public PlayerBand(int x, int y, int width, UUID speakerId, IntSupplier fabricColour) {
+	public PlayerBand(int x, int y, int width, UUID speakerId, SpeakerStates states, IntSupplier fabricColour) {
 		super(x, y, width, HEIGHT, Component.empty());
 		this.speakerId = speakerId;
+		this.states = states;
 		this.fabricColour = fabricColour;
 	}
 
@@ -82,10 +86,10 @@ public final class PlayerBand extends AbstractWidget {
 	// --- State ------------------------------------------------------------------------------------------------
 
 	private Optional<SpeakerStatePayload> state() {
-		return SpeakerStates.get(speakerId);
+		return states.get(speakerId);
 	}
 
-	private static Optional<StateEntry> current(SpeakerStatePayload state) {
+	private static Optional<Entry> current(SpeakerStatePayload state) {
 		if (state.current().isEmpty()) {
 			return Optional.empty();
 		}
@@ -95,7 +99,7 @@ public final class PlayerBand extends AbstractWidget {
 
 	/** Duration of the current track in ms, or -1 when unknown or nothing is current. */
 	private long duration() {
-		return state().flatMap(PlayerBand::current).map(StateEntry::durationMs).orElse(-1L);
+		return state().flatMap(PlayerBand::current).map(Entry::durationMs).orElse(-1L);
 	}
 
 	private boolean seekable() {
@@ -159,8 +163,8 @@ public final class PlayerBand extends AbstractWidget {
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, powered ? SpeakerSprites.LED_ON : SpeakerSprites.LED_OFF,
 				x + width - 9, y + 4, 5, 5);
 
-		Optional<StateEntry> current = state.flatMap(PlayerBand::current);
-		drawLines(graphics, font, state.isPresent() && !powered, current);
+		Optional<Entry> current = state.flatMap(PlayerBand::current);
+		drawLines(graphics, font, state.isPresent() && !powered, current.orElse(null));
 		drawProgress(graphics, font, current.isPresent());
 		if (duration() > 0 && (seeking || overTrack(mouseX, mouseY))) {
 			long ms = seeking ? seekMs : msAt(mouseX);
@@ -171,12 +175,12 @@ public final class PlayerBand extends AbstractWidget {
 	}
 
 	/** The title of {@code current}, then who added it, or that the speaker is {@code off}. */
-	private void drawLines(GuiGraphicsExtractor graphics, Font font, boolean off, Optional<StateEntry> current) {
+	private void drawLines(GuiGraphicsExtractor graphics, Font font, boolean off, @Nullable Entry current) {
 		int y = getY();
 		int textX = getX() + TEXT_X;
 		int textW = width - TEXT_X - 14;
-		if (current.isPresent()) {
-			graphics.text(font, SpeakerSprites.fit(font, current.get().title(), textW), textX, y + 6, SpeakerSprites.TEXT);
+		if (current != null) {
+			graphics.text(font, SpeakerSprites.fit(font, current.title(), textW), textX, y + 6, SpeakerSprites.TEXT);
 		} else {
 			String empty = Component.translatable(SpeakerSprites.KEY + "nothing_playing").getString();
 			graphics.text(font, SpeakerSprites.fit(font, empty, textW), textX, y + 6, SpeakerSprites.MUTED);
@@ -185,8 +189,8 @@ public final class PlayerBand extends AbstractWidget {
 		if (off) {
 			String text = Component.translatable(SpeakerSprites.KEY + "off").getString();
 			graphics.text(font, SpeakerSprites.fit(font, text, textW), textX, y + 17, SpeakerSprites.WARNING);
-		} else if (current.isPresent()) {
-			String by = Component.translatable(SpeakerSprites.KEY + "added_by", current.get().ownerName()).getString();
+		} else if (current != null) {
+			String by = Component.translatable(SpeakerSprites.KEY + "added_by", current.ownerName()).getString();
 			graphics.text(font, SpeakerSprites.fit(font, by, textW), textX, y + 17, SpeakerSprites.MUTED);
 		}
 	}
@@ -228,7 +232,7 @@ public final class PlayerBand extends AbstractWidget {
 	/** Draws the progress bar and the times, the bar filled while {@code hasCurrent}. */
 	private void drawProgress(GuiGraphicsExtractor graphics, Font font, boolean hasCurrent) {
 		long duration = duration();
-		long position = seeking ? seekMs : SpeakerStates.positionMs(speakerId);
+		long position = seeking ? seekMs : states.positionMs(speakerId);
 		int textY = trackY() - 2;
 		if (hasCurrent) {
 			graphics.text(font, time(position), getX() + TEXT_X, textY, SpeakerSprites.COPPER_LIGHT);

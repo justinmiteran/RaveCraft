@@ -1,21 +1,18 @@
 package com.ravecraft.mod.client.audio.render;
 
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
-import com.ravecraft.mod.network.payload.AcousticSettingsPayload;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 
-/** The acoustic model received from the server; defaults until it arrives and after leaving. Any thread. */
+/** The acoustic model received from the server; defaults until it arrives. Lives as long as the connection. Any thread. */
 public final class AcousticSettingsClient {
-	private static volatile AcousticSettings settings = AcousticSettings.DEFAULT;
+	private volatile AcousticSettings settings = AcousticSettings.DEFAULT;
 
-	private AcousticSettingsClient() {
-	}
-
-	/** Takes the settings the server sends, and the defaults again on leaving. */
-	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(AcousticSettingsPayload.TYPE, (payload, context) -> settings = payload.settings());
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> settings = AcousticSettings.DEFAULT);
+	/**
+	 * Takes the settings the server sent.
+	 *
+	 * @param received the server's settings
+	 */
+	public void set(AcousticSettings received) {
+		settings = received;
 	}
 
 	/**
@@ -23,7 +20,7 @@ public final class AcousticSettingsClient {
 	 *
 	 * @return the current acoustic settings
 	 */
-	public static AcousticSettings get() {
+	public AcousticSettings get() {
 		return settings;
 	}
 }

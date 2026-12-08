@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
@@ -294,5 +294,25 @@ class AcousticSettingsJsonTest {
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(loud, out);
 		assertEquals(110, read(out.toString()).referenceLevelDb());
+	}
+
+	@Test
+	void malformedEntriesTakeTheirDefaults() {
+		AcousticSettings d = AcousticSettings.DEFAULT;
+		AcousticSettingsJson.Result r = result("""
+				{ "profiles": 3,
+				  "occlusion": { "media": { "air": 3 }, "materials": { "stone": "x" },
+				    "dimensions": { "a:b": 4, "c:d": "vacuum" } },
+				  "reverb": { "media": { "water": true } } }
+				""");
+		AcousticSettings s = r.settings();
+		assertEquals(d.profiles(), s.profiles());
+		assertEquals(d.occlusion().air(), s.occlusion().air());
+		assertEquals(material(d.occlusion(), "stone"), material(s.occlusion(), "stone"));
+		assertEquals("vacuum", s.occlusion().dimensionMedium("c:d").name());
+		assertTrue(warnings.stream().anyMatch(w -> w.contains("occlusion.dimensions.a:b")), warnings.toString());
+		FluidReverb water = d.reverb().media().stream().filter(f -> f.medium().equals("water")).findFirst().orElseThrow();
+		assertTrue(s.reverb().media().contains(water), s.reverb().media().toString());
+		assertFalse(r.complete());
 	}
 }

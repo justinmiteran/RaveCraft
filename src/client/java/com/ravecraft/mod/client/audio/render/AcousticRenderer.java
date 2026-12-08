@@ -1,11 +1,7 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.client.options.RaveCraftOptions;
-import com.ravecraft.mod.core.acoustics.occlusion.ListenerPerception;
-import com.ravecraft.mod.core.acoustics.reverb.Echo;
-import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
-import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
-import com.ravecraft.mod.core.acoustics.reverb.ReverbParams;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.audio.stream.StreamPlayout;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,7 +10,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Util;
@@ -28,35 +23,43 @@ import org.jspecify.annotations.Nullable;
  * sources are deleted before its OpenAL context goes away and recreated when it starts again.
  */
 public final class AcousticRenderer {
-	private static final Map<Integer, RenderSession> SESSIONS = new ConcurrentHashMap<>();
+	private final SpeakerRadiation radiation;
+	private volatile AcousticSettings settings = AcousticSettings.DEFAULT;
+	private final Map<Integer, RenderSession> sessions = new ConcurrentHashMap<>();
 
-	// Published by the client and render threads, read by the audio thread.
-	private static volatile Vec3 listener = Vec3.ZERO;
-	/** How the medium around the listener's head changes what they hear; published by the occlusion scheduler. */
-	private static volatile ListenerPerception head = ListenerPerception.NONE;
-	private static volatile float playerVolume = 1f;
-	private static volatile int maxSources = 8;
-	private static volatile boolean efxWanted = true;
-	private static volatile boolean paused;
-	/** The fluid reverb whose chorus the head is in, or null; published by the scheduler. */
-	private static volatile @Nullable FluidReverb headChorus;
-	/** The reverb and echo every slot moves toward; published whole by the reverb scheduler. */
-	private static volatile ReverbTargets reverbTargets = ReverbTargets.SILENT;
+	/** Published by the client and render threads, read by the audio thread. */
+	private final ListenerState listening = new ListenerState();
 
-	private static volatile @Nullable AudioWorker worker;
+	private volatile @Nullable AudioWorker worker;
 
-	// Published by the audio thread for the debug screen.
-	private static volatile boolean efxActive;
-	private static volatile int efxSends;
-	private static volatile double stepAverageMs;
-	private static volatile double stepMaxMs;
+	/** Published by the audio thread for the debug screen. */
+	private final AudioThreadStats stats = new AudioThreadStats();
 
-	private AcousticRenderer() {
+	/**
+	 * A renderer whose audio thread reads {@code radiation}.
+	 *
+	 * @param radiation how each kind of speaker radiates
+	 */
+	public AcousticRenderer(SpeakerRadiation radiation) {
+		this.radiation = radiation;
 	}
 
-	/** Registers the per-tick update of the streams. */
-	public static void register() {
-		ClientTickEvents.END_CLIENT_TICK.register(AcousticRenderer::clientTick);
+	/**
+	 * The acoustic settings in force. Any thread.
+	 *
+	 * @return the settings last published
+	 */
+	public AcousticSettings settings() {
+		return settings;
+	}
+
+	/**
+	 * Client thread, each tick before the schedulers: publishes the settings of the current connection.
+	 *
+	 * @param current the settings in force, the defaults out of a game
+	 */
+	public void settings(AcousticSettings current) {
+		settings = current;
 	}
 
 	/**
@@ -65,16 +68,18 @@ public final class AcousticRenderer {
 	 *
 	 * @param sessionId the stream's session
 	 * @param speakerId the speaker
+	 * @param hosts where the speakers of the stream's connection are
 	 * @param playout the decoded audio to play
 	 * @param alive false once the stream must stop
 	 */
-	public static void attach(int sessionId, UUID speakerId, StreamPlayout playout, BooleanSupplier alive) {
-		SESSIONS.compute(sessionId, (id, old) -> {
+	public void attach(int sessionId, UUID speakerId, StreamHosts hosts, StreamPlayout playout,
+			BooleanSupplier alive) {
+		sessions.compute(sessionId, (id, old) -> {
 			if (old != null && old.playout == playout) {
 				return old;
 			}
-			RenderSession session = new RenderSession(id, speakerId, playout, alive, Util.getMillis());
-			session.refresh(Minecraft.getInstance().level);
+			RenderSession session = new RenderSession(id, speakerId, hosts, playout, alive, Util.getMillis());
+			session.refresh(Minecraft.getInstance().level, settings);
 			return session;
 		});
 	}
@@ -84,27 +89,27 @@ public final class AcousticRenderer {
 	 *
 	 * @param sessionId the session to stop
 	 */
-	public static void detach(int sessionId) {
-		SESSIONS.remove(sessionId);
+	public void detach(int sessionId) {
+		sessions.remove(sessionId);
 	}
 
 	/** Stops rendering every session. */
-	public static void detachAll() {
-		SESSIONS.clear();
+	public void detachAll() {
+		sessions.clear();
 	}
 
 	// --- vanilla sound engine hooks (SoundEngineMixin) ---
 
 	/** Render thread, after the OpenAL context is up. */
-	public static synchronized void onEngineStarted() {
+	public synchronized void onEngineStarted() {
 		if (worker == null) {
-			worker = new AudioWorker();
+			worker = new AudioWorker(this, radiation);
 			worker.start();
 		}
 	}
 
 	/** Render thread, before the OpenAL context is destroyed: waits until every source is deleted. */
-	public static synchronized void onEngineStopping() {
+	public synchronized void onEngineStopping() {
 		if (worker != null) {
 			worker.shutDown();
 			worker = null;
@@ -112,13 +117,13 @@ public final class AcousticRenderer {
 	}
 
 	/** The game paused: the sources pause too. */
-	public static void onPause() {
-		paused = true;
+	public void onPause() {
+		listening.paused(true);
 	}
 
 	/** The game resumed: the sources play again. */
-	public static void onResume() {
-		paused = false;
+	public void onResume() {
+		listening.paused(false);
 	}
 
 	/**
@@ -126,19 +131,19 @@ public final class AcousticRenderer {
 	 *
 	 * @param camera the camera position
 	 */
-	public static void onListenerMoved(Vec3 camera) {
-		listener = camera;
+	public void onListenerMoved(Vec3 camera) {
+		listening.listener(camera);
 	}
 
 	/** The attached sessions (client thread). */
-	static Iterable<RenderSession> sessions() {
-		return SESSIONS.values();
+	Iterable<RenderSession> sessions() {
+		return sessions.values();
 	}
 
 	/** The outputs of every attached session, for the schedulers (client thread). */
-	static List<RenderOutput> outputs() {
+	List<RenderOutput> outputs() {
 		List<RenderOutput> outputs = new ArrayList<>();
-		for (RenderSession session : SESSIONS.values()) {
+		for (RenderSession session : sessions.values()) {
 			outputs.addAll(session.outputs());
 		}
 		return outputs;
@@ -150,9 +155,9 @@ public final class AcousticRenderer {
 	 *
 	 * @return the heard gain of each session
 	 */
-	public static Map<Integer, Double> heard() {
+	public Map<Integer, Double> heard() {
 		Map<Integer, Double> gains = new HashMap<>();
-		for (RenderSession session : SESSIONS.values()) {
+		for (RenderSession session : sessions.values()) {
 			double loudest = 0;
 			for (RenderOutput output : session.outputs()) {
 				loudest = Math.max(loudest, output.heardGain);
@@ -162,110 +167,39 @@ public final class AcousticRenderer {
 		return gains;
 	}
 
-	/** Client thread: the perception of the medium the listener's head is in. */
-	static void headPerception(ListenerPerception perception) {
-		head = perception;
-	}
-
-	/** Client thread: the fluid the listener's head is in, whose chorus the streams apply (null for none). */
-	static void headChorus(@Nullable FluidReverb fluid) {
-		headChorus = fluid;
-	}
-
-	/**
-	 * Client thread: what the listener reverb, the two speaker-space reverbs and the echo should become. Published
-	 * as one snapshot, so the audio thread never mixes two updates.
-	 */
-	static void reverbTargets(ReverbParams listener, ReverbParams s1, ReverbParams s2, Echo echo,
-			EchoSettings echoSettings) {
-		reverbTargets = new ReverbTargets(listener, s1, s2, echo, echoSettings);
-	}
-
-	/** Where the listener was last placed. */
-	static Vec3 listener() {
-		return listener;
-	}
-
-	/** The perception of the medium around the head, as last published. */
-	static ListenerPerception head() {
-		return head;
-	}
-
-	/** The fluid whose chorus the streams apply, or null. */
-	static @Nullable FluidReverb chorusFluid() {
-		return headChorus;
-	}
-
-	static int maxSources() {
-		return maxSources;
+	/** What the client and render threads publish about the listener and the mix. */
+	ListenerState listening() {
+		return listening;
 	}
 
 	/** Whether the audio thread runs, and what it found and measured (debug screen). */
-	static boolean audioRunning() {
+	boolean audioRunning() {
 		return worker != null;
 	}
 
-	static boolean efxActive() {
-		return efxActive;
-	}
-
-	static int efxSends() {
-		return efxSends;
-	}
-
-	static double stepAverageMs() {
-		return stepAverageMs;
-	}
-
-	static double stepMaxMs() {
-		return stepMaxMs;
+	/** What the audio thread found and measured. */
+	AudioThreadStats stats() {
+		return stats;
 	}
 
 	/** The attached sessions by id, for the audio thread. */
-	static Map<Integer, RenderSession> attached() {
-		return SESSIONS;
+	Map<Integer, RenderSession> attached() {
+		return sessions;
 	}
 
-	static float playerVolume() {
-		return playerVolume;
-	}
-
-	/** Whether the player wants the acoustic effects (filters, reverb, chorus). */
-	static boolean efxWanted() {
-		return efxWanted;
-	}
-
-	static boolean paused() {
-		return paused;
-	}
-
-	/** The reverb and echo targets last published. */
-	static ReverbTargets targets() {
-		return reverbTargets;
-	}
-
-	/** Audio thread: whether EFX runs, and with how many sends per source. */
-	static void publishEfx(boolean active, int sends) {
-		efxActive = active;
-		efxSends = sends;
-	}
-
-	/** Audio thread: the average and longest step times, in ms. */
-	static void publishStepTimes(double averageMs, double maxMs) {
-		stepAverageMs = averageMs;
-		stepMaxMs = maxMs;
-	}
-
-	/** Client thread, every tick: speaker states and the player's volume settings. */
-	private static void clientTick(Minecraft minecraft) {
+	/**
+	 * Client thread, every tick: speaker states and the player's volume settings.
+	 *
+	 * @param minecraft the client
+	 */
+	public void clientTick(Minecraft minecraft) {
 		// Also done by the audio thread, which may never run (no sound device): ended sessions must not pile up.
-		SESSIONS.values().removeIf(session -> !session.alive.getAsBoolean());
-		for (RenderSession session : SESSIONS.values()) {
-			session.refresh(minecraft.level);
+		sessions.values().removeIf(session -> !session.alive.getAsBoolean());
+		for (RenderSession session : sessions.values()) {
+			session.refresh(minecraft.level, settings);
 		}
-		playerVolume = (float) (minecraft.options.getFinalSoundSourceVolume(SoundSource.RECORDS)
-				* RaveCraftOptions.volume().get());
-		maxSources = RaveCraftOptions.maxSources().get();
-		efxWanted = RaveCraftOptions.acousticEffects().get();
+		listening.options((float) (minecraft.options.getFinalSoundSourceVolume(SoundSource.RECORDS)
+				* RaveCraftOptions.volume().get()), RaveCraftOptions.maxSources().get(),
+				RaveCraftOptions.acousticEffects().get());
 	}
 }

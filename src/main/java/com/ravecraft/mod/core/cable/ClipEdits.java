@@ -2,14 +2,13 @@ package com.ravecraft.mod.core.cable;
 
 import com.ravecraft.mod.core.acoustics.Vec;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * Edits a cable graph at its clips: finds the clip a player aims at, takes clips off by hand, and settles the cables
- * of a block that lost faces. The arithmetic of the pieces is in {@link CableCuts}.
+ * Edits a cable graph at its clips: takes clips off by hand, and settles the cables of a block that lost faces. The
+ * arithmetic of the pieces is in {@link CableCuts}; the search for the clip aimed at is {@link ClipHit#nearest}.
  */
 public final class ClipEdits {
 	private ClipEdits() {
@@ -29,18 +28,18 @@ public final class ClipEdits {
 		List<ClipLoss> losses = new ArrayList<>();
 		for (Segment segment : graph.all()) {
 			if (segment.clips().stream().anyMatch(gone)) {
-				Vec from = graph.spot(segment.a());
-				Vec to = graph.spot(segment.b());
+				Vec from = graph.store().spot(segment.a());
+				Vec to = graph.store().spot(segment.b());
 				CableCuts.Pieces pieces = CableCuts.lose(segment, gone, from, to, limits.maxLength());
-				graph.unplugSegment(segment);
+				graph.store().unplugSegment(segment);
 				losses.add(settle(graph, segment.color(), List.of(segment.a().pos(), segment.b().pos()),
 						segment.units(), pieces));
 			}
 		}
-		for (LooseCable cable : List.copyOf(graph.allLoose())) {
+		for (LooseCable cable : List.copyOf(graph.loose().all())) {
 			if (cable.clips().stream().anyMatch(gone)) {
-				CableCuts.Pieces pieces = CableCuts.lose(cable, gone, graph.spot(cable.socket()), limits.maxLength());
-				graph.unplugLoose(cable);
+				CableCuts.Pieces pieces = CableCuts.lose(cable, gone, graph.store().spot(cable.socket()), limits.maxLength());
+				graph.store().unplugLoose(cable);
 				losses.add(settle(graph, cable.color(), List.of(cable.socket().pos()), cable.units(), pieces));
 			}
 		}
@@ -50,9 +49,9 @@ public final class ClipEdits {
 	/** Plugs the pieces that replace a cable, forgets devices no cable holds, and counts what falls. */
 	static ClipLoss settle(CableGraph graph, int color, List<DevicePos> ends, int units,
 			CableCuts.Pieces pieces) {
-		pieces.segments().forEach(graph::plugSegment);
-		pieces.loose().forEach(graph::plugLoose);
-		ends.forEach(graph::forgetAlone);
+		pieces.segments().forEach(graph.store()::plugSegment);
+		pieces.loose().forEach(graph.store()::plugLoose);
+		ends.forEach(graph.store()::forgetAlone);
 		return new ClipLoss(color, ends, units - pieces.units());
 	}
 
@@ -68,23 +67,23 @@ public final class ClipEdits {
 	 */
 	public static Optional<ClipLoss> unclipOne(CableGraph graph, ClipHit hit, CableLimits limits) {
 		if (hit.loose()) {
-			return graph.loose(hit.owner()).filter(cable -> holds(cable.clips(), hit))
+			return graph.loose().at(hit.owner()).filter(cable -> holds(cable.clips(), hit))
 					.map(cable -> oneOfLoose(graph, cable, hit.index(), limits));
 		}
 		return laid(graph, hit).map(segment -> oneOfSegment(graph, segment, hit.index(), limits));
 	}
 
 	private static ClipLoss oneOfLoose(CableGraph graph, LooseCable cable, int index, CableLimits limits) {
-		CableCuts.Pieces pieces = CableCuts.lose(cable, only(cable.clips(), index), graph.spot(cable.socket()),
+		CableCuts.Pieces pieces = CableCuts.lose(cable, only(cable.clips(), index), graph.store().spot(cable.socket()),
 				limits.maxLength());
-		graph.unplugLoose(cable);
+		graph.store().unplugLoose(cable);
 		return settle(graph, cable.color(), List.of(cable.socket().pos()), cable.units(), pieces);
 	}
 
 	private static ClipLoss oneOfSegment(CableGraph graph, Segment segment, int index, CableLimits limits) {
-		CableCuts.Pieces pieces = CableCuts.lose(segment, only(segment.clips(), index), graph.spot(segment.a()),
-				graph.spot(segment.b()), limits.maxLength());
-		graph.unplugSegment(segment);
+		CableCuts.Pieces pieces = CableCuts.lose(segment, only(segment.clips(), index), graph.store().spot(segment.a()),
+				graph.store().spot(segment.b()), limits.maxLength());
+		graph.store().unplugSegment(segment);
 		return settle(graph, segment.color(), List.of(segment.a().pos(), segment.b().pos()),
 				segment.units(), pieces);
 	}
@@ -100,8 +99,8 @@ public final class ClipEdits {
 	 */
 	public static Optional<ClipLoss> unclipWhole(CableGraph graph, ClipHit hit) {
 		if (hit.loose()) {
-			return graph.loose(hit.owner()).filter(cable -> holds(cable.clips(), hit))
-					.flatMap(cable -> graph.resume(cable.socket()))
+			return graph.loose().at(hit.owner()).filter(cable -> holds(cable.clips(), hit))
+					.flatMap(cable -> graph.loose().resume(cable.socket()))
 					.map(cable -> new ClipLoss(cable.color(), List.of(cable.socket().pos()), cable.units()));
 		}
 		return laid(graph, hit).flatMap(segment -> graph.disconnect(segment.a()))
@@ -122,52 +121,5 @@ public final class ClipEdits {
 	private static Predicate<Clip> only(List<Clip> clips, int index) {
 		Clip taken = clips.get(index);
 		return clip -> clip == taken;
-	}
-
-	/**
-	 * The clip nearest to a point on one face of one block.
-	 *
-	 * @param segments the cables between two sockets
-	 * @param loose the loose cables
-	 * @param host the block aimed at
-	 * @param face the face aimed at
-	 * @param hit the aimed point, in the world
-	 * @param reach the farthest a clip may be from the point
-	 * @return the nearest clip within reach, or nothing
-	 */
-	static Optional<ClipHit> nearest(Collection<Segment> segments, Collection<LooseCable> loose, DevicePos host,
-			ClipFace face, Vec hit, double reach) {
-		Search search = new Search(host, face, hit, reach);
-		segments.forEach(segment -> search.offer(segment.clips(), segment.a(), false));
-		loose.forEach(cable -> search.offer(cable.clips(), cable.socket(), true));
-		return Optional.ofNullable(search.best);
-	}
-
-	/** A search for the nearest clip to an aimed point, among all the clips of a graph. */
-	private static final class Search {
-		private final DevicePos host;
-		private final ClipFace face;
-		private final Vec aimed;
-		private final double reach;
-		private double distance = Double.POSITIVE_INFINITY;
-		private ClipHit best;
-
-		private Search(DevicePos host, ClipFace face, Vec aimed, double reach) {
-			this.host = host;
-			this.face = face;
-			this.aimed = aimed;
-			this.reach = reach;
-		}
-
-		private void offer(List<Clip> clips, SocketRef owner, boolean isLoose) {
-			for (int i = 0; i < clips.size(); i++) {
-				Clip clip = clips.get(i);
-				double d = clip.spot().distance(aimed);
-				if (clip.sitsOn(host, face) && d <= reach && d < distance) {
-					distance = d;
-					best = new ClipHit(owner, i, isLoose);
-				}
-			}
-		}
 	}
 }

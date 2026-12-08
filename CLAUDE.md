@@ -52,14 +52,14 @@ Pour monter de version : vérifier les combinaisons sur `https://meta.fabricmc.n
 ./gradlew build          # compile + datagen + tests JUnit + GameTests + jar (build/libs/<modid>-<ver>.jar)
 ./gradlew test           # tests JUnit purs (package core)
 ./gradlew runGameTest    # GameTests seuls (serveur headless)
-./gradlew codeQuality    # règles de code Checkstyle + PMD (hors build, job CI séparé)
+./gradlew codeQuality    # règles de code Checkstyle + PMD + ArchUnit (hors build, job CI séparé)
 ./gradlew runDatagen     # datagen seul : JSON d'assets/données dans src/main/generated (ignoré par git)
 ./gradlew runClient      # lance le jeu (préférer la run config IntelliJ)
 ./gradlew genSources     # (re)décompile Minecraft pour la navigation
 python tools/textures/gen_textures.py   # régénère les textures + art/textures/preview.png
 ```
 
-Règle : **ne jamais déclarer une tâche terminée sans `./gradlew build` et `./gradlew codeQuality` verts.** Le build lance `runDatagen` tout seul quand le code ou les ressources ont changé.
+Règle : **ne jamais déclarer une tâche terminée sans `./gradlew build` et `./gradlew codeQuality` verts**. Le build lance `runDatagen` tout seul quand le code ou les ressources ont changé.
 
 ## ⚠️ Noms Mojang, pas Yarn
 
@@ -106,7 +106,18 @@ Source sets séparés (Loom `splitEnvironmentSourceSets`) :
 - `src/test/java` : tests JUnit 5 de `core`.
 - `src/gametest/java` : GameTests (vrai serveur, mod séparé `ravecraft-gametest`, jamais dans le jar livré). Chaque classe doit être déclarée dans `src/gametest/resources/fabric.mod.json`.
 
-Règles de code : vérifiées par `./gradlew codeQuality` (Checkstyle `config/checkstyle/`, PMD `config/pmd/ruleset.xml`), détail dans [README.md](README.md). Écrire directement du code conforme : méthodes courtes (complexité cognitive ≤ 15, cyclomatique ≤ 10), au plus deux niveaux de `if` ou de boucles, des constantes nommées dans `core`, `RaveCraft.id(path)` pour les identifiants, `RaveCraft.LOGGER` plutôt que la console, une Javadoc sur chaque classe, chaque méthode publique ou protégée et chaque méthode de plus de 10 lignes (hors tests et mixins), avec `@param` et `@return` sur les méthodes publiques. Pas d'exception fichier par fichier : corriger le code ou, si une règle est fausse pour tout le projet, la changer dans la config.
+Règles de code : vérifiées par `./gradlew codeQuality` (Checkstyle `config/checkstyle/`, PMD `config/pmd/ruleset.xml`, ArchUnit `src/test/java/.../architecture`), détail dans [README.md](README.md). Écrire directement du code conforme : méthodes courtes (complexité cognitive ≤ 15, cyclomatique ≤ 10), au plus deux niveaux de `if` ou de boucles, des constantes nommées dans `core`, `RaveCraft.id(path)` pour les identifiants, `RaveCraft.LOGGER` plutôt que la console, une Javadoc sur chaque classe, chaque méthode publique ou protégée et chaque méthode de plus de 10 lignes (hors tests et mixins), avec `@param` et `@return` sur les méthodes publiques. Pas d'exception fichier par fichier : corriger le code ou, si une règle est fausse pour tout le projet, la changer dans la config.
+
+Principes de conception (SOLID et architecture). Les règles marquées « outil » sont vérifiées par `./gradlew codeQuality` ; les autres le sont en relecture :
+- **S, une responsabilité par classe.** Une classe ne mélange pas l'état, le cycle de vie, le réseau et les règles métier. Outil : au plus 400 lignes par fichier et 20 classes utilisées (Checkstyle) ; au plus 25 méthodes, un couplage de 20 classes et pas de `GodClass` (PMD, classes de test dispensées de ces trois règles).
+- **O, ouvert à l'extension.** Ajouter un cas, c'est ajouter une entrée (enum, map de handlers, `sealed interface` + `switch`), pas allonger une chaîne de `if` sur un type.
+- **L, substitution.** Une sous-classe de `Block`, `BlockEntity`, `Screen`… respecte le contrat vanilla (appel à `super`, codecs, synchronisation).
+- **I, petites interfaces.** `core` expose au jeu des interfaces étroites, pas de grosses classes.
+- **D, inversion des dépendances.** Dans `core`, les dépendances passent par le constructeur. `world`, `block`, `blockentity` et `item` n'importent jamais `network` : ils signalent les changements par une interface que `network` implémente (outil).
+- **Packages (outil, ArchUnit).** Les tests d'architecture (`src/test/.../architecture`, tâche `architectureTest`) vérifient que `core` n'importe ni Minecraft ni le reste du mod, que ses packages ne forment aucun cycle, que `src/main` n'importe jamais le client, et la règle D ci-dessus.
+- **État et cycle de vie.** Pas d'état `static` mutable (outil : champ non `final`, ou collection modifiable dans un champ `static`). L'état d'un serveur vit dans un objet créé au démarrage et jeté à l'arrêt. Les événements d'un sous-système (tick, connexion, déconnexion, arrêt) s'enregistrent dans une seule classe.
+- **Java moderne.** `record` pour les valeurs, `sealed` et `switch` par motif pour les variantes, collections immuables (`List.copyOf`) aux frontières, `Optional` en retour seulement (outil : jamais en champ ni en paramètre), pas de `null` retourné en silence dans `core`.
+- **Testabilité.** Une décision testable (calcul, choix, règle) qui traîne dans `client` ou `world` sort dans `core` avec son test JUnit. Toute nouvelle classe de `core` a son test.
 
 Tags communs (`c:`), partagés avec les autres mods :
 - **Utiliser le tag commun dès qu'il existe** : une recette demande le tag, jamais l'objet, et chaque objet ou bloc du mod va dans les tags communs qui lui correspondent.

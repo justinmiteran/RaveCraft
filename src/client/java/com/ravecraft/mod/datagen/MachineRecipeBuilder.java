@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Builds a machine recipe and its unlock advancement: one {@code has_<item>} criterion per ingredient (any of them
@@ -32,7 +33,7 @@ public final class MachineRecipeBuilder {
 	private final RecipeProvider recipes;
 	private final List<CountedIngredient> ingredients = new ArrayList<>();
 	private final RecipeUnlockAdvancementBuilder advancement = new RecipeUnlockAdvancementBuilder();
-	private Optional<Ingredient> mold = Optional.empty();
+	private @Nullable Ingredient mold;
 	private int processingTime = MachineConstants.DEFAULT_PROCESSING_TICKS;
 
 	private MachineRecipeBuilder(MachineKind kind, ItemStackTemplate result, RecipeProvider recipes) {
@@ -87,7 +88,7 @@ public final class MachineRecipeBuilder {
 	 * @return this builder
 	 */
 	public MachineRecipeBuilder mold(ItemLike item) {
-		mold = Optional.of(Ingredient.of(item));
+		mold = Ingredient.of(item);
 		advancement.unlockedBy("has_" + name(item), recipes.has(item));
 		return this;
 	}
@@ -111,7 +112,7 @@ public final class MachineRecipeBuilder {
 	public void save(RecipeOutput output) {
 		ResourceKey<Recipe<?>> id = ResourceKey.create(Registries.RECIPE,
 				RaveCraft.id(name(result.item().value()) + "_from_" + kind.process()));
-		MachineRecipe recipe = new MachineRecipe(kind, true, ingredients, mold, result, processingTime);
+		MachineRecipe recipe = new MachineRecipe(kind, true, ingredients, Optional.ofNullable(mold), result, processingTime);
 		output.accept(id, recipe, advancement.build(output, id, RecipeCategory.MISC));
 	}
 

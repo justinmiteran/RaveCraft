@@ -42,3 +42,4 @@ jobs:
           path: |
             build/reports/checkstyle/
             build/reports/pmd/
+            build/reports/tests/architectureTest/

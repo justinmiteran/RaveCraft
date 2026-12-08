@@ -85,7 +85,7 @@ public final class TripodLift {
 	}
 
 	private static boolean reaches(ServerLevel level, Tripod.Load load, BlockPos from, BlockPos to) {
-		return load != Tripod.Load.ONE_TOP || CableNetwork.get(level).canMove(from, to);
+		return load != Tripod.Load.ONE_TOP || CableNetwork.get(level).devices().canMove(from, to);
 	}
 
 	/** Moves the top first, then rewrites the parts, and only then lets the neighbours look. */
@@ -111,7 +111,7 @@ public final class TripodLift {
 	}
 
 	private static void carry(ServerLevel level, BlockPos from, BlockPos to) {
-		CableNetwork.get(level).move(from, to);
+		CableNetwork.get(level).devices().move(from, to);
 		CompoundTag data = speaker(level, from).saveWithoutMetadata(level.registryAccess());
 		set(level, to, level.getBlockState(from));
 		BlockEntity moved = speaker(level, to);

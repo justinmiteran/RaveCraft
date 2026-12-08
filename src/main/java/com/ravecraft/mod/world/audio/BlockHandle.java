@@ -38,8 +38,8 @@ record BlockHandle(ServerLevel level, BlockPos pos, SpeakerBlockEntity speaker) 
 	@Override
 	public void setData(SpeakerData data) {
 		speaker.setData(data);
-		SpeakerHosts.stored(data.id(), data.queue());
-		SpeakerWatchers.markDirty(id());
+		SpeakerHosts.of(level().getServer()).stored(data.id(), data.queue());
+		SpeakerWatchers.of(level().getServer()).markDirty(id());
 	}
 
 	@Override
@@ -60,13 +60,13 @@ record BlockHandle(ServerLevel level, BlockPos pos, SpeakerBlockEntity speaker) 
 	/** A media player sounds from its loaded speakers, a speaker from itself. */
 	@Override
 	public List<SpeakerOutput> outputs() {
-		return speaker.kind().isPresent() ? SpeakerHandle.super.outputs() : PlayerOutputs.of(level, pos, id());
+		return speaker.kind().isPresent() ? SpeakerHandle.super.outputs() : AudioParts.of(level.getServer()).outputs().loaded(level, pos, id());
 	}
 
 	/** The group sizes of the loaded speakers of a media player; a speaker alone is its own group. */
 	@Override
 	public List<Integer> groupSizes() {
-		return speaker.kind().isPresent() ? SpeakerHandle.super.groupSizes() : PlayerOutputs.groupSizes(level, pos, id());
+		return speaker.kind().isPresent() ? SpeakerHandle.super.groupSizes() : AudioParts.of(level.getServer()).outputs().groupSizes(level, pos, id());
 	}
 
 	/** The players tracking the chunk of the output. */

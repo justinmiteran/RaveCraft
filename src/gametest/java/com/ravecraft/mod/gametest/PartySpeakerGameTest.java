@@ -109,10 +109,10 @@ public class PartySpeakerGameTest {
 				.thenIdle(1) // a second report in the setup tick would be a copy
 				.thenExecuteFor(2, owner::aiStep)
 				.thenExecute(() -> {
-					SpeakerHost host = SpeakerHosts.handle(h.getLevel().getServer(), id).map(SpeakerHandle::host).orElse(null);
+					SpeakerHost host = SpeakerHosts.of(h.getLevel().getServer()).handle(id).map(SpeakerHandle::host).orElse(null);
 					h.assertTrue(host instanceof SpeakerHost.Carrier carrier && carrier.place() == CarryPlace.BACK,
 							"carried on the back, got " + host);
-					h.assertTrue(SpeakerPlayback.isPlaying(id), "still playing");
+					h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "still playing");
 					CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
 				})
 				.thenSucceed();
@@ -144,7 +144,7 @@ public class PartySpeakerGameTest {
 	public void brokenBackFinderIsDropped(GameTestHelper h) {
 		ServerPlayer owner = SharedQueueGameTest.online(h, 2);
 		AtomicInteger calls = new AtomicInteger();
-		SpeakerBackSlots.set((player, filter) -> {
+		SpeakerBackSlots.register((player, filter) -> {
 			calls.incrementAndGet();
 			throw new NoSuchMethodError("changed accessory API");
 		});
@@ -153,7 +153,6 @@ public class PartySpeakerGameTest {
 			h.assertTrue(SpeakerBackSlots.find(owner, stack -> true).isEmpty(), "still nothing found");
 			h.assertValueEqual(calls.get(), 1, "finder called once, then dropped");
 		} finally {
-			SpeakerBackSlots.set(null);
 			CarriedSpeakerGameTest.cleanUp(h, List.of(), owner);
 		}
 		h.succeed();

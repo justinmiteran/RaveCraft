@@ -1,11 +1,12 @@
 package com.ravecraft.mod.item;
 
 import com.ravecraft.mod.block.SpeakerBlock;
-import com.ravecraft.mod.block.SpeakerScreenOpener;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModDataComponents;
+import com.ravecraft.mod.world.ClientSide;
+import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
@@ -71,7 +72,7 @@ public class SpeakerItem extends BlockItem {
 				stack.set(ModDataComponents.SPEAKER, SpeakerData.create());
 			}
 		} else if (data != null) {
-			SpeakerScreenOpener.open(data.id(), stack.getHoverName());
+			ClientSide.of(level).speakerScreens().open(data.id(), stack.getHoverName());
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -81,7 +82,7 @@ public class SpeakerItem extends BlockItem {
 	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
 		super.inventoryTick(stack, level, owner, slot);
 		if (owner instanceof ServerPlayer player) {
-			SpeakerHosts.carried(player, stack, placeOf(slot));
+			CarriedSpeakers.of(player.level().getServer()).carried(player, stack, placeOf(slot));
 		}
 	}
 
@@ -99,7 +100,7 @@ public class SpeakerItem extends BlockItem {
 		super.onDestroyed(itemEntity);
 		SpeakerData data = itemEntity.getItem().get(ModDataComponents.SPEAKER);
 		if (data != null && itemEntity.level() instanceof ServerLevel level) {
-			SpeakerHosts.destroyed(level.getServer(), data.id());
+			SpeakerHosts.of(level.getServer()).destroyed(data.id());
 		}
 	}
 }

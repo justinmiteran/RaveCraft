@@ -1,7 +1,6 @@
 package com.ravecraft.mod.client.audio.stream;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.client.audio.ClientSpeakerHosts;
 import com.ravecraft.mod.core.audio.Pcm16;
 import com.ravecraft.mod.core.audio.decode.Decoders;
 import com.ravecraft.mod.core.audio.decode.PcmDecoder;
@@ -12,16 +11,16 @@ import com.ravecraft.mod.core.audio.stream.EmitterPacer;
 import com.ravecraft.mod.core.audio.stream.FrameSkipper;
 import com.ravecraft.mod.core.audio.stream.LinearResampler;
 import com.ravecraft.mod.core.audio.stream.MonoFramer;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
+import java.util.function.ObjIntConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
@@ -35,8 +34,6 @@ public final class StreamEmitter {
 	private static final int READ_FRAMES = 4096;
 
 	private final int sessionId;
-	/** The speaker played into: this player hears its own stream only while its host is here. */
-	private final UUID speakerId;
 	private final Path track;
 	/** Where to start in the track: everything before is decoded and dropped. */
 	private final long startMs;
@@ -44,33 +41,40 @@ public final class StreamEmitter {
 	private final LongConsumer onStarted;
 	private final Runnable onFinished;
 	private final Consumer<Exception> onFailed;
+	/** Called on the client thread with each chunk sent and its number, so this player can hear it too. */
+	private final ObjIntConsumer<List<byte[]>> onSent;
 	private volatile boolean cancelled;
 	private Thread thread;
 
 	/**
 	 * What the emitter reports, on the client thread: the track's duration once its header was read (-1 if unknown),
-	 * its natural end, or the failure that stopped it.
+	 * its natural end, the failure that stopped it, and each chunk sent with its number.
+	 *
+	 * @param onStarted told the track's duration
+	 * @param onFinished told of the natural end
+	 * @param onFailed told of the failure
+	 * @param onSent told of each chunk sent
 	 */
-	public record Callbacks(LongConsumer onStarted, Runnable onFinished, Consumer<Exception> onFailed) {
+	public record Callbacks(LongConsumer onStarted, Runnable onFinished, Consumer<Exception> onFailed,
+			ObjIntConsumer<List<byte[]>> onSent) {
 	}
 
 	/**
 	 * An emitter for {@code track} from {@code startMs}, played by speaker {@code speakerId}, not started yet.
 	 *
 	 * @param sessionId the session
-	 * @param speakerId the speaker
 	 * @param track the file to stream
 	 * @param startMs where to start in the track, in milliseconds
 	 * @param callbacks told of the emitter's progress
 	 */
-	public StreamEmitter(int sessionId, UUID speakerId, Path track, long startMs, Callbacks callbacks) {
+	public StreamEmitter(int sessionId, Path track, long startMs, Callbacks callbacks) {
 		this.sessionId = sessionId;
-		this.speakerId = speakerId;
 		this.track = track;
 		this.startMs = startMs;
 		this.onStarted = callbacks.onStarted();
 		this.onFinished = callbacks.onFinished();
 		this.onFailed = callbacks.onFailed();
+		this.onSent = callbacks.onSent();
 	}
 
 	/** Starts streaming on a daemon thread. */
@@ -188,9 +192,7 @@ public final class StreamEmitter {
 		List<byte[]> copy = List.copyOf(frames);
 		onClientThread(() -> {
 			ClientPlayNetworking.send(new AudioChunkPayload(sessionId, seq, copy));
-			if (ClientSpeakerHosts.position(speakerId, Minecraft.getInstance().level) != null) {
-				ReceivedStreams.offer(sessionId, speakerId, seq, copy);
-			}
+			onSent.accept(copy, seq);
 		});
 	}
 

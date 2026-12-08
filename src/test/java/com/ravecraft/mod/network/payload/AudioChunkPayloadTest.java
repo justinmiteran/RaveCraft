@@ -1,6 +1,6 @@
 package com.ravecraft.mod.network.payload;
 
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

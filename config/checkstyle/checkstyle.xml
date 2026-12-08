@@ -3,7 +3,7 @@
 		"-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
 		"https://checkstyle.org/dtds/configuration_1_3.dtd">
 <!--
-	RaveCraft code rules. Run by ./gradlew build (checkstyle<SourceSet> tasks): any violation fails the build.
+	RaveCraft code rules. Run by ./gradlew codeQuality (checkstyle<SourceSet> tasks): any violation fails the build.
 	Complexity limits live in config/pmd/ruleset.xml. Scope exceptions live in suppressions.xml.
 -->
 <module name="Checker">
@@ -14,11 +14,17 @@
 		<property name="file" value="${config_loc}/suppressions.xml"/>
 	</module>
 
+	<!-- Single responsibility: a file past 400 lines does more than one thing. Tests included. -->
 	<module name="FileLength">
-		<property name="max" value="500"/>
+		<property name="max" value="400"/>
 	</module>
 
 	<module name="TreeWalker">
+		<!-- Single responsibility: a class that depends on more than 20 other classes does too much. -->
+		<module name="ClassFanOutComplexity">
+			<property name="max" value="20"/>
+		</module>
+
 		<!-- Nesting: an if inside an if is fine, a third level is not. Same for loops. No try inside a try. -->
 		<module name="NestedIfDepth">
 			<property name="max" value="1"/>

@@ -45,9 +45,9 @@ public final class NetworkTesterGesture {
 	private static void click(ServerPlayer player, BlockHitResult hit) {
 		Optional<DevicePos> aimed = aimed(player, hit);
 		if (aimed.isEmpty()) {
-			NetworkSelections.clear(player);
-		} else if (!NetworkSelections.select(player, aimed.get())) {
-			NetworkSelections.clear(player);
+			NetworkSelections.of(player.level().getServer()).clear(player);
+		} else if (!NetworkSelections.of(player.level().getServer()).select(player, aimed.get())) {
+			NetworkSelections.of(player.level().getServer()).clear(player);
 			player.sendOverlayMessage(Component.translatable(NOTHING));
 		}
 	}
@@ -63,8 +63,8 @@ public final class NetworkTesterGesture {
 				|| player.level().getBlockEntity(hit.getBlockPos()) instanceof CableDevice) {
 			return Optional.of(clicked);
 		}
-		return network.clipAt(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
-				.or(() -> LooseCableGesture.looseEndNear(player, network, hit.getLocation()))
+		return network.aimedClips().at(hit.getBlockPos(), hit.getDirection(), hit.getLocation())
+				.or(() -> LooseEnds.looseEndNear(player, network, hit.getLocation()))
 				.map(ClipHit::owner).map(SocketRef::pos);
 	}
 }

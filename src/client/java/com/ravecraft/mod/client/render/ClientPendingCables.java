@@ -1,36 +1,45 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.network.payload.CablePendingPayload;
+import com.ravecraft.mod.blockentity.CableView;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.world.cable.LocalCableClips;
-import com.ravecraft.mod.world.cable.LocalCableStart;
+import com.ravecraft.mod.world.cable.LocalCables;
+import com.ravecraft.mod.world.cable.PendingStart;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.Vec3;
 
-/** The cables hanging from the hands of the players this client sees. Client thread only. */
-public final class ClientPendingCables {
-	private static final Map<Integer, CablePendingPayload.Start> STARTS = new HashMap<>();
+/**
+ * The cables this client knows: those hanging from the hands of the players it sees, and the clips of the laid ones.
+ * Lives as long as the connection. Client thread only.
+ */
+public final class ClientPendingCables implements LocalCables {
+	private final Map<Integer, PendingStart> starts = new HashMap<>();
+	private final LocalCableClips clips = new LocalCableClips();
 
-	private ClientPendingCables() {
+	/**
+	 * Takes what the server said of the cable a player holds.
+	 *
+	 * @param payload the notice
+	 */
+	public void put(CablePendingPayload payload) {
+		payload.start().ifPresentOrElse(start -> starts.put(payload.playerEntityId(), start),
+				() -> starts.remove(payload.playerEntityId()));
 	}
 
-	/** Receives them from the server, forgets those of the players no longer seen, and tells the cable item of them. */
-	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(CablePendingPayload.TYPE, (payload, context) -> put(payload));
-		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> STARTS.remove(entity.getId()));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-			STARTS.clear();
-			LocalCableClips.clear();
-		});
-		LocalCableStart.set(ClientPendingCables::started);
-	}
-
-	private static void put(CablePendingPayload payload) {
-		payload.start().ifPresentOrElse(start -> STARTS.put(payload.playerEntityId(), start),
-				() -> STARTS.remove(payload.playerEntityId()));
+	/**
+	 * Forgets the cable of a player no longer seen.
+	 *
+	 * @param entityId the network id of the player
+	 */
+	public void forget(int entityId) {
+		starts.remove(entityId);
 	}
 
 	/**
@@ -40,8 +49,9 @@ public final class ClientPendingCables {
 	 * @param color the colour, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
 	 * @return true when the server told this client of such a cable
 	 */
-	public static boolean started(Player player, int color) {
-		CablePendingPayload.Start start = STARTS.get(player.getId());
+	@Override
+	public boolean started(Player player, int color) {
+		PendingStart start = starts.get(player.getId());
 		return start != null && start.color() == color;
 	}
 
@@ -50,7 +60,27 @@ public final class ClientPendingCables {
 	 *
 	 * @return where each starts
 	 */
-	public static Map<Integer, CablePendingPayload.Start> all() {
-		return Map.copyOf(STARTS);
+	public Map<Integer, PendingStart> all() {
+		return Map.copyOf(starts);
+	}
+
+	@Override
+	public void received(DevicePos device, List<CableView> views) {
+		clips.received(device, views);
+	}
+
+	@Override
+	public boolean near(BlockPos host, Direction face, Vec3 hit) {
+		return clips.near(host, face, hit);
+	}
+
+	@Override
+	public boolean nearLooseEnd(BlockGetter level, Vec3 hit) {
+		return clips.nearLooseEnd(level, hit);
+	}
+
+	@Override
+	public boolean covers(BlockPos cell) {
+		return clips.covers(cell);
 	}
 }

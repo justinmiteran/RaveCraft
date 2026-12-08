@@ -1,42 +1,35 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerState;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
+import com.ravecraft.mod.network.payload.SpeakerWatchPayload;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.util.Util;
 
 /**
- * The latest queue state received for each speaker whose screen this player opened. Client thread only; emptied
- * when leaving the world.
+ * The latest queue state received for each speaker whose screen this player opened, and the commands sent about it.
+ * The states live as long as the connection; the commands hold no state. Client thread only.
  */
 public final class SpeakerStates {
 	/** A state and when it arrived. */
 	private record Received(SpeakerStatePayload state, long atMs) {
 	}
 
-	private static final Map<UUID, Received> STATES = new HashMap<>();
-
-	private SpeakerStates() {
-	}
-
-	/** Forgets every state on leaving. */
-	public static void register() {
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> STATES.clear());
-	}
+	private final Map<UUID, Received> states = new HashMap<>();
 
 	/**
 	 * Keeps {@code state}, the latest of its speaker.
 	 *
 	 * @param state the speaker's new state
 	 */
-	public static void put(SpeakerStatePayload state) {
-		STATES.put(state.speakerId(), new Received(state, Util.getMillis()));
+	public void put(SpeakerStatePayload state) {
+		states.put(state.speakerId(), new Received(state, Util.getMillis()));
 	}
 
 	/**
@@ -45,8 +38,8 @@ public final class SpeakerStates {
 	 * @param speakerId the speaker
 	 * @return the latest state, or empty
 	 */
-	public static Optional<SpeakerStatePayload> get(UUID speakerId) {
-		return Optional.ofNullable(STATES.get(speakerId)).map(Received::state);
+	public Optional<SpeakerStatePayload> get(UUID speakerId) {
+		return Optional.ofNullable(states.get(speakerId)).map(Received::state);
 	}
 
 	/**
@@ -55,8 +48,8 @@ public final class SpeakerStates {
 	 * @param speakerId the speaker
 	 * @return the estimated position in the track, in milliseconds
 	 */
-	public static long positionMs(UUID speakerId) {
-		Received received = STATES.get(speakerId);
+	public long positionMs(UUID speakerId) {
+		Received received = states.get(speakerId);
 		if (received == null) {
 			return 0;
 		}
@@ -64,7 +57,7 @@ public final class SpeakerStates {
 		long position = received.state().positionMs() + Math.max(0, elapsed);
 		long duration = received.state().current()
 				.flatMap(id -> received.state().entries().stream().filter(e -> e.entryId().equals(id)).findFirst())
-				.map(SpeakerStatePayload.StateEntry::durationMs).orElse(-1L);
+				.map(SpeakerState.Entry::durationMs).orElse(-1L);
 		return clamp(position, duration);
 	}
 
@@ -81,17 +74,27 @@ public final class SpeakerStates {
 	 * @param value the command's value
 	 */
 	public static void send(UUID speakerId, Command command, long value) {
-		send(speakerId, command, Optional.empty(), value);
+		post(new SpeakerCommandPayload(speakerId, command, Optional.empty(), value));
 	}
 
 	/**
-	 * Sends a command about one entry (or none) when the server accepts speaker commands.
+	 * Sends a command about no entry and without a value when the server accepts speaker commands.
 	 *
 	 * @param speakerId the speaker
 	 * @param command the command
-	 * @param entryId the entry it is about, or empty
 	 */
-	public static void send(UUID speakerId, Command command, Optional<UUID> entryId) {
+	public static void send(UUID speakerId, Command command) {
+		send(speakerId, command, 0);
+	}
+
+	/**
+	 * Sends a command about one entry when the server accepts speaker commands.
+	 *
+	 * @param speakerId the speaker
+	 * @param command the command
+	 * @param entryId the entry it is about
+	 */
+	public static void send(UUID speakerId, Command command, UUID entryId) {
 		send(speakerId, command, entryId, 0);
 	}
 
@@ -100,12 +103,28 @@ public final class SpeakerStates {
 	 *
 	 * @param speakerId the speaker
 	 * @param command the command
-	 * @param entryId the entry it is about, or empty
+	 * @param entryId the entry it is about
 	 * @param value the command's value
 	 */
-	public static void send(UUID speakerId, Command command, Optional<UUID> entryId, long value) {
+	public static void send(UUID speakerId, Command command, UUID entryId, long value) {
+		post(new SpeakerCommandPayload(speakerId, command, Optional.of(entryId), value));
+	}
+
+	/**
+	 * Starts or stops watching speaker {@code speakerId}'s state, when the server accepts it.
+	 *
+	 * @param speakerId the speaker
+	 * @param watching true while its screen is open
+	 */
+	public static void watch(UUID speakerId, boolean watching) {
+		if (ClientPlayNetworking.canSend(SpeakerWatchPayload.TYPE)) {
+			ClientPlayNetworking.send(new SpeakerWatchPayload(speakerId, watching));
+		}
+	}
+
+	private static void post(SpeakerCommandPayload payload) {
 		if (ClientPlayNetworking.canSend(SpeakerCommandPayload.TYPE)) {
-			ClientPlayNetworking.send(new SpeakerCommandPayload(speakerId, command, entryId, value));
+			ClientPlayNetworking.send(payload);
 		}
 	}
 
@@ -114,7 +133,7 @@ public final class SpeakerStates {
 	 *
 	 * @param speakerId the speaker
 	 */
-	public static void forget(UUID speakerId) {
-		STATES.remove(speakerId);
+	public void forget(UUID speakerId) {
+		states.remove(speakerId);
 	}
 }

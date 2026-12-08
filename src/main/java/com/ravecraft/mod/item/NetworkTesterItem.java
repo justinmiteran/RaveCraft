@@ -23,7 +23,7 @@ public class NetworkTesterItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (player instanceof ServerPlayer server) {
-			NetworkSelections.clear(server);
+			NetworkSelections.of(server.level().getServer()).clear(server);
 		}
 		return InteractionResult.SUCCESS;
 	}

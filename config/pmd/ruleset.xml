@@ -4,7 +4,7 @@
 		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 		xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
 	<description>
-		RaveCraft complexity and practice rules. Run by ./gradlew build (pmd&lt;SourceSet&gt; tasks): any violation fails the build.
+		RaveCraft complexity and practice rules. Run by ./gradlew codeQuality (pmd&lt;SourceSet&gt; tasks): any violation fails the build.
 	</description>
 
 	<!-- Complexity per method -->
@@ -47,4 +47,68 @@
 	<rule ref="category/java/errorprone.xml/EmptyCatchBlock"/>
 	<rule ref="category/java/bestpractices.xml/AvoidPrintStackTrace"/>
 	<rule ref="category/java/bestpractices.xml/SystemPrintln"/>
+	<!-- Single responsibility (SOLID S). Test classes hold many small test methods on purpose. -->
+	<rule ref="category/java/design.xml/GodClass">
+		<properties>
+			<property name="violationSuppressXPath" value="./ancestor-or-self::ClassDeclaration[ends-with(@SimpleName, 'Test')]"/>
+		</properties>
+	</rule>
+	<rule ref="category/java/design.xml/TooManyMethods">
+		<properties>
+			<property name="maxmethods" value="25"/>
+			<property name="violationSuppressXPath" value="./ancestor-or-self::ClassDeclaration[ends-with(@SimpleName, 'Test')]"/>
+		</properties>
+	</rule>
+	<rule ref="category/java/design.xml/CouplingBetweenObjects">
+		<properties>
+			<property name="threshold" value="20"/>
+			<property name="violationSuppressXPath" value="./ancestor-or-self::ClassDeclaration[ends-with(@SimpleName, 'Test')]"/>
+		</properties>
+	</rule>
+
+	<!-- State and lifecycle: no global mutable state. Server state lives in an object created at start-up. -->
+	<rule name="StaticNonFinalField" language="java" class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+			message="Static field that is not final: keep the state in an object owned by the server or the client session">
+		<description>A static field must be final (MutableStaticState only covers non-private fields). Test classes are
+			exempt: JUnit sets their shared fixtures in static @BeforeAll methods.</description>
+		<priority>3</priority>
+		<properties>
+			<property name="violationSuppressXPath" value="./ancestor-or-self::ClassDeclaration[ends-with(@SimpleName, 'Test')]"/>
+			<property name="xpath">
+				<value><![CDATA[
+//FieldDeclaration[pmd-java:modifiers() = 'static' and not(pmd-java:modifiers() = 'final')]
+]]></value>
+			</property>
+		</properties>
+	</rule>
+	<rule name="StaticMutableCollection" language="java" class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+			message="Mutable collection in a static field: keep the state in an object owned by the server or the client session">
+		<description>A static field must not hold a mutable collection or map.</description>
+		<priority>3</priority>
+		<properties>
+			<property name="xpath">
+				<value><![CDATA[
+//FieldDeclaration[pmd-java:modifiers() = 'static']/VariableDeclarator[
+	ConstructorCall[pmd-java:typeIs('java.util.Collection') or pmd-java:typeIs('java.util.Map')]
+	or MethodCall[@MethodName = 'newKeySet']]
+]]></value>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Modern Java: Optional is a return type, never a field or a method parameter. Constructors may take one:
+	     Minecraft codecs (optionalFieldOf, ByteBufCodecs.optional) build records and recipes from Optional values. -->
+	<rule name="OptionalFieldOrParameter" language="java" class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+			message="Optional is for return values only: use a @Nullable field or parameter, or an overload">
+		<description>Optional must not be the type of a field or of a method parameter.</description>
+		<priority>3</priority>
+		<properties>
+			<property name="xpath">
+				<value><![CDATA[
+//FieldDeclaration[ClassType[pmd-java:typeIs('java.util.Optional')]]
+| //MethodDeclaration/FormalParameters/FormalParameter[pmd-java:typeIs('java.util.Optional')]
+]]></value>
+			</property>
+		</properties>
+	</rule>
 </ruleset>

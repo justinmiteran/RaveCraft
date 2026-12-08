@@ -11,6 +11,7 @@ import com.ravecraft.mod.network.AudioRelay;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import java.util.List;
@@ -58,7 +59,7 @@ public class MediaPlayerGameTest {
 		h.assertTrue(player(h).kind().isEmpty(), "no acoustic kind");
 		h.assertTrue(player(h).device().map(Device::isPlayer).orElse(false), "cables plug into it as a player");
 		h.assertTrue(player(h).device().orElseThrow().powered(), "on");
-		h.assertValueEqual(AudioRelay.relayRadius(SpeakerHosts.handle(server(h), id).orElseThrow()), 0.0,
+		h.assertValueEqual(AudioRelay.relayRadius(SpeakerHosts.of(server(h)).handle(id).orElseThrow()), 0.0,
 				"heard by nobody alone");
 		h.succeed();
 	}
@@ -70,13 +71,13 @@ public class MediaPlayerGameTest {
 		CarriedSpeakerGameTest.play(h, owner, id);
 		h.runAfterDelay(5, () -> {
 			h.getLevel().destroyBlock(h.absolutePos(POS), true);
-			h.assertFalse(SpeakerPlayback.isPlaying(id), "paused at once");
+			h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "paused at once");
 			ItemEntity drop = h.getEntities(EntityTypes.ITEM, POS, 2).getFirst();
 			SpeakerData data = drop.getItem().get(ModDataComponents.SPEAKER);
 			h.assertValueEqual(data.id(), id, "same identity");
 			h.assertValueEqual(data.queue().entries().size(), 1, "queue kept");
 			h.assertTrue(data.queue().positionMs() > 0, "position kept");
-			h.assertTrue(SpeakerHosts.handle(server(h), id).isEmpty(), "a dropped player hosts nothing");
+			h.assertTrue(SpeakerHosts.of(server(h)).handle(id).isEmpty(), "a dropped player hosts nothing");
 			ItemStack stack = drop.getItem().copy();
 			drop.discard();
 			owner.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -85,12 +86,12 @@ public class MediaPlayerGameTest {
 	}
 
 	private static void placedAgain(GameTestHelper h, ServerPlayer owner, UUID id) {
-		h.assertFalse(SpeakerPlayback.isPlaying(id), "paused while carried");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "paused while carried");
 		ItemStack stack = owner.getMainHandItem();
 		Clicks.click(h, owner, POS.below(), stack, false);
 		h.assertValueEqual(player(h).data().id(), id, "same identity");
 		h.assertValueEqual(player(h).data().queue().entries().size(), 1, "same queue");
-		h.assertFalse(SpeakerPlayback.isPlaying(id), "still paused once placed");
+		h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(id), "still paused once placed");
 		CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
 		h.succeed();
 	}
@@ -107,8 +108,8 @@ public class MediaPlayerGameTest {
 		stack.set(ModDataComponents.SPEAKER, data);
 		ServerPlayer carrier = online(h, 2);
 		carrier.setItemInHand(InteractionHand.MAIN_HAND, stack);
-		SpeakerHosts.carried(carrier, stack, CarryPlace.HAND);
-		h.assertValueEqual(SpeakerHosts.handle(server(h), data.id()), Optional.empty(), "its carrier hosts nothing");
+		CarriedSpeakers.of(h.getLevel().getServer()).carried(carrier, stack, CarryPlace.HAND);
+		h.assertValueEqual(SpeakerHosts.of(server(h)).handle(data.id()), Optional.empty(), "its carrier hosts nothing");
 		leave(h, carrier);
 		h.succeed();
 	}

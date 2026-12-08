@@ -7,15 +7,12 @@ import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -28,8 +25,6 @@ import org.jspecify.annotations.Nullable;
 
 /** What changed in the cables of a level since the last tick, and what follows from it. */
 final class CableChanges {
-	private static final List<BiConsumer<ServerLevel, Collection<DevicePos>>> TOUCHED = new CopyOnWriteArrayList<>();
-
 	private final Set<DevicePos> marked = new LinkedHashSet<>();
 	private final Set<DevicePos> clipHosts = new LinkedHashSet<>();
 	private final Set<DevicePos> resent = new LinkedHashSet<>();
@@ -37,15 +32,6 @@ final class CableChanges {
 
 	/** Cables to drop where a device was. */
 	private record Drop(DevicePos pos, int color, int count) {
-	}
-
-	/**
-	 * Adds a listener told, once per tick and level, of the devices whose cables changed or were checked.
-	 *
-	 * @param listener told of the level and those devices, never an empty collection
-	 */
-	static void onTouched(BiConsumer<ServerLevel, Collection<DevicePos>> listener) {
-		TOUCHED.add(listener);
 	}
 
 	/** Checks the device at {@code pos} and its system. */
@@ -76,7 +62,7 @@ final class CableChanges {
 		}
 		List<DevicePos> hosts = List.copyOf(clipHosts);
 		clipHosts.clear();
-		hosts.forEach(network::clipLost);
+		hosts.forEach(network.devices()::clipLost);
 		List.copyOf(marked).forEach(pos -> check(network, level, pos));
 		drops.forEach(drop -> CableDrops.spawn(level, CableDevice.blockPos(drop.pos), drop.color, drop.count));
 		drops.clear();
@@ -87,7 +73,7 @@ final class CableChanges {
 		refresh(network.graph(), level, touched, listener);
 		sent.forEach(pos -> send(level, CableDevice.blockPos(pos)));
 		if (!touched.isEmpty()) {
-			TOUCHED.forEach(each -> each.accept(level, touched));
+			CableDevicesTouched.EVENT.invoker().touched(level, touched);
 		}
 	}
 
@@ -100,9 +86,9 @@ final class CableChanges {
 			return;
 		}
 		if (!CableDevice.matches(chunk.getBlockState(block), known.get())) {
-			network.removed(pos);
+			network.devices().removed(pos);
 		} else {
-			device(level, block).ifPresent(device -> network.powered(pos, device.powered()));
+			device(level, block).ifPresent(device -> network.devices().powered(pos, device.powered()));
 		}
 	}
 
@@ -111,7 +97,7 @@ final class CableChanges {
 		Set<DevicePos> done = new HashSet<>();
 		for (DevicePos pos : touched) {
 			if (!done.contains(pos)) {
-				Set<DevicePos> system = graph.system(pos);
+				Set<DevicePos> system = graph.systems().system(pos);
 				done.addAll(system);
 				refreshSystem(graph, level, system, listener);
 			}
@@ -121,7 +107,7 @@ final class CableChanges {
 	private static void refreshSystem(CableGraph graph, ServerLevel level, Set<DevicePos> system,
 			Consumer<UUID> listener) {
 		DevicePos any = system.iterator().next();
-		boolean on = graph.playerOf(any).flatMap(graph::device).filter(Device::powered).isPresent();
+		boolean on = graph.systems().playerOf(any).flatMap(graph::device).filter(Device::powered).isPresent();
 		for (DevicePos pos : system) {
 			BlockPos block = CableDevice.blockPos(pos);
 			light(level, block, on);

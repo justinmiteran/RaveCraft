@@ -2,9 +2,9 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.Equalizer;
-import com.ravecraft.mod.core.acoustics.SpeakerAxis;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.acoustics.occlusion.LossSmoother;
+import com.ravecraft.mod.core.acoustics.occlusion.OcclusionRamp;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionFilter;
 import com.ravecraft.mod.core.acoustics.radiation.BandGains;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
@@ -13,7 +13,7 @@ import com.ravecraft.mod.core.acoustics.reverb.Chorus;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
+import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -95,8 +95,7 @@ final class RenderOutput {
 	/** This step's smoothed occlusion losses, in dB. */
 	double lossDb;
 	double highLossDb;
-	final LossSmoother lossRamp = new LossSmoother(OCCLUSION_RAMP_MS);
-	final LossSmoother highRamp = new LossSmoother(OCCLUSION_RAMP_MS);
+	final OcclusionRamp occlusionRamp = new OcclusionRamp(OCCLUSION_RAMP_MS);
 	/** The number of the next block of the session's ring this output queues. */
 	long nextBlock;
 	/** Its fade-in, from 0 to 1. */
@@ -118,14 +117,15 @@ final class RenderOutput {
 	}
 
 	/** Client thread: where it plays from and how, for the audio thread. */
-	void place(Vec3 at, SpeakerKind soundKind, SpeakerAxis pointing, double hostVolume, boolean hostPowered) {
+	void place(Vec3 at, SpeakerKind soundKind, SpeakerAxis pointing, double hostVolume, boolean hostPowered,
+			DeviceProfile kindProfile) {
 		x = at.x;
 		y = at.y;
 		z = at.z;
 		powered = hostPowered;
 		axis = pointing;
 		kind = soundKind;
-		profile = AcousticSettingsClient.get().profile(soundKind);
+		profile = kindProfile;
 		volume = hostVolume;
 	}
 

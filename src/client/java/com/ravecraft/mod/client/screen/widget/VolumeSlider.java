@@ -2,7 +2,7 @@ package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.client.screen.SpeakerStates;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;

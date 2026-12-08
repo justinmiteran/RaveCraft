@@ -1,0 +1,71 @@
+package com.ravecraft.mod.core.cable;
+
+import static com.ravecraft.mod.core.cable.CableGraphTest.LIMITS;
+import static com.ravecraft.mod.core.cable.CableGraphTest.at;
+import static com.ravecraft.mod.core.cable.CableGraphTest.clipAt;
+import static com.ravecraft.mod.core.cable.CableGraphTest.end;
+import static com.ravecraft.mod.core.cable.CableGraphTest.player;
+import static com.ravecraft.mod.core.cable.CableGraphTest.top;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class DeviceMovesTest {
+	private final CableGraph graph = new CableGraph();
+
+	private ConnectResult link(int x0, int s0, Device d0, int x1, int s1, Device d1) {
+		return graph.connect(end(x0, s0, d0), end(x1, s1, d1), Segment.NO_COLOR, LIMITS);
+	}
+
+	/** Player at 0, tops at 2 and 4 on its output 0. */
+	private void chain() {
+		link(0, 0, player(), 2, 0, top());
+		link(2, 1, top(), 4, 0, top());
+	}
+
+	private ConnectResult linkClipped(int x0, int x1, List<Clip> clips) {
+		return graph.connect(end(x0, 0, top()), end(x1, 0, top()), Segment.NO_COLOR, clips, LIMITS);
+	}
+
+	@Test
+	void canMoveMeasuresOnlyTheSpansTouchingTheDevice() {
+		linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		assertTrue(graph.moves().canMove(at(20), new DevicePos(20, 1, 0), LIMITS));
+		assertFalse(graph.moves().canMove(at(20), at(23), LIMITS));
+	}
+
+	@Test
+	void removingOneEndFreesTheOther() {
+		chain();
+		Removal removal = graph.moves().remove(at(2));
+		assertEquals(List.of(new CableDrop(Segment.NO_COLOR, 1), new CableDrop(Segment.NO_COLOR, 1)), removal.drops());
+		assertTrue(removal.left().isEmpty());
+		assertEquals(List.of(), graph.moves().remove(at(2)).drops());
+		assertTrue(graph.all().isEmpty());
+		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 4, 0, top()));
+	}
+
+	@Test
+	void movingKeepsTheCablesAndTheirOrder() {
+		chain();
+		DevicePos up = new DevicePos(2, 1, 0);
+		assertTrue(graph.moves().canMove(at(2), up, LIMITS));
+		graph.moves().move(at(2), up);
+		assertEquals(List.of(up, at(4)), graph.systems().output(at(0), 0));
+	}
+
+	@Test
+	void aMoveThatStretchesACableTooFarIsRefused() {
+		link(0, 0, top(), 12, 0, top());
+		assertFalse(graph.moves().canMove(at(12), new DevicePos(12, 1, 0), LIMITS));
+	}
+
+	@Test
+	void aShorterMoveIsAcceptedOverTheLimit() {
+		graph.connect(end(0, 0, top()), end(12, 0, top()), Segment.NO_COLOR, LIMITS);
+		assertTrue(graph.moves().canMove(at(12), at(11), new CableLimits(4, 3, Segment.MAX_CLIPS)));
+	}
+}

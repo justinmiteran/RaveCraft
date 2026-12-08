@@ -1,12 +1,12 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.network.AudioRelay;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
-import com.ravecraft.mod.network.payload.StreamOutputsPayload;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerHandle;
@@ -53,16 +53,16 @@ public class StreamOutputsGameTest {
 	}
 
 	private static SpeakerHandle handle(GameTestHelper h, UUID id) {
-		return SpeakerHosts.handle(h.getLevel().getServer(), id).orElseThrow();
+		return SpeakerHosts.of(h.getLevel().getServer()).handle(id).orElseThrow();
 	}
 
-	private static int session(UUID id) {
-		return StreamSessions.table().byKey(id).orElseThrow().id();
+	private static int session(GameTestHelper h, UUID id) {
+		return StreamSessions.of(h.getLevel().getServer()).table().byKey(id).orElseThrow().id();
 	}
 
-	private static List<BlockPos> outputs(int session) {
-		return StreamOutputNotices.noticeOf(session).orElseThrow().outputs().stream()
-				.map(StreamOutputsPayload.Output::pos).toList();
+	private static List<BlockPos> outputs(GameTestHelper h, int session) {
+		return StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session).orElseThrow().outputs().stream()
+				.map(StreamOutputsNotice.Output::pos).toList();
 	}
 
 	private static ServerPlayer at(GameTestHelper h, Vec3 pos) {
@@ -79,7 +79,7 @@ public class StreamOutputsGameTest {
 		UUID id = linkedPlayer(h);
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
-		SpeakerCommands.command(owner, id, Command.VOLUME, Optional.empty(), QUIET);
+		SpeakerCommands.command(owner, id, Command.VOLUME, QUIET);
 		double radius = AudioRelay.relayRadius(handle(h, id), SpeakerKind.RUBBER_TOP);
 		h.assertTrue(radius > 0, "a quiet top is still heard");
 		Vec3 top = Vec3.atCenterOf(h.absolutePos(TOP));
@@ -100,15 +100,15 @@ public class StreamOutputsGameTest {
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
-		int session = session(id);
-		h.assertValueEqual(outputs(session), List.of(), "no speaker yet");
+		int session = session(h, id);
+		h.assertValueEqual(outputs(h, session), List.of(), "no speaker yet");
 		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
 		h.runAfterDelay(2, () -> {
-			h.assertValueEqual(outputs(session), List.of(h.absolutePos(TOP)), "the new top");
+			h.assertValueEqual(outputs(h, session), List.of(h.absolutePos(TOP)), "the new top");
 			CableNetworkGameTest.network(h).unplug(h.absolutePos(TOP), 0);
 		});
 		h.runAfterDelay(4, () -> {
-			h.assertValueEqual(outputs(session), List.of(), "unplugged");
+			h.assertValueEqual(outputs(h, session), List.of(), "unplugged");
 			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
 		});
 	}
@@ -118,17 +118,17 @@ public class StreamOutputsGameTest {
 		UUID id = linkedPlayer(h);
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
-		int session = session(id);
+		int session = session(h, id);
 		ServerPlayer listener = (ServerPlayer) h.makeMockServerPlayer(GameType.SURVIVAL);
-		h.assertTrue(SpeakerHostNotices.tellHost(listener, session), "host told");
-		h.assertTrue(StreamOutputNotices.tellOutputs(listener, session), "outputs told");
-		h.assertFalse(StreamOutputNotices.tellOutputs(listener, session), "not told twice");
+		h.assertTrue(SpeakerHostNotices.of(h.getLevel().getServer()).tellHost(listener, session), "host told");
+		h.assertTrue(StreamOutputNotices.of(h.getLevel().getServer()).tellOutputs(listener, session), "outputs told");
+		h.assertFalse(StreamOutputNotices.of(h.getLevel().getServer()).tellOutputs(listener, session), "not told twice");
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_SUB, SUB);
 		CableNetworkGameTest.link(h, TOP, 1, SUB, 0, Segment.NO_COLOR);
 		h.runAfterDelay(2, () -> {
-			h.assertTrue(StreamOutputNotices.tellOutputs(listener, session), "told again after a change");
-			h.assertFalse(StreamOutputNotices.tellOutputs(listener, session), "once per change");
-			h.assertValueEqual(outputs(session).size(), 2, "top and sub");
+			h.assertTrue(StreamOutputNotices.of(h.getLevel().getServer()).tellOutputs(listener, session), "told again after a change");
+			h.assertFalse(StreamOutputNotices.of(h.getLevel().getServer()).tellOutputs(listener, session), "once per change");
+			h.assertValueEqual(outputs(h, session).size(), 2, "top and sub");
 			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
 		});
 	}
@@ -139,7 +139,7 @@ public class StreamOutputsGameTest {
 		ServerPlayer owner = SharedQueueGameTest.online(h, 2);
 		UUID id = Speakers.idAt(h, pos);
 		CarriedSpeakerGameTest.play(h, owner, id);
-		h.assertTrue(StreamOutputNotices.noticeOf(session(id)).isEmpty(), "no outputs notice");
+		h.assertTrue(StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session(h, id)).isEmpty(), "no outputs notice");
 		List<SpeakerOutput> outputs = handle(h, id).outputs();
 		h.assertValueEqual(outputs.size(), 1, "itself");
 		h.assertValueEqual(outputs.getFirst().kind(), SpeakerKind.PORTABLE, "its kind");
@@ -152,7 +152,7 @@ public class StreamOutputsGameTest {
 		UUID id = linkedPlayer(h);
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
-		SpeakerCommands.command(owner, id, Command.VOLUME, Optional.empty(), SpeakerSettings.MAX_VOLUME);
+		SpeakerCommands.command(owner, id, Command.VOLUME, SpeakerSettings.MAX_VOLUME);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, NEXT_TOP);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, FAR_TOP);
 		CableNetworkGameTest.link(h, TOP, 1, NEXT_TOP, 0, Segment.NO_COLOR);

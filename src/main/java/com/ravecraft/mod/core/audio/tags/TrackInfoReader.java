@@ -131,9 +131,9 @@ public final class TrackInfoReader {
 		String name = format;
 		try (RandomAccessFile f = new RandomAccessFile(file.toFile(), "r")) {
 			switch (format) {
-				case "FLAC" -> ContainerTags.flac(f, tags, tech);
-				case "WAV" -> ContainerTags.wav(f, tags, tech);
-				default -> name = ContainerTags.ogg(f, tags, tech);
+				case "FLAC" -> FlacTags.read(f, tags, tech);
+				case "WAV" -> WavTags.read(f, tags, tech);
+				default -> name = OggTags.read(f, tags, tech);
 			}
 		} catch (IOException | RuntimeException ignored) {
 			// Return what was gathered.

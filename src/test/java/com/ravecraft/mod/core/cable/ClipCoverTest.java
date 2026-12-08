@@ -20,7 +20,7 @@ class ClipCoverTest {
 		Clip side = new Clip(new DevicePos(2, 0, 3), ClipFace.NORTH, new Vec(2.5, 0.5, 2.94));
 		graph.connect(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top),
 				new CableEnd(new SocketRef(new DevicePos(4, 0, 0), 0), top), 0, List.of(up), LIMITS);
-		graph.leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 1), top), 0, List.of(side), LIMITS);
+		graph.loose().leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 1), top), 0, List.of(side), LIMITS);
 		assertTrue(ClipCover.covered(graph, new DevicePos(2, 1, 1)));
 		assertTrue(ClipCover.covered(graph, new DevicePos(2, 0, 2)));
 		assertFalse(ClipCover.covered(graph, new DevicePos(2, 0, 4)), "the other side of the block is free");

@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.config.ConfigFiles;
+import com.ravecraft.mod.core.io.AtomicFiles;
 import com.ravecraft.mod.core.queue.TrackTable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,24 +19,26 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.util.Util;
 
 /**
  * This player's {@link TrackTable}, kept in {@code config/ravecraft/tracks.json} so queued tracks survive a restart.
- * Loaded on first use; a missing or corrupt file starts an empty table. Client thread only.
+ * Loaded on first use; a missing or corrupt file starts an empty table. Saved whole and off thread, one save after
+ * the other. Client thread only.
  */
 public final class TrackTableStore {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static TrackTable table;
-
-	private TrackTableStore() {
-	}
+	private TrackTable table;
+	/** The last save, so saves run in order. */
+	private CompletableFuture<Void> saving = CompletableFuture.completedFuture(null);
 
 	/**
 	 * Remembers which file each new entry id plays, and saves the table.
 	 *
 	 * @param added the file of each new entry id
 	 */
-	public static void register(Map<UUID, Path> added) {
+	public void register(Map<UUID, Path> added) {
 		TrackTable loaded = table();
 		added.forEach((id, path) -> loaded.put(id, path.toAbsolutePath().toString()));
 		save(loaded);
@@ -47,7 +50,7 @@ public final class TrackTableStore {
 	 * @param entryId the queue entry
 	 * @return the entry's file, or empty when this player did not queue it
 	 */
-	public static Optional<Path> resolve(UUID entryId) {
+	public Optional<Path> resolve(UUID entryId) {
 		return table().get(entryId).flatMap(TrackTableStore::toPath);
 	}
 
@@ -63,7 +66,7 @@ public final class TrackTableStore {
 		return ConfigFiles.file("tracks.json");
 	}
 
-	private static TrackTable table() {
+	private TrackTable table() {
 		if (table == null) {
 			table = load(file());
 		}
@@ -88,8 +91,8 @@ public final class TrackTableStore {
 		}
 	}
 
-	/** Writes {@code table} to its file, logging a failure. */
-	private static void save(TrackTable table) {
+	/** Writes {@code table} to its file off thread, after the previous save, logging a failure. */
+	private void save(TrackTable table) {
 		JsonArray array = new JsonArray();
 		table.snapshot().forEach((id, path) -> {
 			JsonObject entry = new JsonObject();
@@ -98,11 +101,13 @@ public final class TrackTableStore {
 			array.add(entry);
 		});
 		Path file = file();
-		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, GSON.toJson(array), StandardCharsets.UTF_8);
-		} catch (IOException e) {
-			RaveCraft.LOGGER.warn("Cannot write {}: {}", file, e.getMessage());
-		}
+		String json = GSON.toJson(array);
+		saving = saving.thenRunAsync(() -> {
+			try {
+				AtomicFiles.write(file, json);
+			} catch (IOException e) {
+				RaveCraft.LOGGER.warn("Cannot write {}: {}", file, e.getMessage());
+			}
+		}, Util.ioPool());
 	}
 }

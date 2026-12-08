@@ -16,14 +16,13 @@ import org.jspecify.annotations.Nullable;
 public record HasGrille() implements ConditionalItemModelProperty {
 	public static final MapCodec<HasGrille> MAP_CODEC = MapCodec.unit(new HasGrille());
 	public static final Identifier ID = RaveCraft.id("speaker/grille");
-	private static boolean registered;
 
-	/** Registers the property; called by the client and by datagen (which encodes it), safe to call twice. */
-	public static synchronized void register() {
-		if (!registered) {
-			ConditionalItemModelProperties.ID_MAPPER.put(ID, MAP_CODEC);
-			registered = true;
-		}
+	/**
+	 * Registers the property; called by the client and by datagen (which encodes it). Registering it again binds the
+	 * same id to the same codec, which changes nothing.
+	 */
+	public static void register() {
+		ConditionalItemModelProperties.ID_MAPPER.put(ID, MAP_CODEC);
 	}
 
 	@Override

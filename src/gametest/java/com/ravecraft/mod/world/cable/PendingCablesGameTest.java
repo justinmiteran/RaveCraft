@@ -69,7 +69,7 @@ public class PendingCablesGameTest {
 	}
 
 	private static void leave(GameTestHelper h, ServerPlayer player) {
-		PendingCables.cancel(player);
+		PendingCables.of(h.getLevel().getServer()).cancel(player);
 		h.getLevel().getServer().getPlayerList().remove(player);
 	}
 
@@ -77,10 +77,10 @@ public class PendingCablesGameTest {
 	public void aStartWhoseChunkUnloadedIsKept(GameTestHelper h) {
 		h.setBlock(FLOOR, Blocks.STONE);
 		ServerPlayer player = player(h);
-		PendingCables.start(player, farStart(h), 0, Segment.NO_COLOR);
-		PendingCables.addClip(player, clipOnFloor(h), true);
-		PendingCables.tick(h.getLevel().getServer());
-		h.assertTrue(PendingCables.of(player).isPresent(), "the cable should still be started");
+		PendingCables.of(h.getLevel().getServer()).start(player, farStart(h), 0, Segment.NO_COLOR);
+		PendingCables.of(h.getLevel().getServer()).addClip(player, clipOnFloor(h), true);
+		PendingCables.of(h.getLevel().getServer()).tick();
+		h.assertTrue(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "the cable should still be started");
 		leave(h, player);
 		h.succeed();
 	}
@@ -89,9 +89,9 @@ public class PendingCablesGameTest {
 	public void anUnloadedStartIsStillTooFarWithoutClips(GameTestHelper h) {
 		h.setBlock(FLOOR, Blocks.STONE);
 		ServerPlayer player = player(h);
-		PendingCables.start(player, farStart(h), 0, Segment.NO_COLOR);
-		PendingCables.tick(h.getLevel().getServer());
-		h.assertFalse(PendingCables.of(player).isPresent(), "a start that far should be let go");
+		PendingCables.of(h.getLevel().getServer()).start(player, farStart(h), 0, Segment.NO_COLOR);
+		PendingCables.of(h.getLevel().getServer()).tick();
+		h.assertFalse(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "a start that far should be let go");
 		leave(h, player);
 		h.succeed();
 	}
@@ -102,14 +102,14 @@ public class PendingCablesGameTest {
 		h.setBlock(DEVICE.below(), Blocks.STONE);
 		h.setBlock(DEVICE, ModBlocks.RUBBER_TOP);
 		ServerPlayer player = player(h);
-		PendingCables.start(player, farStart(h), 0, Segment.NO_COLOR);
-		PendingCables.addClip(player, clipOnFloor(h), true);
+		PendingCables.of(h.getLevel().getServer()).start(player, farStart(h), 0, Segment.NO_COLOR);
+		PendingCables.of(h.getLevel().getServer()).addClip(player, clipOnFloor(h), true);
 		BlockPos device = h.absolutePos(DEVICE);
 		InteractionResult result = CableGesture.click(player, player.getMainHandItem(), device,
 				Vec3.atCenterOf(device));
 		h.assertValueEqual(result, InteractionResult.CONSUME, "the click");
-		h.assertTrue(PendingCables.of(player).isPresent(), "the cable should still be started");
-		h.assertValueEqual(PendingCables.of(player).orElseThrow().clips().size(), 1, "clips kept");
+		h.assertTrue(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "the cable should still be started");
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().size(), 1, "clips kept");
 		h.assertTrue(CableNetwork.get(h.getLevel()).graph().segments(CableDevice.pos(device)).isEmpty(),
 				"no cable laid");
 		leave(h, player);
@@ -125,11 +125,11 @@ public class PendingCablesGameTest {
 	public void stoppingGivesBackTheClipsOfAnUnloadedStart(GameTestHelper h) {
 		h.setBlock(FLOOR, Blocks.STONE);
 		ServerPlayer player = player(h);
-		PendingCables.start(player, farStart(h), 0, Segment.NO_COLOR);
-		PendingCables.addClip(player, clipOnFloor(h), true);
+		PendingCables.of(h.getLevel().getServer()).start(player, farStart(h), 0, Segment.NO_COLOR);
+		PendingCables.of(h.getLevel().getServer()).addClip(player, clipOnFloor(h), true);
 		int before = carried(player);
-		PendingCables.stopping(List.of(player));
-		h.assertFalse(PendingCables.of(player).isPresent(), "the lay is gone");
+		PendingCables.of(h.getLevel().getServer()).stopping(List.of(player));
+		h.assertFalse(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "the lay is gone");
 		h.assertValueEqual(carried(player), before + 1, "the clip is refunded");
 		leave(h, player);
 		h.succeed();
@@ -142,11 +142,11 @@ public class PendingCablesGameTest {
 		h.setBlock(DEVICE, ModBlocks.RUBBER_TOP);
 		ServerPlayer player = player(h);
 		BlockPos device = h.absolutePos(DEVICE);
-		PendingCables.start(player, device, 0, Segment.NO_COLOR);
-		PendingCables.addClip(player, clipOnFloor(h), true);
-		PendingCables.stopping(List.of(player));
-		h.assertFalse(PendingCables.of(player).isPresent(), "the lay is gone");
-		h.assertTrue(CableNetwork.get(h.getLevel()).graph().allLoose().stream()
+		PendingCables.of(h.getLevel().getServer()).start(player, device, 0, Segment.NO_COLOR);
+		PendingCables.of(h.getLevel().getServer()).addClip(player, clipOnFloor(h), true);
+		PendingCables.of(h.getLevel().getServer()).stopping(List.of(player));
+		h.assertFalse(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "the lay is gone");
+		h.assertTrue(CableNetwork.get(h.getLevel()).graph().loose().all().stream()
 				.anyMatch(cable -> cable.socket().pos().equals(CableDevice.pos(device))), "a loose cable");
 		leave(h, player);
 		h.succeed();
@@ -157,10 +157,10 @@ public class PendingCablesGameTest {
 		h.setBlock(FLOOR, Blocks.STONE);
 		ServerPlayer player = player(h);
 		BlockPos far = farStart(h);
-		PendingCables.start(player, h.absolutePos(FLOOR), 0, Segment.NO_COLOR);
+		PendingCables.of(h.getLevel().getServer()).start(player, h.absolutePos(FLOOR), 0, Segment.NO_COLOR);
 		Clip farClip = Clip.on(CableDevice.pos(far), ClipFace.UP, new Vec(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5));
-		PendingCables.addClip(player, farClip, true);
-		var kept = CableGesture.keepHeld(player, PendingCables.of(player).orElseThrow());
+		PendingCables.of(h.getLevel().getServer()).addClip(player, farClip, true);
+		var kept = CableClipGesture.keepHeld(player, PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow());
 		h.assertValueEqual(kept.size(), 1, "clips kept");
 		h.assertFalse(CableChanges.loaded(h.getLevel(), far), "the chunk was not loaded for it");
 		leave(h, player);
@@ -187,7 +187,7 @@ public class PendingCablesGameTest {
 		InteractionResult result = LooseCableGesture.grab(player, player.getMainHandItem(), at, Direction.UP,
 				new Vec3(clip.spot().x(), at.getY() + 1, clip.spot().z()));
 		h.assertValueEqual(result, InteractionResult.CONSUME, "the click");
-		h.assertFalse(PendingCables.of(player).isPresent(), "no lay is pending");
+		h.assertFalse(PendingCables.of(h.getLevel().getServer()).held(player).isPresent(), "no lay is pending");
 		h.assertValueEqual(carried(player), before, "nothing given back");
 		h.assertFalse(CableChanges.loaded(h.getLevel(), far), "the chunk was not loaded for it");
 	}
@@ -198,12 +198,12 @@ public class PendingCablesGameTest {
 		ServerPlayer player = player(h);
 		BlockPos far = farStart(h);
 		SocketRef socket = new SocketRef(CableDevice.pos(far), 0);
-		h.assertValueEqual(graph(h).leave(new CableEnd(socket, FAR_SPEAKER), Segment.NO_COLOR, clips, UNBOUNDED),
+		h.assertValueEqual(graph(h).loose().leave(new CableEnd(socket, FAR_SPEAKER), Segment.NO_COLOR, clips, UNBOUNDED),
 				ConnectResult.CONNECTED, "loose cable");
 		refusedTowards(h, player, clips.get(1), far);
 		refusedTowards(h, player, clips.get(0), far);
-		h.assertValueEqual(graph(h).loose(socket).map(LooseCable::clips), Optional.of(clips), "the loose cable stays");
-		graph(h).resume(socket);
+		h.assertValueEqual(graph(h).loose().at(socket).map(LooseCable::clips), Optional.of(clips), "the loose cable stays");
+		graph(h).loose().resume(socket);
 		leave(h, player);
 		h.succeed();
 	}
@@ -216,13 +216,13 @@ public class PendingCablesGameTest {
 		SocketRef socket = new SocketRef(CableDevice.pos(far), 0);
 		Clip farClip = Clip.on(CableDevice.pos(far), ClipFace.UP,
 				new Vec(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5));
-		h.assertValueEqual(graph(h).leave(new CableEnd(socket, FAR_SPEAKER), Segment.NO_COLOR, List.of(farClip),
+		h.assertValueEqual(graph(h).loose().leave(new CableEnd(socket, FAR_SPEAKER), Segment.NO_COLOR, List.of(farClip),
 				UNBOUNDED), ConnectResult.CONNECTED, "loose cable");
 		InteractionResult result = LooseCableGesture.grab(player, player.getMainHandItem(), h.absolutePos(FLOOR),
 				Direction.UP, new Vec3(farClip.spot().x(), far.getY() + 1, farClip.spot().z() + 0.3));
 		h.assertValueEqual(result, InteractionResult.PASS, "the click");
 		h.assertFalse(CableChanges.loaded(h.getLevel(), far), "the chunk was not loaded for it");
-		graph(h).resume(socket);
+		graph(h).loose().resume(socket);
 		leave(h, player);
 		h.succeed();
 	}

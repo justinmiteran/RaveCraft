@@ -39,8 +39,8 @@ record DroppedHandle(ServerLevel level, ItemEntity entity) implements SpeakerHan
 	@Override
 	public void setData(SpeakerData data) {
 		entity.getItem().set(ModDataComponents.SPEAKER, data);
-		SpeakerHosts.stored(data.id(), data.queue());
-		SpeakerWatchers.markDirty(data.id());
+		SpeakerHosts.of(level().getServer()).stored(data.id(), data.queue());
+		SpeakerWatchers.of(level().getServer()).markDirty(data.id());
 	}
 
 	@Override

@@ -35,7 +35,7 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
 	private final MachineKind kind;
 	private final Recipe.CommonInfo commonInfo;
 	private final List<CountedIngredient> ingredients;
-	private final Optional<Ingredient> mold;
+	private final @Nullable Ingredient mold;
 	private final ItemStackTemplate result;
 	private final int processingTime;
 	private @Nullable PlacementInfo placementInfo;
@@ -60,7 +60,7 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
 		this.kind = kind;
 		this.commonInfo = commonInfo;
 		this.ingredients = List.copyOf(ingredients);
-		this.mold = mold;
+		this.mold = mold.orElse(null);
 		this.result = result;
 		this.processingTime = processingTime;
 	}
@@ -91,7 +91,7 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
 		if (recipe.ingredients.size() > kind.inputs()) {
 			return DataResult.error(() -> kind + " recipes take at most " + kind.inputs() + " ingredients");
 		}
-		return recipe.mold.isPresent() == kind.needsMold() ? DataResult.success(recipe)
+		return (recipe.mold != null) == kind.needsMold() ? DataResult.success(recipe)
 				: DataResult.error(() -> kind.needsMold() ? kind + " recipes need a mold"
 						: kind + " recipes take no mold");
 	}
@@ -127,7 +127,7 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
 
 	@Override
 	public boolean matches(MachineRecipeInput input, Level level) {
-		return mold.map(m -> m.test(input.mold())).orElse(true) && assignment(input).isPresent();
+		return (mold == null || mold.test(input.mold())) && assignment(input).isPresent();
 	}
 
 	@Override
@@ -163,7 +163,9 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
 			for (CountedIngredient ingredient : ingredients) {
 				needed.addAll(Collections.nCopies(ingredient.count(), ingredient.ingredient()));
 			}
-			mold.ifPresent(needed::add);
+			if (mold != null) {
+				needed.add(mold);
+			}
 			placementInfo = PlacementInfo.create(needed);
 		}
 		return placementInfo;
@@ -174,7 +176,7 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
 		return List.of(new MachineRecipeDisplay(
 				ingredients.stream().map(i -> i.ingredient().display()).toList(),
 				ingredients.stream().map(CountedIngredient::count).toList(),
-				mold.map(Ingredient::display).orElse(SlotDisplay.Empty.INSTANCE),
+				mold == null ? SlotDisplay.Empty.INSTANCE : mold.display(),
 				MachineRecipeDisplay.energyItems(),
 				new SlotDisplay.ItemStackSlotDisplay(result),
 				new SlotDisplay.ItemSlotDisplay(kind.machineItem()),
@@ -210,7 +212,7 @@ public final class MachineRecipe implements Recipe<MachineRecipeInput> {
 	 * @return the mold, empty for kinds without one
 	 */
 	public Optional<Ingredient> mold() {
-		return mold;
+		return Optional.ofNullable(mold);
 	}
 
 	/**

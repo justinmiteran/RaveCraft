@@ -2,9 +2,6 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.audio.stream.SessionTable;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.SessionEndPayload;
-import com.ravecraft.mod.network.payload.StreamOrderPayload;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,11 +17,25 @@ import net.minecraft.server.level.ServerPlayer;
  * owner's PC. Only {@link SpeakerPlayback} opens them. Server thread only; sessions live in memory.
  */
 public final class StreamSessions {
-	private static final SessionTable<UUID> TABLE = new SessionTable<>();
+	private final AudioParts parts;
+	private final MinecraftServer server;
+	private final SessionTable<UUID> sessionTable = new SessionTable<>();
 	/** The queue entry each open session streams, so stop orders can name it. */
-	private static final Map<Integer, UUID> ENTRIES = new HashMap<>();
+	private final Map<Integer, UUID> entryBySession = new HashMap<>();
 
-	private StreamSessions() {
+	StreamSessions(AudioParts parts) {
+		this.parts = parts;
+		this.server = parts.server();
+	}
+
+	/**
+	 * The sessions of {@code server}.
+	 *
+	 * @param server the server
+	 * @return its sessions
+	 */
+	public static StreamSessions of(MinecraftServer server) {
+		return AudioParts.of(server).sessions();
 	}
 
 	/**
@@ -32,8 +43,8 @@ public final class StreamSessions {
 	 *
 	 * @return the session table
 	 */
-	public static SessionTable<UUID> table() {
-		return TABLE;
+	public SessionTable<UUID> table() {
+		return sessionTable;
 	}
 
 	/**
@@ -45,26 +56,25 @@ public final class StreamSessions {
 	 * @param entryId the entry it is about, or empty
 	 * @return the new session, or empty
 	 */
-	public static Optional<Session<UUID>> open(SpeakerHandle handle, ServerPlayer owner, UUID entryId) {
+	public Optional<Session<UUID>> open(SpeakerHandle handle, ServerPlayer owner, UUID entryId) {
 		if (!handle.powered()) {
 			return Optional.empty();
 		}
-		endAt(handle.level().getServer(), handle.id());
-		Session<UUID> session = TABLE.open(handle.id(), owner.getUUID()).session();
-		ENTRIES.put(session.id(), entryId);
+		endAt(handle.id());
+		Session<UUID> session = sessionTable.open(handle.id(), owner.getUUID()).session();
+		entryBySession.put(session.id(), entryId);
 		return Optional.of(session);
 	}
 
 	/**
 	 * Ends the session of speaker {@code speakerId}, if any, cutting it at once everywhere.
 	 *
-	 * @param server the server
 	 * @param speakerId the speaker
 	 * @return the ended session, or empty
 	 */
-	public static Optional<Session<UUID>> endAt(MinecraftServer server, UUID speakerId) {
-		Optional<Session<UUID>> ended = TABLE.endByKey(speakerId);
-		ended.ifPresent(s -> notifyEnded(server, s, true, false));
+	public Optional<Session<UUID>> endAt(UUID speakerId) {
+		Optional<Session<UUID>> ended = sessionTable.endByKey(speakerId);
+		ended.ifPresent(s -> notifyEnded(s, true, false));
 		return ended;
 	}
 
@@ -77,63 +87,53 @@ public final class StreamSessions {
 	 * @param finished true at the natural end
 	 * @return the ended session, or empty
 	 */
-	public static Optional<Session<UUID>> close(int id, ServerPlayer requester, boolean finished) {
-		Optional<Session<UUID>> session = TABLE.byId(id);
+	public Optional<Session<UUID>> close(int id, ServerPlayer requester, boolean finished) {
+		Optional<Session<UUID>> session = sessionTable.byId(id);
 		if (session.isEmpty() || !session.get().owner().equals(requester.getUUID())) {
 			return Optional.empty();
 		}
-		TABLE.endById(id);
-		notifyEnded(requester.level().getServer(), session.get(), false, finished);
+		sessionTable.endById(id);
+		notifyEnded(session.get(), false, finished);
 		return session;
 	}
 
 	/**
 	 * Ends every session of a player who left, without telling them.
 	 *
-	 * @param server the server
 	 * @param owner the player streaming
 	 * @return the ended sessions
 	 */
-	public static List<Session<UUID>> endByOwner(MinecraftServer server, UUID owner) {
-		List<Session<UUID>> ended = TABLE.endByOwner(owner);
-		ended.forEach(s -> notifyEnded(server, s, false, false));
+	public List<Session<UUID>> endByOwner(UUID owner) {
+		List<Session<UUID>> ended = sessionTable.endByOwner(owner);
+		ended.forEach(s -> notifyEnded(s, false, false));
 		return ended;
-	}
-
-	/** Drops everything without notifying anyone: the server is stopping. */
-	public static void clear() {
-		TABLE.endAll();
-		ENTRIES.clear();
-		NowPlaying.clear();
-		SpeakerHostNotices.clear();
 	}
 
 	/**
 	 * Tells everyone who may hear the session that it is over (the players told its host, and those tracking the
 	 * speaker when it is still reachable), and its owner to stop when asked to.
 	 */
-	private static void notifyEnded(MinecraftServer server, Session<UUID> session, boolean tellOwner, boolean drain) {
-		NowPlaying.end(session.id());
-		Set<UUID> told = SpeakerHostNotices.end(session.id());
-		UUID entryId = ENTRIES.remove(session.id());
+	private void notifyEnded(Session<UUID> session, boolean tellOwner, boolean drain) {
+		parts.nowPlaying().end(session.id());
+		Set<UUID> told = parts.hostNotices().end(session.id());
+		UUID entryId = entryBySession.remove(session.id());
 		if (tellOwner && entryId != null) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(session.owner());
 			if (owner != null) {
-				Net.send(owner, new StreamOrderPayload(session.id(), session.key(), false, entryId, 0));
+				parts.notices().streamOrder(owner, new StreamOrder(session.id(), session.key(), false, entryId, 0));
 			}
 		}
 		Set<ServerPlayer> hearers = new LinkedHashSet<>();
-		SpeakerHosts.handle(server, session.key()).ifPresent(handle -> hearers.addAll(SpeakerHostNotices.hearers(handle)));
+		parts.hosts().handle(session.key()).ifPresent(handle -> hearers.addAll(parts.hostNotices().hearers(handle)));
 		for (UUID id : told) {
 			ServerPlayer player = server.getPlayerList().getPlayer(id);
 			if (player != null) {
 				hearers.add(player);
 			}
 		}
-		SessionEndPayload end = new SessionEndPayload(session.id(), drain);
 		for (ServerPlayer player : hearers) {
 			if (!player.getUUID().equals(session.owner())) {
-				Net.send(player, end);
+				parts.notices().sessionEnd(player, session.id(), drain);
 			}
 		}
 	}

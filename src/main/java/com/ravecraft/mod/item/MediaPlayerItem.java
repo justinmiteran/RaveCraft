@@ -26,7 +26,7 @@ public class MediaPlayerItem extends BlockItem {
 		super.onDestroyed(itemEntity);
 		SpeakerData data = itemEntity.getItem().get(ModDataComponents.SPEAKER);
 		if (data != null && itemEntity.level() instanceof ServerLevel level) {
-			SpeakerHosts.destroyed(level.getServer(), data.id());
+			SpeakerHosts.of(level.getServer()).destroyed(data.id());
 		}
 	}
 }

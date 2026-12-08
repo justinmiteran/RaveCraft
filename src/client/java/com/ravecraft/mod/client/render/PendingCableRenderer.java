@@ -1,11 +1,12 @@
 package com.ravecraft.mod.client.render;
 
+import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.world.cable.PendingStart;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketSpots;
-import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.world.cable.CableGround;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,10 +37,7 @@ public final class PendingCableRenderer {
 	private static final double HAND_ASIDE = 0.35;
 	private static final double HAND_BELOW = 0.35;
 	/** What this frame draws: filled at extraction, submitted with the frame's other features. */
-	private static final List<Drawn> FRAME = new ArrayList<>();
-
-	private PendingCableRenderer() {
-	}
+	private final List<Drawn> frame = new ArrayList<>();
 
 	/**
 	 * One held cable ready to submit.
@@ -65,24 +63,25 @@ public final class PendingCableRenderer {
 	}
 
 	/** Takes the held cables at the end of each extraction and submits them with the frame. */
-	public static void register() {
-		LevelExtractionEvents.END_EXTRACTION.register(PendingCableRenderer::extract);
-		LevelRenderEvents.COLLECT_SUBMITS.register(PendingCableRenderer::submit);
+	public void register() {
+		LevelExtractionEvents.END_EXTRACTION.register(this::extract);
+		LevelRenderEvents.COLLECT_SUBMITS.register(this::submit);
 	}
 
-	private static void extract(LevelExtractionContext context) {
-		FRAME.clear();
+	private void extract(LevelExtractionContext context) {
+		frame.clear();
 		ClientLevel level = context.level();
 		float partialTicks = context.deltaTracker().getGameTimeDeltaPartialTick(false);
-		for (Map.Entry<Integer, CablePendingPayload.Start> held : ClientPendingCables.all().entrySet()) {
+		for (Map.Entry<Integer, PendingStart> held : SessionParts.current(Minecraft.getInstance())
+				.map(s -> s.pendingCables().all()).orElse(Map.of()).entrySet()) {
 			if (level.getEntity(held.getKey()) instanceof Player player) {
-				drawn(level, held.getValue(), hand(player, context.camera(), partialTicks)).ifPresent(FRAME::add);
+				drawn(level, held.getValue(), hand(player, context.camera(), partialTicks)).ifPresent(frame::add);
 			}
 		}
 	}
 
 	/** The cable from {@code start} to {@code hand}, when its device is still there. */
-	private static Optional<Drawn> drawn(ClientLevel level, CablePendingPayload.Start start, Vec hand) {
+	private Optional<Drawn> drawn(ClientLevel level, PendingStart start, Vec hand) {
 		if (!(level.getBlockEntity(start.pos()) instanceof CableDevice device)) {
 			return Optional.empty();
 		}
@@ -90,9 +89,9 @@ public final class PendingCableRenderer {
 			Vec socket = SocketSpots.of(found, CableDevice.pos(start.pos()), start.socket());
 			Optional<Direction> out = level.getBlockState(start.pos())
 					.getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
-			Vec tip = CableMesh.plugTip(socket, out);
+			Vec tip = CablePlug.tip(socket, out.orElse(null));
 			List<Vec> curve = ClippedCurve.points(tip, start.clips(), hand, CableGround.of(level));
-			List<Vec> points = CableMesh.throughPlugs(socket, out, curve, hand, Optional.empty());
+			List<Vec> points = CablePlug.throughPlugs(socket, out.orElse(null), curve, hand, null);
 			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
 			Clips clips = new Clips(new ClippedCable.Held(start.clips(), ClippedCable.poses(tip, start.clips(), hand)),
 					ClippedCable.lights(start.clips(), level));
@@ -101,7 +100,7 @@ public final class PendingCableRenderer {
 	}
 
 	/** Where {@code player}'s cable reaches: the hand on screen in first person, the model's hand otherwise. */
-	private static Vec hand(Player player, Camera camera, float partialTicks) {
+	private Vec hand(Player player, Camera camera, float partialTicks) {
 		if (player != Minecraft.getInstance().player || camera.isDetached()) {
 			Vec3 rope = player.getRopeHoldPosition(partialTicks);
 			return new Vec(rope.x, rope.y, rope.z);
@@ -116,16 +115,16 @@ public final class PendingCableRenderer {
 				eye.z + ahead.z() * HAND_AHEAD + left.z() * aside - up.z() * HAND_BELOW);
 	}
 
-	private static void submit(LevelRenderContext context) {
+	private void submit(LevelRenderContext context) {
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		Vec origin = new Vec(camera.x, camera.y, camera.z);
-		for (Drawn drawn : FRAME) {
+		for (Drawn drawn : frame) {
 			CableMesh.submit(context.poseStack(), context.submitNodeCollector(), drawn.points(), drawn.lights(),
 					drawn.color(), origin);
 			ClippedCable.submit(context.poseStack(), context.submitNodeCollector(), drawn.clips().held(),
 					drawn.clips().lights(), origin);
-			drawn.out().ifPresent(out -> CableMesh.submitPlug(context.poseStack(), context.submitNodeCollector(),
-					drawn.socket(), out, CableMesh.plugPaint(drawn.lights()[0], drawn.color()), origin));
+			drawn.out().ifPresent(out -> CablePlug.submit(context.poseStack(), context.submitNodeCollector(),
+					drawn.socket(), out, CablePlug.paint(drawn.lights()[0], drawn.color()), origin));
 		}
 	}
 }

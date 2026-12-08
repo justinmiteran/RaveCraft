@@ -142,13 +142,31 @@ dependencies {
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 	// Test fixtures only: encodes the FLAC sample, never shipped
 	testImplementation "net.sourceforge.javaflacencoder:java-flac-encoder:0.3.7"
+	// Package rules (src/test/.../architecture), run by architectureTest
+	testImplementation "com.tngtech.archunit:archunit:${project.archunit_version}"
 }
 
 test {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		excludeTags "architecture"
+	}
 }
 
-// Code rules (config/checkstyle, config/pmd). Kept out of ./gradlew build on purpose:
+// Package rules (ArchUnit) on the compiled main classes. Part of codeQuality, not of build, like the other code rules.
+def mainClasses = sourceSets.main.output.classesDirs
+tasks.register("architectureTest", Test) {
+	group = "verification"
+	description = "Checks the package rules of the main source set with ArchUnit."
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags "architecture"
+	}
+	inputs.files(mainClasses).withPropertyName("mainClasses").withNormalizer(ClasspathNormalizer)
+	systemProperty "ravecraft.mainClasses", mainClasses.files.join(File.pathSeparator)
+}
+
+// Code rules (config/checkstyle, config/pmd, architectureTest). Kept out of ./gradlew build on purpose:
 // run them with ./gradlew codeQuality; CI runs it as its own job (.github/workflows/quality.yml).
 // Any violation fails the task. Reports: build/reports/{checkstyle,pmd}/.
 checkstyle {
@@ -167,8 +185,8 @@ pmd {
 
 tasks.register("codeQuality") {
 	group = "verification"
-	description = "Runs Checkstyle and PMD on every source set."
-	dependsOn tasks.withType(Checkstyle), tasks.withType(Pmd)
+	description = "Runs Checkstyle and PMD on every source set, and the ArchUnit package rules."
+	dependsOn tasks.withType(Checkstyle), tasks.withType(Pmd), "architectureTest"
 }
 
 // Datagen runs before whatever needs its output (jar, runClient, runServer, runGameTest), and only when the code or

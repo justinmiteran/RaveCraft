@@ -2,7 +2,6 @@ package com.ravecraft.mod.gametest;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
-import com.ravecraft.mod.blockentity.MachineBlockEntity;
 import com.ravecraft.mod.core.machine.MachineConstants;
 import com.ravecraft.mod.recipe.MachineEnergy;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -21,8 +20,8 @@ public class MachineEnergyGameTest {
 				MachineConstants.OPERATIONS_PER_BLOCK, "block");
 		h.assertValueEqual(MachineEnergy.operations(h.getLevel(), new ItemStack(Items.DIRT)), 0, "dirt");
 		h.assertValueEqual(MachineEnergy.operations(h.getLevel(), ItemStack.EMPTY), 0, "nothing");
-		h.assertTrue(MachineBlockEntity.isEnergy(h.getLevel(), new ItemStack(Items.REDSTONE)), "dust is energy");
-		h.assertFalse(MachineBlockEntity.isEnergy(h.getLevel(), new ItemStack(Items.COAL)), "coal is not");
+		h.assertTrue(MachineEnergy.isEnergy(h.getLevel(), new ItemStack(Items.REDSTONE)), "dust is energy");
+		h.assertFalse(MachineEnergy.isEnergy(h.getLevel(), new ItemStack(Items.COAL)), "coal is not");
 		h.succeed();
 	}
 

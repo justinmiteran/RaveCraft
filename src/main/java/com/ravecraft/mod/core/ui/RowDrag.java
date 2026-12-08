@@ -45,9 +45,20 @@ public final class RowDrag {
 	 * @return the new index, or -1 when nothing moves
 	 */
 	public static int moveIndex(int fromRow, int gap, int firstGap) {
-		if (gap == fromRow || gap == fromRow + 1) {
+		if (!moves(fromRow, gap)) {
 			return -1;
 		}
 		return gap - firstGap - (firstGap <= fromRow && fromRow < gap ? 1 : 0);
+	}
+
+	/**
+	 * Whether dropping row {@code fromRow} at {@code gap} moves it: the two gaps around a row leave it in place.
+	 *
+	 * @param fromRow the row dragged
+	 * @param gap the gap it is dropped at
+	 * @return false for the gaps right above and below the row
+	 */
+	public static boolean moves(int fromRow, int gap) {
+		return gap != fromRow && gap != fromRow + 1;
 	}
 }

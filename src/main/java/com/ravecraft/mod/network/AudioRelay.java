@@ -1,12 +1,10 @@
 package com.ravecraft.mod.network;
 
 import com.ravecraft.mod.config.AcousticConfig;
-import com.ravecraft.mod.core.acoustics.AcousticSettings;
-import com.ravecraft.mod.core.acoustics.Propagation;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
+import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
-import com.ravecraft.mod.core.audio.stream.StreamFormat;
-import com.ravecraft.mod.core.audio.stream.TokenBucket;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
 import com.ravecraft.mod.network.payload.RelayedChunkPayload;
@@ -21,14 +19,11 @@ import com.ravecraft.mod.world.audio.StreamOutputNotices;
 import com.ravecraft.mod.world.audio.StreamSessions;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
@@ -41,38 +36,32 @@ import net.minecraft.world.phys.Vec3;
  * maintained on events, so nothing is scanned per tick.
  */
 public final class AudioRelay {
-	private static final Map<UUID, TokenBucket> BUCKETS = new HashMap<>();
-
 	private AudioRelay() {
 	}
 
 	/** Registers the audio and stream-close receivers and the cleanup of their rate limits. */
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(StreamClosePayload.TYPE,
-				(payload, context) -> SpeakerPlayback.onStreamClose(context.player(), payload.sessionId(), payload.finished()));
+				(payload, context) -> SpeakerPlayback.of(context.player().level().getServer()).onStreamClose(context.player(), payload.sessionId(), payload.finished()));
 		ServerPlayNetworking.registerGlobalReceiver(AudioChunkPayload.TYPE,
 				(payload, context) -> relay(context.player(), payload));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			BUCKETS.remove(handler.player.getUUID());
-		});
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> BUCKETS.clear());
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+				PacketLimits.of(server).forget(handler.player.getUUID()));
 	}
 
 	/** Forwards a well-formed chunk from its session's owner, within the sender's rate limit. */
 	private static void relay(ServerPlayer sender, AudioChunkPayload chunk) {
-		Optional<Session<UUID>> found = StreamSessions.table().byId(chunk.sessionId());
+		Optional<Session<UUID>> found = StreamSessions.of(sender.level().getServer()).table().byId(chunk.sessionId());
 		if (!chunk.isWellFormed() || found.isEmpty() || !found.get().owner().equals(sender.getUUID())) {
 			return;
 		}
-		long now = System.nanoTime();
-		TokenBucket bucket = BUCKETS.computeIfAbsent(sender.getUUID(),
-				id -> new TokenBucket(StreamFormat.RATE_BYTES_PER_SECOND, StreamFormat.RATE_BURST_BYTES, now));
-		if (!bucket.tryConsume(chunk.cost(), now)) {
+		if (!PacketLimits.of(sender.level().getServer()).allow(PacketLimits.Budget.AUDIO_BYTES, sender.getUUID(),
+				chunk.cost())) {
 			return;
 		}
 		Session<UUID> session = found.get();
-		SpeakerPlayback.onChunk(chunk.sessionId());
-		Optional<SpeakerHandle> host = SpeakerHosts.handle(sender.level().getServer(), session.key());
+		SpeakerPlayback.of(sender.level().getServer()).onChunk(chunk.sessionId());
+		Optional<SpeakerHandle> host = SpeakerHosts.of(sender.level().getServer()).handle(session.key());
 		// A speaker whose host is lost (in its grace) plays nowhere: its chunks are dropped.
 		if (host.isEmpty()) {
 			return;
@@ -81,9 +70,9 @@ public final class AudioRelay {
 		RelayedChunkPayload relayed = new RelayedChunkPayload(chunk.sessionId(), speaker.id(), chunk.seq(), chunk.frames());
 		for (ServerPlayer listener : listeners(speaker, session.owner())) {
 			// Where it plays and what, before the first chunk: a listener walking into range mid-track learns both.
-			SpeakerHostNotices.tellHost(listener, chunk.sessionId());
-			StreamOutputNotices.tellOutputs(listener, chunk.sessionId());
-			NowPlaying.tell(listener, chunk.sessionId());
+			SpeakerHostNotices.of(sender.level().getServer()).tellHost(listener, chunk.sessionId());
+			StreamOutputNotices.of(sender.level().getServer()).tellOutputs(listener, chunk.sessionId());
+			NowPlaying.of(sender.level().getServer()).tell(listener, chunk.sessionId());
 			Net.send(listener, relayed);
 		}
 	}
@@ -125,7 +114,7 @@ public final class AudioRelay {
 			return 0;
 		}
 		double volume = speaker.data().settings().volume() / (double) SpeakerSettings.MAX_VOLUME;
-		AcousticSettings settings = AcousticConfig.get();
+		AcousticSettings settings = AcousticConfig.of(speaker.level().getServer()).get();
 		return Propagation.relayRadius(settings, settings.profile(kind), volume, count);
 	}
 

@@ -2,16 +2,16 @@ package com.ravecraft.mod.core.audio.stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.ravecraft.mod.core.audio.stream.OutputMatcher.Place;
 import com.ravecraft.mod.core.audio.stream.OutputMatcher.Placed;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class OutputMatcherTest {
-	private static final Place A = new Place(new DevicePos(0, 0, 0), SpeakerKind.RUBBER_TOP);
-	private static final Place B = new Place(new DevicePos(5, 0, 0), SpeakerKind.RUBBER_TOP);
+	private static final SpeakerPlace A = new SpeakerPlace(new DevicePos(0, 0, 0), SpeakerKind.RUBBER_TOP);
+	private static final SpeakerPlace B = new SpeakerPlace(new DevicePos(5, 0, 0), SpeakerKind.RUBBER_TOP);
 
 	@Test
 	void keepsTheKeysOfSpeakersInPlace() {
@@ -21,13 +21,13 @@ class OutputMatcherTest {
 
 	@Test
 	void aRaisedTopKeepsItsKey() {
-		Place up = new Place(new DevicePos(0, 1, 0), SpeakerKind.RUBBER_TOP);
+		SpeakerPlace up = new SpeakerPlace(new DevicePos(0, 1, 0), SpeakerKind.RUBBER_TOP);
 		assertEquals(List.of(new Placed(7, up)), OutputMatcher.match(List.of(new Placed(7, A)), List.of(up)));
 	}
 
 	@Test
 	void anotherModelOrPlaceGetsAFreshKey() {
-		Place sub = new Place(new DevicePos(0, 1, 0), SpeakerKind.RUBBER_SUB);
+		SpeakerPlace sub = new SpeakerPlace(new DevicePos(0, 1, 0), SpeakerKind.RUBBER_SUB);
 		assertEquals(List.of(new Placed(8, sub)), OutputMatcher.match(List.of(new Placed(7, A)), List.of(sub)));
 		assertEquals(List.of(new Placed(7, A), new Placed(8, B)), OutputMatcher.match(List.of(new Placed(7, A)), List.of(A, B)));
 	}

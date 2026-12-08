@@ -5,8 +5,6 @@ import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.NetworkViewPayload;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.Collection;
 import java.util.HashMap;
@@ -35,9 +33,23 @@ import org.jspecify.annotations.Nullable;
 public final class NetworkSelections {
 	/** The fewest ticks between two sends of a selection that changed: at most two per second. */
 	public static final int RESEND_TICKS = 10;
-	private static final Map<UUID, Selection> SELECTIONS = new HashMap<>();
+	private final MinecraftServer server;
+	private final CableNotices notices;
+	private final Map<UUID, Selection> selections = new HashMap<>();
 
-	private NetworkSelections() {
+	NetworkSelections(MinecraftServer server, CableNotices notices) {
+		this.server = server;
+		this.notices = notices;
+	}
+
+	/**
+	 * The network tester selections on {@code server}.
+	 *
+	 * @param server the server
+	 * @return its selections
+	 */
+	public static NetworkSelections of(MinecraftServer server) {
+		return CableParts.of(server).selections();
 	}
 
 	/** What a player selected, and what they were last sent. */
@@ -59,13 +71,13 @@ public final class NetworkSelections {
 
 	/** Follows the players who hold a selection and the cables of their systems. */
 	public static void init() {
-		ServerTickEvents.END_SERVER_TICK.register(NetworkSelections::tick);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SELECTIONS.remove(
-				handler.getPlayer().getUUID()));
-		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> clear(newPlayer));
-		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> clear(
-				player));
-		CableChanges.onTouched(NetworkSelections::touched);
+		ServerTickEvents.END_SERVER_TICK.register(server -> of(server).tick());
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> of(server).forget(handler.getPlayer()));
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
+				of(newPlayer.level().getServer()).clear(newPlayer));
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) ->
+				of(player.level().getServer()).clear(player));
+		CableDevicesTouched.EVENT.register((level, devices) -> of(level.getServer()).touched(level, devices));
 	}
 
 	/**
@@ -76,14 +88,14 @@ public final class NetworkSelections {
 	 * @param anchor a device of the system
 	 * @return false, and nothing kept, when no cable holds a device there
 	 */
-	public static boolean select(ServerPlayer player, DevicePos anchor) {
+	public boolean select(ServerPlayer player, DevicePos anchor) {
 		ServerLevel level = player.level();
 		Optional<NetworkSnapshot> snapshot = NetworkSnapshot.of(CableNetwork.get(level).graph(), anchor);
 		if (snapshot.isEmpty()) {
 			return false;
 		}
 		Selection selection = new Selection(level.dimension(), anchor, snapshot.get());
-		Selection previous = SELECTIONS.put(player.getUUID(), selection);
+		Selection previous = selections.put(player.getUUID(), selection);
 		if (previous != null && now(player) - previous.sent < RESEND_TICKS) {
 			selection.shown = previous.shown;
 			selection.sent = previous.sent;
@@ -95,7 +107,7 @@ public final class NetworkSelections {
 	}
 
 	/** Sends a snapshot as what the player sees of a selection, and opens a new window. */
-	private static void deliver(ServerPlayer player, Selection selection, NetworkSnapshot snapshot) {
+	private void deliver(ServerPlayer player, Selection selection, NetworkSnapshot snapshot) {
 		selection.shown = snapshot;
 		selection.sent = now(player);
 		selection.dirty = false;
@@ -107,9 +119,9 @@ public final class NetworkSelections {
 	 *
 	 * @param player the player
 	 */
-	public static void clear(ServerPlayer player) {
-		if (SELECTIONS.remove(player.getUUID()) != null) {
-			Net.send(player, NetworkViewPayload.CLEAR);
+	public void clear(ServerPlayer player) {
+		if (selections.remove(player.getUUID()) != null) {
+			notices.clearNetworkView(player);
 		}
 	}
 
@@ -119,8 +131,8 @@ public final class NetworkSelections {
 	 * @param player the player
 	 * @return the anchor, empty without a selection
 	 */
-	public static Optional<DevicePos> anchor(ServerPlayer player) {
-		return Optional.ofNullable(SELECTIONS.get(player.getUUID())).map(selection -> selection.anchor);
+	public Optional<DevicePos> anchor(ServerPlayer player) {
+		return Optional.ofNullable(selections.get(player.getUUID())).map(selection -> selection.anchor);
 	}
 
 	/**
@@ -129,8 +141,13 @@ public final class NetworkSelections {
 	 * @param player the player
 	 * @return the snapshot, empty without a selection
 	 */
-	public static Optional<NetworkSnapshot> lastSent(ServerPlayer player) {
-		return Optional.ofNullable(SELECTIONS.get(player.getUUID())).map(selection -> selection.shown);
+	public Optional<NetworkSnapshot> lastSent(ServerPlayer player) {
+		return Optional.ofNullable(selections.get(player.getUUID())).map(selection -> selection.shown);
+	}
+
+	/** Forgets the selection of a player who left, without telling them. */
+	private void forget(ServerPlayer player) {
+		selections.remove(player.getUUID());
 	}
 
 	private static long now(ServerPlayer player) {
@@ -138,19 +155,19 @@ public final class NetworkSelections {
 	}
 
 	/** Checks the players who hold a selection, and resends those that changed. */
-	private static void tick(MinecraftServer server) {
-		if (SELECTIONS.isEmpty()) {
+	private void tick() {
+		if (selections.isEmpty()) {
 			return;
 		}
-		for (Map.Entry<UUID, Selection> entry : List.copyOf(SELECTIONS.entrySet())) {
+		for (Map.Entry<UUID, Selection> entry : List.copyOf(selections.entrySet())) {
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			update(entry.getKey(), player, entry.getValue());
 		}
 	}
 
-	private static void update(UUID id, @Nullable ServerPlayer player, Selection selection) {
+	private void update(UUID id, @Nullable ServerPlayer player, Selection selection) {
 		if (player == null || player.hasDisconnected()) {
-			SELECTIONS.remove(id);
+			selections.remove(id);
 		} else if (!keeps(player, selection)) {
 			clear(player);
 		} else if (selection.dirty && now(player) - selection.sent >= RESEND_TICKS) {
@@ -168,7 +185,7 @@ public final class NetworkSelections {
 	 * Rebuilds a selection that changed from its anchor, and sends it. Only a broken anchor moves to another member;
 	 * an anchor still standing but cut off from every cable clears the selection.
 	 */
-	private static void refresh(ServerPlayer player, Selection selection) {
+	private void refresh(ServerPlayer player, Selection selection) {
 		CableGraph graph = CableNetwork.get(player.level()).graph();
 		boolean moves = graph.device(selection.anchor).isEmpty() && broken(player.level(), selection);
 		Optional<NetworkSnapshot> snapshot = moves ? moved(graph, selection)
@@ -211,21 +228,20 @@ public final class NetworkSelections {
 	}
 
 	/** Marks to rebuild the selections of {@code level} whose system holds a touched device. */
-	private static void touched(ServerLevel level, Collection<DevicePos> devices) {
-		for (Selection selection : SELECTIONS.values()) {
+	private void touched(ServerLevel level, Collection<DevicePos> devices) {
+		for (Selection selection : selections.values()) {
 			if (!selection.dirty && selection.dimension.equals(level.dimension())) {
 				selection.dirty = devices.stream().anyMatch(selection.last.members()::contains);
 			}
 		}
 	}
 
-	private static void send(ServerPlayer player, NetworkSnapshot snapshot) {
-		List<NetworkViewPayload.Entry> devices = snapshot.devices().stream()
-				.map(node -> new NetworkViewPayload.Entry(CableDevice.blockPos(node.pos()),
+	private void send(ServerPlayer player, NetworkSnapshot snapshot) {
+		List<NetworkView.Entry> devices = snapshot.devices().stream()
+				.map(node -> new NetworkView.Entry(CableDevice.blockPos(node.pos()),
 						NetworkNames.key(player.level(), node.pos(), node.device()), node.rank(),
 						node.device().isPlayer(), node.place()))
 				.toList();
-		Net.send(player, new NetworkViewPayload(Optional.of(
-				new NetworkViewPayload.View(devices, snapshot.wires(), snapshot.summary()))));
+		notices.networkView(player, new NetworkView(devices, snapshot.wires(), snapshot.summary()));
 	}
 }

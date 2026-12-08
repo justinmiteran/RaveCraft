@@ -5,6 +5,7 @@ import com.ravecraft.mod.config.ConfigFiles;
 import com.ravecraft.mod.core.io.AtomicFiles;
 import com.ravecraft.mod.core.library.FlatScan;
 import com.ravecraft.mod.core.library.LibraryIndex;
+import com.ravecraft.mod.core.library.LibraryIndexFile;
 import com.ravecraft.mod.core.library.MusicSource;
 import java.io.IOException;
 import java.io.Reader;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The library index of each music source, kept for the game session and saved in the config directory, so the
@@ -39,10 +41,7 @@ public final class LibraryIndexStore {
 		long lastScan;
 	}
 
-	private static final Map<String, State> STATES = new HashMap<>();
-
-	private LibraryIndexStore() {
-	}
+	private final Map<String, State> states = new HashMap<>();
 
 	/**
 	 * The index to show for {@code source} now; loads the saved one and refreshes it when due.
@@ -50,7 +49,7 @@ public final class LibraryIndexStore {
 	 * @param source the music source
 	 * @return the index of that source
 	 */
-	public static LibraryIndex open(MusicSource source) {
+	public LibraryIndex open(MusicSource source) {
 		State state = state(source);
 		if (!state.loaded) {
 			if (!state.loading) {
@@ -71,7 +70,7 @@ public final class LibraryIndexStore {
 	 * @param source the music source
 	 * @return the index of that source
 	 */
-	public static LibraryIndex get(MusicSource source) {
+	public LibraryIndex get(MusicSource source) {
 		return state(source).shown;
 	}
 
@@ -83,8 +82,8 @@ public final class LibraryIndexStore {
 	 * @param folderId the folder's id
 	 * @return the label, or empty when there is none to show
 	 */
-	public static Optional<String> countLabel(String sourceId, String folderId) {
-		State state = STATES.get(sourceId);
+	public Optional<String> countLabel(String sourceId, String folderId) {
+		State state = states.get(sourceId);
 		if (state == null) {
 			return Optional.empty();
 		}
@@ -98,7 +97,7 @@ public final class LibraryIndexStore {
 	 * @param source the music source
 	 * @return true while a walk runs
 	 */
-	public static boolean refreshing(MusicSource source) {
+	public boolean refreshing(MusicSource source) {
 		State state = state(source);
 		return state.loading || state.scan != null;
 	}
@@ -109,7 +108,7 @@ public final class LibraryIndexStore {
 	 *
 	 * @param source the music source to walk
 	 */
-	public static void refresh(MusicSource source) {
+	public void refresh(MusicSource source) {
 		State state = state(source);
 		if (!state.loaded) {
 			open(source);
@@ -159,15 +158,15 @@ public final class LibraryIndexStore {
 		}, Util.ioPool());
 	}
 
-	private static void stopScan(State state) {
+	private void stopScan(State state) {
 		if (state.scan != null) {
 			state.scan.cancel();
 			state.scan = null;
 		}
 	}
 
-	private static State state(MusicSource source) {
-		return STATES.computeIfAbsent(source.id(), id -> {
+	private State state(MusicSource source) {
+		return states.computeIfAbsent(source.id(), id -> {
 			State state = new State();
 			state.shown = new LibraryIndex(source.indexScope());
 			return state;
@@ -179,31 +178,33 @@ public final class LibraryIndexStore {
 	}
 
 	/** Reads the saved index off thread, shows it narrowed to the current scope, then refreshes it. */
-	private static void load(MusicSource source, State state) {
+	private void load(MusicSource source, State state) {
 		Path file = file(source.id());
 		OffThread.run(() -> {
 			try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-				return LibraryIndex.read(in);
+				return LibraryIndexFile.read(in);
 			} catch (NoSuchFileException e) {
 				return Optional.<LibraryIndex>empty();
 			}
-		}, saved -> loaded(source, state, saved), () -> loaded(source, state, Optional.empty()));
+		}, saved -> loaded(source, state, saved.orElse(null)), () -> loaded(source, state, null));
 	}
 
-	private static void loaded(MusicSource source, State state, Optional<LibraryIndex> saved) {
+	private void loaded(MusicSource source, State state, @Nullable LibraryIndex saved) {
 		state.loading = false;
 		state.loaded = true;
-		saved.ifPresent(index -> state.shown = index.restrictTo(source.indexScope()));
+		if (saved != null) {
+			state.shown = saved.restrictTo(source.indexScope());
+		}
 		refresh(source);
 	}
 
 	/** Writes the index off thread, through a temporary file so a crash never leaves half a file. */
-	private static void save(String sourceId, LibraryIndex index) {
+	private void save(String sourceId, LibraryIndex index) {
 		index.entries(); // sorted here, on the client thread: the index is not touched again once finished
 		Path file = file(sourceId);
 		CompletableFuture.runAsync(() -> {
 			try {
-				AtomicFiles.write(file, index::write);
+				AtomicFiles.write(file, out -> LibraryIndexFile.write(index, out));
 			} catch (IOException e) {
 				RaveCraft.LOGGER.warn("Could not save the music library index", e);
 			}

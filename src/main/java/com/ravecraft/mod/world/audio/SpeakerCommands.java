@@ -4,8 +4,6 @@ import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.RepeatMode;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
-import com.ravecraft.mod.network.payload.QueueAddPayload.NewEntry;
-import com.ravecraft.mod.network.payload.SpeakerCommandPayload.Command;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -20,10 +18,24 @@ import org.jspecify.annotations.Nullable;
  * the result. Server thread only.
  */
 public final class SpeakerCommands {
+	/** What the speaker screen asks a speaker to do. */
+	public enum Command {
+		PLAY, PAUSE, NEXT, REMOVE, CLEAR, PREVIOUS, SEEK, VOLUME, POWER, REPEAT, SHUFFLE, MOVE
+	}
+
+	/**
+	 * A track a player adds to a queue: its id and its title, never a file path.
+	 *
+	 * @param entryId the id the client chose
+	 * @param title the title shown
+	 */
+	public record NewEntry(UUID entryId, String title) {
+	}
+
 	/** What a command does to a speaker, given its entry and its value. */
 	@FunctionalInterface
 	private interface Handler {
-		void apply(SpeakerHandle speaker, Optional<UUID> entryId, long value);
+		void apply(SpeakerHandle speaker, @Nullable UUID entryId, long value);
 	}
 
 	private static final Map<Command, Handler> HANDLERS = handlers();
@@ -48,18 +60,41 @@ public final class SpeakerCommands {
 		for (NewEntry entry : added) {
 			entries.add(new QueueEntry(entry.entryId(), player.getUUID(), name, entry.title()));
 		}
-		SpeakerPlayback.update(speaker, SpeakerPlayback.queueOf(speaker).add(entries, SpeakerPlayback.RNG));
+		speaker.setQueue(speaker.queue().add(entries, SpeakerTransport.RNG));
 	}
 
 	/**
-	 * A command without {@code value} (PLAY, PAUSE, NEXT, REMOVE, CLEAR, PREVIOUS).
+	 * A command about no entry and without {@code value} (PLAY, PAUSE, NEXT, CLEAR, PREVIOUS).
 	 *
 	 * @param player the player
 	 * @param speakerId the speaker
 	 * @param command the command
-	 * @param entryId the entry it is about, or empty
 	 */
-	public static void command(ServerPlayer player, UUID speakerId, Command command, Optional<UUID> entryId) {
+	public static void command(ServerPlayer player, UUID speakerId, Command command) {
+		command(player, speakerId, command, null, 0);
+	}
+
+	/**
+	 * A command about no entry, with a value (SEEK, VOLUME, POWER, REPEAT, SHUFFLE).
+	 *
+	 * @param player the player
+	 * @param speakerId the speaker
+	 * @param command the command
+	 * @param value the command's value
+	 */
+	public static void command(ServerPlayer player, UUID speakerId, Command command, long value) {
+		command(player, speakerId, command, null, value);
+	}
+
+	/**
+	 * A command about one entry, without {@code value} (REMOVE).
+	 *
+	 * @param player the player
+	 * @param speakerId the speaker
+	 * @param command the command
+	 * @param entryId the entry it is about
+	 */
+	public static void command(ServerPlayer player, UUID speakerId, Command command, UUID entryId) {
 		command(player, speakerId, command, entryId, 0);
 	}
 
@@ -70,10 +105,10 @@ public final class SpeakerCommands {
 	 * @param player the player
 	 * @param speakerId the speaker
 	 * @param command the command
-	 * @param entryId the entry it is about, or empty
+	 * @param entryId the entry it is about, or null
 	 * @param value the command's value
 	 */
-	public static void command(ServerPlayer player, UUID speakerId, Command command, Optional<UUID> entryId,
+	public static void command(ServerPlayer player, UUID speakerId, Command command, @Nullable UUID entryId,
 			long value) {
 		SpeakerHandle speaker = speakerInReach(player, speakerId);
 		Handler handler = HANDLERS.get(command);
@@ -86,11 +121,11 @@ public final class SpeakerCommands {
 	private static Map<Command, Handler> handlers() {
 		Map<Command, Handler> h = new EnumMap<>(Command.class);
 		h.put(Command.PLAY, (s, id, v) -> play(s));
-		h.put(Command.PAUSE, (s, id, v) -> SpeakerPlayback.pause(s));
-		h.put(Command.NEXT, (s, id, v) -> SpeakerPlayback.advance(s, false));
-		h.put(Command.PREVIOUS, (s, id, v) -> SpeakerPlayback.previous(s));
-		h.put(Command.REMOVE, (s, id, v) -> queued(s, id).ifPresent(e -> SpeakerPlayback.removeEntry(s, e, false)));
-		h.put(Command.CLEAR, (s, id, v) -> SpeakerPlayback.clear(s));
+		h.put(Command.PAUSE, (s, id, v) -> transport(s).pause(s));
+		h.put(Command.NEXT, (s, id, v) -> transport(s).advance(s, false));
+		h.put(Command.PREVIOUS, (s, id, v) -> transport(s).previous(s));
+		h.put(Command.REMOVE, (s, id, v) -> queued(s, id).ifPresent(e -> transport(s).removeEntry(s, e, false)));
+		h.put(Command.CLEAR, (s, id, v) -> transport(s).clear(s));
 		h.put(Command.SEEK, (s, id, v) -> seek(s, v));
 		h.put(Command.VOLUME, (s, id, v) -> volume(s, v));
 		h.put(Command.POWER, (s, id, v) -> power(s, v != 0));
@@ -100,61 +135,70 @@ public final class SpeakerCommands {
 		return h;
 	}
 
+	/** The playback of the server {@code speaker} is on. */
+	private static SpeakerPlayback playback(SpeakerHandle speaker) {
+		return SpeakerPlayback.of(speaker.level().getServer());
+	}
+
+	private static SpeakerTransport transport(SpeakerHandle speaker) {
+		return SpeakerTransport.of(speaker.level().getServer());
+	}
+
 	/** {@code entryId}, when it names an entry of the speaker's queue. */
-	private static Optional<UUID> queued(SpeakerHandle speaker, Optional<UUID> entryId) {
-		return entryId.filter(id -> SpeakerPlayback.queueOf(speaker).entry(id).isPresent());
+	private static Optional<UUID> queued(SpeakerHandle speaker, @Nullable UUID entryId) {
+		return Optional.ofNullable(entryId).filter(id -> speaker.queue().entry(id).isPresent());
 	}
 
 	private static void play(SpeakerHandle speaker) {
-		if (!SpeakerPlayback.isPlaying(speaker.id())) {
-			SpeakerPlayback.play(speaker);
+		if (!playback(speaker).isPlaying(speaker.id())) {
+			transport(speaker).play(speaker);
 		}
 	}
 
 	private static void volume(SpeakerHandle speaker, long value) {
 		setVolume(speaker, Math.clamp(value, SpeakerSettings.MIN_VOLUME, SpeakerSettings.MAX_VOLUME));
-		SpeakerHostNotices.notice(speaker.level().getServer(), speaker.id());
-		SpeakerPlayback.markDirty(speaker);
+		SpeakerHostNotices.of(speaker.level().getServer()).notice(speaker.id());
+		AudioParts.of(speaker.level().getServer()).watchers().markDirty(speaker.id());
 	}
 
 	private static void power(SpeakerHandle speaker, boolean on) {
 		if (on != speaker.powered()) {
 			togglePower(speaker);
-			SpeakerHostNotices.notice(speaker.level().getServer(), speaker.id());
-			SpeakerPlayback.markDirty(speaker);
+			SpeakerHostNotices.of(speaker.level().getServer()).notice(speaker.id());
+			AudioParts.of(speaker.level().getServer()).watchers().markDirty(speaker.id());
 		}
 	}
 
 	private static void repeat(SpeakerHandle speaker, long mode) {
 		if (mode >= 0 && mode < RepeatMode.values().length) {
-			SpeakerPlayback.update(speaker, SpeakerPlayback.queueOf(speaker).withRepeat(RepeatMode.values()[(int) mode]));
+			speaker.setQueue(speaker.queue().withRepeat(RepeatMode.values()[(int) mode]));
 		}
 	}
 
 	private static void shuffle(SpeakerHandle speaker, boolean on) {
-		SpeakerQueue queue = SpeakerPlayback.queueOf(speaker);
+		SpeakerQueue queue = speaker.queue();
 		if (on != queue.shuffle()) {
-			SpeakerPlayback.update(speaker, queue.withShuffle(on, SpeakerPlayback.RNG));
+			speaker.setQueue(queue.withShuffle(on, SpeakerTransport.RNG));
 		}
 	}
 
 	private static void move(SpeakerHandle speaker, UUID entryId, long index) {
 		int clamped = (int) Math.clamp(index, 0, SpeakerQueue.MAX_ENTRIES);
-		SpeakerPlayback.update(speaker, SpeakerPlayback.queueOf(speaker).move(entryId, clamped));
+		speaker.setQueue(speaker.queue().move(entryId, clamped));
 	}
 
 	/** Moves the current entry to {@code value} ms, clamped to its duration; ignored while that is unknown. */
 	private static void seek(SpeakerHandle speaker, long value) {
-		SpeakerQueue queue = SpeakerPlayback.queueOf(speaker);
+		SpeakerQueue queue = speaker.queue();
 		Optional<QueueEntry> current = queue.current().flatMap(queue::entry);
 		if (current.isEmpty() || current.get().durationMs() < 0) {
 			return;
 		}
 		long position = Math.clamp(value, 0, current.get().durationMs());
-		boolean wasPlaying = SpeakerPlayback.stop(speaker);
-		SpeakerPlayback.update(speaker, queue.withPosition(position));
+		boolean wasPlaying = transport(speaker).stop(speaker);
+		speaker.setQueue(queue.withPosition(position));
 		if (wasPlaying) {
-			SpeakerPlayback.play(speaker);
+			transport(speaker).play(speaker);
 		}
 	}
 
@@ -175,12 +219,12 @@ public final class SpeakerCommands {
 		}
 		speaker.setData(speaker.data().withSettings(speaker.data().settings().togglePower()));
 		if (!speaker.powered()) {
-			SpeakerPlayback.pause(speaker);
+			transport(speaker).pause(speaker);
 		}
 	}
 
 	/** Speaker {@code speakerId}, when {@code player} can control it, or null. */
 	private static @Nullable SpeakerHandle speakerInReach(ServerPlayer player, UUID speakerId) {
-		return SpeakerHosts.handle(player.level().getServer(), speakerId).filter(h -> h.canControl(player)).orElse(null);
+		return SpeakerHosts.of(player.level().getServer()).handle(speakerId).filter(h -> h.canControl(player)).orElse(null);
 	}
 }

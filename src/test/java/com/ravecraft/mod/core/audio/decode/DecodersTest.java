@@ -125,14 +125,14 @@ class DecodersTest {
 		new Random(42).nextBytes(noise);
 		Path mp3 = Files.write(dir.resolve("noise.mp3"), noise);
 		try {
-			decodeAllOf(Decoders.open(mp3));
+			decodeAllOf(Decoders.open(mp3).orElseThrow());
 		} catch (IOException expected) {
 			// a clean failure is fine too
 		}
 	}
 
-	private static void decodeAllOf(Optional<PcmDecoder> opened) throws IOException {
-		try (PcmDecoder decoder = opened.orElseThrow()) {
+	private static void decodeAllOf(PcmDecoder opened) throws IOException {
+		try (PcmDecoder decoder = opened) {
 			decodeAll(decoder);
 		}
 	}

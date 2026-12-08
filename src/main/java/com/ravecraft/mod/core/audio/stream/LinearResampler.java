@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.audio.stream;
 
+import com.ravecraft.mod.core.audio.StreamFormat;
 import java.util.Arrays;
 
 /**

@@ -1,0 +1,69 @@
+package com.ravecraft.mod.world.cable;
+
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.LooseCable;
+import com.ravecraft.mod.core.cable.SavedCables;
+import com.ravecraft.mod.core.cable.Segment;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * How the cables of a level are saved: its devices, segments and loose cables, built from the value codecs of
+ * {@link CableCodecs}. What cannot be read is left out, without losing the rest.
+ */
+public final class CableGraphCodec {
+	private static final Codec<Placed> PLACED = RecordCodecBuilder.create(i -> i.group(
+			CableCodecs.POS.fieldOf("pos").forGetter(Placed::pos),
+			CableCodecs.KIND.optionalFieldOf("kind").forGetter(p -> p.device.kind()),
+			CableCodecs.FACING.fieldOf("facing").forGetter(p -> p.device.facing()),
+			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()))
+			.apply(i, (pos, kind, facing, powered) -> new Placed(pos, new Device(kind, facing, powered))));
+
+	/** The cables of a level and the devices they link. */
+	public static final Codec<CableGraph> GRAPH = RecordCodecBuilder.create(i -> i.group(
+			readable(PLACED).optionalFieldOf("devices", List.of()).forGetter(CableGraphCodec::placed),
+			readable(CableCodecs.SEGMENT).optionalFieldOf("cables", List.of()).forGetter(graph -> List.copyOf(graph.all())),
+			readable(CableCodecs.LOOSE).optionalFieldOf("loose", List.of())
+					.forGetter(graph -> List.copyOf(graph.loose().all())))
+			.apply(i, CableGraphCodec::restore));
+
+	private CableGraphCodec() {
+	}
+
+	/** A device and its place. */
+	private record Placed(DevicePos pos, Device device) {
+	}
+
+	private static List<Placed> placed(CableGraph graph) {
+		return graph.devices().entrySet().stream().map(e -> new Placed(e.getKey(), e.getValue())).toList();
+	}
+
+	private static CableGraph restore(List<Placed> placed, List<Segment> segments, List<LooseCable> loose) {
+		Map<DevicePos, Device> devices = placed.stream()
+				.collect(Collectors.toMap(Placed::pos, Placed::device, (first, second) -> first));
+		CableGraph graph = SavedCables.restore(devices, segments, loose);
+		if (graph.loose().all().size() < loose.size()) {
+			RaveCraft.LOGGER.warn("Skipped {} loose cables the saved cables cannot hold", loose.size() - graph.loose().all().size());
+		}
+		return graph;
+	}
+
+	/** A list that leaves out the elements it cannot read. */
+	private static <T> Codec<List<T>> readable(Codec<T> element) {
+		return Codec.either(element, Codec.PASSTHROUGH).listOf().xmap(
+				list -> list.stream().peek(CableGraphCodec::warnIfUnreadable).flatMap(value -> value.left().stream()).toList(),
+				list -> list.stream().map(value -> Either.<T, Dynamic<?>>left(value)).toList());
+	}
+
+	private static void warnIfUnreadable(Either<?, Dynamic<?>> value) {
+		value.right().ifPresent(dynamic -> RaveCraft.LOGGER.warn("Skipped a cable entry that cannot be read: {}", dynamic));
+	}
+}

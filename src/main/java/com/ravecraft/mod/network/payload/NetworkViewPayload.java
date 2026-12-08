@@ -1,11 +1,11 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.world.cable.NetworkView;
 import com.ravecraft.mod.core.cable.ChainPlace;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import com.ravecraft.mod.core.cable.Segment;
 import io.netty.buffer.ByteBuf;
-import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,18 +17,18 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  *
  * @param view the system to show, or nothing
  */
-public record NetworkViewPayload(Optional<View> view) implements CustomPacketPayload {
+public record NetworkViewPayload(Optional<NetworkView> view) implements CustomPacketPayload {
 	private static final StreamCodec<ByteBuf, ChainPlace> PLACE = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, ChainPlace::output,
 			ByteBufCodecs.VAR_INT, ChainPlace::step,
 			ChainPlace::new);
-	private static final StreamCodec<ByteBuf, Entry> ENTRY = StreamCodec.composite(
-			BlockPos.STREAM_CODEC, Entry::pos,
-			ByteBufCodecs.STRING_UTF8, Entry::nameKey,
-			ByteBufCodecs.VAR_INT, Entry::rank,
-			ByteBufCodecs.BOOL, Entry::player,
-			PLACE, Entry::place,
-			Entry::new);
+	private static final StreamCodec<ByteBuf, NetworkView.Entry> ENTRY = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, NetworkView.Entry::pos,
+			ByteBufCodecs.STRING_UTF8, NetworkView.Entry::nameKey,
+			ByteBufCodecs.VAR_INT, NetworkView.Entry::rank,
+			ByteBufCodecs.BOOL, NetworkView.Entry::player,
+			PLACE, NetworkView.Entry::place,
+			NetworkView.Entry::new);
 	private static final StreamCodec<ByteBuf, NetworkSnapshot.Wire> WIRE = StreamCodec.composite(
 			CablePendingPayload.VEC, NetworkSnapshot.Wire::from,
 			CablePendingPayload.CLIP.apply(ByteBufCodecs.list(Segment.MAX_CLIPS)), NetworkSnapshot.Wire::clips,
@@ -43,11 +43,11 @@ public record NetworkViewPayload(Optional<View> view) implements CustomPacketPay
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::length,
 			ByteBufCodecs.BOOL, NetworkSnapshot.Summary::partial,
 			NetworkSnapshot.Summary::new);
-	private static final StreamCodec<ByteBuf, View> VIEW = StreamCodec.composite(
-			ENTRY.apply(ByteBufCodecs.list(NetworkSnapshot.MAX_DEVICES)), View::devices,
-			WIRE.apply(ByteBufCodecs.list(NetworkSnapshot.MAX_WIRES)), View::wires,
-			SUMMARY, View::summary,
-			View::new);
+	private static final StreamCodec<ByteBuf, NetworkView> VIEW = StreamCodec.composite(
+			ENTRY.apply(ByteBufCodecs.list(NetworkSnapshot.MAX_DEVICES)), NetworkView::devices,
+			WIRE.apply(ByteBufCodecs.list(NetworkSnapshot.MAX_WIRES)), NetworkView::wires,
+			SUMMARY, NetworkView::summary,
+			NetworkView::new);
 
 	public static final Type<NetworkViewPayload> TYPE = new Type<>(RaveCraft.id("network_view"));
 	public static final StreamCodec<ByteBuf, NetworkViewPayload> CODEC = StreamCodec.composite(
@@ -55,37 +55,6 @@ public record NetworkViewPayload(Optional<View> view) implements CustomPacketPay
 			NetworkViewPayload::new);
 	/** Tells the client to forget the system it shows. */
 	public static final NetworkViewPayload CLEAR = new NetworkViewPayload(Optional.empty());
-
-	/**
-	 * A cable system to show.
-	 *
-	 * @param devices its devices, at most {@link NetworkSnapshot#MAX_DEVICES}
-	 * @param wires its cables, at most {@link NetworkSnapshot#MAX_WIRES}
-	 * @param summary the counts of the whole system
-	 */
-	public record View(List<Entry> devices, List<NetworkSnapshot.Wire> wires, NetworkSnapshot.Summary summary) {
-		/** Copies the lists. */
-		public View {
-			devices = List.copyOf(devices);
-			wires = List.copyOf(wires);
-		}
-	}
-
-	/**
-	 * A device of the system.
-	 *
-	 * @param pos its block
-	 * @param nameKey the translation key of its name
-	 * @param rank its rank behind the media player, or {@link NetworkSnapshot#NO_RANK}
-	 * @param player whether it is the media player
-	 * @param place its output and step behind the media player, {@link ChainPlace#NONE} otherwise
-	 */
-	public record Entry(BlockPos pos, String nameKey, int rank, boolean player, ChainPlace place) {
-		/** Keeps an immutable copy of the position. */
-		public Entry {
-			pos = pos.immutable();
-		}
-	}
 
 	@Override
 	public Type<NetworkViewPayload> type() {

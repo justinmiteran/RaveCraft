@@ -24,23 +24,23 @@ final class DeviceEdits {
 		for (Segment segment : graph.segments(pos)) {
 			SocketRef near = segment.a().pos().equals(pos) ? segment.a() : segment.b();
 			SocketRef far = segment.other(near);
-			graph.unplugSegment(segment);
+			graph.store().unplugSegment(segment);
 			if (segment.clips().isEmpty()) {
 				drops.add(new CableDrop(segment.color(), segment.units()));
 			} else {
 				LooseCable cable = new LooseCable(far, segment.color(), segment.clipsFrom(far));
-				graph.plugLoose(cable);
+				graph.store().plugLoose(cable);
 				left.add(cable);
 			}
-			graph.forgetAlone(far.pos());
+			graph.store().forgetAlone(far.pos());
 		}
 		for (int socket = 0; socket < 2; socket++) {
-			graph.loose(new SocketRef(pos, socket)).ifPresent(cable -> {
-				graph.unplugLoose(cable);
+			graph.loose().at(new SocketRef(pos, socket)).ifPresent(cable -> {
+				graph.store().unplugLoose(cable);
 				drops.add(new CableDrop(cable.color(), cable.units()));
 			});
 		}
-		graph.forgetAlone(pos);
+		graph.store().forgetAlone(pos);
 		return new Removal(left, drops);
 	}
 
@@ -59,7 +59,7 @@ final class DeviceEdits {
 	}
 
 	private static Stream<LooseCable> hanging(CableGraph graph, DevicePos pos) {
-		return Stream.of(0, 1).flatMap(socket -> graph.loose(new SocketRef(pos, socket)).stream());
+		return Stream.of(0, 1).flatMap(socket -> graph.loose().at(new SocketRef(pos, socket)).stream());
 	}
 
 	/** Whether the span from the socket of a loose cable to its first clip would get too long, and longer. */
@@ -75,8 +75,8 @@ final class DeviceEdits {
 	/** Plugs the loose cables of the device at {@code from} into the same sockets at {@code to}. */
 	static void carryLoose(CableGraph graph, DevicePos from, DevicePos to) {
 		for (LooseCable cable : hanging(graph, from).toList()) {
-			graph.unplugLoose(cable);
-			graph.plugLoose(new LooseCable(new SocketRef(to, cable.socket().socket()), cable.color(), cable.clips()));
+			graph.store().unplugLoose(cable);
+			graph.store().plugLoose(new LooseCable(new SocketRef(to, cable.socket().socket()), cable.color(), cable.clips()));
 		}
 	}
 

@@ -2,10 +2,12 @@ package com.ravecraft.mod.client.debug;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.client.audio.render.AcousticDebugInfo;
-import com.ravecraft.mod.client.audio.render.ReverbScheduler;
+import com.ravecraft.mod.client.ClientParts;
+import com.ravecraft.mod.client.audio.render.Acoustics;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.debug.DebugEntryCategory;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
@@ -36,11 +38,19 @@ public final class AcousticDebugEntry implements DebugScreenEntry {
 
 	/** Registers "ravecraft:speakers", "listener", "reverb", "streams" and "perf". */
 	public static void registerAll() {
-		register("speakers", AcousticDebugInfo::speakers);
-		register("listener", AcousticDebugInfo::listener);
-		register("reverb", ReverbScheduler::debugLines);
-		register("streams", AcousticDebugInfo::streams);
-		register("perf", AcousticDebugInfo::perf);
+		register("speakers", () -> info().speakers());
+		register("listener", () -> info().listener());
+		register("reverb", () -> acoustics().reverb().debugLines());
+		register("streams", () -> info().streams());
+		register("perf", () -> info().perf());
+	}
+
+	private static Acoustics acoustics() {
+		return ClientParts.of(Minecraft.getInstance()).acoustics();
+	}
+
+	private static AcousticDebugInfo info() {
+		return acoustics().debugInfo();
 	}
 
 	private static void register(String path, Supplier<List<String>> lines) {

@@ -30,18 +30,26 @@ public final class FolderPicker {
 		record Unavailable(String reason) implements PickResult {}
 	}
 
-	private static final SingleFlight<PickResult> DIALOG = new SingleFlight<>();
+	private final SingleFlight<PickResult> dialog = new SingleFlight<>();
+	private final WindowsFolderDialog windows;
 
-	private FolderPicker() {}
+	/**
+	 * A picker that opens {@code windows} where it is supported.
+	 *
+	 * @param windows the modern Windows dialog
+	 */
+	FolderPicker(WindowsFolderDialog windows) {
+		this.windows = windows;
+	}
 
 	/** Gets the dialog ready in the background so the next {@link #pick} opens it at once (Windows only). */
-	public static void warmUp() {
-		WindowsFolderDialog.warmUp();
+	public void warmUp() {
+		windows.warmUp();
 	}
 
 	/** Lets go of what {@link #warmUp} prepared. */
-	public static void coolDown() {
-		WindowsFolderDialog.coolDown();
+	public void coolDown() {
+		windows.coolDown();
 	}
 
 	/**
@@ -57,15 +65,15 @@ public final class FolderPicker {
 	 * @param start the folder to open on, or null
 	 * @return the folder chosen, completed off the client thread
 	 */
-	public static CompletableFuture<PickResult> pick(String title, @Nullable Path start) {
+	public CompletableFuture<PickResult> pick(String title, @Nullable Path start) {
 		if (FORCED.equals("builtin")) {
 			return CompletableFuture.completedFuture(new PickResult.Unavailable("forced by -Dravecraft.folderDialog"));
 		}
 		String defaultPath = start != null ? start.toString() : System.getProperty("user.home");
-		return DIALOG.run(() -> {
+		return dialog.run(() -> {
 			if (WindowsFolderDialog.supported() && !FORCED.equals("classic")) {
 				try {
-					return WindowsFolderDialog.pick(title, defaultPath)
+					return windows.pick(title, defaultPath)
 							.<PickResult>map(PickResult.Chosen::new)
 							.orElseGet(PickResult.Cancelled::new);
 				} catch (IOException | RuntimeException e) {

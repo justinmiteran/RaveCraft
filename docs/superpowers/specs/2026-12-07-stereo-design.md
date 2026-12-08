@@ -16,7 +16,7 @@ Réussi quand, en jeu, un morceau test dont un instrument n'est qu'à gauche ne 
 | S2 | En stéréo, une enceinte joue le canal de sa prise, **même si l'autre prise est vide** : il manque alors la moitié du morceau, comme sur une vraie console | Retour automatique au mono quand une seule prise est utilisée |
 | S3 | Un caisson de basses joue toujours la somme G + D, quelle que soit sa prise : sous 100 Hz l'oreille ne localise pas le son et la basse d'un mixage est au centre | Caisson qui suit le canal de sa prise |
 | S4 | Chaque enceinte reste une source OpenAL **mono** placée dans le monde ; les filtres (directivité, occlusion, réverbération) restent mono | Sources stéréo OpenAL, qui ne sont pas spatialisées |
-| S5 | Prise 0 = gauche, prise 1 = droite | Sens choisi par le joueur |
+| S5 | Prise 0 = gauche, prise 1 = droite, vues de face : face au lecteur, la prise gauche est à gauche (à droite quand on regarde l'arrière) | Sens choisi par le joueur |
 | S6 | Les repères gauche et droite visibles sont **traduits** quand ils sont du texte, et **sans texte** quand ils sont peints sur un modèle | Lettres G et D dans une texture |
 | S7 | Mono par défaut ; en mono rien ne change par rapport à aujourd'hui (Opus mono, 64 kbit/s) | Stéréo par défaut |
 | S8 | Ouvert à plus de deux canaux sans les construire : le mode est un enum de dispositions (`ChannelLayout`), le paquet porte un nombre de canaux, le codec et la séparation des canaux prennent un nombre de canaux. Seuls `MONO` et `STEREO` existent dans cette PR (§ 8) | Booléen `stereo` et classes écrites pour deux canaux ; 5.1 dès maintenant |
@@ -38,7 +38,7 @@ Réussi quand, en jeu, un morceau test dont un instrument n'est qu'à gauche ne 
 
 ### 3.3 Testeur de réseau
 
-- Couleurs inchangées : sortie gauche en bleu, sortie droite en orange, lecteur en ivoire.
+- Couleurs : sortie gauche en orange, sortie droite en bleu (inversées par rapport au testeur d'avant la stéréo, pour suivre les points peints à l'arrière du lecteur), lecteur en ivoire.
 - Les étiquettes « 1 » et « 2 » deviennent des clés de traduction : « G » et « D » en français, « L » et « R » en anglais. Les étiquettes combinées (« 1·2 », prise puis rang dans la chaîne) suivent : « G·2 » est la deuxième enceinte de la prise gauche, « L·2 » en anglais.
 - Le résumé au-dessus de la barre d'objets indique le mode du lecteur (« Mono » ou « Stéréo », traduit).
 

@@ -23,7 +23,7 @@ class SocketSpotsTest {
 
 	@Test
 	void playerFacingNorth() {
-		check(new Device(Optional.empty(), Facing4.NORTH, false), 4.5, 11.5, 2.5, 15);
+		check(new Device(Optional.empty(), Facing4.NORTH, false), 11.5, 4.5, 2.5, 15);
 	}
 
 	private static void check(Device device, double x0, double x1, double y, double z) {
@@ -34,9 +34,9 @@ class SocketSpotsTest {
 	@Test
 	void turnsWithTheDevice() {
 		Device south = new Device(Optional.empty(), Facing4.SOUTH, false);
-		assertEquals(new Vec(10 + Pixels.of(11.5), 64 + Pixels.of(2.5), -3 + Pixels.of(1.0)), SocketSpots.of(south, POS, 0));
+		assertEquals(new Vec(10 + Pixels.of(4.5), 64 + Pixels.of(2.5), -3 + Pixels.of(1.0)), SocketSpots.of(south, POS, 0));
 		Device east = new Device(Optional.empty(), Facing4.EAST, false);
-		assertEquals(new Vec(10 + Pixels.of(1.0), 64 + Pixels.of(2.5), -3 + Pixels.of(4.5)), SocketSpots.of(east, POS, 0));
+		assertEquals(new Vec(10 + Pixels.of(1.0), 64 + Pixels.of(2.5), -3 + Pixels.of(11.5)), SocketSpots.of(east, POS, 0));
 	}
 
 	@Test

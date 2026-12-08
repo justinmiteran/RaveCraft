@@ -13,13 +13,13 @@ class NetworkPaletteTest {
 	}
 
 	@Test
-	void outputTwoIsOrange() {
-		assertEquals(NetworkPalette.ORANGE, NetworkPalette.outputColour(new ChainPlace(2, 3)));
+	void outputTwoIsBlue() {
+		assertEquals(NetworkPalette.BLUE, NetworkPalette.outputColour(new ChainPlace(2, 3)));
 	}
 
 	@Test
-	void otherOutputsAreBlue() {
-		assertEquals(NetworkPalette.BLUE, NetworkPalette.outputColour(new ChainPlace(1, 0)));
+	void otherOutputsAreOrange() {
+		assertEquals(NetworkPalette.ORANGE, NetworkPalette.outputColour(new ChainPlace(1, 0)));
 	}
 
 	@Test

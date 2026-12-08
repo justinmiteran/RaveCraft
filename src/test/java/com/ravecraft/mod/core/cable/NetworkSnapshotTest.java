@@ -113,7 +113,7 @@ class NetworkSnapshotTest {
 		CableGraph graph = SavedCables.restore(devices, List.of(segment));
 		long expected = Math.round(from.distance(middle.spot()) + middle.spot().distance(to));
 		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, player).orElseThrow();
-		assertEquals(12, expected);
+		assertEquals(11, expected);
 		assertEquals(expected, snapshot.summary().length());
 		assertEquals(3, points(snapshot));
 	}

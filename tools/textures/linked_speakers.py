@@ -24,7 +24,8 @@ CABLE_END = [(11, 11, 1), (12, 12, 1)]
 # The tones of vanilla's copper block, darkest first: the plug's tip is plain copper.
 VANILLA_COPPER = [(144, 73, 49), (154, 80, 56), (167, 90, 64), (178, 98, 71), (194, 107, 76), (200, 116, 86),
                   (214, 123, 91), (227, 130, 108)]
-# The network tester's palette: a dot above each rear socket tells left (blue) from right (orange).
+# The network tester's palette: a dot above each rear socket tells left (orange) from right (blue); seen from
+# behind, the left output is on the right.
 BLUE, BLUE_D = (90, 169, 240), (52, 104, 158)
 ORANGE, ORANGE_D = (240, 160, 48), (166, 102, 28)
 PIN_HOLE = (24, 22, 24)

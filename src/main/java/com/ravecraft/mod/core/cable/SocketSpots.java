@@ -8,7 +8,8 @@ import java.util.OptionalInt;
 /** Where the two sockets of each device are, to the pixel. */
 public final class SocketSpots {
 	private static final double AIM_RADIUS = Pixels.of(2.5);
-	private static final Spots PLAYER = new Spots(4.5, 11.5, 2.5, 15);
+	// Socket 0, the left output, is on the left seen from the front: on the east of a player facing north.
+	private static final Spots PLAYER = new Spots(11.5, 4.5, 2.5, 15);
 	private static final Spots RUBBER_TOP = new Spots(5.5, 10.5, 7.5, 14);
 	private static final Spots RUBBER_SUB = new Spots(5.5, 10.5, 7.5, 16);
 	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14);

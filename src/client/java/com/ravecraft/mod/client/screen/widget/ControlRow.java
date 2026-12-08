@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The player's controls under the band: shuffle, previous, play/pause (copper), next and repeat; volume −, slider
- * and +; then power at the row's right end, the slider taking the room in between.
+ * and +; then the mono/stereo button (media player only) and power at the row's right end, the slider taking the
+ * room in between.
  */
 public final class ControlRow {
 	private static final String KEY = SpeakerSprites.KEY;
@@ -31,7 +32,9 @@ public final class ControlRow {
 	private final IconButton repeat;
 	private final VolumeSlider volume;
 	private final IconButton power;
-	private @Nullable ModeButton mode;
+	private final ModeButton mode;
+	/** The slider's width when the mode button is hidden. */
+	private final int volumeWidth;
 	private @Nullable SpeakerStatePayload state;
 	private boolean powered;
 
@@ -54,34 +57,14 @@ public final class ControlRow {
 		next = new IconButton(left + 7 + 3 * STEP, top, BUTTON, SpeakerSprites.NEXT, label("next"), () -> send(Command.NEXT));
 		repeat = new IconButton(left + 7 + 4 * STEP, top, BUTTON, SpeakerSprites.REPEAT_ALL, label("repeat.all"), this::cycleRepeat);
 		// The speaker icon sits in the slider's left margin; the track fills the rest up to the power button.
-		volume = new VolumeSlider(left + VOLUME_X, smallY, width - 7 - BUTTON - 4 - VOLUME_X, SMALL, speakerId);
+		volumeWidth = width - 7 - BUTTON - 4 - VOLUME_X;
+		volume = new VolumeSlider(left + VOLUME_X, smallY, volumeWidth, SMALL, speakerId);
+		mode = new ModeButton(left + width - 7 - BUTTON - 2 - ModeButton.WIDTH, top, BUTTON, speakerId);
 		power = new IconButton(left + width - 7 - BUTTON, top, BUTTON, SpeakerSprites.POWER_OFF, label("power.on"), this::togglePower);
-		for (AbstractWidget widget : new AbstractWidget[] {shuffle, previous, play, next, repeat, volume, power}) {
+		for (AbstractWidget widget : new AbstractWidget[] {shuffle, previous, play, next, repeat, volume, mode.widget(), power}) {
 			add.accept(widget);
 		}
 		update(null, false);
-	}
-
-	/**
-	 * Adds the mono/stereo button, which only the media player shows, ending at {@code right}.
-	 *
-	 * @param right the button's right edge
-	 * @param y the button's top
-	 * @param add receives the button
-	 */
-	public void addModeButton(int right, int y, Consumer<AbstractWidget> add) {
-		mode = new ModeButton(right - ModeButton.WIDTH, y, speakerId);
-		add.accept(mode.widget());
-		mode.update(state);
-	}
-
-	/**
-	 * The room the title must leave free for the mode button.
-	 *
-	 * @return the width taken, 0 when the button is hidden
-	 */
-	public int titleReserve() {
-		return mode != null && mode.visible() ? ModeButton.WIDTH + 4 : 0;
 	}
 
 	private static Component label(String key) {
@@ -97,9 +80,8 @@ public final class ControlRow {
 	public void update(@Nullable SpeakerStatePayload state, boolean powered) {
 		this.state = state;
 		this.powered = powered;
-		if (mode != null) {
-			mode.update(state);
-		}
+		mode.update(state);
+		volume.setWidth(mode.visible() ? volumeWidth - ModeButton.WIDTH - 2 : volumeWidth);
 		boolean known = state != null;
 		// Off, only the volume and the power button work; play says the speaker is off.
 		boolean on = known && powered;

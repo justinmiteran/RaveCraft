@@ -12,9 +12,8 @@ import org.jspecify.annotations.Nullable;
 
 /** The mono/stereo button of the media player's screen: hidden for every other speaker. */
 public final class ModeButton {
-	/** The button's width. */
-	public static final int WIDTH = 46;
-	private static final int HEIGHT = 14;
+	/** The button's width: room for the longer label, "Stéréo". */
+	public static final int WIDTH = 40;
 
 	private final Button button;
 	private @Nullable ChannelLayout layout;
@@ -24,12 +23,13 @@ public final class ModeButton {
 	 *
 	 * @param x the button's left edge
 	 * @param y the button's top
+	 * @param height the button's height
 	 * @param speakerId the speaker
 	 */
-	public ModeButton(int x, int y, UUID speakerId) {
+	public ModeButton(int x, int y, int height, UUID speakerId) {
 		button = Button.builder(Component.empty(),
 						b -> sendNext(speakerId))
-				.bounds(x, y, WIDTH, HEIGHT)
+				.bounds(x, y, WIDTH, height)
 				.tooltip(Tooltip.create(Component.translatable(SpeakerSprites.KEY + "layout.tooltip"))).build();
 		button.visible = false;
 	}

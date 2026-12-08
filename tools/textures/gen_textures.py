@@ -523,6 +523,21 @@ POWER = ["...#...",
          "#.....#",
          ".#...#.",
          "..###.."]
+# Mono: one disc; stereo: the same disc split into the left (orange) and right (blue) outputs' colours.
+DISC = ["..###..",
+        ".#####.",
+        "#######",
+        "#######",
+        "#######",
+        ".#####.",
+        "..###.."]
+SPLIT_DISC = ["..o..b..",
+              ".oo..bb.",
+              "ooo..bbb",
+              "ooo..bbb",
+              "ooo..bbb",
+              ".oo..bb.",
+              "..o..b.."]
 ICON_GLYPHS = {
     "shuffle": (SHUFFLE, {"#": OFF_GREY}),
     "shuffle_on": (SHUFFLE, {"#": CYAN}),
@@ -585,6 +600,8 @@ ICON_GLYPHS = {
                  "#......#",
                  ".#....#.",
                  "..####.."], {"#": WHITE}),
+    "layout_mono": (DISC, {"#": WHITE}),
+    "layout_stereo": (SPLIT_DISC, {"o": (240, 160, 48), "b": (90, 169, 240)}),
     "power_on": (POWER, {"#": (96, 236, 120)}),
     "power_off": (POWER, {"#": OFF_GREY}),
     "plus": (["..##..",

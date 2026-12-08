@@ -59,7 +59,7 @@ public final class ControlRow {
 		// The speaker icon sits in the slider's left margin; the track fills the rest up to the power button.
 		volumeWidth = width - 7 - BUTTON - 4 - VOLUME_X;
 		volume = new VolumeSlider(left + VOLUME_X, smallY, volumeWidth, SMALL, speakerId);
-		mode = new ModeButton(left + width - 7 - BUTTON - 2 - ModeButton.WIDTH, top, BUTTON, speakerId);
+		mode = new ModeButton(left + width - 7 - BUTTON - STEP, top, BUTTON, speakerId);
 		power = new IconButton(left + width - 7 - BUTTON, top, BUTTON, SpeakerSprites.POWER_OFF, label("power.on"), this::togglePower);
 		for (AbstractWidget widget : new AbstractWidget[] {shuffle, previous, play, next, repeat, volume, mode.widget(), power}) {
 			add.accept(widget);
@@ -81,7 +81,7 @@ public final class ControlRow {
 		this.state = state;
 		this.powered = powered;
 		mode.update(state);
-		volume.setWidth(mode.visible() ? volumeWidth - ModeButton.WIDTH - 2 : volumeWidth);
+		volume.setWidth(mode.visible() ? volumeWidth - STEP : volumeWidth);
 		boolean known = state != null;
 		// Off, only the volume and the power button work; play says the speaker is off.
 		boolean on = known && powered;

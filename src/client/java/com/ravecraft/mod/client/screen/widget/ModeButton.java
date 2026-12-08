@@ -5,17 +5,15 @@ import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import java.util.UUID;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
-/** The mono/stereo button of the media player's screen: hidden for every other speaker. */
+/**
+ * The mono/stereo button of the media player's screen, hidden for every other speaker: a disc for mono, the disc
+ * split into the left and right outputs' colours for stereo, the layout's name as its tooltip.
+ */
 public final class ModeButton {
-	/** The button's width: room for the longer label, "Stéréo". */
-	public static final int WIDTH = 40;
-
-	private final Button button;
+	private final IconButton button;
 	private @Nullable ChannelLayout layout;
 
 	/**
@@ -23,15 +21,17 @@ public final class ModeButton {
 	 *
 	 * @param x the button's left edge
 	 * @param y the button's top
-	 * @param height the button's height
+	 * @param size the button's side
 	 * @param speakerId the speaker
 	 */
-	public ModeButton(int x, int y, int height, UUID speakerId) {
-		button = Button.builder(Component.empty(),
-						b -> sendNext(speakerId))
-				.bounds(x, y, WIDTH, height)
-				.tooltip(Tooltip.create(Component.translatable(SpeakerSprites.KEY + "layout.tooltip"))).build();
+	public ModeButton(int x, int y, int size, UUID speakerId) {
+		button = new IconButton(x, y, size, SpeakerSprites.LAYOUT_MONO, label(ChannelLayout.MONO),
+				() -> sendNext(speakerId));
 		button.visible = false;
+	}
+
+	private static Component label(ChannelLayout layout) {
+		return Component.translatable(SpeakerSprites.KEY + "layout." + layout.id());
 	}
 
 	private void sendNext(UUID speakerId) {
@@ -45,7 +45,7 @@ public final class ModeButton {
 	 *
 	 * @return the button
 	 */
-	public Button widget() {
+	public IconButton widget() {
 		return button;
 	}
 
@@ -59,7 +59,7 @@ public final class ModeButton {
 	}
 
 	/**
-	 * Shows the current layout's name, or hides the button when the speaker is not a media player.
+	 * Shows the current layout's icon, or hides the button when the speaker is not a media player.
 	 *
 	 * @param state the speaker's latest state, or null
 	 */
@@ -67,7 +67,8 @@ public final class ModeButton {
 		layout = state == null ? null : state.layout().orElse(null);
 		button.visible = layout != null;
 		if (layout != null) {
-			button.setMessage(Component.translatable(SpeakerSprites.KEY + "layout." + layout.id()));
+			button.show(layout == ChannelLayout.STEREO ? SpeakerSprites.LAYOUT_STEREO : SpeakerSprites.LAYOUT_MONO,
+					label(layout));
 		}
 	}
 }

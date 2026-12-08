@@ -12,6 +12,7 @@ import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.audio.SpeakerHandle;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
+import com.ravecraft.mod.world.audio.SpeakerWatchers;
 import com.ravecraft.mod.world.audio.StreamOutputNotices;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.world.audio.StreamSessions;
@@ -86,6 +87,24 @@ public class StereoGameTest {
 		h.assertFalse(holder.hasChangesToBroadcast(), "nothing pending before the command");
 		SpeakerCommands.command(owner, id, Command.LAYOUT, ChannelLayout.STEREO.ordinal());
 		h.assertTrue(holder.hasChangesToBroadcast(), "the block entity update is queued for the clients");
+		CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
+		h.succeed();
+	}
+
+	// The screen's mono/stereo button shows the layout of the latest state: a change must reach the open screens.
+	@GameTest
+	public void layoutChangeRefreshesWatchers(GameTestHelper h) {
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
+		UUID id = speaker(h).data().id();
+		ServerPlayer owner = Clicks.player(h);
+		SpeakerWatchers watchers = SpeakerWatchers.of(h.getLevel().getServer());
+		watchers.watch(owner, id, true);
+		watchers.flush();
+		h.assertFalse(watchers.isDirty(id), "clean after the flush");
+		SpeakerCommands.command(owner, id, Command.LAYOUT, ChannelLayout.STEREO.ordinal());
+		h.assertTrue(watchers.isDirty(id), "a layout change while paused marks the screen stale");
+		watchers.flush();
+		watchers.watch(owner, id, false);
 		CarriedSpeakerGameTest.cleanUp(h, List.of(id), owner);
 		h.succeed();
 	}

@@ -196,6 +196,7 @@ public final class SpeakerCommands {
 			transport(speaker).play(speaker);
 		}
 		StreamOutputNotices.of(speaker.level().getServer()).systemChanged(speaker.id());
+		AudioParts.of(speaker.level().getServer()).watchers().markDirty(speaker.id());
 	}
 
 	private static void shuffle(SpeakerHandle speaker, boolean on) {

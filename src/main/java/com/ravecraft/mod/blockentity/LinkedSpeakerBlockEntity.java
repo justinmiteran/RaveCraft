@@ -63,7 +63,12 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 
 	@Override
 	public int fabricColor() {
-		return color != null ? color.rgb() : LinkedSpeakerBlock.DEFAULT_COLOR;
+		return color != null ? color.rgb() : defaultColor();
+	}
+
+	private int defaultColor() {
+		return getBlockState().getBlock() instanceof LinkedSpeakerBlock block
+				? block.defaultColor() : LinkedSpeakerBlock.DEFAULT_COLOR;
 	}
 
 	/**
@@ -86,7 +91,11 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 	 */
 	public ItemStack grille() {
 		ItemStack stack = new ItemStack(ModItems.SPEAKER_GRILLE);
-		stack.set(DataComponents.DYED_COLOR, color);
+		if (color != null) {
+			stack.set(DataComponents.DYED_COLOR, color);
+		} else if (defaultColor() != LinkedSpeakerBlock.DEFAULT_COLOR) {
+			stack.set(DataComponents.DYED_COLOR, new DyedItemColor(defaultColor()));
+		}
 		return stack;
 	}
 

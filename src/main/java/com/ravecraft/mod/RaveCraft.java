@@ -6,6 +6,7 @@ import com.ravecraft.mod.config.ConfigFiles;
 import com.ravecraft.mod.network.AudioRelay;
 import com.ravecraft.mod.network.SpeakerNetwork;
 import com.ravecraft.mod.network.ModPayloads;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModCreativeTabs;
@@ -39,6 +40,7 @@ public class RaveCraft implements ModInitializer {
 		ModSounds.init();
 		ModDataComponents.init();
 		ModBlocks.init();
+		HomeSpeakerBlocks.init();
 		ModBlockEntities.init();
 		ModItems.init();
 		ModRecipes.init();

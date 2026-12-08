@@ -31,6 +31,7 @@ public final class ModCreativeTabs {
 	 */
 	private static void displayItems(CreativeModeTab.Output output) {
 		ModBlocks.sources().forEach(output::accept);
+		HomeSpeakerBlocks.all().forEach(output::accept);
 		List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP, ModBlocks.MOLDED_SUB)
 				.forEach(output::accept);
 		output.accept(ModBlocks.SPEAKER_TRIPOD);

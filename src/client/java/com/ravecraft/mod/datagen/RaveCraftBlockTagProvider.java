@@ -1,6 +1,7 @@
 package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModTags;
 import com.ravecraft.mod.world.acoustics.AcousticTags;
@@ -35,7 +36,8 @@ public class RaveCraftBlockTagProvider extends FabricTagsProvider.BlockTagsProvi
 	protected void addTags(HolderLookup.Provider registries) {
 		TagAppender<Block> pickaxe = builder(BlockTags.MINEABLE_WITH_PICKAXE);
 		addAll(pickaxe, ModBlocks.sources());
-		addAll(pickaxe, ModBlocks.linkedSpeakers());
+		addAll(pickaxe, ModBlocks.paSpeakers());
+		addAll(builder(BlockTags.MINEABLE_WITH_AXE), HomeSpeakerBlocks.all());
 		pickaxe.add(key(ModBlocks.SPEAKER_TRUSS));
 		pickaxe.add(key(ModBlocks.SPEAKER_TRIPOD));
 		addAll(pickaxe, ModBlocks.ores());

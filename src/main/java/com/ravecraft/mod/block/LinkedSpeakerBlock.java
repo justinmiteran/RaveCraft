@@ -39,6 +39,18 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	public static final int DEFAULT_COLOR = 0x57575B;
 
 	private final SpeakerKind kind;
+	private final int defaultColor;
+
+	/**
+	 * A linked speaker with its grille, unlit and facing north by default, whose grille is black unless dyed.
+	 *
+	 * @param properties the block's properties
+	 * @param kind the kind of speaker
+	 * @param north its outline when it faces north
+	 */
+	public LinkedSpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape north) {
+		this(properties, kind, north, DEFAULT_COLOR);
+	}
 
 	/**
 	 * A linked speaker with its grille, unlit and facing north by default.
@@ -46,10 +58,13 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	 * @param properties the block's properties
 	 * @param kind the kind of speaker
 	 * @param north its outline when it faces north
+	 * @param defaultColor the colour of its grille while undyed
 	 */
-	public LinkedSpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape north) {
+	public LinkedSpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape north,
+			int defaultColor) {
 		super(properties, north);
 		this.kind = kind;
+		this.defaultColor = defaultColor;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)
 				.setValue(LIT, false).setValue(GRILLE, true).setValue(WATERLOGGED, false));
 	}
@@ -61,6 +76,15 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	 */
 	public SpeakerKind kind() {
 		return kind;
+	}
+
+	/**
+	 * The colour of the grille while it is undyed.
+	 *
+	 * @return the RGB colour
+	 */
+	public int defaultColor() {
+		return defaultColor;
 	}
 
 	@Override

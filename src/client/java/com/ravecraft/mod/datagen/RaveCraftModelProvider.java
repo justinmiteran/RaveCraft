@@ -6,6 +6,7 @@ import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.client.item.property.HasGrille;
 import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.CableMesh;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.List;
@@ -57,7 +58,8 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	@Override
 	public void generateBlockStateModels(BlockModelGenerators generators) {
 		ModBlocks.speakers().forEach(block -> speaker(block, generators));
-		ModBlocks.linkedSpeakers().forEach(block -> linkedSpeaker(block, generators));
+		ModBlocks.paSpeakers().forEach(block -> linkedSpeaker(block, generators));
+		HomeSpeakerBlocks.all().forEach(block -> homeSpeaker(block, generators));
 		mediaPlayer(generators);
 		truss(generators);
 		tripod(generators);
@@ -138,6 +140,24 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				covered(ItemModelUtils.tintedModel(covered, tint), ItemModelUtils.plainModel(bare)),
 				ItemModelUtils.when(ItemDisplayContext.GUI,
 						covered(ItemModelUtils.tintedModel(icon, tint), ItemModelUtils.plainModel(bareIcon)))));
+	}
+
+	/**
+	 * The blockstate and item model definition of a home speaker, with or without its grille. Its models are
+	 * hand-written ({@code models/block/<id>[_bare].json}), the grille on tint layer 0; its LED has no model of its
+	 * own, and the inventory shows the 3D model.
+	 */
+	private static void homeSpeaker(Block block, BlockModelGenerators generators) {
+		Identifier covered = ModelLocationUtils.getModelLocation(block);
+		Identifier bare = ModelLocationUtils.getModelLocation(block, "_bare");
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+				.with(PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE)
+						.select(true, BlockModelGenerators.plainVariant(covered))
+						.select(false, BlockModelGenerators.plainVariant(bare)))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		Dye tint = dyeOr(((LinkedSpeakerBlock) block).defaultColor());
+		generators.itemModelOutput.accept(block.asItem(),
+				covered(ItemModelUtils.tintedModel(covered, tint), ItemModelUtils.plainModel(bare)));
 	}
 
 	/** The model {@code parent} with its {@code slot} face lit: {@code <block>_<slot>_on}. */

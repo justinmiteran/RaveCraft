@@ -162,7 +162,7 @@ final class RenderSession {
 		for (Numbered group : plan.groups()) {
 			LinkedGroup heard = new LinkedGroup(group);
 			linked.add(heard);
-			keep(group).channel = group.group().channel();
+			keep(group);
 		}
 		groups = List.copyOf(linked);
 		for (int number : plan.fadeOut()) {
@@ -175,10 +175,10 @@ final class RenderSession {
 	}
 
 	/**
-	 * The output of {@code group}: kept, or a new one in place of none (or, should a number ever be reused, of one
-	 * still fading out), which is returned.
+	 * Keeps the output of {@code group}, or puts a new one in place of none (or, should a number ever be reused, of
+	 * one still fading out), and sets it to the group's channel.
 	 */
-	private RenderOutput keep(Numbered group) {
+	private void keep(Numbered group) {
 		RenderOutput output = outputs.get(group.output());
 		if (output == null || output.leaving) {
 			output = new RenderOutput(new OutputKey(sessionId, group.output()));
@@ -187,7 +187,7 @@ final class RenderSession {
 		if (group.crossfade()) {
 			output.fadeInMs = RenderOutput.CROSSFADE_MS;
 		}
-		return output;
+		output.channel = group.group().channel();
 	}
 
 	/**

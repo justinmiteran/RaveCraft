@@ -3,13 +3,24 @@ package com.ravecraft.mod.gametest;
 import static com.ravecraft.mod.gametest.Clicks.click;
 
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
+import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.audio.SpeakerCommands;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
+import com.ravecraft.mod.world.audio.SpeakerHosts;
+import com.ravecraft.mod.world.audio.StreamOutputNotices;
+import com.ravecraft.mod.world.audio.StreamOutputsNotice;
+import com.ravecraft.mod.world.audio.StreamSessions;
 import java.util.List;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -28,6 +39,10 @@ public class HomeSpeakerGameTest {
 	private static final int RGB = 0xFFFFFF;
 	private static final int CHERRY_PINK = 0xF38BAA;
 	private static final int BLUE = 0x3C44AA;
+	private static final BlockPos LEFT = new BlockPos(7, 2, 1);
+	private static final BlockPos RIGHT = new BlockPos(7, 2, 3);
+	private static final BlockPos SUB = new BlockPos(7, 2, 5);
+	private static final BlockPos NEXT = new BlockPos(8, 2, 1);
 
 	@GameTest
 	public void aNewSpeakerShowsItsWoodColour(GameTestHelper h) {
@@ -90,6 +105,50 @@ public class HomeSpeakerGameTest {
 		h.assertTrue(homeSub.is(HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, HomeSpeakerWood.BAMBOO).asItem()),
 				"bamboo home sub");
 		h.succeed();
+	}
+
+	@GameTest(maxTicks = 40)
+	public void mixedWoodsGroup(GameTestHelper h) {
+		ServerPlayer owner = Clicks.player(h);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), LEFT);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.SPRUCE), NEXT);
+		CableNetworkGameTest.link(h, POS, 0, LEFT, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, LEFT, 1, NEXT, 0, Segment.NO_COLOR);
+		UUID id = playing(h, owner, ChannelLayout.MONO);
+		h.runAfterDelay(3, () -> {
+			List<Integer> sizes = SpeakerHosts.of(h.getLevel().getServer()).handle(id).orElseThrow().groupSizes();
+			h.assertValueEqual(sizes, List.of(2, 2), "one group across two woods");
+			SharedQueueGameTest.finish(h, h.absolutePos(POS), owner);
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void stereoPair(GameTestHelper h) {
+		ServerPlayer owner = Clicks.player(h);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), LEFT);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), RIGHT);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, HomeSpeakerWood.OAK), SUB);
+		CableNetworkGameTest.link(h, POS, 0, LEFT, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, POS, 1, RIGHT, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, RIGHT, 1, SUB, 0, Segment.NO_COLOR);
+		UUID id = playing(h, owner, ChannelLayout.STEREO);
+		int session = StreamSessions.of(h.getLevel().getServer()).table().byKey(id).orElseThrow().id();
+		List<OutputChannel> channels = StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session).orElseThrow()
+				.outputs().stream().map(StreamOutputsNotice.Output::channel).toList();
+		h.assertValueEqual(channels, List.of(OutputChannel.LEFT, OutputChannel.RIGHT, OutputChannel.BOTH), "channels");
+		SharedQueueGameTest.finish(h, h.absolutePos(POS), owner);
+	}
+
+	/** The powered media player at {@link #POS}, set to {@code layout} and playing. Returns its id. */
+	private static UUID playing(GameTestHelper h, ServerPlayer owner, ChannelLayout layout) {
+		SpeakerBlockEntity player = h.getBlockEntity(POS, SpeakerBlockEntity.class);
+		player.togglePower();
+		UUID id = player.data().id();
+		SpeakerCommands.command(owner, id, Command.LAYOUT, layout.ordinal());
+		CarriedSpeakerGameTest.play(h, owner, id);
+		return id;
 	}
 
 	/** What the 3 by 3 grid crafts, or an empty stack. */

@@ -147,7 +147,8 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	/**
 	 * The blockstate and item model definition of a home speaker, with or without its grille. Its models are
 	 * hand-written ({@code models/block/<id>[_bare].json}), the grille on tint layer 0; its LED has no model of its
-	 * own, and the inventory shows the 3D model.
+	 * own. The inventory shows flat icons, like the linked speakers': the grey grille tinted under its overlay, or the
+	 * bare front.
 	 */
 	private static void homeSpeaker(Block block, BlockModelGenerators generators) {
 		Identifier covered = ModelLocationUtils.getModelLocation(block);
@@ -158,9 +159,14 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 								.select(true, BlockModelGenerators.plainVariant(covered))
 								.select(false, BlockModelGenerators.plainVariant(bare)))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		Item speaker = block.asItem();
+		Identifier icon = flatIcon(speaker, "", "_overlay", generators.modelOutput);
+		Identifier bareIcon = plainIcon(speaker, "_bare", generators);
 		Dye tint = dyeOr(((LinkedSpeakerBlock) block).defaultColor());
-		generators.itemModelOutput.accept(block.asItem(),
-				covered(ItemModelUtils.tintedModel(covered, tint), ItemModelUtils.plainModel(bare)));
+		generators.itemModelOutput.accept(speaker, ItemModelUtils.select(new DisplayContext(),
+				covered(ItemModelUtils.tintedModel(covered, tint), ItemModelUtils.plainModel(bare)),
+				ItemModelUtils.when(ItemDisplayContext.GUI,
+						covered(ItemModelUtils.tintedModel(icon, tint), ItemModelUtils.plainModel(bareIcon)))));
 	}
 
 	/** A tower's lower half shows the whole tower, with or without its grille; its upper half, the empty top model. */

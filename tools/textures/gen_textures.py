@@ -20,6 +20,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 import home_speakers  # sibling module: bookshelf speakers, towers and home subs in each wood
+import home_speaker_icons  # sibling module: their inventory icons
 import cable_parts  # sibling module: parts of the linked speakers and their cables
 import network_tester  # sibling module: the hand-held network tester
 import linked_speakers  # sibling module: tops, subs, their grille and the stands
@@ -415,6 +416,7 @@ ITEMS.update(network_tester.ITEMS)
 ITEMS.update(linked_speakers.ITEMS)
 BLOCKS.update(linked_speakers.BLOCKS)
 BLOCKS.update(home_speakers.BLOCKS)
+ITEMS.update(home_speaker_icons.ITEMS)
 
 
 # ---------------------------------------------------------------- GUI sprites (speaker screen)

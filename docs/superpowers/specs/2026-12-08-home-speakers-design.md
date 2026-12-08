@@ -38,7 +38,7 @@ Progression visée :
 - Toutes restent sous les têtes et caissons pro (150 à 350 W, 150 à 180 blocs) et proches de l'enceinte de soirée (120 W, environ 97 blocs).
 - L'étagère et le caisson de maison ne remplissent pas leur bloc, et leur forme de collision suit leur contour : la boîte englobante du modèle de chaque bois (§6).
 - Rien ne se pose sur une enceinte de maison.
-- Pas de diode à l'arrière. L'icône d'inventaire est le modèle 3D.
+- Pas de diode à l'arrière. Dans l'inventaire, une icône plate de face, comme celles des enceintes de salle (`tools/textures/home_speaker_icons.py`) : la façade propre à chaque bois, avec ses pieds, son socle, son chapeau ou son caisson d'aigu, et la grille percée teinte en jeu avec le logo en cuivre (deux barres sur les colonnes, trop étroites pour trois). Toutes les colonnes font 6 px de large. En main et au sol, l'objet garde le modèle 3D.
 - Les valeurs se règlent dans `config/ravecraft/server.json5`, comme celles des autres enceintes, et apparaissent dans l'infobulle (détail avec Maj).
 
 ## 3. Comportement commun

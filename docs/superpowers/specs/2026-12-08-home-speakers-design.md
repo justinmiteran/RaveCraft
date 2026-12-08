@@ -26,7 +26,7 @@ Progression visée :
 
 | | Étagère | Colonne | Caisson de maison |
 |---|---|---|---|
-| Id | `ravecraft:bookshelf_speaker` | `ravecraft:tower_speaker` | `ravecraft:home_sub` |
+| Id (un par bois, §5) | `ravecraft:<bois>_bookshelf_speaker` | `ravecraft:<bois>_tower_speaker` | `ravecraft:<bois>_home_sub` |
 | Taille | caisse **plus petite qu'un bloc** | 1,5 bloc de haut (bloc double, §4) | caisse **plus petite qu'un bloc** |
 | Pose | sur n'importe quel dessus solide, ou sur le pied réglable | au sol seulement | au sol seulement, comme les caissons pro |
 | Joue | médiums et aigus, rien sous 70 Hz | toute la bande, basses un peu faibles | basses seules, de 35 à 120 Hz |
@@ -61,46 +61,78 @@ Elles se comportent comme les têtes et caissons actuels :
 
 ## 5. Fabrication et place dans le jeu
 
-Recettes à l'établi, sans nouveau composant. Caisse en bois : `minecraft:planks` (`ItemTags.PLANKS`, tag vanilla). Chaque enceinte, active, contient une carte d'ampli et une prise femelle.
+Chaque enceinte existe en **12 bois** : chêne, sapin, bouleau, acajou, acacia, chêne noir, palétuvier, cerisier, chêne pâle, bambou, carmin et biscornu (`oak`, `spruce`, `birch`, `jungle`, `acacia`, `dark_oak`, `mangrove`, `cherry`, `pale_oak`, `bamboo`, `crimson`, `warped`). Cela fait **36 blocs et objets**. Le bois ne change que l'apparence (§6). La fiche, le son et le comportement restent identiques d'un bois à l'autre, et seules des enceintes du même modèle **et** du même bois forment un groupe.
+
+Recettes à l'établi, sans nouveau composant. La caisse demande les **planches de son bois** (`minecraft:oak_planks` pour le chêne, etc.), pas le tag `minecraft:planks` : c'est la planche qui choisit la variante. Il n'existe pas de tag commun par essence de planche (`ConventionalItemTags`, branche 26.3), d'où l'objet vanilla. Chaque enceinte, active, contient une carte d'ampli et une prise femelle.
 
 | Enceinte | Ingrédients | Donne |
 |---|---|---|
-| Étagère | planches, haut-parleur (`speaker_driver`), moteur à pavillon (`horn_driver`), carte d'ampli, prise femelle | 1 |
-| Colonne | planches, 2 boomers (`woofer`), moteur à pavillon, carte d'ampli, prise femelle | 1 |
-| Caisson de maison | planches, gros boomer (`large_woofer`), carte d'ampli, prise femelle | 1 |
+| Étagère | planches du bois, haut-parleur (`speaker_driver`), moteur à pavillon (`horn_driver`), carte d'ampli, prise femelle | 1 |
+| Colonne | planches du bois, 2 boomers (`woofer`), moteur à pavillon, carte d'ampli, prise femelle | 1 |
+| Caisson de maison | planches du bois, gros boomer (`large_woofer`), carte d'ampli, prise femelle | 1 |
 
 Les grilles des trois modèles proviennent de la même recette de grille que les têtes. Les formes exactes des recettes sont fixées dans le plan.
 
-- Noms : « Enceinte d'étagère » / « Bookshelf Speaker », « Enceinte colonne » / « Tower Speaker », « Caisson de maison » / « Home Subwoofer ».
+- Noms : le bois puis le modèle, sur le modèle des noms vanilla, par exemple « Enceinte d'étagère en chêne » / « Oak Bookshelf Speaker », « Enceinte colonne en sapin » / « Spruce Tower Speaker », « Caisson de maison en cerisier » / « Cherry Home Subwoofer ».
 - Onglet créatif : entre l'enceinte de soirée et les têtes pro.
 - Outil : caisses en bois, donc `mineable/axe` (les enceintes pro sont à la pioche).
 - Tags communs : aucun. `ConventionalItemTags` et `ConventionalBlockTags` (fabric-convention-tags-v2 4.10.5, branche 26.3) n'ont pas de tag pour les enceintes ou le matériel audio ; les enceintes reliées actuelles n'en ont pas non plus.
 
-## 6. Dessins
+## 6. Dessins (validés le 2026-12-08)
 
-Pour chaque modèle, 3 ou 4 propositions rendues à côté des enceintes existantes et des blocs vanilla en bois les plus proches, avant tout code de modèle. Direction : caisse en bois de maison (tons de planches, grain), façade avec haut-parleurs visibles derrière la grille, prises à l'arrière, sans contour noir. L'étagère et le caisson de maison sont nettement plus petits qu'un bloc ; la colonne est fine et monte à 1,5 bloc.
+Sources de travail : `art/proposals/home-speakers/` (`designs.py`, `grilles.py`, planches `built/planche_designs_v5.png` et `built/planche_grilles_logo_haut.png`). Elles passent dans `tools/textures/` à l'implémentation.
+
+Base commune :
+
+- Caisse aux tons des planches du bois, avec du grain, sans contour noir. La façade reprend le même bois dans un ton plus clair, avec un cadre d'un pixel.
+- Façades de largeur paire et centrées : 8 px pour l'étagère et la colonne, 12 px pour le caisson. L'étagère et le caisson ne remplissent pas leur bloc, et la colonne monte à 1,5 bloc (tailles exactes dans `designs.py`).
+- Chaque bois a **ses propres haut-parleurs**, visibles quand la grille est retirée :
+
+| Bois | Style |
+|---|---|
+| Chêne | classique : cônes cuivre, évent rond |
+| Sapin | studio : pavillon, cônes noirs |
+| Bouleau | scandinave : alu, pieds hauts |
+| Acajou | coaxial : cônes papier, deux évents |
+| Acacia | pavillon cuivre posé sur le dessus |
+| Chêne noir | moniteur : caches dorés, chapeau sur le dessus |
+| Palétuvier | cônes ronds rouges, caches sombres |
+| Cerisier | rétro : façade en tissu rose |
+| Chêne pâle | moderne : tweeter à ruban, cône graphite à bague argent |
+| Bambou | bande noire avec plusieurs petits haut-parleurs |
+| Carmin | petits cœurs de braise |
+| Biscornu | grille percée, lueur turquoise |
+
+Grille :
+
+- La grille est pleine. Elle est tissée en damier, légèrement variée au hasard, sans motif en diagonale. Elle fait 0,5 pixel d'épaisseur et laisse visible un bord de bois d'un pixel.
+- Une enceinte fabriquée sort **avec sa grille**, d'une couleur par défaut propre au bois : chêne blanc, sapin noir, bouleau gris clair, acajou vert, acacia orange, chêne noir marron, palétuvier rouge, cerisier rose, chêne pâle gris, bambou jaune, carmin violet, biscornu cyan. Ce sont les couleurs de teinture vanilla. Retirée, elle donne un `speaker_grille` de cette couleur, qu'on peut reteindre comme les autres.
+- **Logo** : l'égaliseur en cuivre réduit à **trois barres** (petite, grande, moyenne), en relief sur la grille, centré, à 2 pixels du haut de la grille.
 
 ## 7. Découpage du code
 
 - `core` (JUnit) :
   - `SpeakerKind` : `BOOKSHELF`, `TOWER`, `HOME_SUB` ;
+  - `HomeSpeakerWood` : les 12 bois, avec leur id, leur couleur de grille par défaut et leur style ; les 36 ids en sont déduits ;
   - `DeviceProfile` et `DeviceProfiles` : les trois fiches, lues et écrites dans `server.json5` ;
   - `Cabinets` : caisses et haut-parleurs ;
   - `StackRules` : colonne et caisson au sol seulement, étagère sur un dessus ou sur le pied ;
   - `OutputChannel` : le caisson de maison est un caisson (somme en stéréo) ;
   - `SocketSpots` : place des prises de chaque modèle (moitié basse pour la colonne).
-- Jeu : étagère et caisson en `LinkedSpeakerBlock` avec leur forme ; colonne en `TowerSpeakerBlock` ; enregistrement dans `ModBlocks.linkedSpeakers()` et l'onglet créatif.
+- Jeu : étagère et caisson en `LinkedSpeakerBlock` avec leur forme ; colonne en `TowerSpeakerBlock` ; les 36 variantes enregistrées en boucle sur `HomeSpeakerWood` dans `ModBlocks.linkedSpeakers()` et l'onglet créatif ; le groupe compare le bloc, donc le bois.
 - Assets : modèles Blockbench (`art/models`), textures générées par `tools/textures/`, datagen (modèles, blockstates, butin, recettes, tags d'outil), traductions `en_us` et `fr_fr`.
 
 ## 8. Tests
 
-- JUnit : fiches et portées des trois modèles ; directivité (`Cabinets`, motif calculé) ; règles de pose et de groupe ; somme gauche + droite du caisson de maison ; place des prises ; lecture et écriture des réglages.
+- JUnit : 36 ids uniques déduits des bois, couleur de grille par défaut de chaque bois ; fiches et portées des trois modèles ; directivité (`Cabinets`, motif calculé) ; règles de pose et de groupe ; somme gauche + droite du caisson de maison ; place des prises ; lecture et écriture des réglages.
 - GameTests :
   - colonne : pose, place du dessus occupée (refus), casse par le haut et par le bas, un seul objet tombé ;
   - colonne et caisson refusés sur le pied, étagère acceptée ;
   - un câble branché sur une colonne (prise de la moitié basse) ;
   - une chaîne lecteur → étagère → colonne → caisson de maison envoie le son aux trois ;
-  - grille retirée puis remise.
+  - grille retirée puis remise ; une enceinte fraîchement posée a la grille de la couleur de son bois ;
+  - une étagère en chêne et une en sapin côte à côte ne forment pas de groupe ;
+  - chaque recette donne la variante de sa planche.
 - En jeu : les trois modèles posés, leur son comparé à l'enceinte de soirée, une paire d'étagères en stéréo avec le caisson, un groupe de colonnes.
 
 ## 9. Hors sujet

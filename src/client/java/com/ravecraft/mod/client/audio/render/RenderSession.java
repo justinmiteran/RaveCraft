@@ -162,7 +162,7 @@ final class RenderSession {
 		for (Numbered group : plan.groups()) {
 			LinkedGroup heard = new LinkedGroup(group);
 			linked.add(heard);
-			keep(group).channel = heard.channelIn(now);
+			keep(group).channel = group.group().channel();
 		}
 		groups = List.copyOf(linked);
 		for (int number : plan.fadeOut()) {

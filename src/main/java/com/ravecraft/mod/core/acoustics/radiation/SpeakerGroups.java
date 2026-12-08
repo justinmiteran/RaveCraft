@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.acoustics.radiation;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -44,6 +45,15 @@ public final class SpeakerGroups {
 		 */
 		public SpeakerKind kind() {
 			return anchor().kind();
+		}
+
+		/**
+		 * The channel every member plays.
+		 *
+		 * @return the channel
+		 */
+		public OutputChannel channel() {
+			return anchor().channel();
 		}
 
 		/**

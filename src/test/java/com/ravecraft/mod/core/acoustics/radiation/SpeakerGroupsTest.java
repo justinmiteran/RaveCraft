@@ -69,6 +69,14 @@ class SpeakerGroupsTest {
 	}
 
 	@Test
+	void aGroupPlaysItsMembersChannel() {
+		SpeakerKind top = SpeakerKind.RUBBER_TOP;
+		List<Group> groups = SpeakerGroups.of(List.of(
+			at(0, 0, 0, top, OutputChannel.RIGHT), at(1, 0, 0, top, OutputChannel.RIGHT)));
+		assertEquals(OutputChannel.RIGHT, groups.get(0).channel());
+	}
+
+	@Test
 	void aGroupFitsInABoxOfEight() {
 		assertEquals(List.of(8, 2), counts(SpeakerGroups.of(row(10))));
 		List<SpeakerPlace> slab = new ArrayList<>();

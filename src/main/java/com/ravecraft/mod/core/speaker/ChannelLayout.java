@@ -47,7 +47,7 @@ public enum ChannelLayout {
 	}
 
 	/**
-	 * The layout a click on the mode button switches to.
+	 * The layout a click on the layout button switches to.
 	 *
 	 * @return the next layout, wrapping round
 	 */

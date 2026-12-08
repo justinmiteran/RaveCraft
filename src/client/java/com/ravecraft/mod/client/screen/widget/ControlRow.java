@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.client.screen.SpeakerStates;
 import com.ravecraft.mod.core.queue.RepeatMode;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import java.util.Locale;
@@ -32,8 +33,9 @@ public final class ControlRow {
 	private final IconButton repeat;
 	private final VolumeSlider volume;
 	private final IconButton power;
-	private final ModeButton mode;
-	/** The slider's width when the mode button is hidden. */
+	/** Mono/stereo, shown for the media player only. */
+	private final IconButton layout;
+	/** The slider's width when the layout button is hidden. */
 	private final int volumeWidth;
 	private @Nullable SpeakerStatePayload state;
 	private boolean powered;
@@ -59,9 +61,9 @@ public final class ControlRow {
 		// The speaker icon sits in the slider's left margin; the track fills the rest up to the power button.
 		volumeWidth = width - 7 - BUTTON - 4 - VOLUME_X;
 		volume = new VolumeSlider(left + VOLUME_X, smallY, volumeWidth, SMALL, speakerId);
-		mode = new ModeButton(left + width - 7 - BUTTON - STEP, top, BUTTON, speakerId);
+		layout = new IconButton(left + width - 7 - BUTTON - STEP, top, BUTTON, SpeakerSprites.LAYOUT_MONO, label("layout.mono"), this::cycleLayout);
 		power = new IconButton(left + width - 7 - BUTTON, top, BUTTON, SpeakerSprites.POWER_OFF, label("power.on"), this::togglePower);
-		for (AbstractWidget widget : new AbstractWidget[] {shuffle, previous, play, next, repeat, volume, mode.widget(), power}) {
+		for (AbstractWidget widget : new AbstractWidget[] {shuffle, previous, play, next, repeat, volume, layout, power}) {
 			add.accept(widget);
 		}
 		update(null, false);
@@ -80,8 +82,8 @@ public final class ControlRow {
 	public void update(@Nullable SpeakerStatePayload state, boolean powered) {
 		this.state = state;
 		this.powered = powered;
-		mode.update(state);
-		volume.setWidth(mode.visible() ? volumeWidth - STEP : volumeWidth);
+		updateLayout(state);
+		volume.setWidth(layout.visible ? volumeWidth - STEP : volumeWidth);
 		boolean known = state != null;
 		// Off, only the volume and the power button work; play says the speaker is off.
 		boolean on = known && powered;
@@ -123,6 +125,22 @@ public final class ControlRow {
 			case ONE -> SpeakerSprites.REPEAT_ONE;
 		}, label("repeat." + mode.name().toLowerCase(Locale.ROOT)));
 		repeat.active = on;
+	}
+
+	/** The layout's icon and label, the button hidden unless the speaker is a media player. */
+	private void updateLayout(@Nullable SpeakerStatePayload state) {
+		ChannelLayout current = state == null ? null : state.layout().orElse(null);
+		layout.visible = current != null;
+		if (current != null) {
+			layout.show(current == ChannelLayout.STEREO ? SpeakerSprites.LAYOUT_STEREO : SpeakerSprites.LAYOUT_MONO,
+					label("layout." + current.id()));
+		}
+	}
+
+	private void cycleLayout() {
+		if (state != null) {
+			state.layout().ifPresent(current -> SpeakerStates.send(speakerId, Command.LAYOUT, current.next().ordinal()));
+		}
 	}
 
 	/** The next repeat mode on a click: ALL → ONE → OFF → ALL. */

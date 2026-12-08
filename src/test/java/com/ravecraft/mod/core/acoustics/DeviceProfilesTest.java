@@ -12,7 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class DeviceProfilesTest {
 	@ParameterizedTest
-	@CsvSource({"RUBBER_TOP, 111.8, 154", "RUBBER_SUB, 112.8, 173", "MOLDED_TOP, 113.0, 178", "MOLDED_SUB, 111.4, 149"})
+	@CsvSource({"RUBBER_TOP, 111.8, 154", "RUBBER_SUB, 112.8, 173", "MOLDED_TOP, 113.0, 178", "MOLDED_SUB, 111.4, 149",
+			"BOOKSHELF, 102.0, 50", "TOWER, 108.0, 100", "HOME_SUB, 107.8, 97"})
 	void matchesTheSpecTable(SpeakerKind kind, double level, double range) {
 		AcousticSettings settings = AcousticSettings.DEFAULT;
 		assertEquals(level, Propagation.levelAt1m(settings.profile(kind)), 0.06);

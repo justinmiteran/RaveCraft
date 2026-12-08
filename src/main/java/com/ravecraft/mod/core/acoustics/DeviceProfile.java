@@ -27,6 +27,13 @@ public record DeviceProfile(double powerWatts, double sensitivityDb, double bass
 	/** The molded sub: 350 W at 86 dB (about 149 blocks), only from 30 to 100 Hz. */
 	public static final DeviceProfile MOLDED_SUB = new DeviceProfile(350, 86, 0, 80, 30, 100);
 
+	/** The bookshelf speaker: 40 W at 86 dB (about 60 blocks), nothing under 70 Hz. */
+	public static final DeviceProfile BOOKSHELF = new DeviceProfile(40, 86, 0, 80, 70, 0);
+	/** The tower speaker: 100 W at 88 dB (about 100 blocks). */
+	public static final DeviceProfile TOWER = new DeviceProfile(100, 88, -2, 60);
+	/** The home sub: 150 W at 86 dB (about 110 blocks), only from 35 to 120 Hz. */
+	public static final DeviceProfile HOME_SUB = new DeviceProfile(150, 86, 0, 80, 35, 120);
+
 	/**
 	 * A device that plays the whole spectrum.
 	 *

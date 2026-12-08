@@ -17,7 +17,10 @@ public record DeviceProfiles(Map<SpeakerKind, DeviceProfile> byKind) {
 			SpeakerKind.RUBBER_TOP, DeviceProfile.RUBBER_TOP,
 			SpeakerKind.RUBBER_SUB, DeviceProfile.RUBBER_SUB,
 			SpeakerKind.MOLDED_TOP, DeviceProfile.MOLDED_TOP,
-			SpeakerKind.MOLDED_SUB, DeviceProfile.MOLDED_SUB);
+			SpeakerKind.MOLDED_SUB, DeviceProfile.MOLDED_SUB,
+				SpeakerKind.BOOKSHELF, DeviceProfile.BOOKSHELF,
+				SpeakerKind.TOWER, DeviceProfile.TOWER,
+				SpeakerKind.HOME_SUB, DeviceProfile.HOME_SUB);
 	/** The data sheets of a server that changed nothing. */
 	public static final DeviceProfiles DEFAULT = new DeviceProfiles(DEFAULTS);
 

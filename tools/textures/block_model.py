@@ -97,18 +97,25 @@ def pack(models, fill):
     return sheet, spots
 
 
+def texture_side(image):
+    """The side of the square texture of a named face: 16, or the next multiple of 16 for a larger face."""
+    return UV * math.ceil(max(*image.size, UV) / UV)
+
+
 def padded(image):
-    """A 16 x 16 texture holding a smaller face in its corner, tiled so that no pixel is transparent."""
-    out = img(UV, UV)
-    for y in range(UV):
-        for x in range(UV):
+    """A square texture holding a face in its corner, tiled so that no pixel is transparent."""
+    n = texture_side(image)
+    out = img(n, n)
+    for y in range(n):
+        for x in range(n):
             out.putpixel((x, y), image.getpixel((x % image.width, y % image.height)))
     return out
 
 
 def face_json(cube, side, face, spots):
     if isinstance(face, Face):
-        uv, ref = [0, 0, face.image.width, face.image.height], face.key
+        n = texture_side(face.image)
+        uv, ref = [0, 0, *(v if n == UV else v * UV / n for v in face.image.size)], face.key
     else:
         x, y = spots[face.tobytes() + bytes(face.size)]
         uv, ref = [v * UV / SHEET for v in (x, y, x + face.width, y + face.height)], "sheet"

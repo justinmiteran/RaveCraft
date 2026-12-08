@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
@@ -33,9 +32,6 @@ import org.jspecify.annotations.Nullable;
  */
 public class TowerSpeakerBlock extends LinkedSpeakerBlock {
 	public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
-
-	/** The tower's drivers sit higher than the lower half's centre: its sound comes from a quarter block above. */
-	private static final double SOUND_LIFT = 0.25;
 
 	private final Map<Direction, VoxelShape> upperShapes;
 
@@ -55,17 +51,27 @@ public class TowerSpeakerBlock extends LinkedSpeakerBlock {
 	}
 
 	/**
-	 * Where the lower half of the block at {@code pos} stands: below an upper half, else {@code pos} itself.
+	 * Where the lower half of the block at {@code pos} stands: below an upper half standing on its lower half, else
+	 * {@code pos} itself.
 	 *
-	 * @param state the block's state
-	 * @param pos its position
+	 * @param level the level
+	 * @param pos the block's position
 	 * @return the lower half's position
 	 */
-	public static BlockPos base(BlockState state, BlockPos pos) {
-		return isUpper(state) ? pos.below() : pos;
+	public static BlockPos base(LevelReader level, BlockPos pos) {
+		BlockState below = level.getBlockState(pos.below());
+		boolean paired = isUpper(level.getBlockState(pos)) && below.getBlock() instanceof TowerSpeakerBlock
+				&& below.getValue(HALF) == DoubleBlockHalf.LOWER;
+		return paired ? pos.below() : pos;
 	}
 
-	private static boolean isUpper(BlockState state) {
+	/**
+	 * Whether {@code state} is the upper half of a tower.
+	 *
+	 * @param state a block state
+	 * @return true for an upper half
+	 */
+	public static boolean isUpper(BlockState state) {
 		return state.getBlock() instanceof TowerSpeakerBlock && state.getValue(HALF) == DoubleBlockHalf.UPPER;
 	}
 
@@ -77,11 +83,6 @@ public class TowerSpeakerBlock extends LinkedSpeakerBlock {
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder);
 		builder.add(HALF);
-	}
-
-	@Override
-	public Vec3 soundCentre(BlockPos pos) {
-		return super.soundCentre(pos).add(0, SOUND_LIFT, 0);
 	}
 
 	/** Refused when the block above cannot make room for the upper half. */
@@ -134,8 +135,8 @@ public class TowerSpeakerBlock extends LinkedSpeakerBlock {
 
 	/** A click on the upper half reaches the lower half. */
 	@Override
-	protected BlockPos speakerPos(BlockState state, BlockPos pos) {
-		return base(state, pos);
+	protected BlockPos speakerPos(LevelReader level, BlockPos pos) {
+		return base(level, pos);
 	}
 
 	@Override

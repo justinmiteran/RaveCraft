@@ -21,6 +21,9 @@ public enum SpeakerKind {
 	/** The home subwoofer. */
 	HOME_SUB("home_sub");
 
+	/** The tower's drivers sit a quarter block above its lower block's centre. */
+	private static final double TOWER_LIFT = 0.25;
+
 	private final String id;
 
 	SpeakerKind(String id) {
@@ -43,5 +46,14 @@ public enum SpeakerKind {
 	 */
 	public boolean isHome() {
 		return this == BOOKSHELF || this == TOWER || this == HOME_SUB;
+	}
+
+	/**
+	 * How far above its block's centre the speaker's cabinet centre is, where its sound comes from.
+	 *
+	 * @return the lift, in blocks
+	 */
+	public double centreLift() {
+		return this == TOWER ? TOWER_LIFT : 0;
 	}
 }

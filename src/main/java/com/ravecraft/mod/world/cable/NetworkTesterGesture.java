@@ -59,7 +59,7 @@ public final class NetworkTesterGesture {
 	 * that of the loose end the click lands near.
 	 */
 	private static Optional<DevicePos> aimed(ServerPlayer player, BlockHitResult hit) {
-		BlockPos pos = TowerSpeakerBlock.base(player.level().getBlockState(hit.getBlockPos()), hit.getBlockPos());
+		BlockPos pos = TowerSpeakerBlock.base(player.level(), hit.getBlockPos());
 		DevicePos clicked = CableDevice.pos(pos);
 		CableNetwork network = CableNetwork.get(player.level());
 		if (network.graph().device(clicked).isPresent() || player.level().getBlockEntity(pos) instanceof CableDevice) {

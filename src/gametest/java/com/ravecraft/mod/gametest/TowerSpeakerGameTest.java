@@ -2,10 +2,12 @@ package com.ravecraft.mod.gametest;
 
 import static com.ravecraft.mod.gametest.Clicks.click;
 
+import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
@@ -13,6 +15,7 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
+import com.ravecraft.mod.world.acoustics.BlockAcoustics;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerOutput;
 import java.util.List;
@@ -25,9 +28,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
@@ -109,13 +114,64 @@ public class TowerSpeakerGameTest {
 	}
 
 	@GameTest
+	public void creativeBreaksDropNothing(GameTestHelper h) {
+		place(h, POS);
+		place(h, OTHER);
+		ServerPlayer player = Clicks.player(h);
+		player.setGameMode(GameType.CREATIVE);
+		player.gameMode.destroyBlock(h.absolutePos(POS.above()));
+		player.gameMode.destroyBlock(h.absolutePos(OTHER));
+		for (BlockPos pos : List.of(POS, OTHER)) {
+			assertGone(h, pos);
+			h.assertValueEqual(drops(h, pos).size(), 0, "drops at " + pos);
+		}
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
 	public void aPistonBreaksIt(GameTestHelper h) {
 		place(h, POS);
-		BlockPos piston = POS.west();
+		place(h, OTHER);
+		push(h, POS);
+		push(h, OTHER.above());
+		h.succeedWhen(() -> {
+			for (BlockPos pos : List.of(POS, OTHER)) {
+				assertGone(h, pos);
+				h.assertValueEqual(drops(h, pos).size(), 1, "drops at " + pos);
+			}
+		});
+	}
+
+	/** A powered piston, west of {@code pos}, pushing it east. */
+	private static void push(GameTestHelper h, BlockPos pos) {
+		BlockPos piston = pos.west();
 		h.setBlock(piston.below(), Blocks.STONE);
 		h.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
 		h.setBlock(piston.north(), Blocks.REDSTONE_BLOCK);
-		h.succeedWhen(() -> assertGone(h, POS));
+	}
+
+	@GameTest
+	public void anOrphanUpperHalfIsItsOwnBase(GameTestHelper h) {
+		h.setBlock(POS.below(), Blocks.STONE);
+		h.setBlock(POS, tower().defaultBlockState()
+				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		BlockPos at = h.absolutePos(POS);
+		h.assertValueEqual(TowerSpeakerBlock.base(h.getLevel(), at), at, "base of an orphan upper half");
+		place(h, OTHER);
+		BlockPos upper = h.absolutePos(OTHER.above());
+		h.assertValueEqual(TowerSpeakerBlock.base(h.getLevel(), upper), upper.below(), "base of an upper half");
+		h.succeed();
+	}
+
+	@GameTest
+	public void theUpperHalfDoesNotMuffleTheTower(GameTestHelper h) {
+		BlockAcoustics acoustics = new BlockAcoustics(OcclusionSettings.DEFAULT);
+		BlockState upper = tower().defaultBlockState()
+				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER);
+		h.assertTrue(acoustics.material(upper) == null, "no material in the upper half");
+		h.assertTrue(acoustics.material(tower().defaultBlockState()) != null, "the lower half is wood");
+		h.succeed();
 	}
 
 	@GameTest
@@ -130,8 +186,10 @@ public class TowerSpeakerGameTest {
 	public void refusedOnTheTripod(GameTestHelper h) {
 		LinkedSpeakerGameTest.place(h, ModBlocks.SPEAKER_TRIPOD, POS);
 		ServerPlayer player = Clicks.player(h);
-		click(h, player, POS, new ItemStack(tower()), false);
+		ItemStack stack = new ItemStack(tower());
+		click(h, player, POS, stack, false);
 		h.assertBlockPresent(Blocks.AIR, POS.above());
+		h.assertValueEqual(stack.getCount(), 1, "stack kept");
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}

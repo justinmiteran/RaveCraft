@@ -88,13 +88,13 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	}
 
 	/**
-	 * Where the speaker's sound comes from.
+	 * Where the speaker's sound comes from: its block's centre, raised by its kind's {@link SpeakerKind#centreLift()}.
 	 *
 	 * @param pos the speaker's position, the lower half's for a tower
-	 * @return the centre of the block
+	 * @return the centre of its cabinet
 	 */
 	public Vec3 soundCentre(BlockPos pos) {
-		return Vec3.atCenterOf(pos);
+		return Vec3.atCenterOf(pos).add(0, kind.centreLift(), 0);
 	}
 
 	@Override
@@ -111,18 +111,18 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	 * Where the speaker that a click on {@code pos} reaches stands: {@code pos} itself, unless the block is only part
 	 * of a speaker that stands elsewhere.
 	 *
-	 * @param state the clicked block's state
+	 * @param level the level
 	 * @param pos the clicked block's position
 	 * @return the position of the speaker's block entity
 	 */
-	protected BlockPos speakerPos(BlockState state, BlockPos pos) {
+	protected BlockPos speakerPos(LevelReader level, BlockPos pos) {
 		return pos;
 	}
 
 	/** Middle-click keeps the grille, or its absence, and its colour. */
 	@Override
 	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
-		BlockPos speakerPos = speakerPos(state, pos);
+		BlockPos speakerPos = speakerPos(level, pos);
 		if (!speakerPos.equals(pos)) {
 			return level.getBlockState(speakerPos).getCloneItemStack(level, speakerPos, includeData);
 		}
@@ -143,7 +143,7 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hitResult) {
-		BlockPos speakerPos = speakerPos(state, pos);
+		BlockPos speakerPos = speakerPos(level, pos);
 		if (!speakerPos.equals(pos)) {
 			return level.getBlockState(speakerPos).useWithoutItem(level, player, hitResult.withPosition(speakerPos));
 		}
@@ -155,7 +155,7 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hitResult) {
-		BlockPos speakerPos = speakerPos(state, pos);
+		BlockPos speakerPos = speakerPos(level, pos);
 		return speakerPos.equals(pos) ? useOwnItemOn(stack, state, level, player, hand, hitResult)
 				: level.getBlockState(speakerPos).useItemOn(stack, level, player, hand, hitResult.withPosition(speakerPos));
 	}

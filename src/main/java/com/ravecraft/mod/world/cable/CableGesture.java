@@ -131,6 +131,24 @@ public final class CableGesture {
 	}
 
 	/**
+	 * An empty-hand click on a device: unplugs the cable it lands on, if any.
+	 *
+	 * @param player the player
+	 * @param pos the device's block
+	 * @param hit where the click lands
+	 * @return success when a cable is unplugged, else pass
+	 */
+	public static InteractionResult unplugClick(Player player, BlockPos pos, Vec3 hit) {
+		if (!unplugs(player, pos, hit)) {
+			return InteractionResult.PASS;
+		}
+		if (player instanceof ServerPlayer server) {
+			unplug(server, pos, hit);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/**
 	 * Unplugs the cable a click lands on, laid or loose, and gives it back to the player.
 	 *
 	 * @param player the player

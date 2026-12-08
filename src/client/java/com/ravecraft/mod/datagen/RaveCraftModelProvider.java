@@ -1,6 +1,7 @@
 package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
+import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.client.item.property.HasGrille;
@@ -36,6 +37,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /**
  * Blockstates, block models, item models and {@code assets/<modid>/items/*.json}. Custom geometry: design it in
@@ -151,13 +153,24 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		Identifier covered = ModelLocationUtils.getModelLocation(block);
 		Identifier bare = ModelLocationUtils.getModelLocation(block, "_bare");
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
-				.with(PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE)
-						.select(true, BlockModelGenerators.plainVariant(covered))
-						.select(false, BlockModelGenerators.plainVariant(bare)))
+				.with(block instanceof TowerSpeakerBlock ? towerHalves(block, covered, bare)
+						: PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE)
+								.select(true, BlockModelGenerators.plainVariant(covered))
+								.select(false, BlockModelGenerators.plainVariant(bare)))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Dye tint = dyeOr(((LinkedSpeakerBlock) block).defaultColor());
 		generators.itemModelOutput.accept(block.asItem(),
 				covered(ItemModelUtils.tintedModel(covered, tint), ItemModelUtils.plainModel(bare)));
+	}
+
+	/** A tower's lower half shows the whole tower, with or without its grille; its upper half, the empty top model. */
+	private static PropertyDispatch<MultiVariant> towerHalves(Block block, Identifier covered, Identifier bare) {
+		MultiVariant top = BlockModelGenerators.plainVariant(ModelLocationUtils.getModelLocation(block, "_top"));
+		return PropertyDispatch.initial(TowerSpeakerBlock.HALF, LinkedSpeakerBlock.GRILLE)
+				.select(DoubleBlockHalf.LOWER, true, BlockModelGenerators.plainVariant(covered))
+				.select(DoubleBlockHalf.LOWER, false, BlockModelGenerators.plainVariant(bare))
+				.select(DoubleBlockHalf.UPPER, true, top)
+				.select(DoubleBlockHalf.UPPER, false, top);
 	}
 
 	/** The model {@code parent} with its {@code slot} face lit: {@code <block>_<slot>_on}. */

@@ -67,6 +67,16 @@ public abstract class StandingSpeakerBlock extends FacingEntityBlock implements 
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return outline(state);
+	}
+
+	/**
+	 * The outline of the speaker in {@code state}, turned to its facing.
+	 *
+	 * @param state the speaker's state
+	 * @return its outline
+	 */
+	protected VoxelShape outline(BlockState state) {
 		return shapes.get(state.getValue(FACING));
 	}
 }

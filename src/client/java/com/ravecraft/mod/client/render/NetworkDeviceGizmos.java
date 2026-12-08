@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.render;
 
+import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.AimPick;
 import com.ravecraft.mod.core.cable.ChainPlace;
@@ -9,10 +10,14 @@ import com.ravecraft.mod.core.cable.NetworkPalette;
 import com.ravecraft.mod.world.cable.NetworkView;
 import java.util.List;
 import java.util.OptionalInt;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 final class NetworkDeviceGizmos {
 	private static final float OUTLINE_PADDING = 0.02f;
 	private static final double LABEL_HEIGHT = 1.3;
+	private static final double TOWER_TOP = 0.5;
 
 	private NetworkDeviceGizmos() {
 	}
@@ -71,7 +77,7 @@ final class NetworkDeviceGizmos {
 		boolean lit = aimed || entry.player() || NetworkFocus.lit(focus, entry.place());
 		int colour = entry.player() ? NetworkPalette.IVORY : NetworkPalette.outputColour(entry.place());
 		NetworkPalette.Box box = NetworkPalette.box(colour, lit, aimed);
-		Gizmos.cuboid(entry.pos(), OUTLINE_PADDING, GizmoStyle.strokeAndFill(box.stroke(), box.width(), box.fill()))
+		Gizmos.cuboid(outline(entry.pos()), GizmoStyle.strokeAndFill(box.stroke(), box.width(), box.fill()))
 				.setAlwaysOnTop();
 		String label = label(entry, aimed);
 		if (lit && !label.isEmpty()) {
@@ -79,6 +85,13 @@ final class NetworkDeviceGizmos {
 					TextGizmo.Style.forColorAndCentered(entry.player() ? NetworkPalette.WHITE : colour))
 					.setAlwaysOnTop();
 		}
+	}
+
+	/** The box round a device: its block, and the half block above for a tower. */
+	private static AABB outline(BlockPos pos) {
+		ClientLevel level = Minecraft.getInstance().level;
+		boolean tower = level != null && level.getBlockState(pos).getBlock() instanceof TowerSpeakerBlock;
+		return new AABB(pos).expandTowards(0, tower ? TOWER_TOP : 0, 0).inflate(OUTLINE_PADDING);
 	}
 
 	/**

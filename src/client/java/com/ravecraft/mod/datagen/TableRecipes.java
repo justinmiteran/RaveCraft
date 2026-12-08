@@ -94,6 +94,9 @@ final class TableRecipes extends KeyedRecipes {
 			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, wood), "PGhAsf",
 					new Key[] {planks, grille, key(ModItems.HORN_DRIVER), key(ModItems.AMPLIFIER_BOARD),
 							key(ModItems.SPEAKER_DRIVER), key(ModItems.FEMALE_CONNECTOR)}, "PGP", "hAs", "PfP");
+			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.TOWER, wood), "PGWAhf",
+					new Key[] {planks, grille, key(ModItems.WOOFER), key(ModItems.AMPLIFIER_BOARD),
+							key(ModItems.HORN_DRIVER), key(ModItems.FEMALE_CONNECTOR)}, "PGP", "WAW", "hfP");
 			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, wood), "PGzAf",
 					new Key[] {planks, grille, key(ModItems.LARGE_WOOFER), key(ModItems.AMPLIFIER_BOARD),
 							key(ModItems.FEMALE_CONNECTOR)}, "PGP", "PzP", "AfP");

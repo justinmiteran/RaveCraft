@@ -42,12 +42,13 @@ public final class ReceivedStreams {
 	 * @param sessionId the session
 	 * @param speakerId the speaker
 	 * @param seq the chunk's sequence number
+	 * @param channels the channels of its frames
 	 * @param frames the chunk's encoded frames
 	 */
-	public void offer(int sessionId, UUID speakerId, int seq, List<byte[]> frames) {
+	public void offer(int sessionId, UUID speakerId, int seq, int channels, List<byte[]> frames) {
 		long now = Util.getMillis();
 		streams.admit(sessionId, () -> new Stream(speakerId, new StreamPlayout(now))).ifPresent(stream -> {
-			stream.playout.offer(seq, frames, now);
+			stream.playout.offer(seq, channels, frames, now);
 			renderer.attach(sessionId, stream.speakerId, hosts, stream.playout, stream::alive);
 		});
 	}
@@ -58,11 +59,12 @@ public final class ReceivedStreams {
 	 * @param sessionId the session
 	 * @param speakerId the speaker
 	 * @param seq the chunk's sequence number
+	 * @param channels the channels of its frames
 	 * @param frames the chunk's encoded frames
 	 */
-	public void echo(int sessionId, UUID speakerId, int seq, List<byte[]> frames) {
+	public void echo(int sessionId, UUID speakerId, int seq, int channels, List<byte[]> frames) {
 		if (hosts.position(speakerId, Minecraft.getInstance().level) != null) {
-			offer(sessionId, speakerId, seq, frames);
+			offer(sessionId, speakerId, seq, channels, frames);
 		}
 	}
 

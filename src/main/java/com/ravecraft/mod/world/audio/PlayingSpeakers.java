@@ -3,6 +3,7 @@ package com.ravecraft.mod.world.audio;
 import com.ravecraft.mod.core.queue.PlaybackClock;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.queue.StartTimeout;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,13 +25,15 @@ final class PlayingSpeakers {
 		final UUID entryId;
 		final PlaybackClock clock;
 		final int startTick;
+		final ChannelLayout layout;
 		boolean heard;
 
-		Playing(int sessionId, UUID entryId, PlaybackClock clock, int startTick) {
+		Playing(int sessionId, UUID entryId, PlaybackClock clock, int startTick, ChannelLayout layout) {
 			this.sessionId = sessionId;
 			this.entryId = entryId;
 			this.clock = clock;
 			this.startTick = startTick;
+			this.layout = layout;
 		}
 	}
 
@@ -53,14 +56,19 @@ final class PlayingSpeakers {
 		return Optional.ofNullable(playingBySpeaker.get(speaker)).map(playing -> playing.entryId);
 	}
 
+	/** The layout {@code speaker} was ordered to stream in. */
+	Optional<ChannelLayout> layoutOf(UUID speaker) {
+		return Optional.ofNullable(playingBySpeaker.get(speaker)).map(playing -> playing.layout);
+	}
+
 	/** The session {@code speaker} plays. */
 	Optional<Integer> sessionOf(UUID speaker) {
 		return Optional.ofNullable(playingBySpeaker.get(speaker)).map(playing -> playing.sessionId);
 	}
 
 	/** {@code speaker} starts playing {@code entryId} in {@code sessionId}, from {@code startMs}, at {@code tick}. */
-	void put(UUID speaker, int sessionId, UUID entryId, long startMs, int tick) {
-		playingBySpeaker.put(speaker, new Playing(sessionId, entryId, new PlaybackClock(startMs, Util.getMillis()), tick));
+	void put(UUID speaker, int sessionId, UUID entryId, long startMs, int tick, ChannelLayout layout) {
+		playingBySpeaker.put(speaker, new Playing(sessionId, entryId, new PlaybackClock(startMs, Util.getMillis()), tick, layout));
 	}
 
 	/** Forgets that {@code speaker} plays; returns whether it did. */

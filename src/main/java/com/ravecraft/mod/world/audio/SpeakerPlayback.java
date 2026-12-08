@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import java.util.Optional;
@@ -232,6 +233,16 @@ public final class SpeakerPlayback {
 	 */
 	public boolean isPlaying(UUID speakerId) {
 		return parts.playing().isPlaying(speakerId);
+	}
+
+	/**
+	 * The layout speaker {@code speakerId}'s owner was last ordered to stream in.
+	 *
+	 * @param speakerId the speaker
+	 * @return the layout, empty when it plays nothing
+	 */
+	public Optional<ChannelLayout> orderLayout(UUID speakerId) {
+		return parts.playing().layoutOf(speakerId);
 	}
 
 	/**

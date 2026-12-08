@@ -67,7 +67,7 @@ public final class AudioRelay {
 			return;
 		}
 		SpeakerHandle speaker = host.get();
-		RelayedChunkPayload relayed = new RelayedChunkPayload(chunk.sessionId(), speaker.id(), chunk.seq(), chunk.frames());
+		RelayedChunkPayload relayed = new RelayedChunkPayload(chunk.sessionId(), speaker.id(), chunk.seq(), chunk.channels(), chunk.frames());
 		for (ServerPlayer listener : listeners(speaker, session.owner())) {
 			// Where it plays and what, before the first chunk: a listener walking into range mid-track learns both.
 			SpeakerHostNotices.of(sender.level().getServer()).tellHost(listener, chunk.sessionId());

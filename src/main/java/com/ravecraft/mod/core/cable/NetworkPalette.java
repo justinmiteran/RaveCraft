@@ -5,9 +5,9 @@ package com.ravecraft.mod.core.cable;
  * way to the aimed speaker is opaque and wide while the rest fades.
  */
 public final class NetworkPalette {
-	/** The colour of output 1. */
+	/** The colour of output 2, the right one. */
 	public static final int BLUE = 0xFF5AA9F0;
-	/** The colour of output 2. */
+	/** The colour of output 1, the left one. */
 	public static final int ORANGE = 0xFFF0A030;
 	/** The colour of what is behind no media player. */
 	public static final int TEAL = 0xFF7FC8D0;
@@ -63,7 +63,7 @@ public final class NetworkPalette {
 		if (place.output() == ChainPlace.NO_OUTPUT) {
 			return TEAL;
 		}
-		return place.output() == OUTPUT_TWO ? ORANGE : BLUE;
+		return place.output() == OUTPUT_TWO ? BLUE : ORANGE;
 	}
 
 	/**

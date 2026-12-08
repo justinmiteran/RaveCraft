@@ -14,6 +14,7 @@ import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
 import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -96,6 +97,8 @@ final class RenderOutput {
 	double lossDb;
 	double highLossDb;
 	final OcclusionRamp occlusionRamp = new OcclusionRamp(OCCLUSION_RAMP_MS);
+	/** The channel of the stereo stream it plays, told by the server; both mixed for a single speaker. */
+	volatile OutputChannel channel = OutputChannel.BOTH;
 	/** The number of the next block of the session's ring this output queues. */
 	long nextBlock;
 	/** Its fade-in, from 0 to 1. */

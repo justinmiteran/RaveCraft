@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collection;
 import java.util.List;
@@ -112,7 +113,7 @@ public interface SpeakerHandle {
 	 */
 	default List<SpeakerOutput> outputs() {
 		Optional<BlockPos> block = host() instanceof SpeakerHost.Block placed ? Optional.of(placed.pos()) : Optional.empty();
-		return kind().map(kind -> List.of(new SpeakerOutput(position(), block, kind))).orElse(List.of());
+		return kind().map(kind -> List.of(new SpeakerOutput(position(), block, kind, OutputChannel.BOTH))).orElse(List.of());
 	}
 
 	/**

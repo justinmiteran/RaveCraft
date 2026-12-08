@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.item.LinkedSpeakerItem;
+import com.ravecraft.mod.item.MediaPlayerItem;
 import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.List;
@@ -34,6 +35,9 @@ public final class SpeakerTooltip {
 				addLines(stack, item.kind(), lines);
 			} else if (stack.getItem() instanceof LinkedSpeakerItem item) {
 				addLinkedLines(item.kind(), lines);
+			} else if (stack.getItem() instanceof MediaPlayerItem) {
+				lines.add(Minecraft.getInstance().hasShiftDown() ? gray("tooltip.ravecraft.media_player.sockets")
+						: shiftHint());
 			}
 		});
 	}

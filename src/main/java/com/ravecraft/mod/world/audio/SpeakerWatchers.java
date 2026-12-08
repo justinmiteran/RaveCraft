@@ -167,6 +167,6 @@ public final class SpeakerWatchers {
 		return new SpeakerState(speaker.id(), parts.playback().isPlaying(speaker.id()), queue.current().orElse(null),
 				queue.positionMs(), entries,
 				queue.repeat(), queue.shuffle(), speaker.data().settings().volume(), speaker.powered(),
-				queue.nextRoundIndex());
+				queue.nextRoundIndex(), speaker.kind().isPresent() ? null : speaker.data().settings().layout());
 	}
 }

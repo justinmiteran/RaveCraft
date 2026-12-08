@@ -21,6 +21,7 @@
 			"com.ravecraft.mod.gametest.PartySpeakerGameTest",
 			"com.ravecraft.mod.gametest.LinkedSpeakerGameTest",
 			"com.ravecraft.mod.gametest.MediaPlayerGameTest",
+			"com.ravecraft.mod.gametest.StereoGameTest",
 			"com.ravecraft.mod.gametest.MaterialsGameTest",
 			"com.ravecraft.mod.gametest.MaterialsWorldgenGameTest",
 			"com.ravecraft.mod.gametest.MaterialsRecipesGameTest",

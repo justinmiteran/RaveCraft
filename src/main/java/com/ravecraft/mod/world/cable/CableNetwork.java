@@ -13,6 +13,7 @@ import com.ravecraft.mod.core.cable.Lay;
 import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The cables of one level, saved with it. What a change touches is updated once, at the end of the tick. */
 public final class CableNetwork extends SavedData {
+	private static final int PLAYER_OUTPUTS = 2;
 	private static final SavedDataType<CableNetwork> TYPE = new SavedDataType<>(RaveCraft.id("cables"),
 			CableNetwork::new, CableGraphCodec.GRAPH.xmap(CableNetwork::new, CableNetwork::graph),
 			DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
@@ -218,9 +220,17 @@ public final class CableNetwork extends SavedData {
 	 * @param player the media player
 	 * @return its loaded speakers: those of output 0, then those of output 1, nearest first
 	 */
-	public List<BlockPos> loadedSpeakers(BlockPos player) {
-		return graph.systems().speakers(CableDevice.pos(player)).stream().map(CableDevice::blockPos)
-				.filter(pos -> CableChanges.device(level(), pos).isPresent()).toList();
+	public List<SocketSpeaker> loadedSpeakers(BlockPos player) {
+		List<SocketSpeaker> loaded = new ArrayList<>();
+		for (int socket = 0; socket < PLAYER_OUTPUTS; socket++) {
+			for (DevicePos speaker : graph.systems().output(CableDevice.pos(player), socket)) {
+				BlockPos pos = CableDevice.blockPos(speaker);
+				if (CableChanges.device(level(), pos).isPresent()) {
+					loaded.add(new SocketSpeaker(pos, socket));
+				}
+			}
+		}
+		return List.copyOf(loaded);
 	}
 
 	/**

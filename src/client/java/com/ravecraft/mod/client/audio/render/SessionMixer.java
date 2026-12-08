@@ -1,7 +1,9 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
+import com.ravecraft.mod.core.audio.ChannelSplit;
 import com.ravecraft.mod.core.audio.stream.BlockRing;
+import com.ravecraft.mod.core.audio.stream.PcmBlock;
 import com.ravecraft.mod.core.audio.stream.SessionSync;
 import com.ravecraft.mod.core.audio.StreamFormat;
 import java.nio.ByteBuffer;
@@ -143,13 +145,13 @@ final class SessionMixer {
 
 	/** The output's next block; one that left the ring skips to the oldest block kept. */
 	private static byte[] blockFor(BlockRing ring, RenderOutput output) {
-		byte[] block = ring.block(output.nextBlock);
+		PcmBlock block = ring.block(output.nextBlock);
 		if (block == null) {
 			output.nextBlock = ring.oldest();
 			block = Objects.requireNonNull(ring.block(output.nextBlock));
 		}
 		output.nextBlock++;
-		return block;
+		return ChannelSplit.take(block.pcm(), block.channels(), output.channel);
 	}
 
 	/**

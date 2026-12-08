@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class NetworkFocusTest {
@@ -25,7 +26,8 @@ class NetworkFocusTest {
 
 	@Test
 	void theTagNamesTheOutputAndTheStep() {
-		assertEquals("1·2", NetworkFocus.tag(new ChainPlace(1, 2)));
-		assertEquals("", NetworkFocus.tag(ChainPlace.NONE));
+		assertEquals(Optional.of(new NetworkFocus.Tag(0, 2)), NetworkFocus.tag(new ChainPlace(1, 2)));
+		assertEquals(Optional.of(new NetworkFocus.Tag(1, 1)), NetworkFocus.tag(new ChainPlace(2, 1)));
+		assertTrue(NetworkFocus.tag(ChainPlace.NONE).isEmpty());
 	}
 }

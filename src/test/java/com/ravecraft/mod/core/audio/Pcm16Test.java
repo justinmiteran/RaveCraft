@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.audio;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.junit.jupiter.api.Test;
@@ -36,5 +37,29 @@ class Pcm16Test {
 	@Test
 	void toShortsLittleEndian() {
 		assertArrayEquals(new short[]{0x0201, -1}, Pcm16.toShorts(new byte[]{0x01, 0x02, (byte) 0xFF, (byte) 0xFF, 0x7F}, 5));
+	}
+
+	@Test
+	void toLayoutStereoDuplicatesMono() {
+		byte[] mono = samples(5, 6);
+		assertArrayEquals(samples(5, 5, 6, 6), Pcm16.toLayout(mono, mono.length, 1, ChannelLayout.STEREO));
+	}
+
+	@Test
+	void toLayoutStereoCopiesStereo() {
+		byte[] stereo = samples(1, 2);
+		assertArrayEquals(stereo, Pcm16.toLayout(stereo, stereo.length, 2, ChannelLayout.STEREO));
+	}
+
+	@Test
+	void toLayoutStereoDownmixesMoreChannelsFirst() {
+		byte[] surround = samples(6, 0, 0, 0, 0, 0);
+		assertArrayEquals(samples(1, 1), Pcm16.toLayout(surround, surround.length, 6, ChannelLayout.STEREO));
+	}
+
+	@Test
+	void toLayoutMonoDownmixes() {
+		byte[] stereo = samples(2, 4);
+		assertArrayEquals(samples(3), Pcm16.toLayout(stereo, stereo.length, 2, ChannelLayout.MONO));
 	}
 }

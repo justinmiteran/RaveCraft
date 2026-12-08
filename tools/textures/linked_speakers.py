@@ -24,6 +24,10 @@ CABLE_END = [(11, 11, 1), (12, 12, 1)]
 # The tones of vanilla's copper block, darkest first: the plug's tip is plain copper.
 VANILLA_COPPER = [(144, 73, 49), (154, 80, 56), (167, 90, 64), (178, 98, 71), (194, 107, 76), (200, 116, 86),
                   (214, 123, 91), (227, 130, 108)]
+# The network tester's palette: a dot above each rear socket tells left (orange) from right (blue); seen from
+# behind, the left output is on the right.
+BLUE, BLUE_D = (90, 169, 240), (52, 104, 158)
+ORANGE, ORANGE_D = (240, 160, 48), (166, 102, 28)
 PIN_HOLE = (24, 22, 24)
 CABLE_COPPER = [(110, 56, 36), (150, 84, 56), (184, 112, 78), (212, 146, 108), (232, 178, 142)]
 LED_LIT, LED_DARK = (90, 230, 120), (38, 62, 46)
@@ -324,8 +328,10 @@ def knob(m, x, y, z, n=2, depth=.8):
 
 def outputs(i):
     """The rear of the player: its left and right outputs."""
-    for x0 in (i.width // 2 - 5, i.width // 2 + 2):
+    for x0, (c, d) in ((i.width // 2 - 5, (BLUE, BLUE_D)), (i.width // 2 + 2, (ORANGE, ORANGE_D))):
         socket(i, x0, i.height // 2 - 1)
+        put(i, x0 + 1, 0, c)
+        put(i, x0 + 2, 0, d)
     return i
 
 

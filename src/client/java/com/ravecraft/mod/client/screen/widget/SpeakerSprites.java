@@ -27,6 +27,8 @@ public final class SpeakerSprites {
 	public static final Identifier REPEAT_OFF = sprite("repeat_off");
 	public static final Identifier REPEAT_ALL = sprite("repeat_all");
 	public static final Identifier REPEAT_ONE = sprite("repeat_one");
+	public static final Identifier LAYOUT_MONO = sprite("layout_mono");
+	public static final Identifier LAYOUT_STEREO = sprite("layout_stereo");
 	public static final Identifier POWER_ON = sprite("power_on");
 	public static final Identifier POWER_OFF = sprite("power_off");
 	public static final Identifier VOLUME = sprite("volume");

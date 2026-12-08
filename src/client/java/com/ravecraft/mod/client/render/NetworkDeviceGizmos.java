@@ -89,12 +89,17 @@ final class NetworkDeviceGizmos {
 		if (entry.player()) {
 			return I18n.get(entry.nameKey());
 		}
-		String tag = NetworkFocus.tag(entry.place());
+		String tag = NetworkFocus.tag(entry.place()).map(NetworkDeviceGizmos::tagText).orElse("");
 		if (!aimed) {
 			return tag;
 		}
 		String name = I18n.get(entry.nameKey());
 		return tag.isEmpty() ? name : tag + " " + name;
+	}
+
+	/** A tag as text: the translated socket letter, then the step, such as "L·2". */
+	private static String tagText(NetworkFocus.Tag tag) {
+		return I18n.get("hud.ravecraft.network.socket." + tag.output()) + NetworkFocus.TAG_SEPARATOR + tag.step();
 	}
 
 	private static Vec vec(Vec3 v) {

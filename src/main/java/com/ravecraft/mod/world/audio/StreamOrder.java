@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import java.util.UUID;
 
 /**
@@ -10,6 +11,8 @@ import java.util.UUID;
  * @param start true to start, false to stop
  * @param entryId the entry to stream
  * @param positionMs where to start, in milliseconds
+ * @param layout the channels to stream in
  */
-public record StreamOrder(int sessionId, UUID speakerId, boolean start, UUID entryId, long positionMs) {
+public record StreamOrder(int sessionId, UUID speakerId, boolean start, UUID entryId, long positionMs,
+		ChannelLayout layout) {
 }

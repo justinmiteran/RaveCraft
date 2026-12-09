@@ -75,7 +75,7 @@ Recettes à l'établi, sans nouveau composant. La caisse demande les **planches 
 | Colonne | planches du bois, grille, 2 boomers (`woofer`), moteur à pavillon, carte d'ampli, prise femelle | 1 |
 | Caisson de maison | planches du bois, grille, gros boomer (`large_woofer`), carte d'ampli, prise femelle | 1 |
 
-La grille est un ingrédient, pas un résultat : l'enceinte fabriquée prend la couleur par défaut de son bois (§6), quelle que soit la grille utilisée. Une grille non teinte remise sur l'enceinte prend la couleur du bois. Les formes exactes des recettes sont fixées dans le plan.
+La grille est un ingrédient, pas un résultat : l'enceinte fabriquée prend la couleur par défaut de son bois (§6), quelle que soit la grille utilisée. Une grille non teinte remise sur l'enceinte prend la couleur du bois. La grille de craft se lit comme la façade de l'enceinte, pour ces enceintes comme pour les têtes et caissons liés : les haut-parleurs dans la colonne du milieu, dans l'ordre où ils sont sur la caisse, la grille à gauche, la carte d'ampli à droite et la prise femelle en bas à droite (étagère `PhP` / `GsA` / `PPf`, colonne `PhP` / `GWA` / `PWf`, caisson `PPP` / `GzA` / `PPf`).
 
 - Noms : le bois puis le modèle, sur le modèle des noms vanilla, par exemple « Enceinte d'étagère en chêne » / « Oak Bookshelf Speaker », « Enceinte colonne en sapin » / « Spruce Tower Speaker », « Caisson de maison en cerisier » / « Cherry Home Subwoofer ».
 - Onglet créatif : après le lecteur multimédia (qui suit l'enceinte de soirée) et avant les têtes pro.

@@ -86,20 +86,24 @@ final class TableRecipes extends KeyedRecipes {
 		dyedItem(ModItems.AUDIO_CABLE, "audio_cable_dye");
 	}
 
-	/** The bookshelf speakers, the towers and the home subs, of each wood. */
+	/**
+	 * The bookshelf speakers, the towers and the home subs, of each wood. Every speaker's grid reads like its front:
+	 * the drivers down the middle column as they sit on the cabinet, the grille on the left, the amplifier on the
+	 * right and the rear connector in the bottom right corner.
+	 */
 	private void homeSpeakers() {
 		Key grille = key(ModItems.SPEAKER_GRILLE);
 		for (HomeSpeakerWood wood : HomeSpeakerWood.values()) {
 			Key planks = key(planks(wood));
 			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, wood), "PGhAsf",
 					new Key[] {planks, grille, key(ModItems.HORN_DRIVER), key(ModItems.AMPLIFIER_BOARD),
-							key(ModItems.SPEAKER_DRIVER), key(ModItems.FEMALE_CONNECTOR)}, "PGP", "hAs", "PfP");
+							key(ModItems.SPEAKER_DRIVER), key(ModItems.FEMALE_CONNECTOR)}, "PhP", "GsA", "PPf");
 			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.TOWER, wood), "PGWAhf",
 					new Key[] {planks, grille, key(ModItems.WOOFER), key(ModItems.AMPLIFIER_BOARD),
-							key(ModItems.HORN_DRIVER), key(ModItems.FEMALE_CONNECTOR)}, "PGP", "WAW", "hfP");
+							key(ModItems.HORN_DRIVER), key(ModItems.FEMALE_CONNECTOR)}, "PhP", "GWA", "PWf");
 			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, wood), "PGzAf",
 					new Key[] {planks, grille, key(ModItems.LARGE_WOOFER), key(ModItems.AMPLIFIER_BOARD),
-							key(ModItems.FEMALE_CONNECTOR)}, "PGP", "PzP", "AfP");
+							key(ModItems.FEMALE_CONNECTOR)}, "PPP", "GzA", "PPf");
 		}
 	}
 
@@ -111,13 +115,13 @@ final class TableRecipes extends KeyedRecipes {
 	private void top(ItemLike top, Key body) {
 		shapedCraft(RecipeCategory.REDSTONE, top, "SGhAWf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
 				key(ModItems.HORN_DRIVER), key(ModItems.AMPLIFIER_BOARD), key(ModItems.WOOFER),
-				key(ModItems.FEMALE_CONNECTOR)}, "SGS", "hAW", "SfS");
+				key(ModItems.FEMALE_CONNECTOR)}, "ShS", "GWA", "SSf");
 	}
 
 	private void sub(ItemLike sub, Key body) {
 		shapedCraft(RecipeCategory.REDSTONE, sub, "SGAzf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
 				key(ModItems.AMPLIFIER_BOARD), key(ModItems.LARGE_WOOFER), key(ModItems.FEMALE_CONNECTOR)},
-				"SGS", "AzA", "SfS");
+				"SSS", "GzA", "SSf");
 	}
 
 	/** Dyes the grille of a top or a sub, which must have one. */

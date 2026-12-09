@@ -12,7 +12,7 @@ import random
 import sys
 
 from block_model import ASSETS, Face, Model, img, pack, padded, put, write_source, write_model
-from linked_speakers import CONE, COPPER, COPPER_CONE, COPPER_L, GRILLE_Z, LOGO_Z, RUBBER, STEEL, disc, horn
+from linked_speakers import CONE, COPPER, COPPER_CONE, COPPER_L, GRILLE_Z, LOGO_Z, RUBBER, STEEL, disc, horn, socket
 from materials import vanilla
 
 WOODS = "oak spruce birch jungle acacia dark_oak mangrove cherry pale_oak bamboo crimson warped".split()
@@ -245,22 +245,38 @@ def weave(w, h, dye):
 
 # --- Cabinets ---
 def back(pal, x0, top, w, h, sockets):
-    """The rear: the cabinet's wood, a steel plate and the two sockets at their SocketSpots, joined in copper."""
+    """The rear: the cabinet's wood, a steel plate and the two sockets at their SocketSpots, joined in copper.
+    The wide sub takes the linked speakers' sockets; the narrow cabinets take smaller ones."""
     i = veneer(pal)(w, h, 9)
     sx0, sx1, sy = sockets
-    cols = [[x for x in range(w) if abs(x0 + x + .5 - c) < 1.5] for c in (sx0, sx1)]
     rows = [y for y in range(h) if abs(top - y - .5 - sy) < 1.5]
+    if w < 12:
+        return narrow_back(i, [round(c - x0) - 1 for c in (sx1, sx0)], rows[:2])
+    cols = [[x for x in range(w) if abs(x0 + x + .5 - c) < 1.5] for c in (sx0, sx1)]
     left, right = min(map(min, cols)), max(map(max, cols))
-    for y in range(rows[0] - 1, rows[-1] + 2):
+    for y in range(rows[0] - 1, rows[-1] + 3):
         for x in range(left - 1, right + 2):
-            put(i, x, y, STEEL[2] if y == rows[0] - 1 else STEEL[0])
-    for c in cols:
-        for x in c:
-            for y in rows:
-                put(i, x, y, HOLE)
+            put(i, x, y, STEEL[2] if y in (rows[0] - 1, rows[-1] + 2) else STEEL[0])
+    for c in cols:  # the same sockets as the linked speakers'
+        socket(i, c[0], rows[0])
     gap = sorted(set(range(left, right + 1)) - set(cols[0]) - set(cols[1]))
-    for x, c in zip(gap, (COPPER_L, COPPER)):
-        put(i, x, rows[0], c)
+    for x, c in zip(gap, (COPPER, COPPER_L)):
+        put(i, x, rows[1], c)
+    return i
+
+
+def narrow_back(i, lefts, rows):
+    """A full-width plate with two 2x2 sockets starting at columns `lefts` and copper between them."""
+    for y in range(rows[0] - 1, rows[-1] + 2):
+        for x in range(i.width):
+            put(i, x, y, STEEL[2] if y == rows[0] - 1 else STEEL[0])
+    for x0 in lefts:
+        for dx in range(2):
+            for dy in range(2):
+                put(i, x0 + dx, rows[0] + dy, STEEL[3] if (dx + dy) % 2 == 0 else HOLE)
+    mid = i.width // 2 - 1
+    put(i, mid, rows[0], COPPER)
+    put(i, mid + 1, rows[0], COPPER_L)
     return i
 
 

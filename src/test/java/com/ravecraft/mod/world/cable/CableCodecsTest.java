@@ -61,7 +61,7 @@ class CableCodecsTest {
 		CableGraph read = decoded(encoded(graph));
 		assertEquals(graph.devices(), read.devices());
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
-		assertEquals(List.of(at(2), at(4)), read.systems().output(at(0), 0));
+		assertEquals(List.of(at(2), at(4)), read.systems().flow(at(0)).output(0));
 		assertEquals(Optional.of(PLAYER), read.device(at(0)));
 	}
 
@@ -93,7 +93,7 @@ class CableCodecsTest {
 			}
 		}
 		CableGraph read = decoded(json);
-		assertEquals(List.of(at(2)), read.systems().output(at(0), 0));
+		assertEquals(List.of(at(2)), read.systems().flow(at(0)).output(0));
 		assertEquals(Set.of(at(0), at(2)), read.devices().keySet());
 	}
 

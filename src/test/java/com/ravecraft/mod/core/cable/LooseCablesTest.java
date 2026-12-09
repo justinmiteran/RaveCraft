@@ -56,7 +56,7 @@ class LooseCablesTest {
 		graph.connect(end(0, 0, player()), end(2, 0, top()), Segment.NO_COLOR, LIMITS);
 		leaveAt(2, 1, List.of(clipAt(3, 3.5, ClipFace.UP)));
 		assertEquals(Set.of(at(0), at(2)), graph.systems().system(at(2)));
-		assertEquals(List.of(at(2)), graph.systems().speakers(at(0)));
+		assertEquals(List.of(at(2)), graph.systems().flow(at(0)).speakers());
 	}
 
 	@Test

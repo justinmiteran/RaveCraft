@@ -33,7 +33,6 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	/** The rank of a device that is not a speaker behind a media player. */
 	public static final int NO_RANK = 0;
 
-	private static final int SOCKETS = 2;
 	private static final int PLAYER_GROUP = 0;
 	private static final int RANKED_GROUP = 1;
 	private static final int OTHER_GROUP = 2;
@@ -178,7 +177,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	private static Map<DevicePos, Integer> ranks(CableGraph graph, Set<DevicePos> members) {
 		Map<DevicePos, Integer> ranks = new HashMap<>();
 		playerOf(graph, members).ifPresent(found -> {
-			for (DevicePos speaker : graph.systems().speakers(found)) {
+			for (DevicePos speaker : graph.systems().flow(found).speakers()) {
 				ranks.putIfAbsent(speaker, ranks.size() + 1);
 			}
 		});
@@ -193,11 +192,8 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	private static Map<DevicePos, ChainPlace> places(CableGraph graph, Set<DevicePos> members) {
 		Map<DevicePos, ChainPlace> places = new HashMap<>();
 		playerOf(graph, members).ifPresent(found -> {
-			for (int socket = 0; socket < SOCKETS; socket++) {
-				List<DevicePos> chain = graph.systems().output(found, socket);
-				for (int i = 0; i < chain.size(); i++) {
-					places.putIfAbsent(chain.get(i), new ChainPlace(socket + 1, i + 1));
-				}
+			for (Fed fed : graph.systems().flow(found).fed()) {
+				places.put(fed.pos(), new ChainPlace(fed.output() + 1, fed.step()));
 			}
 		});
 		return places;

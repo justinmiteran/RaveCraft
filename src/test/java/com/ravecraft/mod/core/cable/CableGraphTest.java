@@ -130,16 +130,23 @@ class CableGraphTest {
 	@Test
 	void ordersTheSpeakersOfAnOutput() {
 		chain();
-		assertEquals(List.of(at(2), at(4)), graph.systems().output(at(0), 0));
-		assertEquals(List.of(), graph.systems().output(at(0), 1));
+		assertEquals(List.of(at(2), at(4)), graph.systems().flow(at(0)).output(0));
+		assertEquals(List.of(), graph.systems().flow(at(0)).output(1));
 		assertEquals(Optional.of(at(0)), graph.systems().playerOf(at(4)));
+	}
+
+	@Test
+	void aSystemIsEveryLinkedDeviceWhateverTheWay() {
+		chain();
+		link(4, 1, top(), 6, 1, top());
+		assertEquals(Set.of(at(0), at(2), at(4), at(6)), graph.systems().system(at(6)));
 	}
 
 	@Test
 	void aChainBuiltBackwardsReadsFromThePlayer() {
 		link(4, 1, top(), 2, 0, top());
 		link(2, 1, top(), 0, 1, player());
-		assertEquals(List.of(at(2), at(4)), graph.systems().output(at(0), 1));
+		assertEquals(List.of(at(2), at(4)), graph.systems().flow(at(0)).output(1));
 	}
 
 	@Test

@@ -137,7 +137,7 @@ class NetworkSnapshotTest {
 			DevicePos speaker = at(2 * i);
 			devices.put(speaker, top());
 			segments.add(new Segment(end, new SocketRef(speaker, 0), Segment.NO_COLOR));
-			end = new SocketRef(speaker, 0).opposite();
+			end = new SocketRef(speaker, 1);
 		}
 		NetworkSnapshot snapshot = NetworkSnapshot.of(SavedCables.restore(devices, segments), at(20)).orElseThrow();
 		assertEquals(NetworkSnapshot.MAX_DEVICES, snapshot.devices().size());

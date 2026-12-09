@@ -270,15 +270,12 @@ def rim(face, pal):
 
 
 def plinth(w, h, seed=5):
-    """The black plinth: close tones speckled like blackstone, lit only one step on top and left."""
+    """The black plinth: close tones speckled like blackstone, no lit edge (it would streak the 1 px sides)."""
     r = random.Random(seed * 31 + w * 7 + h)
     i = img(w, h)
     for y in range(h):
         for x in range(w):
             put(i, x, y, BLACK[r.choice((1, 2, 2, 3))])
-    for x in range(w):
-        put(i, x, 0, BLACK[4])
-        put(i, x, h - 1, BLACK[0])
     return i
 
 

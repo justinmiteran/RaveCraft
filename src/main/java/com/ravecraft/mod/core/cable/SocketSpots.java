@@ -20,7 +20,7 @@ public final class SocketSpots {
 
 	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
-	private static final Spots HOME_SUB = new Spots(10.5, 5.5, 5, 14.5);
+	private static final Spots HOME_SUB = new Spots(10.5, 5.5, 4.5, 14.5);
 
 	private static final Map<SpeakerKind, Spots> SPEAKERS = speakers();
 

@@ -19,7 +19,7 @@ WOODS = "oak spruce birch jungle acacia dark_oak mangrove cherry pale_oak bamboo
 KINDS = ("bookshelf_speaker", "tower_speaker", "home_sub")
 IDS = [f"{wood}_{kind}" for wood in WOODS for kind in KINDS]
 # The two rear sockets of each kind, as in SocketSpots (pixels, facing north): x of socket 0, x of socket 1, y.
-SOCKETS = {"bookshelf_speaker": (10, 6, 4), "tower_speaker": (10, 6, 6), "home_sub": (10.5, 5.5, 5)}
+SOCKETS = {"bookshelf_speaker": (10, 6, 4), "tower_speaker": (10, 6, 6), "home_sub": (10.5, 5.5, 4.5)}
 
 BLACK = [(20, 20, 23), (26, 26, 30), (31, 31, 36), (36, 37, 42), (42, 43, 49), (50, 51, 58), (60, 62, 70)]
 CREAM = [(150, 140, 118), (172, 162, 138), (190, 180, 156), (206, 197, 174), (222, 214, 192), (232, 226, 206),
@@ -254,9 +254,9 @@ def back(pal, x0, top, w, h, sockets):
         return narrow_back(i, [round(c - x0) - 1 for c in (sx1, sx0)], rows[:2])
     cols = [[x for x in range(w) if abs(x0 + x + .5 - c) < 1.5] for c in (sx0, sx1)]
     left, right = min(map(min, cols)), max(map(max, cols))
-    for y in range(rows[0] - 1, rows[-1] + 3):
+    for y in range(rows[0] - 1, rows[0] + 4):  # a bar, the 3 rows of the sockets, a bar
         for x in range(left - 1, right + 2):
-            put(i, x, y, STEEL[2] if y in (rows[0] - 1, rows[-1] + 2) else STEEL[0])
+            put(i, x, y, STEEL[2] if y in (rows[0] - 1, rows[0] + 3) else STEEL[0])
     for c in cols:  # the same sockets as the linked speakers'
         socket(i, c[0], rows[0])
     gap = sorted(set(range(left, right + 1)) - set(cols[0]) - set(cols[1]))

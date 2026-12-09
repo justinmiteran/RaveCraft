@@ -15,7 +15,7 @@ class ClipEditsTest {
 	private static final int RED = 0xFF0000;
 	private final CableGraph graph = new CableGraph();
 
-	private static Device top() {
+	private static Device speaker() {
 		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
@@ -24,7 +24,7 @@ class ClipEditsTest {
 	}
 
 	private static CableEnd end(int x) {
-		return new CableEnd(socket(x), top());
+		return new CableEnd(socket(x), speaker());
 	}
 
 	private static Clip clipAt(double x) {

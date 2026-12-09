@@ -18,8 +18,8 @@ class CableGraphTest {
 	static final CableLimits LIMITS = new CableLimits(12, 3, Segment.MAX_CLIPS);
 	final CableGraph graph = new CableGraph();
 
-	static Device top() {
-		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
+	static Device speaker() {
+		return Device.speaker(SpeakerKind.BOOKSHELF, Facing4.NORTH);
 	}
 
 	static Device player() {
@@ -40,8 +40,8 @@ class CableGraphTest {
 
 	/** Player at 0, tops at 2 and 4 on its output 0. */
 	void chain() {
-		link(0, 0, player(), 2, 0, top());
-		link(2, 1, top(), 4, 0, top());
+		link(0, 0, player(), 2, 0, speaker());
+		link(2, 1, speaker(), 4, 0, speaker());
 	}
 
 	static Clip clipAt(int hostX, double x, ClipFace face) {
@@ -49,7 +49,7 @@ class CableGraphTest {
 	}
 
 	ConnectResult linkClipped(int x0, int x1, List<Clip> clips) {
-		return graph.connect(end(x0, 0, top()), end(x1, 0, top()), Segment.NO_COLOR, clips, LIMITS);
+		return graph.connect(end(x0, 0, speaker()), end(x1, 0, speaker()), Segment.NO_COLOR, clips, LIMITS);
 	}
 
 	@Test
@@ -91,7 +91,7 @@ class CableGraphTest {
 	void twoCablesClippedToOneBlockAreJudgedApart() {
 		DevicePos host = new DevicePos(10, 0, 1);
 		linkClipped(0, 20, List.of(clipAt(10, 10.5, ClipFace.UP)));
-		graph.connect(end(8, 0, top()), end(14, 0, top()), Segment.NO_COLOR,
+		graph.connect(end(8, 0, speaker()), end(14, 0, speaker()), Segment.NO_COLOR,
 				List.of(clipAt(10, 10.5, ClipFace.UP)), LIMITS);
 		List<ClipLoss> losses = graph.clips().loseAt(host, face -> true, LIMITS);
 		assertEquals(2, losses.size());
@@ -140,38 +140,38 @@ class CableGraphTest {
 	@Test
 	void aSystemIsEveryLinkedDeviceWhateverTheWay() {
 		chain();
-		link(4, 1, top(), 6, 1, top());
+		link(4, 1, speaker(), 6, 1, speaker());
 		assertEquals(Set.of(at(0), at(2), at(4), at(6)), graph.systems().system(at(6)));
 	}
 
 	@Test
 	void aChainBuiltBackwardsReadsFromThePlayer() {
-		link(4, 1, top(), 2, 0, top());
-		link(2, 1, top(), 0, 1, player());
+		link(4, 1, speaker(), 2, 0, speaker());
+		link(2, 1, speaker(), 0, 1, player());
 		assertEquals(List.of(at(2), at(4)), graph.systems().flow(at(0)).output(1));
 	}
 
 	@Test
 	void twelveBlocksAreReachedNotThirteen() {
-		assertEquals(ConnectResult.CONNECTED, link(0, 0, top(), 12, 0, top()));
-		assertEquals(ConnectResult.TOO_FAR, link(0, 1, top(), -13, 1, top()));
+		assertEquals(ConnectResult.CONNECTED, link(0, 0, speaker(), 12, 0, speaker()));
+		assertEquals(ConnectResult.TOO_FAR, link(0, 1, speaker(), -13, 1, speaker()));
 	}
 
 	@Test
 	void aTakenSocketIsRefused() {
 		chain();
-		assertEquals(ConnectResult.NO_FREE_SOCKET, link(0, 0, player(), 6, 0, top()));
+		assertEquals(ConnectResult.NO_FREE_SOCKET, link(0, 0, player(), 6, 0, speaker()));
 	}
 
 	@Test
 	void aLoopIsAllowed() {
 		chain();
-		assertEquals(ConnectResult.CONNECTED, link(4, 1, top(), 0, 1, player()));
+		assertEquals(ConnectResult.CONNECTED, link(4, 1, speaker(), 0, 1, player()));
 	}
 
 	@Test
 	void aCableToItselfIsRefused() {
-		assertEquals(ConnectResult.SAME_DEVICE, link(6, 0, top(), 6, 1, top()));
+		assertEquals(ConnectResult.SAME_DEVICE, link(6, 0, speaker(), 6, 1, speaker()));
 	}
 
 	@Test
@@ -179,35 +179,35 @@ class CableGraphTest {
 		chain();
 		CableLimits twoSpeakers = new CableLimits(LIMITS.maxLength(), 2, LIMITS.maxClips());
 		assertEquals(ConnectResult.CONNECTED,
-				graph.connect(end(4, 1, top()), end(0, 1, player()), Segment.NO_COLOR, twoSpeakers));
+				graph.connect(end(4, 1, speaker()), end(0, 1, player()), Segment.NO_COLOR, twoSpeakers));
 	}
 
 	@Test
 	void ampsAreOutsideTheSpeakerLimit() {
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
 		link(0, 0, player(), 2, 0, amp);
-		link(2, 2, amp, 4, 0, top());
-		link(4, 1, top(), 6, 0, top());
-		assertEquals(ConnectResult.CONNECTED, link(6, 1, top(), 8, 0, top()));
+		link(2, 2, amp, 4, 0, speaker());
+		link(4, 1, speaker(), 6, 0, speaker());
+		assertEquals(ConnectResult.CONNECTED, link(6, 1, speaker(), 8, 0, speaker()));
 	}
 
 	@Test
 	void aSecondPlayerIsRefused() {
 		chain();
-		assertEquals(ConnectResult.TWO_PLAYERS, link(4, 1, top(), 6, 0, player()));
+		assertEquals(ConnectResult.TWO_PLAYERS, link(4, 1, speaker(), 6, 0, player()));
 	}
 
 	@Test
 	void theLimitCountsBothOutputs() {
 		chain();
-		assertEquals(ConnectResult.CONNECTED, link(0, 1, player(), -2, 0, top()));
-		assertEquals(ConnectResult.TOO_MANY, link(-2, 1, top(), -4, 0, top()));
+		assertEquals(ConnectResult.CONNECTED, link(0, 1, player(), -2, 0, speaker()));
+		assertEquals(ConnectResult.TOO_MANY, link(-2, 1, speaker(), -4, 0, speaker()));
 	}
 
 	@Test
 	void aRefusalChangesNothing() {
 		chain();
-		link(4, 1, top(), 6, 0, player());
+		link(4, 1, speaker(), 6, 0, player());
 		assertEquals(Optional.empty(), graph.device(at(6)));
 		assertEquals(2, graph.all().size());
 	}

@@ -24,7 +24,7 @@ class CableStoreTest {
 		return new Clip(HOST, ClipFace.UP, new Vec(5.5, 1, 0.5));
 	}
 
-	private static Device top() {
+	private static Device speaker() {
 		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
@@ -57,7 +57,7 @@ class CableStoreTest {
 	@Test
 	void aDeviceIsForgottenOnlyOnceNoCableHoldsIt() {
 		LooseCable cable = new LooseCable(new SocketRef(at(0), 1), Segment.NO_COLOR, List.of(clip()));
-		store.putDevice(at(0), top());
+		store.putDevice(at(0), speaker());
 		store.plugLoose(cable);
 		store.forgetAlone(at(0));
 		assertNotNull(store.device(at(0)));

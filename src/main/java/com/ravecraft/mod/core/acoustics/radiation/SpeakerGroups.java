@@ -206,8 +206,12 @@ public final class SpeakerGroups {
 		DevicePos p = from.pos();
 		DevicePos at = new DevicePos(p.x() + step[0], p.y() + step[1], p.z() + step[2]);
 		SpeakerPlace found = byPos.get(at);
-		boolean usable = found != null && found.kind() == from.kind() && found.channel() == from.channel()
-			&& Double.compare(found.gainDb(), from.gainDb()) == 0 && !taken.containsKey(at);
+		boolean usable = found != null && playsLike(found, from) && !taken.containsKey(at);
 		return usable ? found : null;
+	}
+
+	/** Whether two speakers play the same model, channel and gain, so they may join. */
+	private static boolean playsLike(SpeakerPlace a, SpeakerPlace b) {
+		return a.kind() == b.kind() && a.channel() == b.channel() && Double.compare(a.gainDb(), b.gainDb()) == 0;
 	}
 }

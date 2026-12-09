@@ -282,19 +282,20 @@ def plinth(w, h, seed=5):
     return i
 
 
-def speaker(m, pal, sockets, covered, w, h, d, parts, feet="none", lift=0, cap=False):
+def speaker(m, pal, sockets, covered, w, h, d, parts, feet="none", lift=0, cap=False, tall=False):
     """One cabinet centred on x = 8, its front w x h, `lift` pixels above the ground on its feet."""
     x0, z0 = 8 - w / 2, 8.5 - d / 2
     front = front_maker(veneer(light(pal), False), parts)(w, h)
     m.cube([x0, lift, z0], [x0 + w, lift + h, z0 + d], veneer(pal), north=front,
            south=back(pal, x0, lift + h, w, h, sockets))
     feet_of(m, feet, pal, x0, z0, w, d, lift)
-    if covered:  # the grille covers the whole front; its edges show one row and one column of the weave
-        weave_ = weave(w, h, WHITE)
-        sides = dict(north=Face(weave_, "grille", True), east=Face(weave_, "grille", True, (0, 0, 1, h)),
-                     west=Face(weave_, "grille", True, (w - 1, 0, w, h)),
-                     up=Face(weave_, "grille", True, (0, 0, w, 1)), down=Face(weave_, "grille", True, (0, h - 1, w, h)))
-        m.cube([x0, lift, z0 - .5], [x0 + w, lift + h, z0], None, only=list(sides), **sides)
+    if covered:  # inset half a pixel; `tall` grilles reach top and bottom to hide a dark front
+        gw, gh, dy = w - 1, h if tall else h - 1, 0 if tall else .5
+        weave_ = weave(gw, gh, WHITE)
+        sides = dict(north=Face(weave_, "grille", True), east=Face(weave_, "grille", True, (0, 0, 1, gh)),
+                     west=Face(weave_, "grille", True, (gw - 1, 0, gw, gh)),
+                     up=Face(weave_, "grille", True, (0, 0, gw, 1)), down=Face(weave_, "grille", True, (0, gh - 1, gw, gh)))
+        m.cube([x0 + .5, lift + dy, z0 - .5], [x0 + w - .5, lift + h - dy, z0], None, only=list(sides), **sides)
         logo3(m, 8, lift + h - 2, z0 - .5)
     if cap:
         m.cube([x0 - .5, lift + h, z0 - .5], [x0 + w + .5, lift + h + 1, z0 + d + .5],
@@ -379,7 +380,7 @@ def model(wood, kind, covered):
     opts = dict(opts)
     top = opts.pop("pod", None)
     m = Model()
-    speaker(m, palette(wood), SOCKETS[kind], covered, w, h, d, parts, **opts)
+    speaker(m, palette(wood), SOCKETS[kind], covered, w, h, d, parts, tall=wood == "bamboo", **opts)  # black front
     if top:
         pod(m, palette(wood), opts.get("lift", 0) + h, *top)
     return m

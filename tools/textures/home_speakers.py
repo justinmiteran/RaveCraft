@@ -346,7 +346,7 @@ DESIGNS = {
         (8, 10, 9, [("c", 4, 5.6, 3.6, JUNGLE)], {}),
         (8, 23, 8, [("c", 4, 17, 3.3, JUNGLE), ("c", 4, 8.5, 3.3, JUNGLE)],
          dict(feet="plinth", lift=1)),
-        (12, 11, 12, [("c", 6, 6.2, 4.6, JUNGLE)], dict(feet="feet", lift=1))],
+        (12, 11, 12, [("c", 6, 5.2, 4.6, JUNGLE)], dict(feet="feet", lift=1))],
     "acacia": [  # copper horn in a pod on top
         (8, 8, 9, [("w", 4, 4, 3.3, COPPER_CONE)], dict(pod=(8, 4, 7, [("a", 4, 2)]))),
         (8, 19, 8, [("w", 4, 13.5, 3.2, COPPER_CONE), ("w", 4, 6.5, 3.2, COPPER_CONE), ("p", 4, 2, 1)],

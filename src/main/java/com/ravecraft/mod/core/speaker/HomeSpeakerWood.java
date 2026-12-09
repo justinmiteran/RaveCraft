@@ -26,7 +26,7 @@ public enum HomeSpeakerWood {
 	/** Bamboo. */
 	BAMBOO("bamboo", HomeSpeakerWood.YELLOW),
 	/** Crimson. */
-	CRIMSON("crimson", HomeSpeakerWood.PURPLE),
+	CRIMSON("crimson", HomeSpeakerWood.MUTED_PURPLE),
 	/** Warped. */
 	WARPED("warped", HomeSpeakerWood.CYAN);
 
@@ -40,7 +40,8 @@ public enum HomeSpeakerWood {
 	private static final int PINK = 0xF38BAA;
 	private static final int GRAY = 0x474F52;
 	private static final int YELLOW = 0xFED83D;
-	private static final int PURPLE = 0x8932B8;
+	/** Not a dye: the purple dye is too loud on the crimson wood. */
+	private static final int MUTED_PURPLE = 0x6E4280;
 	private static final int CYAN = 0x169C9C;
 
 	private static final List<SpeakerKind> HOME_KINDS =

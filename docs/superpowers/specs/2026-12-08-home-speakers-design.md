@@ -39,7 +39,7 @@ Progression visée :
 - L'étagère et le caisson de maison ne remplissent pas leur bloc, et leur forme de collision suit leur contour : la boîte englobante du modèle de chaque bois (§6).
 - Rien ne se pose sur une enceinte de maison.
 - Pas de diode à l'arrière. Dans l'inventaire, une icône plate de face, comme celles des enceintes de salle (`tools/textures/home_speaker_icons.py`) : la façade propre à chaque bois, avec ses pieds, son socle, son chapeau ou son caisson d'aigu, et la grille percée teinte en jeu avec le logo en cuivre (deux barres sur les colonnes, trop étroites pour trois). Toutes les colonnes font 6 px de large. En main et au sol, l'objet garde le modèle 3D.
-- La grille du bloc est tenue par un cadre de 1 px dans le bois du coffret, posé un demi-pixel devant la façade : la façade ne se voit jamais autour de la grille (elle est noire sur le bambou). Les icônes reprennent ce bord en bois, avec ou sans grille. Le boîtier d'aigu de l'acacia porte un pavillon acier à bord régulier et fente centrée.
+- Sur le bloc, la grille couvre toute la façade, un demi-pixel devant elle ; ses tranches montent la première rangée et la première colonne de la trame, sans l'écraser. Seules les icônes ont un bord de 1 px dans le bois du coffret, avec ou sans grille. Le socle noir des colonnes a des tons proches, mouchetés comme la blackstone, éclairé d'un seul cran en haut. Le boîtier d'aigu de l'acacia porte un pavillon acier à bord régulier et fente centrée.
 - Les valeurs se règlent dans `config/ravecraft/server.json5`, comme celles des autres enceintes, et apparaissent dans l'infobulle (détail avec Maj).
 
 ## 3. Comportement commun
@@ -111,7 +111,7 @@ Base commune :
 Grille :
 
 - La grille est pleine. Elle est tissée en damier, légèrement variée au hasard, sans motif en diagonale. Elle fait 0,5 pixel d'épaisseur et laisse visible un bord de bois d'un pixel.
-- Une enceinte fabriquée sort **avec sa grille**, d'une couleur par défaut propre au bois : chêne blanc, sapin noir, bouleau gris clair, acajou vert, acacia orange, chêne noir marron, palétuvier rouge, cerisier rose, chêne pâle gris, bambou jaune, carmin violet, biscornu cyan. Ce sont les couleurs de teinture vanilla. Retirée, une grille jamais teinte donne un `speaker_grille` non teint, comme celles des têtes ; une grille teinte garde sa teinture.
+- Une enceinte fabriquée sort **avec sa grille**, d'une couleur par défaut propre au bois : chêne blanc, sapin noir, bouleau gris clair, acajou vert, acacia orange, chêne noir marron, palétuvier rouge, cerisier rose, chêne pâle gris, bambou jaune, carmin violet sourd (`#6E4280`), biscornu cyan. Ce sont les couleurs de teinture vanilla, sauf le carmin : le violet de teinture y était trop vif. Retirée, une grille jamais teinte donne un `speaker_grille` non teint, comme celles des têtes ; une grille teinte garde sa teinture.
 - **Logo** : l'égaliseur en cuivre réduit à **trois barres** (petite, grande, moyenne), en relief sur la grille, centré, à 2 pixels du haut de la grille.
 
 ## 7. Découpage du code

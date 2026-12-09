@@ -22,6 +22,7 @@ class HomeSpeakerWoodTest {
 		assertEquals(0xF9FFFE, HomeSpeakerWood.OAK.grilleColor());
 		assertEquals(0xF38BAA, HomeSpeakerWood.CHERRY.grilleColor());
 		assertEquals(0x169C9C, HomeSpeakerWood.WARPED.grilleColor());
+		assertEquals(0x6E4280, HomeSpeakerWood.CRIMSON.grilleColor(), "a muted violet, the purple dye is too loud");
 	}
 
 	@Test

@@ -11,7 +11,7 @@ import math
 import random
 import sys
 
-from block_model import ASSETS, Face, Model, flat, img, pack, padded, put, write_source, write_model
+from block_model import ASSETS, Face, Model, img, pack, padded, put, write_source, write_model
 from linked_speakers import CONE, COPPER, COPPER_CONE, COPPER_L, GRILLE_Z, LOGO_Z, RUBBER, STEEL, disc, horn
 from materials import vanilla
 
@@ -250,7 +250,7 @@ def back(pal, x0, top, w, h, sockets):
 
 def feet_of(m, kind, pal, x0, z0, w, d, lift):
     if kind == "plinth":
-        m.cube([x0 - 1, 0, z0 - 1], [x0 + w + 1, lift, z0 + d + 1], veneer(BLACK, False))
+        m.cube([x0 - 1, 0, z0 - 1], [x0 + w + 1, lift, z0 + d + 1], plinth)
     elif kind in ("feet", "legs", "spikes"):
         tone = pal[0] if kind == "legs" else STEEL[0 if kind == "feet" else 3]
         for x in (x0 + .5, x0 + w - 1.5):
@@ -259,7 +259,7 @@ def feet_of(m, kind, pal, x0, z0, w, d, lift):
 
 
 def rim(face, pal):
-    """The front's 1 px rim in the cabinet's wood, lit top and left: the same with or without the grille."""
+    """The icon front's 1 px rim in the cabinet's wood, lit top and left, with or without the grille."""
     w, h = face.size
     for x in range(w):
         put(face, x, 0, pal[4])
@@ -269,31 +269,32 @@ def rim(face, pal):
         put(face, w - 1, y, pal[1])
 
 
-def frame(m, pal, front, x0, lift, z0):
-    """The grille's frame: four 1 px bars half a pixel in front of the face, showing the front's own rim, so that
-    the outline is the same with and without the grille."""
-    w, h = front.size
-    bars = [((x0, lift, x0 + w, lift + 1), (0, h - 1, w, h)), ((x0, lift + h - 1, x0 + w, lift + h), (0, 0, w, 1)),
-            ((x0, lift + 1, x0 + 1, lift + h - 1), (0, 1, 1, h - 1)),
-            ((x0 + w - 1, lift + 1, x0 + w, lift + h - 1), (w - 1, 1, w, h - 1))]
-    for (sx, sy, ex, ey), box in bars:
-        m.cube([sx, sy, z0 - .5], [ex, ey, z0], flat(pal[2]), only=["north", "east", "west", "up", "down"],
-               north=front.crop(box))
+def plinth(w, h, seed=5):
+    """The black plinth: close tones speckled like blackstone, lit only one step on top and left."""
+    r = random.Random(seed * 31 + w * 7 + h)
+    i = img(w, h)
+    for y in range(h):
+        for x in range(w):
+            put(i, x, y, BLACK[r.choice((1, 2, 2, 3))])
+    for x in range(w):
+        put(i, x, 0, BLACK[4])
+        put(i, x, h - 1, BLACK[0])
+    return i
 
 
 def speaker(m, pal, sockets, covered, w, h, d, parts, feet="none", lift=0, cap=False):
     """One cabinet centred on x = 8, its front w x h, `lift` pixels above the ground on its feet."""
     x0, z0 = 8 - w / 2, 8.5 - d / 2
     front = front_maker(veneer(light(pal), False), parts)(w, h)
-    rim(front, pal)
     m.cube([x0, lift, z0], [x0 + w, lift + h, z0 + d], veneer(pal), north=front,
            south=back(pal, x0, lift + h, w, h, sockets))
     feet_of(m, feet, pal, x0, z0, w, d, lift)
-    if covered:
-        frame(m, pal, front, x0, lift, z0)
-        face = Face(weave(w - 2, h - 2, WHITE), "grille", True)
-        m.cube([x0 + 1, lift + 1, z0 - .5], [x0 + w - 1, lift + h - 1, z0], None,
-               only=["north", "east", "west", "up", "down"], **dict.fromkeys(["north", "east", "west", "up", "down"], face))
+    if covered:  # the grille covers the whole front; its edges show one row and one column of the weave
+        weave_ = weave(w, h, WHITE)
+        sides = dict(north=Face(weave_, "grille", True), east=Face(weave_, "grille", True, (0, 0, 1, h)),
+                     west=Face(weave_, "grille", True, (w - 1, 0, w, h)),
+                     up=Face(weave_, "grille", True, (0, 0, w, 1)), down=Face(weave_, "grille", True, (0, h - 1, w, h)))
+        m.cube([x0, lift, z0 - .5], [x0 + w, lift + h, z0], None, only=list(sides), **sides)
         logo3(m, 8, lift + h - 2, z0 - .5)
     if cap:
         m.cube([x0 - .5, lift + h, z0 - .5], [x0 + w + .5, lift + h + 1, z0 + d + .5],

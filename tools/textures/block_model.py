@@ -39,6 +39,7 @@ class Face(NamedTuple):
     image: Image.Image
     key: str
     tint: bool = False
+    box: tuple | None = None  # the part of the image this face shows, in pixels; the whole image when None
 
 
 class Cube(NamedTuple):
@@ -115,7 +116,7 @@ def padded(image):
 def face_json(cube, side, face, spots):
     if isinstance(face, Face):
         n = texture_side(face.image)
-        uv, ref = [0, 0, *(v if n == UV else v * UV / n for v in face.image.size)], face.key
+        uv, ref = [v * UV / n for v in face.box or (0, 0, *face.image.size)], face.key
     else:
         x, y = spots[face.tobytes() + bytes(face.size)]
         uv, ref = [v * UV / SHEET for v in (x, y, x + face.width, y + face.height)], "sheet"

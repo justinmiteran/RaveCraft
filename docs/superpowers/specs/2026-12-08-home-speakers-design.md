@@ -106,7 +106,7 @@ Base commune :
 | Chêne pâle | moderne : cônes ronds graphite à bague argent |
 | Bambou | bande noire avec plusieurs petits haut-parleurs |
 | Carmin | petits cœurs de braise |
-| Biscornu | grille percée, lueur turquoise ; sans grille et lecteur allumé, tous les trous scintillent (texture animée, plus faible loin des haut-parleurs, non calée sur le son) |
+| Biscornu | grille percée, trous éteints ; sans grille et lecteur allumé, tous les trous scintillent en turquoise (texture animée, plus faible loin des haut-parleurs, non calée sur le son) |
 
 Grille :
 

@@ -33,7 +33,7 @@ EMBER = (255, 160, 70)
 TEAL_DIM = (52, 170, 150)
 HOLE = (16, 15, 18)
 GLOW = [HOLE, (24, 70, 66), (36, 118, 106), TEAL_DIM, (96, 214, 190), (170, 250, 228)]
-LIT_FRAMES = 8  # the warped glow's animation, two ticks a frame
+LIT_FRAMES = 8  # the warped glow's animation, five ticks a frame
 ROSE = [(150, 84, 102), (204, 128, 148), (222, 150, 168)]
 MESH = [(40, 42, 48), (58, 61, 68), (78, 82, 90)]
 WHITE = (255, 255, 255)  # the grille is woven in grey and tinted in game
@@ -189,7 +189,7 @@ def cover(i, inset, base, hole, glows=(), frame=None):
                 c = base[1 + (x + y) % 2]
             elif x % 2 == 1 and y % 2 == 1:
                 lit = any(math.hypot(x + .5 - gx, y + .5 - (h - gu)) <= gr for gx, gu, gr in glows)
-                c = twinkle(x, y, frame, lit) if frame is not None else TEAL_DIM if lit else hole
+                c = twinkle(x, y, frame, lit) if frame is not None else hole  # dark while the player is off
             else:
                 c = base[2]
             put(i, x, y, c)
@@ -434,7 +434,7 @@ def lit_frames(name):
     return [padded(model(*split(name), False, f).named()["front_lit"]) for f in range(LIT_FRAMES)]
 
 
-ANIMATED = {f"{name}_front_lit": (lambda n=name: lit_frames(n), 2) for name in GLOWING}
+ANIMATED = {f"{name}_front_lit": (lambda n=name: lit_frames(n), 5) for name in GLOWING}
 
 
 def main():

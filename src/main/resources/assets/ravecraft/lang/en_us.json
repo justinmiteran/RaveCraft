@@ -185,7 +185,7 @@
   "tooltip.ravecraft.mold": "For the extruder",
   "message.ravecraft.cable.too_far": "Cable too short",
   "message.ravecraft.cable.no_free_socket": "No free socket",
-  "message.ravecraft.cable.already_linked": "These devices are already linked",
+  "message.ravecraft.cable.same_device": "A cable cannot link a device to itself",
   "message.ravecraft.cable.two_players": "Only one player per system",
   "message.ravecraft.cable.too_many": "Too many linked speakers",
   "message.ravecraft.cable.start_taken": "The socket the cable started from was taken",

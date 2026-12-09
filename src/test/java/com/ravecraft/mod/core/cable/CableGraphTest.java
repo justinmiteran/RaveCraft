@@ -162,10 +162,22 @@ class CableGraphTest {
 	}
 
 	@Test
-	void loopsAreRefused() {
+	void aLoopIsAllowed() {
 		chain();
-		assertEquals(ConnectResult.ALREADY_LINKED, link(4, 1, top(), 0, 1, player()));
-		assertEquals(ConnectResult.ALREADY_LINKED, link(4, 1, top(), 4, 1, top()));
+		assertEquals(ConnectResult.CONNECTED, link(4, 1, top(), 0, 1, player()));
+	}
+
+	@Test
+	void aCableToItselfIsRefused() {
+		assertEquals(ConnectResult.SAME_DEVICE, link(6, 0, top(), 6, 1, top()));
+	}
+
+	@Test
+	void closingALoopCountsTheSystemOnce() {
+		chain();
+		CableLimits twoSpeakers = new CableLimits(LIMITS.maxLength(), 2, LIMITS.maxClips());
+		assertEquals(ConnectResult.CONNECTED,
+				graph.connect(end(4, 1, top()), end(0, 1, player()), Segment.NO_COLOR, twoSpeakers));
 	}
 
 	@Test

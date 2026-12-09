@@ -38,6 +38,16 @@ public final class CableSystems {
 	}
 
 	/**
+	 * Where the signal of a media player goes.
+	 *
+	 * @param player the media player
+	 * @return the speakers it feeds and those it feeds twice
+	 */
+	public Flow flow(DevicePos player) {
+		return SignalFlow.from(store, player);
+	}
+
+	/**
 	 * The speakers of one output of a media player.
 	 *
 	 * @param player the media player

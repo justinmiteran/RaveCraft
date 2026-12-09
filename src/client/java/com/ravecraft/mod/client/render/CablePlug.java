@@ -11,10 +11,11 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Draws a cable's plug, as wide as its socket and 2 pixels deep: a body of the cable's colour against the device, then a copper
+ * Draws a cable's plug of 3 × 3 × 2 pixels at a socket: a body of the cable's colour against the device, then a copper
  * tip with its pin hole, from the cable's texture (see {@link CableMesh}); and says where the cable leaves it.
  */
 public final class CablePlug {
+	private static final float PLUG_HALF = 1.5F * CableMesh.PIXEL;
 	/** The depth of each of the plug's two parts, its body and its tip. */
 	private static final float PART_DEPTH = CableMesh.PIXEL;
 	/** How far the plug sticks out of its socket: its body and its tip. */
@@ -35,20 +36,17 @@ public final class CablePlug {
 	 * @param poseStack the pose, whose origin is {@code origin}
 	 * @param collector where to submit
 	 * @param socket the centre of the socket, in the world
-	 * @param back the way out of the device's back and the socket's width
+	 * @param out the way out of the device's back
 	 * @param paint the light at the socket and the cable's colour as 0xRRGGBB
 	 * @param origin the world position of the pose's origin
 	 */
-	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, Vec socket, Back back,
+	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, Vec socket, Direction out,
 			CableMesh.Paint paint, Vec origin) {
-		Direction out = back.out();
-		int width = back.width();
-		Vector3f half = new Vector3f(width * CableMesh.PIXEL / 2).setComponent(out.getAxis().ordinal(), PART_DEPTH / 2);
-		Box body = new Box(along(CableMesh.local(socket, origin), out, PART_DEPTH / 2), half, out, paint,
-				sized(BODY_ACROSS, width), sized(BODY_ALONG, width), sized(BODY_ACROSS, width));
+		Vector3f half = new Vector3f(PLUG_HALF).setComponent(out.getAxis().ordinal(), PART_DEPTH / 2);
+		Box body = new Box(along(CableMesh.local(socket, origin), out, PART_DEPTH / 2), half, out, paint, BODY_ACROSS, BODY_ALONG,
+				BODY_ACROSS);
 		Box tip = new Box(along(CableMesh.local(socket, origin), out, PART_DEPTH * 3 / 2), half, out,
-				new CableMesh.Paint(paint.light(), CableMesh.WHITE, paint.normal()), sized(TIP_ACROSS, width),
-				sized(TIP_ALONG, width), sized(TIP_END, width));
+				new CableMesh.Paint(paint.light(), CableMesh.WHITE, paint.normal()), TIP_ACROSS, TIP_ALONG, TIP_END);
 		collector.submitCustomGeometry(poseStack, CableMesh.renderType(), (pose, buffer) -> {
 			for (Direction face : Direction.values()) {
 				boxFace(pose, buffer, body, face);
@@ -105,20 +103,6 @@ public final class CablePlug {
 			points.add(to);
 		}
 		return points;
-	}
-
-	/**
-	 * The back of a device where a plug goes in.
-	 *
-	 * @param out the way out of the device's back
-	 * @param width the socket's width and height, in pixels
-	 */
-	public record Back(Direction out, int width) {
-	}
-
-	/** A texture region drawn for a plug {@code width} pixels wide: its 3-texel sides cut down to {@code width}. */
-	private static int[] sized(int[] region, int width) {
-		return new int[] {region[0], region[1], Math.min(region[2], width), Math.min(region[3], width)};
 	}
 
 	private static Vector3f along(Vector3f from, Direction out, float distance) {

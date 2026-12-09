@@ -40,10 +40,9 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 	 * @param clipLights the light at each of its clips
 	 * @param fromOut the way out of the drawing device's back, if known
 	 * @param toOut the way out of the other device's back, if known
-	 * @param widths the width of the drawing device's sockets, then of the other device's
 	 */
 	record Drawn(HangingCable cable, int[] lights, int[] clipLights, Optional<Direction> fromOut,
-			Optional<Direction> toOut, int[] widths) {
+			Optional<Direction> toOut) {
 	}
 
 	/** What a device's renderer draws this frame. */
@@ -67,9 +66,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		for (HangingCable cable : hanging.of(device, level)) {
 			state.cables.add(new Drawn(cable, CableMesh.lights(cable.points(), level),
 					ClippedCable.lights(cable.held().clips(), level), HangingCables.back(level, device.getBlockPos()),
-						cable.tail() == null ? HangingCables.back(level, cable.otherEnd()) : Optional.empty(),
-					new int[] {HangingCables.plugWidth(level, device.getBlockPos()),
-						HangingCables.plugWidth(level, cable.otherEnd())}));
+						cable.tail() == null ? HangingCables.back(level, cable.otherEnd()) : Optional.empty()));
 		}
 	}
 
@@ -82,13 +79,13 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 			int[] lights = drawn.lights();
 			CableMesh.submit(poseStack, collector, cable.points(), lights, cable.color(), origin);
 			ClippedCable.submit(poseStack, collector, cable.held(), drawn.clipLights(), origin);
-			drawn.fromOut().ifPresent(out -> CablePlug.submit(poseStack, collector, cable.from(), new CablePlug.Back(out, drawn.widths()[0]),
+			drawn.fromOut().ifPresent(out -> CablePlug.submit(poseStack, collector, cable.from(), out,
 					CablePlug.paint(lights[0], cable.color()), origin));
-			drawn.toOut().ifPresent(out -> CablePlug.submit(poseStack, collector, cable.to(), new CablePlug.Back(out, drawn.widths()[1]),
+			drawn.toOut().ifPresent(out -> CablePlug.submit(poseStack, collector, cable.to(), out,
 					CablePlug.paint(lights[lights.length - 1], cable.color()), origin));
 			if (cable.tail() != null) {
-				CablePlug.submit(poseStack, collector, cable.tail().plug(), new CablePlug.Back(way(cable.tail().out()),
-						HangingCables.WIDE_PLUG), CablePlug.paint(lights[lights.length - 1], cable.color()), origin);
+				CablePlug.submit(poseStack, collector, cable.tail().plug(), way(cable.tail().out()),
+						CablePlug.paint(lights[lights.length - 1], cable.color()), origin);
 			}
 		}
 	}

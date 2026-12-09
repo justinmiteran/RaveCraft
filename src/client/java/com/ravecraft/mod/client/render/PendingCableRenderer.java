@@ -48,9 +48,10 @@ public final class PendingCableRenderer {
 	 * @param color its colour as 0xRRGGBB
 	 * @param out the way out of the started device's back, if known
 	 * @param clips the clips laid so far, how they sit and the light at each
+	 * @param width the width of the started device's sockets
 	 */
 	private record Drawn(Vec socket, List<Vec> points, int[] lights, int color, Optional<Direction> out,
-			Clips clips) {
+			Clips clips, int width) {
 	}
 
 	/**
@@ -95,7 +96,7 @@ public final class PendingCableRenderer {
 			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
 			Clips clips = new Clips(new ClippedCable.Held(start.clips(), ClippedCable.poses(tip, start.clips(), hand)),
 					ClippedCable.lights(start.clips(), level));
-			return new Drawn(socket, points, CableMesh.lights(points, level), color, out, clips);
+			return new Drawn(socket, points, CableMesh.lights(points, level), color, out, clips, SocketSpots.width(found));
 		});
 	}
 
@@ -124,7 +125,7 @@ public final class PendingCableRenderer {
 			ClippedCable.submit(context.poseStack(), context.submitNodeCollector(), drawn.clips().held(),
 					drawn.clips().lights(), origin);
 			drawn.out().ifPresent(out -> CablePlug.submit(context.poseStack(), context.submitNodeCollector(),
-					drawn.socket(), out, CablePlug.paint(drawn.lights()[0], drawn.color()), origin));
+					drawn.socket(), new CablePlug.Back(out, drawn.width()), CablePlug.paint(drawn.lights()[0], drawn.color()), origin));
 		}
 	}
 }

@@ -7,6 +7,7 @@ import com.ravecraft.mod.core.cable.CableCurve;
 import com.ravecraft.mod.core.cable.ClippedCurve;
 import com.ravecraft.mod.core.cable.LooseTail;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.world.cable.CableGround;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,8 @@ import org.jspecify.annotations.Nullable;
  * @param <T> the device's block entity
  */
 final class HangingCables<T extends BlockEntity & CableDevice> {
+	/** The width of a plug whose socket is not known, such as a loose cable's: the common 3-pixel socket. */
+	static final int WIDE_PLUG = 3;
 	/** How often, in ticks, the cables look again at the ground under them. */
 	private static final long GROUND_TICKS = 20;
 	/** The cables last computed for each device; render states are made afresh every frame. */
@@ -74,6 +77,18 @@ final class HangingCables<T extends BlockEntity & CableDevice> {
 	 */
 	static Optional<Direction> back(Level level, BlockPos pos) {
 		return level.getBlockState(pos).getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
+	}
+
+	/**
+	 * How wide the sockets of the device at {@code pos} are, so that its plugs fill them.
+	 *
+	 * @param level the level
+	 * @param pos the device's block
+	 * @return their width, in pixels
+	 */
+	static int plugWidth(Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof CableDevice device
+				? device.device().map(SocketSpots::width).orElse(WIDE_PLUG) : WIDE_PLUG;
 	}
 
 	/** Each cable this device draws, shaped from the tip of one plug to the tip of the other, lying on the ground. */

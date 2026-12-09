@@ -11,16 +11,18 @@ import java.util.OptionalInt;
 /** Where the two sockets of each device are, to the pixel. */
 public final class SocketSpots {
 	private static final double AIM_RADIUS = Pixels.of(2.5);
+	private static final int WIDE = 3;
+	private static final int NARROW = 2;
 	// Socket 0, the left output, is on the left seen from the front: on the east of a player facing north.
-	private static final Spots PLAYER = new Spots(11.5, 4.5, 2.5, 15);
-	private static final Spots RUBBER_TOP = new Spots(5.5, 10.5, 7.5, 14);
-	private static final Spots RUBBER_SUB = new Spots(5.5, 10.5, 7.5, 16);
-	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14);
-	private static final Spots MOLDED_SUB = new Spots(5.5, 10.5, 9.5, 16);
+	private static final Spots PLAYER = new Spots(11.5, 4.5, 2.5, 15, WIDE);
+	private static final Spots RUBBER_TOP = new Spots(5.5, 10.5, 7.5, 14, WIDE);
+	private static final Spots RUBBER_SUB = new Spots(5.5, 10.5, 7.5, 16, WIDE);
+	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14, WIDE);
+	private static final Spots MOLDED_SUB = new Spots(5.5, 10.5, 9.5, 16, WIDE);
 
-	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
-	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
-	private static final Spots HOME_SUB = new Spots(10.5, 5.5, 4.5, 14.5);
+	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13, NARROW);
+	private static final Spots TOWER = new Spots(10, 6, 6, 12.5, NARROW);
+	private static final Spots HOME_SUB = new Spots(10.5, 5.5, 4.5, 14.5, WIDE);
 
 	private static final Map<SpeakerKind, Spots> SPEAKERS = speakers();
 
@@ -36,8 +38,21 @@ public final class SocketSpots {
 		return spots;
 	}
 
-	/** The sockets of a device facing north, in pixels: {@code x0} is socket 0, {@code x1} socket 1. */
-	private record Spots(double x0, double x1, double y, double z) {
+	/**
+	 * The sockets of a device facing north, in pixels: {@code x0} is socket 0, {@code x1} socket 1, both {@code width}
+	 * pixels wide and high.
+	 */
+	private record Spots(double x0, double x1, double y, double z, int width) {
+	}
+
+	/**
+	 * How wide the sockets of a device are, so that a plug fills its socket.
+	 *
+	 * @param device the device, which must have sockets
+	 * @return their width and height, in pixels
+	 */
+	public static int width(Device device) {
+		return device.kind().map(SocketSpots::speaker).orElse(PLAYER).width;
 	}
 
 	/**

@@ -22,6 +22,17 @@ class SocketSpotsTest {
 		check(new Device(Optional.of(kind), Facing4.NORTH, false), x0, x1, y, z);
 	}
 
+	@ParameterizedTest
+	@CsvSource({"BOOKSHELF, 2", "TOWER, 2", "HOME_SUB, 3", "RUBBER_TOP, 3", "MOLDED_SUB, 3"})
+	void socketsAreAsWideAsTheirTexture(SpeakerKind kind, int width) {
+		assertEquals(width, SocketSpots.width(new Device(Optional.of(kind), Facing4.NORTH, false)));
+	}
+
+	@Test
+	void thePlayerHasWideSockets() {
+		assertEquals(3, SocketSpots.width(new Device(Optional.empty(), Facing4.NORTH, false)));
+	}
+
 	@Test
 	void playerFacingNorth() {
 		check(new Device(Optional.empty(), Facing4.NORTH, false), 11.5, 4.5, 2.5, 15);

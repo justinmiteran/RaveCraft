@@ -6,7 +6,7 @@ tower 6 wide, accessories laid symmetric by hand, the face's rim in the cabinet'
 from __future__ import annotations
 
 from block_model import img, put
-from home_speakers import BLACK, DESIGNS, KINDS, WOODS, front_maker, light, palette, veneer
+from home_speakers import BLACK, DESIGNS, KINDS, WOODS, front_maker, light, palette, rim, veneer
 from linked_speakers import COPPER, COPPER_L, STEEL
 
 TOWER_W = 6
@@ -67,7 +67,7 @@ def layers(wood, kind):
     pal = palette(wood)
     x0, y0 = (16 - ww) // 2, 16 - lh - hh
     face = front_maker(veneer(light(pal), False), scaled(parts, ww / w, hh / h))(ww, hh)
-    _rim(face, pal)
+    rim(face, pal)
     body = img(16, 16)
     if pod:
         _pod(body, pal, pod, x0, y0, ww, ph)
@@ -85,17 +85,6 @@ def layers(wood, kind):
     gl.alpha_composite(g, (x0, y0))
     covered.paste((0, 0, 0, 0), mask=gl.getchannel("A"))
     return bare, gl, covered
-
-
-def _rim(face, pal):
-    """The face's 1 px rim in the cabinet's wood, like the grille's frame on the block: lit top and left."""
-    w, h = face.size
-    for x in range(w):
-        put(face, x, 0, pal[4])
-        put(face, x, h - 1, pal[1])
-    for y in range(h):
-        put(face, 0, y, pal[4] if y < h - 1 else pal[1])
-        put(face, w - 1, y, pal[1])
 
 
 def _pod(out, pal, pod, x0, y0, ww, ph):

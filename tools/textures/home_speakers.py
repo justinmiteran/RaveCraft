@@ -11,7 +11,7 @@ import math
 import random
 import sys
 
-from block_model import ASSETS, Face, Model, img, pack, padded, put, write_source, write_model
+from block_model import ASSETS, Face, Model, flat, img, pack, padded, put, write_source, write_model
 from linked_speakers import CONE, COPPER, COPPER_CONE, COPPER_L, GRILLE_Z, LOGO_Z, RUBBER, STEEL, disc, horn
 from materials import vanilla
 
@@ -258,24 +258,39 @@ def feet_of(m, kind, pal, x0, z0, w, d, lift):
                 m.cube([x, 0, z], [x + 1, lift, z + 1], lambda a, b: img(a, b, (*tone, 255)))
 
 
-def frame(m, pal, x0, lift, z0, w, h):
-    """The grille's frame in the cabinet's wood: four 1 px bars half a pixel in front of the face, so that the front
-    never shows round the grille."""
-    bars = [([x0, lift], [x0 + w, lift + 1]), ([x0, lift + h - 1], [x0 + w, lift + h]),
-            ([x0, lift + 1], [x0 + 1, lift + h - 1]), ([x0 + w - 1, lift + 1], [x0 + w, lift + h - 1])]
-    for (sx, sy), (ex, ey) in bars:
-        m.cube([sx, sy, z0 - .5], [ex, ey, z0], veneer(pal, False), only=["north", "east", "west", "up", "down"])
+def rim(face, pal):
+    """The front's 1 px rim in the cabinet's wood, lit top and left: the same with or without the grille."""
+    w, h = face.size
+    for x in range(w):
+        put(face, x, 0, pal[4])
+        put(face, x, h - 1, pal[1])
+    for y in range(h):
+        put(face, 0, y, pal[4] if y < h - 1 else pal[1])
+        put(face, w - 1, y, pal[1])
+
+
+def frame(m, pal, front, x0, lift, z0):
+    """The grille's frame: four 1 px bars half a pixel in front of the face, showing the front's own rim, so that
+    the outline is the same with and without the grille."""
+    w, h = front.size
+    bars = [((x0, lift, x0 + w, lift + 1), (0, h - 1, w, h)), ((x0, lift + h - 1, x0 + w, lift + h), (0, 0, w, 1)),
+            ((x0, lift + 1, x0 + 1, lift + h - 1), (0, 1, 1, h - 1)),
+            ((x0 + w - 1, lift + 1, x0 + w, lift + h - 1), (w - 1, 1, w, h - 1))]
+    for (sx, sy, ex, ey), box in bars:
+        m.cube([sx, sy, z0 - .5], [ex, ey, z0], flat(pal[2]), only=["north", "east", "west", "up", "down"],
+               north=front.crop(box))
 
 
 def speaker(m, pal, sockets, covered, w, h, d, parts, feet="none", lift=0, cap=False):
     """One cabinet centred on x = 8, its front w x h, `lift` pixels above the ground on its feet."""
     x0, z0 = 8 - w / 2, 8.5 - d / 2
     front = front_maker(veneer(light(pal), False), parts)(w, h)
+    rim(front, pal)
     m.cube([x0, lift, z0], [x0 + w, lift + h, z0 + d], veneer(pal), north=front,
            south=back(pal, x0, lift + h, w, h, sockets))
     feet_of(m, feet, pal, x0, z0, w, d, lift)
     if covered:
-        frame(m, pal, x0, lift, z0, w, h)
+        frame(m, pal, front, x0, lift, z0)
         face = Face(weave(w - 2, h - 2, WHITE), "grille", True)
         m.cube([x0 + 1, lift + 1, z0 - .5], [x0 + w - 1, lift + h - 1, z0], None,
                only=["north", "east", "west", "up", "down"], **dict.fromkeys(["north", "east", "west", "up", "down"], face))

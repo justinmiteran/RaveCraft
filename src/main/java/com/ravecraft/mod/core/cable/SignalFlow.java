@@ -77,6 +77,13 @@ final class SignalFlow {
 		leave(new SocketRef(pos, 1 - arrival.socket().socket()), arrival.output(), arrival.step() + 1);
 	}
 
+	/**
+	 * The signal entering a device.
+	 *
+	 * @param socket the socket it enters by
+	 * @param output the player's output it comes from
+	 * @param step the rank of this device on that output
+	 */
 	private record Arrival(SocketRef socket, int output, int step) {
 	}
 }

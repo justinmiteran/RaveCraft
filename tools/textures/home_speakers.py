@@ -189,7 +189,7 @@ def cover(i, inset, base, hole, glows=(), frame=None):
                 c = base[1 + (x + y) % 2]
             elif x % 2 == 1 and y % 2 == 1:
                 lit = any(math.hypot(x + .5 - gx, y + .5 - (h - gu)) <= gr for gx, gu, gr in glows)
-                c = twinkle(x, y, frame, lit) if frame is not None else hole  # dark while the player is off
+                c = twinkle(x, y, frame, lit) if frame is not None else GLOW[1]  # the dimmest glow while off
             else:
                 c = base[2]
             put(i, x, y, c)

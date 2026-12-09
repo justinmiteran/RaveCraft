@@ -226,13 +226,15 @@ Keep the PR 1 tests (with active speakers, e.g. the bookshelf) and update `fedTw
 
 ---
 
-### Task 7: LEDs and sound follow the flow
+### Task 7: LEDs and sound follow the flow and the playback
 
 **Files:**
-- Modify: `world/cable/CableChanges.java` (`refreshSystem`: a speaker's `lit` only when it is in `flow.fed()`; an amp's `signal_a`/`signal_b` from `flow.ampsWithSignal(0/1)`)
+- Modify: `world/cable/CableChanges.java` (`refreshSystem`: a speaker's `lit` only when it is in `flow.fed()`; an amp's `signal_a`/`signal_b` on when `flow.ampsWithSignal(0/1)` holds it **and** the system's media player is playing), `world/cable/CableDevices.java` (add `playing(BlockPos player, boolean playing)`: remembers which players play, in the server's cable state, and refreshes that player's system), `world/audio/PlayingSpeakers.java` or its caller (call `playing(pos, true)` when a session of a placed media player starts, `false` when it pauses, stops or its queue ends)
+
+Signal LEDs follow the playback in progress (spec §5.2: "a media player that plays"), refreshed only on start/stop events, never per tick. A track change that stops and restarts within the same tick must not blink: set "playing" off only when the media player has no session left.
 - Test: `src/gametest/java/com/ravecraft/mod/gametest/AmplifierGameTest.java`
 
-- [ ] **Step 1: Write the failing GameTests** — `aTopOnThePlayerStaysDark` (powered player → top: `lit` false, no stream output for it); `aTopBehindAnAmpSounds` (player → amp → top: `lit` true, output present); `aHomeSpeakerOnAnAmpStaysDark`; `switchingTheAmpOffSilencesIt` (apply off: `lit` false, outputs re-sent without it); `anOldWorldGoesQuiet` (decode a saved graph player → top in today's format: the top is muted `NO_AMP`).
+- [ ] **Step 1: Write the failing GameTests** — `aTopOnThePlayerStaysDark` (powered player → top: `lit` false, no stream output for it); `aTopBehindAnAmpSounds` (player → amp → top: `lit` true, output present); `aHomeSpeakerOnAnAmpStaysDark`; `switchingTheAmpOffSilencesIt` (apply off: `lit` false, outputs re-sent without it); `theSignalLightFollowsThePlayback` (player → amp: `signal_a` off while stopped, on once a track plays, off after stop); `anOldWorldGoesQuiet` (decode a saved graph player → top in today's format: the top is muted `NO_AMP`).
 - [ ] **Step 2: Run** — `./gradlew runGameTest`; Expected: FAIL on the `lit` assertions.
 - [ ] **Step 3: Implement** — one `flow(player)` per refreshed system.
 - [ ] **Step 4: Run** — `./gradlew build`; Expected: PASS.

@@ -31,6 +31,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 			BlockPos.STREAM_CODEC, Output::pos,
 			SpeakerHostPayload.KIND_CODEC, Output::kind,
 			ByteBufCodecs.idMapper(i -> OutputChannel.values()[i], OutputChannel::ordinal), Output::channel,
+			ByteBufCodecs.FLOAT.map(Float::doubleValue, Double::floatValue), Output::gainDb,
 			Output::new);
 
 	public static final Type<StreamOutputsPayload> TYPE = new Type<>(RaveCraft.id("stream_outputs"));

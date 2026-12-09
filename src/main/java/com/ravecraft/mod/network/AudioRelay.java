@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network;
 
 import com.ravecraft.mod.config.AcousticConfig;
+import com.ravecraft.mod.core.acoustics.Decibels;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
@@ -110,10 +111,25 @@ public final class AudioRelay {
 	 * @return the radius, in blocks
 	 */
 	public static double relayRadius(SpeakerHandle speaker, SpeakerKind kind, int count) {
+		return relayRadius(speaker, kind, count, 0);
+	}
+
+	/**
+	 * How far an output of {@code kind} in a group of {@code count} speakers, behind amplifiers of
+	 * {@code gainDb}, is relayed at the volume of {@code speaker}. 0 when it is unpowered.
+	 *
+	 * @param speaker the speaker, or media player
+	 * @param kind the kind of the output
+	 * @param count the number of speakers in the output's group
+	 * @param gainDb the gain of the amplifiers feeding the output, in decibels
+	 * @return the radius, in blocks
+	 */
+	public static double relayRadius(SpeakerHandle speaker, SpeakerKind kind, int count, double gainDb) {
 		if (!speaker.powered()) {
 			return 0;
 		}
-		double volume = speaker.data().settings().volume() / (double) SpeakerSettings.MAX_VOLUME;
+		double volume = speaker.data().settings().volume() / (double) SpeakerSettings.MAX_VOLUME
+				* Decibels.toAmplitude(gainDb);
 		AcousticSettings settings = AcousticConfig.of(speaker.level().getServer()).get();
 		return Propagation.relayRadius(settings, settings.profile(kind), volume, count);
 	}
@@ -134,7 +150,7 @@ public final class AudioRelay {
 			SpeakerOutput output = outputs.get(i);
 			int count = i < sizes.size() ? sizes.get(i) : 1;
 			listeners.addAll(listeners(speaker.level(), output.position(), owner, speaker.trackers(output),
-					relayRadius(speaker, output.kind(), count)));
+					relayRadius(speaker, output.kind(), count, output.gainDb())));
 		}
 		return listeners;
 	}

@@ -22,14 +22,16 @@ public record StreamOutputsNotice(UUID speakerId, ResourceKey<Level> dimension, 
 	 * @param pos where it stands
 	 * @param kind what it is
 	 * @param channel the channel it plays
+	 * @param gainDb the gain of the amplifiers feeding it, in decibels
 	 */
-	public record Output(BlockPos pos, SpeakerKind kind, OutputChannel channel) {
+	public record Output(BlockPos pos, SpeakerKind kind, OutputChannel channel, double gainDb) {
 		/**
 		 * Keeps an immutable copy of the position.
 		 *
 		 * @param pos where it stands
 		 * @param kind what it is
 		 * @param channel the channel it plays
+		 * @param gainDb the gain of the amplifiers feeding it
 		 */
 		public Output {
 			pos = pos.immutable();

@@ -57,6 +57,15 @@ public final class SpeakerGroups {
 		}
 
 		/**
+		 * The gain every member plays at.
+		 *
+		 * @return the gain, in decibels
+		 */
+		public double gainDb() {
+			return anchor().gainDb();
+		}
+
+		/**
 		 * The number of speakers.
 		 *
 		 * @return the count
@@ -197,8 +206,8 @@ public final class SpeakerGroups {
 		DevicePos p = from.pos();
 		DevicePos at = new DevicePos(p.x() + step[0], p.y() + step[1], p.z() + step[2]);
 		SpeakerPlace found = byPos.get(at);
-		boolean usable = found != null && found.kind() == from.kind()
-			&& found.channel() == from.channel() && !taken.containsKey(at);
+		boolean usable = found != null && found.kind() == from.kind() && found.channel() == from.channel()
+			&& Double.compare(found.gainDb(), from.gainDb()) == 0 && !taken.containsKey(at);
 		return usable ? found : null;
 	}
 }

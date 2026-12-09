@@ -44,7 +44,7 @@ public final class HomeSpeakerBlocks {
 	}
 
 	/**
-	 * Every home speaker block, the bookshelves, the towers then the subs, each in wood order.
+	 * Every home speaker block, wood by wood, each wood's bookshelf, tower then sub.
 	 *
 	 * @return the immutable list of blocks
 	 */
@@ -54,8 +54,8 @@ public final class HomeSpeakerBlocks {
 
 	private static Map<String, Block> registerAll() {
 		Map<String, Block> blocks = new LinkedHashMap<>();
-		for (SpeakerKind kind : HomeSpeakerWood.homeKinds()) {
-			for (HomeSpeakerWood wood : HomeSpeakerWood.values()) {
+		for (HomeSpeakerWood wood : HomeSpeakerWood.values()) {
+			for (SpeakerKind kind : HomeSpeakerWood.homeKinds()) {
 				blocks.put(wood.blockId(kind), register(kind, wood));
 			}
 		}

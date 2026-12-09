@@ -58,7 +58,7 @@ public class HomeSpeakerGameTest {
 			}
 		}
 		h.assertFalse(grille.isEmpty(), "grille taken");
-		h.assertValueEqual(grille.get(DataComponents.DYED_COLOR).rgb() & RGB, CHERRY_PINK, "grille colour");
+		h.assertFalse(grille.has(DataComponents.DYED_COLOR), "an undyed grille comes off undyed");
 		click(h, player, POS, new ItemStack(ModItems.SPEAKER_GRILLE), false);
 		h.assertValueEqual(h.getBlockEntity(POS, LinkedSpeakerBlockEntity.class).fabricColor() & RGB, CHERRY_PINK,
 				"an undyed grille takes the wood colour");

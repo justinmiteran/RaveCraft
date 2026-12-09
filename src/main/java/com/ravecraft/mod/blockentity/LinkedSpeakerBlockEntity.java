@@ -85,7 +85,8 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 	}
 
 	/**
-	 * The grille of this speaker as an item, in its colour.
+	 * The grille of this speaker as an item, in its dye; an undyed grille comes off undyed, whatever the speaker's
+	 * default colour.
 	 *
 	 * @return one grille
 	 */
@@ -93,8 +94,6 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 		ItemStack stack = new ItemStack(ModItems.SPEAKER_GRILLE);
 		if (color != null) {
 			stack.set(DataComponents.DYED_COLOR, color);
-		} else if (defaultColor() != LinkedSpeakerBlock.DEFAULT_COLOR) {
-			stack.set(DataComponents.DYED_COLOR, new DyedItemColor(defaultColor()));
 		}
 		return stack;
 	}

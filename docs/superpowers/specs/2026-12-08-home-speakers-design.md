@@ -110,7 +110,7 @@ Base commune :
 Grille :
 
 - La grille est pleine. Elle est tissée en damier, légèrement variée au hasard, sans motif en diagonale. Elle fait 0,5 pixel d'épaisseur et laisse visible un bord de bois d'un pixel.
-- Une enceinte fabriquée sort **avec sa grille**, d'une couleur par défaut propre au bois : chêne blanc, sapin noir, bouleau gris clair, acajou vert, acacia orange, chêne noir marron, palétuvier rouge, cerisier rose, chêne pâle gris, bambou jaune, carmin violet, biscornu cyan. Ce sont les couleurs de teinture vanilla. Retirée, elle donne un `speaker_grille` de cette couleur, qu'on peut reteindre comme les autres.
+- Une enceinte fabriquée sort **avec sa grille**, d'une couleur par défaut propre au bois : chêne blanc, sapin noir, bouleau gris clair, acajou vert, acacia orange, chêne noir marron, palétuvier rouge, cerisier rose, chêne pâle gris, bambou jaune, carmin violet, biscornu cyan. Ce sont les couleurs de teinture vanilla. Retirée, une grille jamais teinte donne un `speaker_grille` non teint, comme celles des têtes ; une grille teinte garde sa teinture.
 - **Logo** : l'égaliseur en cuivre réduit à **trois barres** (petite, grande, moyenne), en relief sur la grille, centré, à 2 pixels du haut de la grille.
 
 ## 7. Découpage du code

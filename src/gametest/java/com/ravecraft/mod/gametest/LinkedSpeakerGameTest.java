@@ -166,22 +166,22 @@ public class LinkedSpeakerGameTest {
 		ComponentsGameTest.crafted(h, "speaker_truss", 2, iron, bars, iron, bars, null, bars, iron, bars, iron);
 		ItemStack red = dyed(new ItemStack(ModItems.SPEAKER_GRILLE));
 		ItemStack s = new ItemStack(sheet);
-		ItemStack made = craft(h, s, red, s, new ItemStack(ModItems.HORN_DRIVER),
-				new ItemStack(ModItems.AMPLIFIER_BOARD), new ItemStack(ModItems.WOOFER), s,
-				new ItemStack(ModItems.FEMALE_CONNECTOR), s).orElse(ItemStack.EMPTY);
+		ItemStack made = craft(h, s, new ItemStack(ModItems.HORN_DRIVER), s, red,
+				new ItemStack(ModItems.WOOFER), new ItemStack(ModItems.AMPLIFIER_BOARD), s, s,
+				new ItemStack(ModItems.FEMALE_CONNECTOR)).orElse(ItemStack.EMPTY);
 		h.assertTrue(made.is(ModBlocks.RUBBER_TOP.asItem()), "a red grille makes a top too");
 		h.assertFalse(made.has(DataComponents.DYED_COLOR), "always a black grille");
 		h.succeed();
 	}
 
 	private static void top(GameTestHelper h, String name, ItemLike body) {
-		ComponentsGameTest.crafted(h, name, 1, body, ModItems.SPEAKER_GRILLE, body, ModItems.HORN_DRIVER,
-				ModItems.AMPLIFIER_BOARD, ModItems.WOOFER, body, ModItems.FEMALE_CONNECTOR, body);
+		ComponentsGameTest.crafted(h, name, 1, body, ModItems.HORN_DRIVER, body, ModItems.SPEAKER_GRILLE,
+				ModItems.WOOFER, ModItems.AMPLIFIER_BOARD, body, body, ModItems.FEMALE_CONNECTOR);
 	}
 
 	private static void sub(GameTestHelper h, String name, ItemLike body) {
-		ComponentsGameTest.crafted(h, name, 1, body, ModItems.SPEAKER_GRILLE, body, ModItems.AMPLIFIER_BOARD,
-				ModItems.LARGE_WOOFER, ModItems.AMPLIFIER_BOARD, body, ModItems.FEMALE_CONNECTOR, body);
+		ComponentsGameTest.crafted(h, name, 1, body, body, body, ModItems.SPEAKER_GRILLE,
+				ModItems.LARGE_WOOFER, ModItems.AMPLIFIER_BOARD, body, body, ModItems.FEMALE_CONNECTOR);
 	}
 
 	/** Sets {@code block} at {@code pos}, on a stone floor. */

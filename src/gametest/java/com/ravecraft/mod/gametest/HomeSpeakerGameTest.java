@@ -96,21 +96,21 @@ public class HomeSpeakerGameTest {
 	public void eachRecipeGivesItsWood(GameTestHelper h) {
 		ItemStack planks = new ItemStack(Items.SPRUCE_PLANKS);
 		ItemStack grille = new ItemStack(ModItems.SPEAKER_GRILLE);
-		ItemStack made = craft(h, planks, grille, planks, new ItemStack(ModItems.HORN_DRIVER),
-				new ItemStack(ModItems.AMPLIFIER_BOARD), new ItemStack(ModItems.SPEAKER_DRIVER), planks,
-				new ItemStack(ModItems.FEMALE_CONNECTOR), planks);
+		ItemStack made = craft(h, planks, new ItemStack(ModItems.HORN_DRIVER), planks, grille,
+				new ItemStack(ModItems.SPEAKER_DRIVER), new ItemStack(ModItems.AMPLIFIER_BOARD), planks, planks,
+				new ItemStack(ModItems.FEMALE_CONNECTOR));
 		h.assertTrue(made.is(HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.SPRUCE).asItem()),
 				"spruce bookshelf speaker");
 		h.assertFalse(made.has(DataComponents.DYED_COLOR), "left to the wood colour");
 		ItemStack bamboo = new ItemStack(Items.BAMBOO_PLANKS);
-		ItemStack homeSub = craft(h, bamboo, grille, bamboo, bamboo, new ItemStack(ModItems.LARGE_WOOFER), bamboo,
-				new ItemStack(ModItems.AMPLIFIER_BOARD), new ItemStack(ModItems.FEMALE_CONNECTOR), bamboo);
+		ItemStack homeSub = craft(h, bamboo, bamboo, bamboo, grille, new ItemStack(ModItems.LARGE_WOOFER),
+				new ItemStack(ModItems.AMPLIFIER_BOARD), bamboo, bamboo, new ItemStack(ModItems.FEMALE_CONNECTOR));
 		h.assertTrue(homeSub.is(HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, HomeSpeakerWood.BAMBOO).asItem()),
 				"bamboo home sub");
 		ItemStack cherry = new ItemStack(Items.CHERRY_PLANKS);
 		ItemStack woofer = new ItemStack(ModItems.WOOFER);
-		ItemStack tower = craft(h, cherry, grille, cherry, woofer, new ItemStack(ModItems.AMPLIFIER_BOARD), woofer,
-				new ItemStack(ModItems.HORN_DRIVER), new ItemStack(ModItems.FEMALE_CONNECTOR), cherry);
+		ItemStack tower = craft(h, cherry, new ItemStack(ModItems.HORN_DRIVER), cherry, grille, woofer,
+				new ItemStack(ModItems.AMPLIFIER_BOARD), cherry, woofer, new ItemStack(ModItems.FEMALE_CONNECTOR));
 		h.assertTrue(tower.is(HomeSpeakerBlocks.of(SpeakerKind.TOWER, HomeSpeakerWood.CHERRY).asItem()),
 				"cherry tower speaker");
 		h.succeed();

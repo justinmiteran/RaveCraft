@@ -1,6 +1,7 @@
 package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
+import com.ravecraft.mod.block.MediaPlayerBlock;
 import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.block.TripodBlock;
@@ -47,6 +48,8 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	/** Colour of an undyed grille item, lighter than on a speaker so that its holes show. */
 	private static final int GRILLE_ITEM_COLOR = 0x79797C;
 	private static final TextureSlot REAR = TextureSlot.create("rear");
+	/** The wood whose home speakers glow, its fronts animated while the player is on. */
+	private static final String GLOWING_WOOD = "block/warped_";
 
 	/**
 	 * A provider writing to {@code output}.
@@ -99,12 +102,27 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 	}
 
-	/** The media player: its screen lights up with its power, on the block as on the item and its flat icon. */
+	/**
+	 * The media player: its screen lights up with its power, on the block as on the item and its flat icon; its
+	 * outputs are colour-marked only in stereo.
+	 */
 	private static void mediaPlayer(BlockModelGenerators generators) {
 		Block player = ModBlocks.MEDIA_PLAYER;
 		Identifier off = ModelLocationUtils.getModelLocation(player);
 		MultiVariant on = retextured(player, off, "_on", TextureSlot.FRONT, generators);
-		poweredStates(player, on, BlockModelGenerators.plainVariant(off), generators);
+		ModelTemplate mono = new ModelTemplate(Optional.of(off), Optional.empty(), TextureSlot.FRONT, REAR);
+		TextureMapping rearMono = new TextureMapping().put(REAR, TextureMapping.getBlockTexture(player, "_rear_mono"));
+		MultiVariant monoOff = BlockModelGenerators.plainVariant(mono.createWithSuffix(player, "_mono",
+				rearMono.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(player, "_front")),
+				generators.modelOutput));
+		MultiVariant monoOn = BlockModelGenerators.plainVariant(mono.createWithSuffix(player, "_mono_on",
+				rearMono.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(player, "_front_on")),
+				generators.modelOutput));
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(player)
+				.with(PropertyDispatch.initial(SpeakerBlock.POWERED, MediaPlayerBlock.STEREO)
+						.select(true, true, on).select(false, true, BlockModelGenerators.plainVariant(off))
+						.select(true, false, monoOn).select(false, false, monoOff))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item item = player.asItem();
 		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
 				powered(ItemModelUtils.plainModel(ModelLocationUtils.getModelLocation(player, "_on")),
@@ -153,11 +171,14 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static void homeSpeaker(Block block, BlockModelGenerators generators) {
 		Identifier covered = ModelLocationUtils.getModelLocation(block);
 		Identifier bare = ModelLocationUtils.getModelLocation(block, "_bare");
+		Identifier bareLit = glows(block) ? ModelLocationUtils.getModelLocation(block, "_bare_lit") : bare;
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
-				.with(block instanceof TowerSpeakerBlock ? towerHalves(block, covered, bare)
-						: PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE)
-								.select(true, BlockModelGenerators.plainVariant(covered))
-								.select(false, BlockModelGenerators.plainVariant(bare)))
+				.with(block instanceof TowerSpeakerBlock ? towerHalves(block, covered, bare, bareLit)
+						: PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)
+								.select(true, false, BlockModelGenerators.plainVariant(covered))
+								.select(true, true, BlockModelGenerators.plainVariant(covered))
+								.select(false, false, BlockModelGenerators.plainVariant(bare))
+								.select(false, true, BlockModelGenerators.plainVariant(bareLit)))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item speaker = block.asItem();
 		Identifier icon = flatIcon(speaker, "", "_overlay", generators.modelOutput);
@@ -169,14 +190,27 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 						covered(ItemModelUtils.tintedModel(icon, tint), ItemModelUtils.plainModel(bareIcon)))));
 	}
 
-	/** A tower's lower half shows the whole tower, with or without its grille; its upper half, the empty top model. */
-	private static PropertyDispatch<MultiVariant> towerHalves(Block block, Identifier covered, Identifier bare) {
+	/** Whether a home speaker's bare front flickers while its player is on: the warped ones, with an animated front. */
+	private static boolean glows(Block block) {
+		return ModelLocationUtils.getModelLocation(block).getPath().startsWith(GLOWING_WOOD);
+	}
+
+	/**
+	 * A tower's lower half shows the whole tower, with or without its grille, its bare front lit or not; its upper
+	 * half, the empty top model.
+	 */
+	private static PropertyDispatch<MultiVariant> towerHalves(Block block, Identifier covered, Identifier bare,
+			Identifier bareLit) {
 		MultiVariant top = BlockModelGenerators.plainVariant(ModelLocationUtils.getModelLocation(block, "_top"));
-		return PropertyDispatch.initial(TowerSpeakerBlock.HALF, LinkedSpeakerBlock.GRILLE)
-				.select(DoubleBlockHalf.LOWER, true, BlockModelGenerators.plainVariant(covered))
-				.select(DoubleBlockHalf.LOWER, false, BlockModelGenerators.plainVariant(bare))
-				.select(DoubleBlockHalf.UPPER, true, top)
-				.select(DoubleBlockHalf.UPPER, false, top);
+		var dispatch = PropertyDispatch.initial(
+				TowerSpeakerBlock.HALF, LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT);
+		for (boolean lit : new boolean[] {false, true}) {
+			dispatch.select(DoubleBlockHalf.LOWER, true, lit, BlockModelGenerators.plainVariant(covered))
+					.select(DoubleBlockHalf.LOWER, false, lit, BlockModelGenerators.plainVariant(lit ? bareLit : bare))
+					.select(DoubleBlockHalf.UPPER, true, lit, top)
+					.select(DoubleBlockHalf.UPPER, false, lit, top);
+		}
+		return dispatch;
 	}
 
 	/** The model {@code parent} with its {@code slot} face lit: {@code <block>_<slot>_on}. */

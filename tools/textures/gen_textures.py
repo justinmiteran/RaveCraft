@@ -416,6 +416,7 @@ ITEMS.update(network_tester.ITEMS)
 ITEMS.update(linked_speakers.ITEMS)
 BLOCKS.update(linked_speakers.BLOCKS)
 BLOCKS.update(home_speakers.BLOCKS)
+ANIMATED.update(home_speakers.ANIMATED)
 ITEMS.update(home_speaker_icons.ITEMS)
 
 
@@ -750,9 +751,10 @@ def save_gui(name, img, scaling):
 
 
 def save_animated(name, frames, frametime):
-    strip = Image.new("RGBA", (S, S * len(frames)))
+    n = frames[0].width  # 16, or more for a large model face
+    strip = Image.new("RGBA", (n, n * len(frames)))
     for i, f in enumerate(frames):
-        strip.paste(f, (0, S * i))
+        strip.paste(f, (0, n * i))
     strip.save(BLOCK_DIR / f"{name}.png")
     (BLOCK_DIR / f"{name}.png.mcmeta").write_text(
         json.dumps({"animation": {"frametime": frametime}}, indent=2) + "\n", encoding="utf-8")

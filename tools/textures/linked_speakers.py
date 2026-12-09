@@ -326,12 +326,13 @@ def knob(m, x, y, z, n=2, depth=.8):
     m.cube([x, y, z - depth], [x + n, y + n, z], flat(STEEL[1]), north=face)
 
 
-def outputs(i):
-    """The rear of the player: its left and right outputs."""
+def outputs(i, stereo=True):
+    """The rear of the player: its left and right outputs, colour-marked only in stereo."""
     for x0, (c, d) in ((i.width // 2 - 5, (BLUE, BLUE_D)), (i.width // 2 + 2, (ORANGE, ORANGE_D))):
         socket(i, x0, i.height // 2 - 1)
-        put(i, x0 + 1, 0, c)
-        put(i, x0 + 2, 0, d)
+        if stereo:
+            put(i, x0 + 1, 0, c)
+            put(i, x0 + 2, 0, d)
     return i
 
 
@@ -349,7 +350,8 @@ def media_player(lit=False):
             if c == "#":
                 put(up, 4 + x, 7 + y, eq_color(x, y))
     knob(m, 1.5, 2, 2)
-    m.cube([0, 0, 2], [16, 6, 15], rubber, north=Face(f, "front"), up=up.rotate(180), south=outputs(rubber(16, 6, 4)))
+    m.cube([0, 0, 2], [16, 6, 15], rubber, north=Face(f, "front"), up=up.rotate(180),
+           south=Face(outputs(rubber(16, 6, 4)), "rear"))
     for x in (0, 15):
         m.cube([x, 0, 1.5], [x + 1, 6, 2], steel)
     return m
@@ -566,7 +568,9 @@ def block_textures():
            "speaker_tripod": lambda: pack(list(tripod_parts().values()), steel)[0],
            "media_player": lambda: pack([media_player()], rubber)[0],
            "media_player_front": lambda: padded(media_player().named()["front"]),
-           "media_player_front_on": lambda: padded(media_player(True).named()["front"])}
+           "media_player_front_on": lambda: padded(media_player(True).named()["front"]),
+           "media_player_rear": lambda: padded(media_player().named()["rear"]),
+           "media_player_rear_mono": lambda: padded(outputs(rubber(16, 6, 4), stereo=False))}
     for name, (shape, _) in SPEAKERS.items():
         out[name] = lambda n=name: speaker_sheet(n)[0]
         out[f"{name}_grille"] = lambda s=shape: padded(s(True).named()["grille"])

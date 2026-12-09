@@ -98,7 +98,7 @@ Base commune :
 | Chêne | classique : cônes cuivre, évent rond |
 | Sapin | studio : pavillon, cônes noirs |
 | Bouleau | scandinave : alu, pieds hauts |
-| Acajou | coaxial : cônes papier, deux évents |
+| Acajou | coaxial : cônes papier dans un anneau de bois, deux évents |
 | Acacia | pavillon cuivre posé sur le dessus |
 | Chêne noir | moniteur : caches dorés, chapeau sur le dessus |
 | Palétuvier | cônes ronds rouges, caches sombres |
@@ -106,7 +106,7 @@ Base commune :
 | Chêne pâle | moderne : cônes ronds graphite à bague argent |
 | Bambou | bande noire avec plusieurs petits haut-parleurs |
 | Carmin | petits cœurs de braise |
-| Biscornu | grille percée, lueur turquoise |
+| Biscornu | grille percée, lueur turquoise ; sans grille et lecteur allumé, tous les trous scintillent (texture animée, plus faible loin des haut-parleurs, non calée sur le son) |
 
 Grille :
 

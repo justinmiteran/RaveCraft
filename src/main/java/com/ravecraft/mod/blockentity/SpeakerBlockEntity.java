@@ -1,6 +1,7 @@
 package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.block.MediaPlayerBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.cable.Device;
@@ -101,13 +102,18 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 
 	/**
 	 * Sets the channel layout and sends it to everyone tracking the chunk: the network tester reads it from the
-	 * client's copy of the block entity.
+	 * client's copy of the block entity. A media player also shows it on its rear.
 	 *
 	 * @param layout the new layout
 	 */
 	public void setLayout(ChannelLayout layout) {
 		setData(data.withSettings(data.settings().withLayout(layout)));
 		if (level != null && !level.isClientSide()) {
+			BlockState state = getBlockState();
+			if (state.hasProperty(MediaPlayerBlock.STEREO)) {
+				level.setBlock(worldPosition, state.setValue(MediaPlayerBlock.STEREO, layout == ChannelLayout.STEREO),
+						Block.UPDATE_CLIENTS);
+			}
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		}
 	}

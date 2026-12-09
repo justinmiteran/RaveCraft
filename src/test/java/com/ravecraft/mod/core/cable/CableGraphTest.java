@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collections;
 import java.util.List;
@@ -178,6 +180,15 @@ class CableGraphTest {
 		CableLimits twoSpeakers = new CableLimits(LIMITS.maxLength(), 2, LIMITS.maxClips());
 		assertEquals(ConnectResult.CONNECTED,
 				graph.connect(end(4, 1, top()), end(0, 1, player()), Segment.NO_COLOR, twoSpeakers));
+	}
+
+	@Test
+	void ampsAreOutsideTheSpeakerLimit() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		link(0, 0, player(), 2, 0, amp);
+		link(2, 2, amp, 4, 0, top());
+		link(4, 1, top(), 6, 0, top());
+		assertEquals(ConnectResult.CONNECTED, link(6, 1, top(), 8, 0, top()));
 	}
 
 	@Test

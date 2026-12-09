@@ -2,7 +2,7 @@
 Three textures per speaker: `<id>` the grille alone in grey (tinted in game), `<id>_overlay` the rest of the covered
 icon (frame, feet, pod, cap, copper logo) and `<id>_bare` the speaker without its grille. Ported from the sheet the
 user picked: the model's own front repainted at icon size, widths even (the painters centre on round(cx)), every
-tower 6 wide, accessories laid symmetric by hand."""
+tower 6 wide, accessories laid symmetric by hand, the face's rim in the cabinet's wood."""
 from __future__ import annotations
 
 from block_model import img, put
@@ -67,6 +67,7 @@ def layers(wood, kind):
     pal = palette(wood)
     x0, y0 = (16 - ww) // 2, 16 - lh - hh
     face = front_maker(veneer(light(pal), False), scaled(parts, ww / w, hh / h))(ww, hh)
+    _rim(face, pal)
     body = img(16, 16)
     if pod:
         _pod(body, pal, pod, x0, y0, ww, ph)
@@ -86,17 +87,21 @@ def layers(wood, kind):
     return bare, gl, covered
 
 
+def _rim(face, pal):
+    """The face's 1 px rim in the cabinet's wood, like the grille's frame on the block: lit top and left."""
+    w, h = face.size
+    for x in range(w):
+        put(face, x, 0, pal[4])
+        put(face, x, h - 1, pal[1])
+    for y in range(h):
+        put(face, 0, y, pal[4] if y < h - 1 else pal[1])
+        put(face, w - 1, y, pal[1])
+
+
 def _pod(out, pal, pod, x0, y0, ww, ph):
-    """The black box on top, its front repainted at the cabinet's width, rimmed dark."""
+    """The box on top, its front repainted at the cabinet's width."""
     pw, h, _, parts = pod
-    pf = front_maker(veneer(light(pal), False), scaled(parts, ww / pw, ph / h))(ww, ph)
-    for x in range(ww):
-        put(pf, x, 0, BLACK[4])
-        put(pf, x, ph - 1, BLACK[1])
-    for y in range(ph):
-        put(pf, 0, y, BLACK[3])
-        put(pf, ww - 1, y, BLACK[1])
-    out.alpha_composite(pf, (x0, y0 - ph))
+    out.alpha_composite(front_maker(veneer(light(pal), False), scaled(parts, ww / pw, ph / h))(ww, ph), (x0, y0 - ph))
 
 
 def _feet(out, pal, feet, x0, ww, ybot):

@@ -122,6 +122,20 @@ def slot(i, cx, cy, w, glow=None):
         put(i, x, round(cy), glow or HOLE)
 
 
+def slot_horn(i, cx, cy):
+    """The acacia pod's horn over the whole face: an even steel rim, cone walls and a centred dark slot."""
+    w, h = i.size
+    for y in range(h):
+        for x in range(w):
+            if x in (0, w - 1) or y in (0, h - 1):
+                c = STEEL[2]
+            elif 1 < x < w - 2:
+                c = (12, 12, 15)
+            else:
+                c = CONE[3] if x == 1 else CONE[1]
+            put(i, x, y, c)
+
+
 def band(i, x0, x1):
     for y in range(i.height):
         for x in range(x0, x1):
@@ -165,7 +179,7 @@ def cover(i, inset, base, hole, glows=()):
             put(i, x, y, c)
 
 
-PAINT = {"w": woofer, "t": dome, "c": coax, "r": ribbon, "p": port, "s": slot, "h": hornc, "k": clean}
+PAINT = {"a": slot_horn, "w": woofer, "t": dome, "c": coax, "r": ribbon, "p": port, "s": slot, "h": hornc, "k": clean}
 
 
 def front_maker(base, parts):
@@ -244,6 +258,15 @@ def feet_of(m, kind, pal, x0, z0, w, d, lift):
                 m.cube([x, 0, z], [x + 1, lift, z + 1], lambda a, b: img(a, b, (*tone, 255)))
 
 
+def frame(m, pal, x0, lift, z0, w, h):
+    """The grille's frame in the cabinet's wood: four 1 px bars half a pixel in front of the face, so that the front
+    never shows round the grille."""
+    bars = [([x0, lift], [x0 + w, lift + 1]), ([x0, lift + h - 1], [x0 + w, lift + h]),
+            ([x0, lift + 1], [x0 + 1, lift + h - 1]), ([x0 + w - 1, lift + 1], [x0 + w, lift + h - 1])]
+    for (sx, sy), (ex, ey) in bars:
+        m.cube([sx, sy, z0 - .5], [ex, ey, z0], veneer(pal, False), only=["north", "east", "west", "up", "down"])
+
+
 def speaker(m, pal, sockets, covered, w, h, d, parts, feet="none", lift=0, cap=False):
     """One cabinet centred on x = 8, its front w x h, `lift` pixels above the ground on its feet."""
     x0, z0 = 8 - w / 2, 8.5 - d / 2
@@ -252,8 +275,9 @@ def speaker(m, pal, sockets, covered, w, h, d, parts, feet="none", lift=0, cap=F
            south=back(pal, x0, lift + h, w, h, sockets))
     feet_of(m, feet, pal, x0, z0, w, d, lift)
     if covered:
-        face = Face(weave(w - 1, h - 1, WHITE), "grille", True)
-        m.cube([x0 + .5, lift + .5, z0 - .5], [x0 + w - .5, lift + h - .5, z0], None,
+        frame(m, pal, x0, lift, z0, w, h)
+        face = Face(weave(w - 2, h - 2, WHITE), "grille", True)
+        m.cube([x0 + 1, lift + 1, z0 - .5], [x0 + w - 1, lift + h - 1, z0], None,
                only=["north", "east", "west", "up", "down"], **dict.fromkeys(["north", "east", "west", "up", "down"], face))
         logo3(m, 8, lift + h - 2, z0 - .5)
     if cap:
@@ -291,9 +315,9 @@ DESIGNS = {
          dict(feet="plinth", lift=1)),
         (12, 11, 12, [("c", 6, 6.2, 4.6), ("p", 3, 1.6, 1), ("p", 9, 1.6, 1)], dict(feet="feet", lift=1))],
     "acacia": [  # copper horn in a pod on top
-        (8, 8, 9, [("w", 4, 4, 3.3, COPPER_CONE)], dict(pod=(8, 4, 7, [("h", 4, 2, 8, 4)]))),
+        (8, 8, 9, [("w", 4, 4, 3.3, COPPER_CONE)], dict(pod=(8, 4, 7, [("a", 4, 2)]))),
         (8, 19, 8, [("w", 4, 13.5, 3.2, COPPER_CONE), ("w", 4, 6.5, 3.2, COPPER_CONE), ("p", 4, 2, 1)],
-         dict(feet="plinth", lift=1, pod=(8, 4, 7, [("h", 4, 2, 7, 4)]))),
+         dict(feet="plinth", lift=1, pod=(8, 4, 7, [("a", 4, 2)]))),
         (12, 11, 12, [("w", 6, 5.5, 5, COPPER_CONE)], dict(feet="feet", lift=1))],
     "dark_oak": [  # monitor: gold dust caps, a cap on top
         (8, 12, 9, [("k", 4, 8.6, 3.2, CONE, GOLD), ("t", 4, 3.2, 1.3)], dict(cap=True)),

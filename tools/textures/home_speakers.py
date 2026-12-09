@@ -327,11 +327,11 @@ def pod(m, pal, y0, w, h, d, parts):
 # Each wood: its bookshelf speaker, tower and home sub as (w, h, d, parts, options).
 JUNGLE = palette("jungle")  # the jungle drivers sit in wooden rings
 DESIGNS = {
-    "oak": [  # classic: copper cones, round port
-        (8, 11, 9, [("w", 4, 4.2, 3.3, COPPER_CONE), ("t", 4, 9, 1.5)], {}),
-        (8, 23, 8, [("t", 4, 20.5, 1.5), ("w", 4, 15, 3.2, COPPER_CONE), ("w", 4, 8.6, 3.2, COPPER_CONE),
+    "oak": [  # classic: copper cones, round port; drivers on whole pixels so their noise stays even
+        (8, 11, 9, [("w", 4, 4, 3.3, COPPER_CONE), ("t", 4, 9, 1.5)], {}),
+        (8, 23, 8, [("t", 4, 20.5, 1.5), ("w", 4, 15, 3.2, COPPER_CONE), ("w", 4, 8, 3.2, COPPER_CONE),
                     ("p", 4, 3, 1.3)], dict(feet="plinth", lift=1)),
-        (12, 11, 12, [("w", 6, 6.2, 4.6, COPPER_CONE), ("s", 6, 1.2, 8)], dict(feet="feet", lift=1))],
+        (12, 11, 12, [("w", 6, 6, 4.6, COPPER_CONE), ("s", 6, 1.2, 8)], dict(feet="feet", lift=1))],
     "spruce": [  # studio: horn and black cones
         (8, 12, 9, [("h", 4, 9.2, 6, 4), ("k", 4, 3.9, 3.3)], {}),
         (8, 23, 9, [("h", 4, 19.5, 6, 5), ("k", 4, 12.6, 3.6), ("k", 4, 5.2, 3.6), ("s", 4, 1, 6)],

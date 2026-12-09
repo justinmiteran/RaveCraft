@@ -247,8 +247,9 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	}
 
 	private static List<LooseCable> looseOf(CableGraph graph, DevicePos pos) {
-		List<LooseCable> found = new ArrayList<>(SOCKETS);
-		for (int socket = 0; socket < SOCKETS; socket++) {
+		int sockets = graph.device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
+		List<LooseCable> found = new ArrayList<>(sockets);
+		for (int socket = 0; socket < sockets; socket++) {
 			graph.loose().at(new SocketRef(pos, socket)).ifPresent(found::add);
 		}
 		return found;

@@ -163,7 +163,7 @@ public class CableNetworkGameTest {
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, OTHER);
-		Device gone = new Device(Optional.of(SpeakerKind.RUBBER_SUB), Facing4.NORTH, false);
+		Device gone = Device.speaker(SpeakerKind.RUBBER_SUB, Facing4.NORTH);
 		Device top = h.getBlockEntity(TOP, LinkedSpeakerBlockEntity.class).device().orElseThrow();
 		CableGraph graph = network(h).graph();
 		graph.connect(new CableEnd(new SocketRef(core(h, TOP), 0), top),

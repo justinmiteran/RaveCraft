@@ -19,11 +19,11 @@ class LooseCablesTest {
 	private final CableGraph graph = new CableGraph();
 
 	private static Device top() {
-		return new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
 	private static Device player() {
-		return new Device(Optional.empty(), Facing4.NORTH, true);
+		return Device.player(Facing4.NORTH, true);
 	}
 
 	private static DevicePos at(int x) {

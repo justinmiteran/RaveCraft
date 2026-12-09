@@ -17,11 +17,11 @@ class CableGraphTest {
 	final CableGraph graph = new CableGraph();
 
 	static Device top() {
-		return new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
 	static Device player() {
-		return new Device(Optional.empty(), Facing4.NORTH, true);
+		return Device.player(Facing4.NORTH, true);
 	}
 
 	static DevicePos at(int x) {

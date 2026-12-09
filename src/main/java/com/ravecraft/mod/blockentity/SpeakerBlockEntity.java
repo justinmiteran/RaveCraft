@@ -135,7 +135,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 
 	@Override
 	public Optional<Device> device() {
-		return kind().isPresent() ? Optional.empty() : Optional.of(new Device(Optional.empty(),
+		return kind().isPresent() ? Optional.empty() : Optional.of(Device.player(
 				CableDevice.facing(getBlockState().getValue(SpeakerBlock.FACING)), data.settings().powered()));
 	}
 

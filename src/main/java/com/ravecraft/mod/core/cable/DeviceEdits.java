@@ -21,6 +21,7 @@ final class DeviceEdits {
 	static Removal remove(CableGraph graph, DevicePos pos) {
 		List<LooseCable> left = new ArrayList<>();
 		List<CableDrop> drops = new ArrayList<>();
+		int sockets = graph.device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
 		for (Segment segment : graph.segments(pos)) {
 			SocketRef near = segment.a().pos().equals(pos) ? segment.a() : segment.b();
 			SocketRef far = segment.other(near);
@@ -34,7 +35,7 @@ final class DeviceEdits {
 			}
 			graph.store().forgetAlone(far.pos());
 		}
-		for (int socket = 0; socket < 2; socket++) {
+		for (int socket = 0; socket < sockets; socket++) {
 			graph.loose().at(new SocketRef(pos, socket)).ifPresent(cable -> {
 				graph.store().unplugLoose(cable);
 				drops.add(new CableDrop(cable.color(), cable.units()));

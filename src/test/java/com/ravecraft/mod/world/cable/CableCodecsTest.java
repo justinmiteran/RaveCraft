@@ -27,9 +27,9 @@ import org.junit.jupiter.api.Test;
 
 class CableCodecsTest {
 	private static final int ORANGE = 0xFF8800;
-	private static final Device PLAYER = new Device(Optional.empty(), Facing4.SOUTH, true);
-	private static final Device TOP = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.WEST, false);
-	private static final Device SUB = new Device(Optional.of(SpeakerKind.MOLDED_SUB), Facing4.NORTH, false);
+	private static final Device PLAYER = Device.player(Facing4.SOUTH, true);
+	private static final Device TOP = Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.WEST);
+	private static final Device SUB = Device.speaker(SpeakerKind.MOLDED_SUB, Facing4.NORTH);
 
 	private static DevicePos at(int x) {
 		return new DevicePos(x, -60, 7);
@@ -63,6 +63,18 @@ class CableCodecsTest {
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
 		assertEquals(List.of(at(2), at(4)), read.systems().output(at(0), 0));
 		assertEquals(Optional.of(PLAYER), read.device(at(0)));
+	}
+
+	@Test
+	void savedDevicesKeepTheirFormat() {
+		JsonObject json = encoded(chain()).getAsJsonObject();
+		for (JsonElement device : json.getAsJsonArray("devices")) {
+			Set<String> keys = device.getAsJsonObject().keySet();
+			assertTrue(Set.of("pos", "kind", "facing", "powered").containsAll(keys), "old fields only: " + keys);
+		}
+		CableGraph read = decoded(json);
+		assertEquals(Optional.of(Device.player(Facing4.SOUTH, true)), read.device(at(0)));
+		assertEquals(Optional.of(Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.WEST)), read.device(at(2)));
 	}
 
 	@Test

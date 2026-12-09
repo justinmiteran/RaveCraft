@@ -98,7 +98,7 @@ Base commune :
 | Chêne | classique : cônes cuivre, évent rond |
 | Sapin | studio : pavillon, cônes noirs |
 | Bouleau | scandinave : alu, pieds hauts |
-| Acajou | coaxial : cônes papier dans un anneau de bois, deux évents |
+| Acajou | coaxial : cônes papier dans un anneau de bois |
 | Acacia | pavillon cuivre posé sur le dessus |
 | Chêne noir | moniteur : caches dorés, chapeau sur le dessus |
 | Palétuvier | cônes ronds rouges, caches sombres |

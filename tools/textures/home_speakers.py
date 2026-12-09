@@ -342,11 +342,11 @@ DESIGNS = {
         (8, 20, 8, [("t", 4, 17.5, 1.4), ("k", 4, 12.5, 3, ALU, STEEL[1]), ("k", 4, 6, 3, ALU, STEEL[1])],
          dict(feet="legs", lift=3)),
         (12, 10, 12, [("k", 6, 5, 4.3, ALU, STEEL[1])], dict(feet="legs", lift=3))],
-    "jungle": [  # coaxial: paper cones in wooden rings, two ports
+    "jungle": [  # coaxial: paper cones in wooden rings
         (8, 10, 9, [("c", 4, 5.6, 3.6, JUNGLE)], {}),
-        (8, 23, 8, [("c", 4, 17, 3.3, JUNGLE), ("c", 4, 8.5, 3.3, JUNGLE), ("p", 2, 2.5, 1), ("p", 6, 2.5, 1)],
+        (8, 23, 8, [("c", 4, 17, 3.3, JUNGLE), ("c", 4, 8.5, 3.3, JUNGLE)],
          dict(feet="plinth", lift=1)),
-        (12, 11, 12, [("c", 6, 6.2, 4.6, JUNGLE), ("p", 3, 1.6, 1), ("p", 9, 1.6, 1)], dict(feet="feet", lift=1))],
+        (12, 11, 12, [("c", 6, 6.2, 4.6, JUNGLE)], dict(feet="feet", lift=1))],
     "acacia": [  # copper horn in a pod on top
         (8, 8, 9, [("w", 4, 4, 3.3, COPPER_CONE)], dict(pod=(8, 4, 7, [("a", 4, 2)]))),
         (8, 19, 8, [("w", 4, 13.5, 3.2, COPPER_CONE), ("w", 4, 6.5, 3.2, COPPER_CONE), ("p", 4, 2, 1)],

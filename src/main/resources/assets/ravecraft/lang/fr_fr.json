@@ -302,6 +302,7 @@
   "screen.ravecraft.amplifier.gain_a": "Canal A : %s",
   "screen.ravecraft.amplifier.gain_b": "Canal B : %s",
   "screen.ravecraft.amplifier.gain_off": "coupé",
+  "screen.ravecraft.amplifier.mode": "Mode",
   "screen.ravecraft.amplifier.mode.stereo": "Stéréo",
   "screen.ravecraft.amplifier.mode.parallel": "Parallèle",
   "screen.ravecraft.amplifier.mode.bridged": "Bridgé",

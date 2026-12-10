@@ -737,6 +737,10 @@ GUI = {  # sprite path under textures/gui/sprites -> (fn, gui scaling or None)
     "speaker/progress_track": (gui_progress_track, nine_slice(16, 5, 2)),
     "speaker/progress_fill": (gui_progress_fill, nine_slice(16, 3, 1)),
     "speaker/progress_knob": (gui_progress_knob, None),
+    # The amplifier's faders: the player's progress bar stood upright (transposed, so the light stays top-left).
+    "amplifier/fader_track": (lambda: gui_progress_track().transpose(Image.Transpose.TRANSPOSE), nine_slice(5, 16, 2)),
+    "amplifier/fader_fill": (lambda: gui_progress_fill().transpose(Image.Transpose.TRANSPOSE), nine_slice(3, 16, 1)),
+    "amplifier/fader_knob": (lambda: gui_progress_knob().transpose(Image.Transpose.TRANSPOSE), None),
     **{f"speaker/{n}": ((lambda n=n: gui_icon(n)), None) for n in ICON_GLYPHS},
     "speaker/led_on": (lambda: gui_led(True), None),
     "speaker/led_off": (lambda: gui_led(False), None),

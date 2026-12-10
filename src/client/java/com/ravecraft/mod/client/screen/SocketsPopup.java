@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
+import com.ravecraft.mod.client.screen.widget.IconButton;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.cable.NetworkPalette;
 import com.ravecraft.mod.core.cable.Segment;
@@ -68,6 +69,20 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	private int top;
 	private int screenWidth;
 	private int screenHeight;
+
+	/**
+	 * Builds the square button that opens this popup, the same in every screen.
+	 *
+	 * @param x the button's left edge
+	 * @param y the button's top edge
+	 * @param size the button's side
+	 * @param onPress opens the popup
+	 * @return the button, to add to the screen
+	 */
+	public static IconButton button(int x, int y, int size, Runnable onPress) {
+		return new IconButton(x, y, size, SpeakerSprites.SOCKETS, Component.translatable(SocketLabel.KEY + "button"),
+				onPress);
+	}
 
 	/**
 	 * The sockets popup of the block at {@code pos}.

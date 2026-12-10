@@ -73,8 +73,8 @@ public class AmplifierScreen extends PopupScreen {
 		top = (height - HEIGHT) / 2;
 		addRenderableWidget(new IconButton(left + POWER_X, top + POWER_Y, POWER_SIZE, powerIcon(), text(power()),
 				this::togglePower));
-		addRenderableWidget(new IconButton(left + SOCKETS_X, top + POWER_Y, POWER_SIZE, SpeakerSprites.SOCKETS,
-				Component.translatable(SocketLabel.KEY + "button"), () -> openPopup(new SocketsPopup(this, pos, title, true))));
+		addRenderableWidget(SocketsPopup.button(left + SOCKETS_X, top + POWER_Y, POWER_SIZE,
+				() -> openPopup(new SocketsPopup(this, pos, title, true))));
 		for (int channel = 0; channel < 2; channel++) {
 			int ch = channel;
 			int gain = ch == 0 ? settings.gainA() : settings.gainB();

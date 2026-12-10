@@ -35,8 +35,6 @@ public final class ControlRow {
 	private final IconButton power;
 	/** Mono/stereo, shown for the media player only. */
 	private final IconButton layout;
-	/** Opens the sockets popup: a placed media player only. */
-	private final @Nullable IconButton sockets;
 	/** The slider's width when the layout button is hidden. */
 	private final int volumeWidth;
 	private @Nullable SpeakerStatePayload state;
@@ -51,10 +49,8 @@ public final class ControlRow {
 	 * @param width the row's width
 	 * @param speakerId the speaker
 	 * @param add receives each control
-	 * @param onSockets opens the sockets popup, or null for no sockets button
 	 */
-	public ControlRow(int left, int top, int width, UUID speakerId, Consumer<AbstractWidget> add,
-			@Nullable Runnable onSockets) {
+	public ControlRow(int left, int top, int width, UUID speakerId, Consumer<AbstractWidget> add) {
 		this.speakerId = speakerId;
 		int smallY = top + (BUTTON - SMALL) / 2;
 		shuffle = new IconButton(left + 7, top, BUTTON, SpeakerSprites.SHUFFLE, label("shuffle.off"), this::toggleShuffle);
@@ -69,11 +65,6 @@ public final class ControlRow {
 		power = new IconButton(left + width - 7 - BUTTON, top, BUTTON, SpeakerSprites.POWER_OFF, label("power.on"), this::togglePower);
 		for (AbstractWidget widget : new AbstractWidget[] {shuffle, previous, play, next, repeat, volume, layout, power}) {
 			add.accept(widget);
-		}
-		sockets = onSockets == null ? null : new IconButton(left + width - 7 - BUTTON - 2 * STEP, top, BUTTON,
-				SpeakerSprites.SOCKETS, Component.translatable("screen.ravecraft.sockets.button"), onSockets);
-		if (sockets != null) {
-			add.accept(sockets);
 		}
 		update(null, false);
 	}
@@ -92,9 +83,7 @@ public final class ControlRow {
 		this.state = state;
 		this.powered = powered;
 		updateLayout(state);
-		// With a sockets button, the layout's slot stays reserved even before the first state shows the layout button.
-		int beside = sockets != null ? 2 * STEP : layout.visible ? STEP : 0;
-		volume.setWidth(volumeWidth - beside);
+		volume.setWidth(layout.visible ? volumeWidth - STEP : volumeWidth);
 		boolean known = state != null;
 		// Off, only the volume and the power button work; play says the speaker is off.
 		boolean on = known && powered;

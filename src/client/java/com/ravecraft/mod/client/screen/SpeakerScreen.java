@@ -28,6 +28,10 @@ import org.jspecify.annotations.Nullable;
 public final class SpeakerScreen extends PopupScreen {
 	private static final int BAND_Y = 17;
 	private static final int CONTROLS_Y = 65;
+	/** The sockets button in the title row, placed like the amplifier's power button. */
+	private static final int SOCKETS_SIZE = 15;
+	private static final int SOCKETS_DX = 7 + SOCKETS_SIZE;
+	private static final int SOCKETS_Y = 3;
 
 	private final SessionParts session;
 	private final ClientParts client;
@@ -83,8 +87,11 @@ public final class SpeakerScreen extends PopupScreen {
 		top = (height - layout.height()) / 2;
 		addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId,
 				session.speakerStates(), fabric::colour));
-		controls = new ControlRow(left, top + CONTROLS_Y, layout.controlsWidth(), speakerId, this::addRenderableWidget,
-				placed == null ? null : this::openSockets);
+		controls = new ControlRow(left, top + CONTROLS_Y, layout.controlsWidth(), speakerId, this::addRenderableWidget);
+		if (placed != null) {
+			addRenderableWidget(SocketsPopup.button(left + layout.width() - SOCKETS_DX, top + SOCKETS_Y, SOCKETS_SIZE,
+					this::openSockets));
+		}
 		library.build(layout, left, top, this::addRenderableWidget, this::openFolders);
 		var q = layout.queue();
 		queue = addRenderableWidget(new QueuePanel(left + q.x(), top + q.y(), q.w(), q.h(), speakerId));
@@ -171,7 +178,8 @@ public final class SpeakerScreen extends PopupScreen {
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		var lib = layout.library();
 		var q = layout.queue();
-		graphics.text(font, SpeakerSprites.fit(font, title.getString(), layout.titleWidth()), left + 8, top + 6,
+		graphics.text(font, SpeakerSprites.fit(font, title.getString(),
+				placed == null ? layout.titleWidth() : Math.min(layout.titleWidth(), layout.width() - SOCKETS_DX - 10)), left + 8, top + 6,
 				SpeakerSprites.LABEL, false);
 		graphics.text(font, Component.translatable(SpeakerSprites.KEY + "library"), left + lib.x() + 1,
 				top + lib.y() - 10, SpeakerSprites.LABEL, false);

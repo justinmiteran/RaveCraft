@@ -92,7 +92,8 @@ public final class ControlRow {
 		this.state = state;
 		this.powered = powered;
 		updateLayout(state);
-		int beside = (layout.visible ? STEP : 0) + (sockets != null ? STEP : 0);
+		// With a sockets button, the layout's slot stays reserved even before the first state shows the layout button.
+		int beside = sockets != null ? 2 * STEP : layout.visible ? STEP : 0;
 		volume.setWidth(volumeWidth - beside);
 		boolean known = state != null;
 		// Off, only the volume and the power button work; play says the speaker is off.

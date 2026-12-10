@@ -18,9 +18,10 @@ OFF, ON = (False, "off", "off"), (True, "off", "off")
 RED, RED_D = (226, 58, 44), (140, 30, 26)
 # The meter screen of a clipping channel: dark red behind its bars (the user picked it from rendered proposals).
 CLIP_SCREEN, CLIP_EDGE = (70, 16, 14), (46, 10, 9)
-# Rear sockets, texture x of their left column on the 8 px rear: inputs A, B on steel, outputs A, B on copper,
+# Rear sockets, texture x of their left column on the 8 px rear, in socket order: inputs A, B on steel, outputs A, B
+# on copper, each B left of its A seen from behind (SocketSpots.AMP_X),
 # symmetric about the middle.
-SOCKETS_X, SOCKET_Y = (0, 4, 9, 13), 3
+SOCKETS_X, SOCKET_Y = (4, 0, 13, 9), 3
 # The dots over in A, in B, out A, out B, per mode (spec 4.3): parallel sends input A to both outputs, bridged only
 # to output A.
 MODE_DOTS = {"stereo": (ORANGE, BLUE, ORANGE, BLUE), "parallel": (ORANGE, STEEL[1], ORANGE, ORANGE),

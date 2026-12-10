@@ -16,6 +16,8 @@ COPPER_D = (150, 82, 50)
 LEDS = ("off", "signal", "clip", "protect")
 OFF, ON = (False, "off", "off"), (True, "off", "off")
 RED, RED_D = (226, 58, 44), (140, 30, 26)
+# The meter screen of a clipping channel: dark red behind its bars (the user picked it from rendered proposals).
+CLIP_SCREEN, CLIP_EDGE = (70, 16, 14), (46, 10, 9)
 # Rear sockets, texture x of their left column on the 8 px rear: inputs A, B on steel, outputs A, B on copper,
 # symmetric about the middle.
 SOCKETS_X, SOCKET_Y = (0, 4, 9, 13), 3
@@ -55,18 +57,15 @@ def rear(mode="stereo"):
 
 def meters(f, state, x_a, x_b, w, bars, frame):
     """One level meter per output: dark when off; its bars bouncing in the tester colour on a signal; the same with
-    its top strip lit orange when it clips; all red, blinking, when its channel is protected."""
+    a dark red screen behind them when it clips; all red, blinking, when its channel is protected."""
     for channel, (x0, c, led) in enumerate(((x_a, ORANGE, state[1]), (x_b, BLUE, state[2]))):
         red = led == "protect" and frame // (FRAMES // 2) % 2 == 0
+        lit, rim = (RED, RED_D) if red else (CLIP_SCREEN, CLIP_EDGE) if led == "clip" else (SCREEN, SCREEN_EDGE)
         for y in range(4):
             for x in range(w):
-                edge = y == 0 or x == 0
-                put(f, x0 + x, 1 + y, (RED_D if edge else RED) if red else SCREEN_EDGE if edge else SCREEN)
+                put(f, x0 + x, 1 + y, rim if y == 0 or x == 0 else lit)
         if led in ("signal", "clip"):
             bouncing_bars(f, frame, x0 + 1, 4, bars, 3, c, channel)
-        if led == "clip":
-            for x in range(1, w):
-                put(f, x0 + x, 1, ORANGE)
 
 
 def body(face):

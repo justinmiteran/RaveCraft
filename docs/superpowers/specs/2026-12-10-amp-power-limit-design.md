@@ -9,7 +9,7 @@ Aujourd'hui, une sortie d'ampli de 400 W porte dix têtes sans conséquence. Apr
 Critères de réussite :
 
 - deux têtes caoutchouc (2 × 150 W) sur un ampli compact (400 W) à 0 dB : son normal ;
-- trois têtes (450 W) à 0 dB : saturation audible, LED orange ; à -1 dB : son normal ;
+- trois têtes (450 W) à 0 dB : saturation audible, fond rouge sombre derrière les barres ; à -1 dB : son normal ;
 - cinq têtes (750 W) à 0 dB : coupure après 3 secondes, LED rouge clignotante, enceintes muettes « Ampli en protection » ; elles le restent après avoir retiré des têtes, jusqu'à éteindre puis rallumer l'ampli ;
 - le joueur comprend la cause sans lire la spec : jauge de charge dans l'écran de l'ampli, badge dans la popup des prises, raison dans le testeur.
 
@@ -76,7 +76,7 @@ demande (W) = Σ puissance des enceintes qui sonnent derrière ce canal × 10^(g
 
 ## 6. Ce qu'on voit
 
-- **Façade de l'ampli** : la LED de signal de chaque canal passe orange en `CLIPPING` et clignote en rouge en `PROTECTED` (textures `_clip` et `_protect` des LED, générées dans `gen_textures.py`).
+- **Façade de l'ampli** : l'afficheur de chaque canal prend un fond rouge sombre derrière ses barres en `CLIPPING` et clignote en rouge en `PROTECTED` (textures `_clip` et `_protect` des LED, générées dans `gen_textures.py`).
 - **Écran de l'ampli** : sous chaque fader, une jauge de charge « 320 / 400 W », verte jusqu'à 100 %, orange jusqu'à 150 %, rouge au-delà ; en protection, la jauge affiche « Protection » et le bouton marche/arrêt clignote. La demande et la puissance de chaque canal sont ajoutées aux données synchronisées de l'ampli (`AmplifierBlockEntity.getUpdateTag`), renvoyées seulement quand elles changent.
 - **Popup des prises** : nouvelle alerte `SocketWarning.OVERLOAD` (sortie en saturation) et `SocketWarning.PROTECTED` (sortie coupée) sur la sortie d'ampli ; l'infobulle donne « Charge : 450 / 400 W ». `SocketLine.MAX_WARNINGS` suit le nombre d'alertes (`SocketWarning.values().length`).
 - **Testeur** : la raison `Mute.PROTECTED` s'affiche en rouge comme les autres raisons ; l'ampli en protection est entouré de rouge.

@@ -87,8 +87,9 @@ Package `core.sockets`, sans dépendance Minecraft.
 - `PeerKind` : `PLAYER`, `AMP`, `TOP`, `SUB`, `PARTY`, `PORTABLE`, `HOME`, tiré de `Device` et de `SpeakerKind`.
 - `Channel` : `NONE`, `LEFT`, `RIGHT`, `MONO`.
 - `SocketWarning` : les 8 alertes de la section 4.
-- `Compass` : 8 directions ; `Compass.of(dx, dz)` prend l'angle du vecteur horizontal entre les deux blocs.
-- `SocketReports.of(CableGraph graph, Flow flow, DevicePos pos, boolean stereo)` rend la liste des `SocketLine` du bloc, une par prise, dans l'ordre des prises. `stereo` est le réglage du lecteur du réseau (`ChannelLayout`), lu par `world`.
+- `Compass` : 8 directions plus `VERTICAL` (blocs l'un au-dessus de l'autre, l'infobulle ne donne alors pas de direction) ; `Compass.of(dx, dz)` prend l'angle du vecteur horizontal entre les deux blocs, nord = −z.
+- `SocketReport(Setting setting, List<SocketLine> lines)`, où `Setting` vaut `STEREO`, `MONO`, `PARALLEL` ou `BRIDGED` : le badge du titre.
+- `SocketReports.of(CableGraph graph, Flow flow, DevicePos pos, boolean stereo)` rend le `SocketReport` du bloc, avec la liste des `SocketLine`, une par prise, dans l'ordre des prises. `stereo` est le réglage du lecteur du réseau (`ChannelLayout`), lu par `world`.
 
 Calculs :
 
@@ -101,7 +102,7 @@ Calculs :
 ## 6. Réseau
 
 - `SocketsRequestPayload(BlockPos pos)`, client → serveur.
-- `SocketsPayload(BlockPos pos, List<SocketLine> lines)`, serveur → client. Liste plafonnée à 4 lignes, 8 alertes par ligne, avant l'envoi (piège des codecs de liste).
+- `SocketsPayload(BlockPos pos, SocketReport report)`, serveur → client. Liste plafonnée à 4 lignes, 8 alertes par ligne, avant l'envoi (piège des codecs de liste).
 - Le lecteur s'ouvre par l'id de son enceinte ; son écran connaît la position du bloc quand le lecteur est posé (via `SpeakerHost.Block`) et n'affiche pas le bouton sinon.
 - Le serveur ne répond que si le joueur est à portée d'interaction du bloc (même règle que `AmplifierSettingsPayload`), que le chunk est chargé et que le bloc est un ampli ou un lecteur. Au plus une réponse toutes les 10 ticks par joueur.
 - Le client redemande toutes les 20 ticks tant que la popup est ouverte.

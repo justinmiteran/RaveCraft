@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.screen.widget;
 
+import com.ravecraft.mod.core.amp.AmpMeter;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.ChannelLoad;
-import com.ravecraft.mod.core.amp.GainScale;
 import com.ravecraft.mod.core.amp.LoadGauge;
 import com.ravecraft.mod.core.cable.NetworkPalette;
 import java.util.List;
@@ -56,8 +56,9 @@ public final class AmpPanel {
 	 * @param fed whether the channel carries a signal
 	 * @param gain the channel's gain
 	 * @param gainText the gain, as text
+	 * @param load the channel's load, which the meter follows
 	 */
-	public record Strip(int channel, boolean fed, int gain, Component gainText) {
+	public record Strip(int channel, boolean fed, int gain, Component gainText, ChannelLoad load) {
 	}
 
 	/**
@@ -78,8 +79,8 @@ public final class AmpPanel {
 	}
 
 	/**
-	 * A channel strip's letter, LED, level meter and gain, the fader aside. No sound level reaches the client, so while
-	 * the channel carries a signal the meter moves with a fixed pattern scaled by the gain, as the player's bars do.
+	 * A channel strip's letter, LED, level meter and gain, the fader aside. The meter follows the channel's load, as
+	 * {@link AmpMeter} says.
 	 *
 	 * @param graphics where to draw
 	 * @param font the font
@@ -97,7 +98,8 @@ public final class AmpPanel {
 				x + LED_DX, y + 1, LED, LED);
 		double t = Util.getMillis() / 1000.0;
 		double wave = 0.75 + 0.25 * Math.abs(Math.sin(t * (4.0 + 1.3 * channel) + channel * 1.7));
-		meter(graphics, x + METER_DX, y + FADER_DY + FADER_H, GainScale.litSegments(strip.gain(), fed, wave, SEGMENTS));
+		meter(graphics, x + METER_DX, y + FADER_DY + FADER_H, AmpMeter.litSegments(strip.load(), strip.gain(), fed, wave, SEGMENTS,
+				RED_FROM));
 		int centre = x + METER_DX / 2 + 4;
 		graphics.text(font, gainText, centre - font.width(gainText) / 2, y + LABEL_DY, SpeakerSprites.TEXT, true);
 	}

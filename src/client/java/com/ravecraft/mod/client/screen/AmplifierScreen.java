@@ -174,7 +174,7 @@ public class AmplifierScreen extends PopupScreen {
 		for (int channel = 0; channel < 2; channel++) {
 			int gain = channel == 0 ? settings.gainA() : settings.gainB();
 			AmpPanel.channel(graphics, font, left + STRIP_X + channel * AmpPanel.CHANNEL_W, top + STRIP_Y,
-					new AmpPanel.Strip(channel, fed(channel), gain, gainText(gain)));
+					new AmpPanel.Strip(channel, fed(channel), gain, gainText(gain), load(channel)));
 		}
 		gauges(graphics, mouseX, mouseY);
 		AmpPanel.routing(graphics, font, left + COLUMN_X + (COLUMN_W - AmpPanel.ROUTING_W) / 2, top + ROUTING_Y + 3,

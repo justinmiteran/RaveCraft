@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.screen.widget;
 
+import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.GainScale;
@@ -81,6 +82,16 @@ public final class AmpFader extends AbstractWidget {
 			return true;
 		}
 		return false;
+	}
+
+	/** The wheel moves the gain one step per notch, up to raise it. */
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (scrollY == 0) {
+			return false;
+		}
+		set(Mth.clamp(gain + Wheel.step(scrollY), AmpSettings.GAIN_OFF, AmpSettings.MAX_GAIN));
+		return true;
 	}
 
 	private int gainAt(double mouseY) {

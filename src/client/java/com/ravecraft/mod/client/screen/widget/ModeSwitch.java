@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.screen.widget;
 
+import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.core.amp.AmpMode;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -78,6 +79,16 @@ public final class ModeSwitch extends AbstractWidget {
 			return true;
 		}
 		return false;
+	}
+
+	/** The wheel moves the switch one position per notch, up to go right. */
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (scrollY == 0) {
+			return false;
+		}
+		choose(MODES[Mth.clamp(mode.ordinal() + Wheel.step(scrollY), 0, MODES.length - 1)]);
+		return true;
 	}
 
 	private int nearest(double mouseX) {

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.screen.widget;
 
+import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.client.screen.SpeakerStates;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
@@ -22,6 +23,7 @@ import net.minecraft.util.Util;
 public final class VolumeSlider extends AbstractWidget {
 	private static final long SEND_INTERVAL_MS = 250;
 	private static final long HOLD_LOCAL_MS = 1000;
+	private static final int WHEEL_STEP = 5;
 	/** The track starts after the speaker icon and a small gap. */
 	private static final int TRACK_X = SpeakerSprites.ICON + 5;
 
@@ -81,6 +83,17 @@ public final class VolumeSlider extends AbstractWidget {
 			dragging = false;
 			send();
 		}
+	}
+
+	/** The wheel moves the volume {@value #WHEEL_STEP} per notch, up to raise it, and sends it at once. */
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (scrollY == 0) {
+			return false;
+		}
+		set(volume + Wheel.step(scrollY) * WHEEL_STEP);
+		send();
+		return true;
 	}
 
 	private int valueAt(double mouseX) {

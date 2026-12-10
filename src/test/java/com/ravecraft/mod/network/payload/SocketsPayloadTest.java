@@ -1,0 +1,40 @@
+package com.ravecraft.mod.network.payload;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.ravecraft.mod.core.sockets.Channel;
+import com.ravecraft.mod.core.sockets.Compass;
+import com.ravecraft.mod.core.sockets.Peer;
+import com.ravecraft.mod.core.sockets.PeerKind;
+import com.ravecraft.mod.core.sockets.Setting;
+import com.ravecraft.mod.core.sockets.SocketLine;
+import com.ravecraft.mod.core.sockets.SocketReport;
+import com.ravecraft.mod.core.sockets.SocketWarning;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.Test;
+
+class SocketsPayloadTest {
+	@Test
+	void roundTrips() {
+		SocketLine linked = new SocketLine(2, true, new Peer.Linked(PeerKind.TOP, 3, 0xFFB02E26, 5, Compass.SOUTH_WEST),
+				Channel.LEFT, List.of(SocketWarning.AMP_OFF, SocketWarning.FED_TWICE));
+		SocketLine free = new SocketLine(3, false, new Peer.Free(), Channel.NONE, List.of());
+		SocketsPayload payload = new SocketsPayload(new BlockPos(1, 2, 3), new SocketReport(Setting.PARALLEL,
+				List.of(linked, free)));
+		ByteBuf buf = Unpooled.buffer();
+		SocketsPayload.CODEC.encode(buf, payload);
+		assertEquals(payload, SocketsPayload.CODEC.decode(buf));
+		assertEquals(0, buf.readableBytes());
+	}
+
+	@Test
+	void requestRoundTrips() {
+		SocketsRequestPayload payload = new SocketsRequestPayload(new BlockPos(-4, 70, 9));
+		ByteBuf buf = Unpooled.buffer();
+		SocketsRequestPayload.CODEC.encode(buf, payload);
+		assertEquals(payload, SocketsRequestPayload.CODEC.decode(buf));
+	}
+}

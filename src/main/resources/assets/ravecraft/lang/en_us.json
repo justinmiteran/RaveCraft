@@ -281,5 +281,22 @@
   "tag.item.c.storage_blocks.neodymium": "Neodymium Storage Blocks",
   "tag.item.c.storage_blocks.silicon": "Silicon Storage Blocks",
   "tag.item.c.silicon": "Silicon",
-  "tag.item.ravecraft.molds": "Molds"
+  "tag.item.ravecraft.molds": "Molds",
+  "block.ravecraft.compact_amplifier": "Compact Amplifier",
+  "block.ravecraft.touring_amplifier": "Touring Amplifier",
+  "item.ravecraft.passive_crossover": "Passive Crossover",
+  "tooltip.ravecraft.amplifier.watts": "%s W per channel (%s W bridged)",
+  "tooltip.ravecraft.speaker.passive": "Passive: plug it behind an amp",
+  "tooltip.ravecraft.speaker.active": "Active: has its own amp",
+  "screen.ravecraft.amplifier.on": "On",
+  "screen.ravecraft.amplifier.off": "Off",
+  "screen.ravecraft.amplifier.gain_a": "Channel A: %s",
+  "screen.ravecraft.amplifier.gain_b": "Channel B: %s",
+  "screen.ravecraft.amplifier.gain_off": "off",
+  "screen.ravecraft.amplifier.mode.stereo": "Stereo",
+  "screen.ravecraft.amplifier.mode.parallel": "Parallel",
+  "screen.ravecraft.amplifier.mode.bridged": "Bridged",
+  "screen.ravecraft.amplifier.mode.stereo.tooltip": "Input A plays on output A, input B on output B",
+  "screen.ravecraft.amplifier.mode.parallel.tooltip": "Input A plays on both outputs",
+  "screen.ravecraft.amplifier.mode.bridged.tooltip": "Input A on output A only, output B stays silent"
 }

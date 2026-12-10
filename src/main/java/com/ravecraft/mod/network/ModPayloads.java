@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network;
 
 import com.ravecraft.mod.network.payload.AcousticSettingsPayload;
+import com.ravecraft.mod.network.payload.AmplifierSettingsPayload;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
 import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.network.payload.NetworkViewPayload;
@@ -31,6 +32,7 @@ public final class ModPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(QueueAddPayload.TYPE, QueueAddPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SpeakerCommandPayload.TYPE, SpeakerCommandPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SpeakerWatchPayload.TYPE, SpeakerWatchPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AmplifierSettingsPayload.TYPE, AmplifierSettingsPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StreamResultPayload.TYPE, StreamResultPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StreamStartedPayload.TYPE, StreamStartedPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AudioChunkPayload.TYPE, AudioChunkPayload.CODEC);

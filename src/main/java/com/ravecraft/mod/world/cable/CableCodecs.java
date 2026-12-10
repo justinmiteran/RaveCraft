@@ -19,11 +19,14 @@ import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import io.netty.buffer.ByteBuf;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 
 /** How the values of the cables (sockets, clips, segments, loose cables) and the views of a device are saved and sent. */
@@ -47,6 +50,15 @@ public final class CableCodecs {
 
 	/** What is set on an amplifier, as saved in its block and its item. */
 	public static final Codec<AmpSettings> AMP_SETTINGS = AMP_SETTINGS_FIELDS.codec();
+
+	/** What is set on an amplifier, as sent: the record clamps the gains a forged packet carries. */
+	public static final StreamCodec<ByteBuf, AmpSettings> AMP_SETTINGS_STREAM = StreamCodec.composite(
+			ByteBufCodecs.BOOL, AmpSettings::on,
+			ByteBufCodecs.idMapper(i -> AmpMode.values()[Math.floorMod(i, AmpMode.values().length)], AmpMode::ordinal),
+			AmpSettings::mode,
+			ByteBufCodecs.VAR_INT, AmpSettings::gainA,
+			ByteBufCodecs.VAR_INT, AmpSettings::gainB,
+			AmpSettings::new);
 
 	private static final Codec<ClipFace> CLIP_FACE =
 			named(ClipFace.values(), face -> face.name().toLowerCase(Locale.ROOT));

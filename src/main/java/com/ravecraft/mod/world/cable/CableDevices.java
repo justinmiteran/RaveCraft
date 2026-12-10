@@ -4,6 +4,7 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.CableDrop;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.ClipLoss;
+import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Removal;
 import com.ravecraft.mod.core.cable.Segment;
@@ -117,6 +118,20 @@ public final class CableDevices {
 	 */
 	public void powered(BlockPos pos, boolean on) {
 		powered(CableDevice.pos(pos), on);
+	}
+
+	/**
+	 * Remembers what a device now is, such as an amplifier with new settings.
+	 *
+	 * @param pos the device
+	 * @param device what it is now
+	 */
+	public void updated(BlockPos pos, Device device) {
+		DevicePos at = CableDevice.pos(pos);
+		if (network.graph().update(at, device)) {
+			network.setDirty();
+			network.changes().mark(at);
+		}
 	}
 
 	/** Remembers whether the media player at {@code pos} is on. */

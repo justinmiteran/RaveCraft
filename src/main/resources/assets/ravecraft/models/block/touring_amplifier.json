@@ -3,8 +3,7 @@
 	"textures": {
 		"particle": "ravecraft:block/touring_amplifier",
 		"sheet": "ravecraft:block/touring_amplifier",
-		"front": "ravecraft:block/touring_amplifier_front",
-		"rear": "ravecraft:block/touring_amplifier_rear"
+		"front": "ravecraft:block/touring_amplifier_front"
 	},
 	"elements": [
 		{
@@ -27,15 +26,6 @@
 						8.0
 					],
 					"texture": "#front"
-				},
-				"south": {
-					"uv": [
-						0.0,
-						0.0,
-						16.0,
-						8.0
-					],
-					"texture": "#rear"
 				},
 				"east": {
 					"uv": [

@@ -8,6 +8,7 @@ import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.client.item.property.HasGrille;
 import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.CableMesh;
+import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
@@ -66,6 +67,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		ModBlocks.paSpeakers().forEach(block -> linkedSpeaker(block, generators));
 		HomeSpeakerBlocks.all().forEach(block -> homeSpeaker(block, generators));
 		mediaPlayer(generators);
+		AmpBlocks.all().forEach(block -> AmpModels.amplifier(block, generators));
 		truss(generators);
 		tripod(generators);
 		StoneModels.generate(generators);
@@ -133,7 +135,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	}
 
 	/** A flat icon of one layer, {@code <item><suffix>}. */
-	private static Identifier plainIcon(Item item, String suffix, BlockModelGenerators generators) {
+	static Identifier plainIcon(Item item, String suffix, BlockModelGenerators generators) {
 		return ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(item, suffix),
 				TextureMapping.layer0(TextureMapping.getItemTexture(item, suffix)), generators.modelOutput);
 	}
@@ -279,7 +281,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		return new Dye(ARGB.opaque(undyed));
 	}
 
-	private static ItemModel.Unbaked powered(ItemModel.Unbaked onModel, ItemModel.Unbaked offModel) {
+	static ItemModel.Unbaked powered(ItemModel.Unbaked onModel, ItemModel.Unbaked offModel) {
 		return ItemModelUtils.conditional(new SpeakerPowered(), onModel, offModel);
 	}
 

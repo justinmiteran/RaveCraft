@@ -1,16 +1,19 @@
 package com.ravecraft.mod.core.cable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -189,6 +192,26 @@ class CableGraphTest {
 		link(2, 2, amp, 4, 0, speaker());
 		link(4, 1, speaker(), 6, 0, speaker());
 		assertEquals(ConnectResult.CONNECTED, link(6, 1, speaker(), 8, 0, speaker()));
+	}
+
+	@Test
+	void anAmpOffersItsFourSockets() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		link(0, 0, player(), 2, 0, amp);
+		link(0, 1, player(), 2, 1, amp);
+		assertEquals(OptionalInt.of(2), graph.freeSocket(at(2)));
+	}
+
+	@Test
+	void updatingADeviceReplacesItsSettings() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		link(0, 0, player(), 2, 0, amp);
+		Device quieter = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH,
+				new AmpSettings(true, AmpMode.STEREO, -6, -6));
+		assertTrue(graph.update(at(2), quieter));
+		assertEquals(Optional.of(quieter), graph.device(at(2)));
+		assertFalse(graph.update(at(2), quieter));
+		assertFalse(graph.update(at(9), quieter));
 	}
 
 	@Test

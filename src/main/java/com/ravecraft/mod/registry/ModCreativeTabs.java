@@ -26,11 +26,12 @@ public final class ModCreativeTabs {
 	}
 
 	/**
-	 * The tab's items, what players use first: the speakers and the player, their stands and cable, the machines,
+	 * The tab's items, what players use first: the speakers, the player and the amplifiers, their stands and cable, the machines,
 	 * the components (the grille after the drivers) and molds, the materials next to their storage blocks, the ores, then the shale family.
 	 */
 	private static void displayItems(CreativeModeTab.Output output) {
 		ModBlocks.sources().forEach(output::accept);
+		AmpBlocks.all().forEach(output::accept);
 		HomeSpeakerBlocks.all().forEach(output::accept);
 		List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP, ModBlocks.MOLDED_SUB)
 				.forEach(output::accept);

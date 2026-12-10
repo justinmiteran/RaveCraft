@@ -281,5 +281,22 @@
   "tag.item.c.storage_blocks.neodymium": "Blocs de néodyme",
   "tag.item.c.storage_blocks.silicon": "Blocs de silicium",
   "tag.item.c.silicon": "Silicium",
-  "tag.item.ravecraft.molds": "Moules"
+  "tag.item.ravecraft.molds": "Moules",
+  "block.ravecraft.compact_amplifier": "Ampli compact",
+  "block.ravecraft.touring_amplifier": "Ampli de tournée",
+  "item.ravecraft.passive_crossover": "Filtre passif",
+  "tooltip.ravecraft.amplifier.watts": "%s W par canal (%s W en bridgé)",
+  "tooltip.ravecraft.speaker.passive": "Passive : à brancher derrière un ampli",
+  "tooltip.ravecraft.speaker.active": "Active : ampli intégré",
+  "screen.ravecraft.amplifier.on": "Allumé",
+  "screen.ravecraft.amplifier.off": "Éteint",
+  "screen.ravecraft.amplifier.gain_a": "Canal A : %s",
+  "screen.ravecraft.amplifier.gain_b": "Canal B : %s",
+  "screen.ravecraft.amplifier.gain_off": "coupé",
+  "screen.ravecraft.amplifier.mode.stereo": "Stéréo",
+  "screen.ravecraft.amplifier.mode.parallel": "Parallèle",
+  "screen.ravecraft.amplifier.mode.bridged": "Bridgé",
+  "screen.ravecraft.amplifier.mode.stereo.tooltip": "L'entrée A sort sur la sortie A, l'entrée B sur la sortie B",
+  "screen.ravecraft.amplifier.mode.parallel.tooltip": "L'entrée A sort sur les deux sorties",
+  "screen.ravecraft.amplifier.mode.bridged.tooltip": "L'entrée A sur la sortie A seule, la sortie B se tait"
 }

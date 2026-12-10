@@ -14,8 +14,13 @@ COPPER_D = (150, 82, 50)
 # The front states: power, signal A, signal B. A signal only lights on a powered amp.
 STATES = {"": (False, False, False), "_on": (True, False, False), "_on_a": (True, True, False),
           "_on_b": (True, False, True), "_on_ab": (True, True, True)}
-# Rear sockets, texture x of their left column on the 8 px rear: inputs A, B on steel, outputs A, B on copper.
-SOCKETS_X, SOCKET_Y = (1, 5, 9, 13), 3
+# Rear sockets, texture x of their left column on the 8 px rear: inputs A, B on steel, outputs A, B on copper,
+# symmetric about the middle.
+SOCKETS_X, SOCKET_Y = (0, 4, 9, 13), 3
+# The dots over in A, in B, out A, out B, per mode (spec 4.3): parallel sends input A to both outputs, bridged only
+# to output A.
+MODE_DOTS = {"stereo": (ORANGE, BLUE, ORANGE, BLUE), "parallel": (ORANGE, STEEL[1], ORANGE, ORANGE),
+             "bridged": (ORANGE, STEEL[1], ORANGE, STEEL[1])}
 
 
 def top():
@@ -31,18 +36,18 @@ def top():
     return up.rotate(180)
 
 
-def rear():
-    """Inputs A and B on a plain steel plate, outputs A and B on a copper-edged one; a dot tells A (orange) from B
-    (blue)."""
+def rear(mode="stereo"):
+    """Inputs A and B on a plain steel plate, outputs A and B on a copper-edged one, 2 px of rubber between them; the
+    dot over each socket tells what the mode routes there: A (orange), B (blue), nothing (grey)."""
     i = rubber(16, H, 4)
-    for x0, power in ((1, False), (9, True)):
+    for x0, power in ((0, False), (9, True)):
         for yy in range(5):
             for xx in range(7):
                 edge = power and (yy in (0, 4) or xx in (0, 6))
                 put(i, x0 + xx, 2 + yy, COPPER if edge else STEEL[2] if yy == 0 else STEEL[0])
-    for k, x in enumerate(SOCKETS_X):
+    for x, dot in zip(SOCKETS_X, MODE_DOTS[mode]):
         socket(i, x, SOCKET_Y)
-        put(i, x + 1, 1, ORANGE if k % 2 == 0 else BLUE)
+        put(i, x + 1, 1, dot)
     return i
 
 
@@ -58,8 +63,17 @@ def meters(f, state, x_a, x_b, w, bars):
 
 
 def body(face):
+    """The case without its rear, which {@link back} draws: the blockstate picks the front and the rear apart."""
     m = Model()
-    m.cube([0, 0, 2], [16, H, 15], rubber, north=Face(face, "front"), up=top(), south=Face(rear(), "rear"))
+    m.cube([0, 0, 2], [16, H, 15], rubber, only=("north", "east", "west", "up", "down"), north=Face(face, "front"),
+           up=top())
+    return m
+
+
+def back():
+    """The rear alone, flat on the case's back."""
+    m = Model()
+    m.cube([0, 0, 15], [16, H, 15], rubber, only=("south",), south=Face(rear(), "rear"))
     return m
 
 
@@ -154,7 +168,9 @@ def block_textures():
     out = {}
     for name, shape in AMPS.items():
         out[name] = lambda s=shape: pack([s()], rubber)[0]
-        out[f"{name}_rear"] = lambda s=shape: padded(s().named()["rear"])
+        for mode in MODE_DOTS:
+            suffix = "" if mode == "stereo" else f"_{mode}"
+            out[f"{name}_rear{suffix}"] = lambda m=mode: padded(rear(m))
         for suffix, state in STATES.items():
             out[f"{name}_front{suffix}"] = lambda s=shape, st=state: padded(s(st).named()["front"])
     return out
@@ -176,7 +192,9 @@ def main():
     for name, shape in AMPS.items():
         sheet, spots = pack([shape()], rubber)
         write_model(name, "", shape(), spots)
-        write_source(name, shape(), spots, {"sheet": sheet} | {k: padded(i) for k, i in shape().named().items()})
+        write_model(name, "_back", back(), spots)
+        whole = shape().add(back())
+        write_source(name, whole, spots, {"sheet": sheet} | {k: padded(i) for k, i in whole.named().items()})
     print("wrote the models of", ", ".join(AMPS))
 
 

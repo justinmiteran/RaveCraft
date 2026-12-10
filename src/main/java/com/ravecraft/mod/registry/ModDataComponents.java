@@ -3,12 +3,14 @@ package com.ravecraft.mod.registry;
 import com.mojang.serialization.Codec;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.world.cable.CableCodecs;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 
-/** Data components: a speaker's data, and whether a linked speaker has its grille. */
+/** Data components: a speaker's data, whether a linked speaker has its grille, an amplifier's settings. */
 public final class ModDataComponents {
 	public static final DataComponentType<SpeakerData> SPEAKER = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
@@ -25,6 +27,15 @@ public final class ModDataComponents {
 			DataComponentType.<Boolean>builder()
 					.persistent(Codec.BOOL)
 					.networkSynchronized(ByteBufCodecs.BOOL)
+					.build());
+
+	/** What is set on an amplifier, kept by its item. */
+	public static final DataComponentType<AmpSettings> AMP_SETTINGS = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			RaveCraft.id("amp_settings"),
+			DataComponentType.<AmpSettings>builder()
+					.persistent(CableCodecs.AMP_SETTINGS)
+					.networkSynchronized(CableCodecs.AMP_SETTINGS_STREAM)
 					.build());
 
 	private ModDataComponents() {

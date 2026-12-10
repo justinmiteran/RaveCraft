@@ -3,8 +3,7 @@
 	"textures": {
 		"particle": "ravecraft:block/compact_amplifier",
 		"sheet": "ravecraft:block/compact_amplifier",
-		"front": "ravecraft:block/compact_amplifier_front",
-		"rear": "ravecraft:block/compact_amplifier_rear"
+		"front": "ravecraft:block/compact_amplifier_front"
 	},
 	"elements": [
 		{
@@ -27,15 +26,6 @@
 						8.0
 					],
 					"texture": "#front"
-				},
-				"south": {
-					"uv": [
-						0.0,
-						0.0,
-						16.0,
-						8.0
-					],
-					"texture": "#rear"
 				},
 				"east": {
 					"uv": [

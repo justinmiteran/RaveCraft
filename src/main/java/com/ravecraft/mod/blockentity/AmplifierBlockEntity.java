@@ -209,6 +209,7 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	@Override
 	public void removeComponentsFromTag(ValueOutput output) {
 		output.discard(SETTINGS_KEY);
+		output.discard(TRIPS_KEY);
 	}
 
 	/** The client needs the settings and loads for the screen and the cables to draw them. */

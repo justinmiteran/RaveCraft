@@ -36,6 +36,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 /** A compact amp (400 W a channel) driving rubber tops (150 W each) on its output A: it clips, then trips. */
 public class AmpPowerGameTest {
@@ -162,6 +163,30 @@ public class AmpPowerGameTest {
 		});
 		h.runAfterDelay(TRIPPED + SETTLE, () -> {
 			h.assertValueEqual(mute(h, TOPS.get(0)), Mute.PROTECTED, "still protected after a reload");
+			finish(h, owner);
+		});
+	}
+
+	/**
+	 * Pick-block copies the block entity's data into the item minus its components: a tripped amp must not hand
+	 * its trips to the item, or the placed copy would start in protection.
+	 *
+	 * @param h the test
+	 */
+	@GameTest(maxTicks = 120)
+	public void tripsAreNotCarriedInItems(GameTestHelper h) {
+		ServerPlayer owner = chain(h, 5);
+		h.runAfterDelay(TRIPPED, () -> {
+			AmplifierBlockEntity amp = amp(h);
+			h.assertTrue(amp.trips().a(), "tripped first");
+			TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
+					h.getLevel().registryAccess());
+			amp.saveCustomOnly(output);
+			amp.removeComponentsFromTag(output);
+			AmplifierBlockEntity copy = new AmplifierBlockEntity(h.absolutePos(AMP), amp.getBlockState());
+			copy.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(),
+					output.buildResult()));
+			h.assertFalse(copy.trips().a(), "the item's copy starts untripped");
 			finish(h, owner);
 		});
 	}

@@ -22,4 +22,14 @@ public enum LoadGauge {
 		}
 		return load.ratio() <= PowerLoad.TRIP_RATIO ? HOT : OVER;
 	}
+
+	/**
+	 * Whether a gauge has a reading to show: not for a channel with no power behind it, unless it tripped.
+	 *
+	 * @param load the channel's load
+	 * @return true to show the reading
+	 */
+	public static boolean shown(ChannelLoad load) {
+		return load.availableWatts() != 0 || of(load) == PROTECTED;
+	}
 }

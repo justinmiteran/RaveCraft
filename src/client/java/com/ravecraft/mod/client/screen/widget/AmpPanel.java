@@ -114,6 +114,9 @@ public final class AmpPanel {
 	 * @param right whether {@code x} is the right edge
 	 */
 	public static void gauge(GuiGraphicsExtractor graphics, Font font, int x, int y, ChannelLoad load, boolean right) {
+		if (!LoadGauge.shown(load)) {
+			return;
+		}
 		LoadGauge gauge = LoadGauge.of(load);
 		Component text = gauge == LoadGauge.PROTECTED
 				? Component.translatable("screen.ravecraft.amplifier.protection")

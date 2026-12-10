@@ -1,6 +1,8 @@
 package com.ravecraft.mod.core.amp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,5 +30,20 @@ class LoadGaugeTest {
 	@Test
 	void noLoadIsGood() {
 		assertEquals(LoadGauge.GOOD, LoadGauge.of(ChannelLoad.NONE));
+	}
+
+	@Test
+	void aChannelWithNoPowerHidesItsReading() {
+		assertFalse(LoadGauge.shown(ChannelLoad.NONE));
+	}
+
+	@Test
+	void aPoweredChannelShowsItsReading() {
+		assertTrue(LoadGauge.shown(PowerLoad.of(100, 400, false)));
+	}
+
+	@Test
+	void aTrippedChannelShowsProtectionEvenWithNoPower() {
+		assertTrue(LoadGauge.shown(new ChannelLoad(0, 0, LoadState.PROTECTED)));
 	}
 }

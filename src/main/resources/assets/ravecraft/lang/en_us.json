@@ -314,7 +314,6 @@
   "screen.ravecraft.sockets.free": "Free",
   "screen.ravecraft.sockets.chain": "%s speakers in a row",
   "screen.ravecraft.sockets.toward": "toward %s",
-  "screen.ravecraft.sockets.length": "%s-block cable",
   "screen.ravecraft.sockets.socket.amp.0": "Input A",
   "screen.ravecraft.sockets.socket.amp.1": "Input B",
   "screen.ravecraft.sockets.socket.amp.2": "Output A",
@@ -348,5 +347,8 @@
   "screen.ravecraft.sockets.warning.active_on_amp": "Active speaker: plug it into the player",
   "screen.ravecraft.sockets.warning.passive_on_player": "Passive speaker: it needs an amp",
   "screen.ravecraft.sockets.warning.fed_twice": "A speaker gets the sound twice",
-  "screen.ravecraft.sockets.warning.side_missing": "In stereo, this side goes nowhere"
+  "screen.ravecraft.sockets.warning.side_missing": "In stereo, this side goes nowhere",
+  "screen.ravecraft.sockets.inputs": "Inputs",
+  "screen.ravecraft.sockets.outputs": "Outputs",
+  "screen.ravecraft.sockets.socket_line": "%s: %s"
 }

@@ -72,7 +72,7 @@ public class SpeakerItem extends BlockItem {
 				stack.set(ModDataComponents.SPEAKER, SpeakerData.create());
 			}
 		} else if (data != null) {
-			ClientSide.of(level).speakerScreens().open(data.id(), stack.getHoverName());
+			ClientSide.of(level).speakerScreens().open(data.id(), stack.getHoverName(), null);
 		}
 		return InteractionResult.SUCCESS;
 	}

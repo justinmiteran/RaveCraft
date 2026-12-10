@@ -314,7 +314,6 @@
   "screen.ravecraft.sockets.free": "Libre",
   "screen.ravecraft.sockets.chain": "%s enceintes à la suite",
   "screen.ravecraft.sockets.toward": "vers le %s",
-  "screen.ravecraft.sockets.length": "Câble de %s blocs",
   "screen.ravecraft.sockets.socket.amp.0": "Entrée A",
   "screen.ravecraft.sockets.socket.amp.1": "Entrée B",
   "screen.ravecraft.sockets.socket.amp.2": "Sortie A",
@@ -348,5 +347,8 @@
   "screen.ravecraft.sockets.warning.active_on_amp": "Enceinte active : branche-la sur le lecteur",
   "screen.ravecraft.sockets.warning.passive_on_player": "Enceinte passive : il lui faut un ampli",
   "screen.ravecraft.sockets.warning.fed_twice": "Une enceinte reçoit le son deux fois",
-  "screen.ravecraft.sockets.warning.side_missing": "En stéréo, ce côté ne sort nulle part"
+  "screen.ravecraft.sockets.warning.side_missing": "En stéréo, ce côté ne sort nulle part",
+  "screen.ravecraft.sockets.inputs": "Entrées",
+  "screen.ravecraft.sockets.outputs": "Sorties",
+  "screen.ravecraft.sockets.socket_line": "%s : %s"
 }

@@ -13,11 +13,9 @@ import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -27,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * on the left (source tabs, search and tree) and the shared queue on the right. Its size follows the screen's (see
  * {@link SpeakerLayout}). It watches the speaker's state while open and closes when the server says it is gone or out of reach.
  */
-public final class SpeakerScreen extends Screen {
+public final class SpeakerScreen extends PopupScreen {
 	private static final int BAND_Y = 17;
 	private static final int CONTROLS_Y = 65;
 
@@ -44,8 +42,8 @@ public final class SpeakerScreen extends Screen {
 	private QueuePanel queue;
 	private Button clearButton;
 	private @Nullable SpeakerStatePayload shownState;
-	/** The {@code Folders…} popup while it is open; it then gets all the input. */
-	private @Nullable FoldersPopup folders;
+	/** The placed block the screen was opened from, which has a sockets button; null for a carried speaker. */
+	private final @Nullable BlockPos placed;
 
 	/**
 	 * The screen of speaker {@code speakerId}, titled {@code title}.
@@ -54,9 +52,12 @@ public final class SpeakerScreen extends Screen {
 	 * @param client the state of the client: the player's music library and screen preferences
 	 * @param speakerId the speaker
 	 * @param title the screen's title
+	 * @param placed the placed media player the screen was opened from, or null
 	 */
-	public SpeakerScreen(SessionParts session, ClientParts client, UUID speakerId, Component title) {
+	public SpeakerScreen(SessionParts session, ClientParts client, UUID speakerId, Component title,
+			@Nullable BlockPos placed) {
 		super(title);
+		this.placed = placed;
 		this.session = session;
 		this.client = client;
 		this.speakerId = speakerId;
@@ -82,7 +83,8 @@ public final class SpeakerScreen extends Screen {
 		top = (height - layout.height()) / 2;
 		addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId,
 				session.speakerStates(), fabric::colour));
-		controls = new ControlRow(left, top + CONTROLS_Y, layout.controlsWidth(), speakerId, this::addRenderableWidget);
+		controls = new ControlRow(left, top + CONTROLS_Y, layout.controlsWidth(), speakerId, this::addRenderableWidget,
+				placed == null ? null : this::openSockets);
 		library.build(layout, left, top, this::addRenderableWidget, this::openFolders);
 		var q = layout.queue();
 		queue = addRenderableWidget(new QueuePanel(left + q.x(), top + q.y(), q.w(), q.h(), speakerId));
@@ -93,27 +95,21 @@ public final class SpeakerScreen extends Screen {
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
 				.bounds(left + q.x() + q.w() - buttonW, top + layout.buttonsY(), buttonW, layout.buttonsHeight()).build());
 		shownState = null;
-		if (folders != null) {
-			folders.layout(width, height);
-		}
 		SpeakerStates.watch(speakerId, true);
 		tick();
 	}
 
 	/** Opens the {@code Folders…} popup, which reloads the library whenever the chosen folders change. */
 	public void openFolders() {
-		if (folders == null) {
-			clearFocus();
-			folders = new FoldersPopup(this, client.library(), this::reloadLibrary);
-			folders.layout(width, height);
+		if (!popupOpen()) {
+			openPopup(new FoldersPopup(this::closePopup, client.library(), this::reloadLibrary));
 		}
 	}
 
-	/** Closes the {@code Folders…} popup, back to the speaker screen. */
-	public void closeFolders() {
-		if (folders != null) {
-			folders.close();
-			folders = null;
+	/** Opens the sockets popup of the placed media player. */
+	private void openSockets() {
+		if (placed != null && !popupOpen()) {
+			openPopup(new SocketsPopup(this, placed, title, false));
 		}
 	}
 
@@ -135,13 +131,13 @@ public final class SpeakerScreen extends Screen {
 	@Override
 	public void removed() {
 		super.removed();
-		closeFolders();
 		library.close();
 		SpeakerStates.watch(speakerId, false);
 	}
 
 	@Override
 	public void tick() {
+		super.tick();
 		SpeakerStatePayload state = session.speakerStates().get(speakerId).orElse(null);
 		if (state != shownState) {
 			shownState = state;
@@ -154,77 +150,13 @@ public final class SpeakerScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (folders != null) {
-			// Escape closes the popup only; nothing reaches the screen underneath.
-			if (event.isEscape()) {
-				closeFolders();
-			} else {
-				folders.keyPressed(event);
-			}
-			return true;
-		}
 		if (super.keyPressed(event)) {
 			return true;
 		}
-		if (minecraft.options.keyInventory.matches(event) && !library.typing()) {
+		if (!popupOpen() && minecraft.options.keyInventory.matches(event) && !library.typing()) {
 			onClose();
 			return true;
 		}
-		return false;
-	}
-
-	@Override
-	public boolean keyReleased(KeyEvent event) {
-		if (folders != null) {
-			folders.keyReleased(event);
-			return true;
-		}
-		return super.keyReleased(event);
-	}
-
-	@Override
-	public boolean charTyped(CharacterEvent event) {
-		return folders != null || super.charTyped(event);
-	}
-
-	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (folders != null) {
-			folders.mouseClicked(event, doubleClick);
-			return true;
-		}
-		return super.mouseClicked(event, doubleClick);
-	}
-
-	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
-		if (folders != null) {
-			folders.mouseReleased(event);
-			return true;
-		}
-		return super.mouseReleased(event);
-	}
-
-	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (folders != null) {
-			folders.mouseDragged(event, dx, dy);
-			return true;
-		}
-		return super.mouseDragged(event, dx, dy);
-	}
-
-	@Override
-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		if (folders != null) {
-			folders.mouseScrolled(x, y, scrollX, scrollY);
-			return true;
-		}
-		return super.mouseScrolled(x, y, scrollX, scrollY);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
 		return false;
 	}
 
@@ -237,9 +169,6 @@ public final class SpeakerScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		// Under the popup, nothing is hovered.
-		int screenX = folders != null ? -1 : mouseX;
-		int screenY = folders != null ? -1 : mouseY;
 		var lib = layout.library();
 		var q = layout.queue();
 		graphics.text(font, SpeakerSprites.fit(font, title.getString(), layout.titleWidth()), left + 8, top + 6,
@@ -248,9 +177,6 @@ public final class SpeakerScreen extends Screen {
 				top + lib.y() - 10, SpeakerSprites.LABEL, false);
 		graphics.text(font, Component.translatable(SpeakerSprites.KEY + "queue"), left + q.x() + 1,
 				top + layout.queueLabelY(), SpeakerSprites.LABEL, false);
-		super.extractRenderState(graphics, screenX, screenY, a);
-		if (folders != null) {
-			folders.extract(graphics, mouseX, mouseY, a);
-		}
+		super.extractRenderState(graphics, mouseX, mouseY, a);
 	}
 }

@@ -1,0 +1,184 @@
+"""The compact and touring amplifiers and the passive crossover icon: block textures, icons and, with
+`python tools/textures/amplifiers.py`, the block models and their Blockbench sources. All original; the user picked
+each design from rendered proposals (compact: level meters; touring: copper face with handles; crossover: two coils).
+Both amps are 8 pixels high, so that two fit in one block of a future rack."""
+from __future__ import annotations
+
+from block_model import Face, Model, img, pack, padded, put, write_model, write_source
+from linked_speakers import (BLUE, COPPER, COPPER_L, EQ_LOGO, LED_DARK, LED_LIT, ORANGE, SCREEN, SCREEN_EDGE,
+                             STEEL, eq_color, front, knob, rubber, socket, steel)
+import machine_parts
+
+H = 8
+COPPER_D = (150, 82, 50)
+# The front states: power, signal A, signal B. A signal only lights on a powered amp.
+STATES = {"": (False, False, False), "_on": (True, False, False), "_on_a": (True, True, False),
+          "_on_b": (True, False, True), "_on_ab": (True, True, True)}
+# Rear sockets, texture x of their left column on the 8 px rear: inputs A, B on steel, outputs A, B on copper.
+SOCKETS_X, SOCKET_Y = (1, 5, 9, 13), 3
+
+
+def top():
+    """The top: two vent slots and the equaliser logo, like the media player's."""
+    up = rubber(16, 13, 12)
+    for y in range(2, 6, 2):
+        for x in range(4, 12):
+            put(up, x, y, (16, 17, 20))
+    for y, row in enumerate(EQ_LOGO):
+        for x, c in enumerate(row):
+            if c == "#":
+                put(up, 4 + x, 7 + y, eq_color(x, y))
+    return up.rotate(180)
+
+
+def rear():
+    """Inputs A and B on a plain steel plate, outputs A and B on a copper-edged one; a dot tells A (orange) from B
+    (blue)."""
+    i = rubber(16, H, 4)
+    for x0, power in ((1, False), (9, True)):
+        for yy in range(5):
+            for xx in range(7):
+                edge = power and (yy in (0, 4) or xx in (0, 6))
+                put(i, x0 + xx, 2 + yy, COPPER if edge else STEEL[2] if yy == 0 else STEEL[0])
+    for k, x in enumerate(SOCKETS_X):
+        socket(i, x, SOCKET_Y)
+        put(i, x + 1, 1, ORANGE if k % 2 == 0 else BLUE)
+    return i
+
+
+def meters(f, state, x_a, x_b, w, bars):
+    """One level meter per output, its bars lit in the tester colour while that output carries a signal."""
+    for x0, c, on in ((x_a, ORANGE, state[1]), (x_b, BLUE, state[2])):
+        for y in range(4):
+            for x in range(w):
+                put(f, x0 + x, 1 + y, SCREEN_EDGE if y == 0 or x == 0 else SCREEN)
+        for k, level in enumerate(bars if on else ()):
+            for d in range(level):
+                put(f, x0 + 1 + 2 * k, 3 - d, c)
+
+
+def body(face):
+    m = Model()
+    m.cube([0, 0, 2], [16, H, 15], rubber, north=Face(face, "front"), up=top(), south=Face(rear(), "rear"))
+    return m
+
+
+def knob_at(m, tx, ty):
+    """A knob over front texture pixel (tx, ty): the front is mirrored against the model's x."""
+    knob(m, 16 - tx - 2, H - ty - 2, 2)
+
+
+def compact_amplifier(state=STATES[""]):
+    """Rubber face, two level meters, a gain knob under each, the power LED between them."""
+    f = rubber(16, H, 2)
+    meters(f, state, 1, 9, 6, (2, 3, 1))
+    put(f, 7, 1, LED_LIT if state[0] else LED_DARK)
+    m = body(f)
+    knob_at(m, 3, 5)
+    knob_at(m, 10, 5)
+    return m
+
+
+def copper_plate(w, h):
+    i = img(w, h)
+    for y in range(h):
+        for x in range(w):
+            put(i, x, y, COPPER_L if y == 0 or x == 0 else COPPER_D if y == h - 1 or x == w - 1 else COPPER)
+    return i
+
+
+def handles(m):
+    """Two steel rack handles standing out of the face."""
+    for x in (0.2, 14.6):
+        m.cube([x, 1, 0.6], [x + 1.2, H - 1, 1.2], steel)
+        m.cube([x, 1, 1.2], [x + 1.2, 2, 2], steel)
+        m.cube([x, H - 2, 1.2], [x + 1.2, H - 1, 2], steel)
+
+
+def touring_amplifier(state=STATES[""]):
+    """Copper face, two level meters, two power LEDs, steel handles."""
+    f = copper_plate(16, H)
+    meters(f, state, 2, 9, 5, (2, 3))
+    for x in (7, 8):
+        put(f, x, 1, LED_LIT if state[0] else LED_DARK)
+    m = body(f)
+    handles(m)
+    knob_at(m, 4, 5)
+    knob_at(m, 10, 5)
+    return m
+
+
+AMPS = {"compact_amplifier": compact_amplifier, "touring_amplifier": touring_amplifier}
+
+
+def icon(shape, state):
+    """The flat inventory icon: the amp's face."""
+    i = img(16, 16)
+    i.alpha_composite(front(shape(state)).crop((0, 16 - H, 16, 16)), (0, 4))
+    return i
+
+
+CU = [(132, 64, 42), (160, 82, 54), (188, 102, 68), (214, 126, 86), (236, 154, 110)]
+CAP = [(46, 62, 120), (62, 82, 150), (92, 118, 190), (140, 160, 220)]
+CERAMIC = [(200, 166, 90), (234, 210, 140)]
+
+
+def coil(i, cx, cy, r):
+    """A copper toroid, lit from the top left, its hole showing the board."""
+    for y in range(16):
+        for x in range(16):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** .5
+            if r - 1.6 <= d <= r + .4:
+                lit = (cx - x) + (cy - y)
+                put(i, x, y, CU[4] if lit > 2 else CU[3] if lit > 0 else CU[1] if lit > -2 else CU[0])
+            elif d < .8:
+                put(i, x, y, (10, 36, 20))
+
+
+def passive_crossover():
+    """Two coils, a resistor and a capacitor on the circuit board."""
+    i = machine_parts.ITEMS["circuit_board"]()
+    coil(i, 5, 5, 3)
+    coil(i, 10, 10, 3)
+    for x in range(10, 14):
+        put(i, x, 3, CERAMIC[x % 2 == 0])
+    put(i, 12, 3, (180, 40, 30))
+    for y in range(3):
+        put(i, 2, 10 + y, CAP[3] if y == 0 else CAP[2])
+        put(i, 3, 10 + y, CAP[1] if y else CAP[2])
+        put(i, 4, 10 + y, CAP[0])
+    return i
+
+
+def block_textures():
+    out = {}
+    for name, shape in AMPS.items():
+        out[name] = lambda s=shape: pack([s()], rubber)[0]
+        out[f"{name}_rear"] = lambda s=shape: padded(s().named()["rear"])
+        for suffix, state in STATES.items():
+            out[f"{name}_front{suffix}"] = lambda s=shape, st=state: padded(s(st).named()["front"])
+    return out
+
+
+def icons():
+    out = {"passive_crossover": passive_crossover}
+    for name, shape in AMPS.items():
+        out[name] = lambda s=shape: icon(s, STATES[""])
+        out[f"{name}_on"] = lambda s=shape: icon(s, STATES["_on"])
+    return out
+
+
+BLOCKS = block_textures()
+ITEMS = icons()
+
+
+def main():
+    for name, shape in AMPS.items():
+        sheet, spots = pack([shape()], rubber)
+        write_model(name, "", shape(), spots)
+        write_source(name, shape(), spots, {"sheet": sheet} | {k: padded(i) for k, i in shape().named().items()})
+    print("wrote the models of", ", ".join(AMPS))
+
+
+if __name__ == "__main__":
+    main()

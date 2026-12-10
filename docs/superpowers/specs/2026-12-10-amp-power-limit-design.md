@@ -71,7 +71,7 @@ demande (W) = Σ puissance des enceintes qui sonnent derrière ce canal × 10^(g
 ## 5. Le son (client)
 
 - `StreamOutputsPayload.Output` gagne un champ `drive` (float) : le taux du canal qui alimente l'enceinte, 0 pour une enceinte active branchée au lecteur.
-- `RenderOutput` applique, après l'égaliseur, un écrêtage doux quand `drive > 1` : le signal est poussé de `drive` puis passé dans une courbe douce (tanh), puis ramené pour que le niveau perçu ne monte plus. Plus `drive` est grand, plus ça grésille.
+- `RenderOutput` applique, après l'égaliseur, un écrêtage doux quand `drive > 1` : le signal est poussé fort (`1 + 12 × (drive − 1)`, soit ×2,2 à 10 % de surcharge) puis passé dans une courbe douce (tanh), mise à l'échelle pour que la pleine échelle reste la pleine échelle : les passages calmes remontent et les crêtes s'écrasent, ce qui s'entend dès la zone orange. Plus `drive` est grand, plus ça grésille.
 - La courbe d'écrêtage est une fonction pure dans `core.acoustics` (testée : identité à `drive ≤ 1`, sortie bornée, distorsion croissante).
 
 ## 6. Ce qu'on voit

@@ -195,6 +195,16 @@ class CableGraphTest {
 	}
 
 	@Test
+	void anAmpListsItsOutputCables() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		link(0, 0, player(), 2, 0, amp);
+		link(2, 2, amp, 4, 0, speaker());
+		link(2, 3, amp, 6, 0, speaker());
+		assertEquals(3, graph.segments(at(2)).size());
+		assertEquals(3, graph.moves().remove(at(2)).drops().size(), "breaking it drops its output cables too");
+	}
+
+	@Test
 	void anAmpOffersItsFourSockets() {
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
 		link(0, 0, player(), 2, 0, amp);

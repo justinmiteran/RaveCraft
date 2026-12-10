@@ -240,7 +240,7 @@ public final class NetworkSelections {
 		List<NetworkView.Entry> devices = snapshot.devices().stream()
 				.map(node -> new NetworkView.Entry(CableDevice.blockPos(node.pos()),
 						NetworkNames.key(player.level(), node.pos(), node.device()), node.rank(),
-						node.device().isPlayer(), node.place()))
+						node.device().isPlayer(), node.place(), node.device() instanceof Device.Amplifier, node.mute()))
 				.toList();
 		notices.networkView(player, new NetworkView(devices, snapshot.wires(), snapshot.summary()));
 	}

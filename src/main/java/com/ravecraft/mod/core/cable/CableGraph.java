@@ -135,9 +135,11 @@ public final class CableGraph {
 	 * @return its cables, socket 0 first
 	 */
 	public List<Segment> segments(DevicePos pos) {
-		List<Segment> found = new ArrayList<>();
-		at(new SocketRef(pos, 0)).ifPresent(found::add);
-		at(new SocketRef(pos, 1)).ifPresent(found::add);
+		int sockets = device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
+		List<Segment> found = new ArrayList<>(sockets);
+		for (int socket = 0; socket < sockets; socket++) {
+			at(new SocketRef(pos, socket)).ifPresent(found::add);
+		}
 		return found;
 	}
 

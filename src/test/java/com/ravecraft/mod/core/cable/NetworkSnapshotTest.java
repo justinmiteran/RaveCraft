@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +58,50 @@ class NetworkSnapshotTest {
 
 	private static int points(NetworkSnapshot snapshot) {
 		return snapshot.wires().stream().mapToInt(NetworkSnapshot.Wire::points).sum();
+	}
+
+	private static Device top() {
+		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
+	}
+
+	private static Device amp(AmpMode mode) {
+		return Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT.withMode(mode));
+	}
+
+	private static NetworkSnapshot.Node node(NetworkSnapshot snapshot, DevicePos pos) {
+		return snapshot.devices().stream().filter(n -> n.pos().equals(pos)).findFirst().orElseThrow();
+	}
+
+	@Test
+	void aTopWithoutAmpIsMutedNoAmp() {
+		CableGraph graph = SavedCables.restore(Map.of(P, player(), A, top()), List.of(link(P, 0, A, 0)));
+		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, A).orElseThrow();
+		assertEquals(Mute.NO_AMP, node(snapshot, A).mute());
+		assertEquals(NetworkSnapshot.NO_RANK, node(snapshot, A).rank());
+		assertEquals(1, snapshot.summary().muted());
+	}
+
+	@Test
+	void ampsDoNotTakeARank() {
+		CableGraph graph = SavedCables.restore(Map.of(P, player(), A, amp(AmpMode.STEREO), B, top(), C, top()),
+				List.of(link(P, 0, A, 0), link(A, 2, B, 0), link(B, 1, C, 0)));
+		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, P).orElseThrow();
+		assertEquals(Map.of(P, NetworkSnapshot.NO_RANK, A, NetworkSnapshot.NO_RANK, B, 1, C, 2), ranks(snapshot));
+		assertEquals(new ChainPlace(1, 1), node(snapshot, B).place());
+		assertEquals(new ChainPlace(1, 2), node(snapshot, C).place());
+		assertEquals(Mute.NONE, node(snapshot, A).mute());
+		assertEquals(1, snapshot.summary().amps());
+		assertEquals(2, snapshot.summary().speakers());
+		assertEquals(0, snapshot.summary().muted());
+	}
+
+	@Test
+	void parallelOutputBCarriesTheLetterOfInputA() {
+		CableGraph graph = SavedCables.restore(Map.of(P, player(), A, amp(AmpMode.PARALLEL), B, top(), C, top()),
+				List.of(link(P, 0, A, 0), link(A, 2, B, 0), link(A, 3, C, 0)));
+		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, P).orElseThrow();
+		assertEquals(1, node(snapshot, B).place().output());
+		assertEquals(1, node(snapshot, C).place().output());
 	}
 
 	@Test

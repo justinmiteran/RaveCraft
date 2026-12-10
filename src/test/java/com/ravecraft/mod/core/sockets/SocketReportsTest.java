@@ -259,11 +259,11 @@ class SocketReportsTest {
 	}
 
 	@Test
-	void subPlaysMono() {
+	void passiveSubPlaysItsChannel() {
 		playerIntoInputA(AmpSettings.DEFAULT);
 		speaker(4, SpeakerKind.RUBBER_SUB);
 		cable(AMP, 2, at(4), 0);
-		assertEquals(Channel.MONO, line(AMP, true, 2).channel());
+		assertEquals(Channel.LEFT, line(AMP, true, 2).channel());
 	}
 
 	@Test

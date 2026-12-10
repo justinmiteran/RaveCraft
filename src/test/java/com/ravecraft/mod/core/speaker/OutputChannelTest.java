@@ -12,8 +12,8 @@ class OutputChannelTest {
 		assertEquals(OutputChannel.BOTH, OutputChannel.of(ChannelLayout.MONO, 1, SpeakerKind.MOLDED_TOP));
 		assertEquals(OutputChannel.LEFT, OutputChannel.of(ChannelLayout.STEREO, 0, SpeakerKind.RUBBER_TOP));
 		assertEquals(OutputChannel.RIGHT, OutputChannel.of(ChannelLayout.STEREO, 1, SpeakerKind.MOLDED_TOP));
-		assertEquals(OutputChannel.BOTH, OutputChannel.of(ChannelLayout.STEREO, 0, SpeakerKind.RUBBER_SUB));
-		assertEquals(OutputChannel.BOTH, OutputChannel.of(ChannelLayout.STEREO, 1, SpeakerKind.MOLDED_SUB));
+		assertEquals(OutputChannel.LEFT, OutputChannel.of(ChannelLayout.STEREO, 0, SpeakerKind.RUBBER_SUB));
+		assertEquals(OutputChannel.RIGHT, OutputChannel.of(ChannelLayout.STEREO, 1, SpeakerKind.MOLDED_SUB));
 		assertEquals(OutputChannel.BOTH, OutputChannel.of(ChannelLayout.STEREO, 0, SpeakerKind.PORTABLE));
 		assertEquals(OutputChannel.BOTH, OutputChannel.of(ChannelLayout.STEREO, 0, SpeakerKind.PARTY));
 	}

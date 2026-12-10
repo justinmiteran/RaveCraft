@@ -117,13 +117,18 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		MultiVariant monoOff = BlockModelGenerators.plainVariant(mono.createWithSuffix(player, "_mono",
 				rearMono.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(player, "_front")),
 				generators.modelOutput));
-		MultiVariant monoOn = BlockModelGenerators.plainVariant(mono.createWithSuffix(player, "_mono_on",
-				rearMono.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(player, "_front_on")),
-				generators.modelOutput));
+		MultiVariant monoOn = monoFront(mono, player, "_on", rearMono, generators);
+		MultiVariant playing = BlockModelGenerators.plainVariant(new ModelTemplate(Optional.of(off), Optional.empty(),
+				TextureSlot.FRONT).createWithSuffix(player, "_playing", new TextureMapping().put(TextureSlot.FRONT,
+				TextureMapping.getBlockTexture(player, "_front_playing")), generators.modelOutput));
+		MultiVariant monoPlaying = monoFront(mono, player, "_playing", rearMono, generators);
+		MultiVariant dark = BlockModelGenerators.plainVariant(off);
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(player)
-				.with(PropertyDispatch.initial(SpeakerBlock.POWERED, MediaPlayerBlock.STEREO)
-						.select(true, true, on).select(false, true, BlockModelGenerators.plainVariant(off))
-						.select(true, false, monoOn).select(false, false, monoOff))
+				.with(PropertyDispatch.initial(SpeakerBlock.POWERED, MediaPlayerBlock.STEREO, MediaPlayerBlock.PLAYING)
+						.select(true, true, false, on).select(true, true, true, playing)
+						.select(true, false, false, monoOn).select(true, false, true, monoPlaying)
+						.select(false, true, false, dark).select(false, true, true, dark)
+						.select(false, false, false, monoOff).select(false, false, true, monoOff))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item item = player.asItem();
 		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
@@ -132,6 +137,14 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				ItemModelUtils.when(ItemDisplayContext.GUI, powered(
 						ItemModelUtils.plainModel(plainIcon(item, "_on", generators)),
 						ItemModelUtils.plainModel(plainIcon(item, "", generators))))));
+	}
+
+	/** The mono media player model whose front is {@code <player>_front<suffix>}. */
+	private static MultiVariant monoFront(ModelTemplate mono, Block player, String suffix, TextureMapping rearMono,
+			BlockModelGenerators generators) {
+		return BlockModelGenerators.plainVariant(mono.createWithSuffix(player, "_mono" + suffix,
+				rearMono.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(player, "_front" + suffix)),
+				generators.modelOutput));
 	}
 
 	/** A flat icon of one layer, {@code <item><suffix>}. */

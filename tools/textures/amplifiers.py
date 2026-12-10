@@ -5,8 +5,8 @@ Both amps are 8 pixels high, so that two fit in one block of a future rack."""
 from __future__ import annotations
 
 from block_model import Face, Model, img, pack, padded, put, write_model, write_source
-from linked_speakers import (BLUE, COPPER, COPPER_L, EQ_LOGO, LED_DARK, LED_LIT, ORANGE, SCREEN, SCREEN_EDGE,
-                             STEEL, eq_color, front, knob, rubber, socket, steel)
+from linked_speakers import (BLUE, FRAMES, FRAMETIME, COPPER, COPPER_L, EQ_LOGO, LED_DARK, LED_LIT, ORANGE, SCREEN, SCREEN_EDGE,
+                             STEEL, bouncing_bars, eq_color, front, knob, rubber, socket, steel)
 import machine_parts
 
 H = 8
@@ -51,15 +51,14 @@ def rear(mode="stereo"):
     return i
 
 
-def meters(f, state, x_a, x_b, w, bars):
-    """One level meter per output, its bars lit in the tester colour while that output carries a signal."""
-    for x0, c, on in ((x_a, ORANGE, state[1]), (x_b, BLUE, state[2])):
+def meters(f, state, x_a, x_b, w, bars, frame):
+    """One level meter per output, its bars bouncing in the tester colour while that output carries a signal."""
+    for channel, (x0, c, on) in enumerate(((x_a, ORANGE, state[1]), (x_b, BLUE, state[2]))):
         for y in range(4):
             for x in range(w):
                 put(f, x0 + x, 1 + y, SCREEN_EDGE if y == 0 or x == 0 else SCREEN)
-        for k, level in enumerate(bars if on else ()):
-            for d in range(level):
-                put(f, x0 + 1 + 2 * k, 3 - d, c)
+        if on:
+            bouncing_bars(f, frame, x0 + 1, 4, bars, 3, c, channel)
 
 
 def body(face):
@@ -82,10 +81,10 @@ def knob_at(m, tx, ty):
     knob(m, 16 - tx - 2, H - ty - 2, 2)
 
 
-def compact_amplifier(state=STATES[""]):
+def compact_amplifier(state=STATES[""], frame=0):
     """Rubber face, two level meters, a gain knob under each, the power LED between them."""
     f = rubber(16, H, 2)
-    meters(f, state, 1, 9, 6, (2, 3, 1))
+    meters(f, state, 1, 9, 6, 3, frame)
     put(f, 7, 1, LED_LIT if state[0] else LED_DARK)
     m = body(f)
     knob_at(m, 3, 5)
@@ -109,10 +108,10 @@ def handles(m):
         m.cube([x, H - 2, 1.2], [x + 1.2, H - 1, 2], steel)
 
 
-def touring_amplifier(state=STATES[""]):
+def touring_amplifier(state=STATES[""], frame=0):
     """Copper face, two level meters, two power LEDs, steel handles."""
     f = copper_plate(16, H)
-    meters(f, state, 2, 9, 5, (2, 3))
+    meters(f, state, 2, 9, 5, 2, frame)
     for x in (7, 8):
         put(f, x, 1, LED_LIT if state[0] else LED_DARK)
     m = body(f)
@@ -171,8 +170,18 @@ def block_textures():
         for mode in MODE_DOTS:
             suffix = "" if mode == "stereo" else f"_{mode}"
             out[f"{name}_rear{suffix}"] = lambda m=mode: padded(rear(m))
-        for suffix, state in STATES.items():
-            out[f"{name}_front{suffix}"] = lambda s=shape, st=state: padded(s(st).named()["front"])
+        for suffix in ("", "_on"):
+            out[f"{name}_front{suffix}"] = lambda s=shape, st=STATES[suffix]: padded(s(st).named()["front"])
+    return out
+
+
+def animated_fronts():
+    """The fronts with a signal: their bars only ever show while a track plays, so they always bounce."""
+    out = {}
+    for name, shape in AMPS.items():
+        for suffix in ("_on_a", "_on_b", "_on_ab"):
+            out[f"{name}_front{suffix}"] = (lambda s=shape, st=STATES[suffix]:
+                                            [padded(s(st, t).named()["front"]) for t in range(FRAMES)], FRAMETIME)
     return out
 
 
@@ -185,6 +194,7 @@ def icons():
 
 
 BLOCKS = block_textures()
+ANIMATED = animated_fronts()
 ITEMS = icons()
 
 

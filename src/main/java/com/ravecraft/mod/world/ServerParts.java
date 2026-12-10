@@ -11,7 +11,7 @@ import net.minecraft.server.MinecraftServer;
 public final class ServerParts {
 	private final AudioParts audio;
 	private final CableParts cables;
-	private final AcousticConfig acoustics = new AcousticConfig();
+	private final AcousticConfig acoustics;
 
 	/**
 	 * Builds the state of {@code server}.
@@ -23,6 +23,7 @@ public final class ServerParts {
 	public ServerParts(MinecraftServer server, AudioNotices audioNotices, CableNotices cableNotices) {
 		this.audio = new AudioParts(server, audioNotices);
 		this.cables = new CableParts(server, cableNotices);
+		this.acoustics = new AcousticConfig(cables::acousticsChanged);
 	}
 
 	/**

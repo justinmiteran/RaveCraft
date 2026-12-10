@@ -112,8 +112,8 @@ public class AmplifierScreen extends PopupScreen {
 		if (!settings.on() || state == null || !state.hasProperty(AmplifierBlock.LED_A)) {
 			return false;
 		}
-		return GainScale.fed(settings.mode(), channel, state.getValue(AmplifierBlock.LED_A).sounds(),
-				state.getValue(AmplifierBlock.LED_B).sounds());
+		return GainScale.fed(settings.mode(), channel, state.getValue(AmplifierBlock.LED_A).light().sounds(),
+				state.getValue(AmplifierBlock.LED_B).light().sounds());
 	}
 
 	@Override

@@ -1,10 +1,10 @@
 package com.ravecraft.mod.block;
 
-import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.amp.AmpLight;
 import java.util.Locale;
 import net.minecraft.util.StringRepresentable;
 
-/** What the LED of an amplifier channel shows: nothing, a signal, clipping or a tripped protection. */
+/** The block state value of an amplifier channel's LED, one per {@link AmpLight}. */
 public enum AmpLed implements StringRepresentable {
 	OFF,
 	SIGNAL,
@@ -12,31 +12,22 @@ public enum AmpLed implements StringRepresentable {
 	PROTECT;
 
 	/**
-	 * The LED of a channel.
+	 * The block state value that shows {@code light}.
 	 *
-	 * @param on whether the amplifier is on
-	 * @param state how hard the channel is driven
-	 * @param signal whether the channel's input gets a playing signal
-	 * @return what the LED shows
+	 * @param light what the LED shows
+	 * @return its value
 	 */
-	public static AmpLed of(boolean on, LoadState state, boolean signal) {
-		if (!on) {
-			return OFF;
-		}
-		return switch (state) {
-			case PROTECTED -> PROTECT;
-			case CLIPPING -> CLIP;
-			case NORMAL -> signal ? SIGNAL : OFF;
-		};
+	public static AmpLed of(AmpLight light) {
+		return values()[light.ordinal()];
 	}
 
 	/**
-	 * Whether the channel's input gets a signal that goes through: a signal or clipping.
+	 * What this value shows.
 	 *
-	 * @return true for {@link #SIGNAL} and {@link #CLIP}
+	 * @return its light
 	 */
-	public boolean sounds() {
-		return this == SIGNAL || this == CLIP;
+	public AmpLight light() {
+		return AmpLight.values()[ordinal()];
 	}
 
 	/**

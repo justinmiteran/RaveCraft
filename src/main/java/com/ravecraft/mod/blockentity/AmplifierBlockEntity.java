@@ -2,6 +2,7 @@ package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
+import com.ravecraft.mod.core.amp.AmpLight;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.AmpTrips;
@@ -133,8 +134,11 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	 * @return the state to show
 	 */
 	public BlockState showingLeds(BlockState state, boolean signalA, boolean signalB) {
-		return state.setValue(AmplifierBlock.LED_A, AmpLed.of(settings.on(), load(0).state(), signalA))
-				.setValue(AmplifierBlock.LED_B, AmpLed.of(settings.on(), load(1).state(), signalB));
+		return state.setValue(AmplifierBlock.LED_A, led(0, signalA)).setValue(AmplifierBlock.LED_B, led(1, signalB));
+	}
+
+	private AmpLed led(int channel, boolean signal) {
+		return AmpLed.of(AmpLight.of(settings.on(), trips, channel, load(channel).state(), signal));
 	}
 
 	/** Saves the settings and trips, shows them on the block, sends them to the clients and to the cables. */

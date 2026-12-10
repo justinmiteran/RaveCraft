@@ -4,14 +4,19 @@ import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.config.AcousticConfig;
+import com.ravecraft.mod.core.acoustics.DeviceProfile;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.amp.PowerLoad;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.world.cable.AmpTripService;
@@ -25,6 +30,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -39,13 +45,18 @@ public class AmpPowerGameTest {
 
 	/** A playing player, the amp, and {@code tops} rubber tops chained on its output A. */
 	private static ServerPlayer chain(GameTestHelper h, int tops) {
+		return chain(h, ModBlocks.RUBBER_TOP, tops);
+	}
+
+	/** A playing player, the amp, and {@code tops} speakers {@code block} chained on its output A. */
+	private static ServerPlayer chain(GameTestHelper h, Block block, int tops) {
 		UUID id = StreamOutputsGameTest.poweredPlayer(h);
 		LinkedSpeakerGameTest.place(h, AmpBlocks.COMPACT, AMP);
 		CableNetworkGameTest.link(h, PLAYER, 0, AMP, 0, Segment.NO_COLOR);
 		BlockPos from = AMP;
 		int socket = 2;
 		for (BlockPos top : TOPS.subList(0, tops)) {
-			LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, top);
+			LinkedSpeakerGameTest.place(h, block, top);
 			CableNetworkGameTest.link(h, from, socket, top, 0, Segment.NO_COLOR);
 			from = top;
 			socket = 1;
@@ -146,5 +157,35 @@ public class AmpPowerGameTest {
 			h.assertFalse(trips.watches(h.getLevel(), h.absolutePos(AMP)), "no countdown left for a broken amp");
 			finish(h, owner);
 		});
+	}
+
+	/**
+	 * Molded tops (100 W, used by no other amp test): three are 300 W, then 600 W once the server doubles them.
+	 *
+	 * @param h the test
+	 */
+	@GameTest(maxTicks = 40)
+	public void acousticSettingsRecomputeTheLoads(GameTestHelper h) {
+		ServerPlayer owner = chain(h, ModBlocks.MOLDED_TOP, 3);
+		AcousticConfig config = AcousticConfig.of(h.getLevel().getServer());
+		AcousticSettings defaults = config.get();
+		h.runAfterDelay(SETTLE, () -> {
+			h.assertValueEqual(amp(h).load(0).state(), LoadState.NORMAL, "300 W on 400 W");
+			DeviceProfile molded = defaults.profile(SpeakerKind.MOLDED_TOP);
+			config.set(withProfile(defaults, new DeviceProfile(2 * molded.powerWatts(), molded.sensitivityDb(),
+					molded.bassCutDb(), molded.bassCutHz(), molded.lowCutHz(), molded.highCutHz())));
+		});
+		h.runAfterDelay(2 * SETTLE, () -> {
+			ChannelLoad load = amp(h).load(0);
+			config.set(defaults);
+			h.assertValueEqual(load.state(), LoadState.CLIPPING, "600 W on 400 W");
+			finish(h, owner);
+		});
+	}
+
+	private static AcousticSettings withProfile(AcousticSettings s, DeviceProfile molded) {
+		return new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(), s.maxRange(),
+				s.referenceLevelDb(), s.profiles().with(SpeakerKind.MOLDED_TOP, molded), s.occlusion(), s.reverb(),
+				s.cables());
 	}
 }

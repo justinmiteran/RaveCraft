@@ -1,0 +1,254 @@
+package com.ravecraft.mod.core.sockets;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.cable.CableGraph;
+import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Facing4;
+import com.ravecraft.mod.core.cable.Flow;
+import com.ravecraft.mod.core.cable.SavedCables;
+import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+class SocketReportsTest {
+	private static final DevicePos PLAYER = at(0);
+	private static final DevicePos AMP = at(2);
+	private static final int RED = 0xFFB02E26;
+
+	private final Map<DevicePos, Device> devices = new HashMap<>();
+	private final List<Segment> segments = new ArrayList<>();
+
+	private static DevicePos at(int x) {
+		return new DevicePos(x, 0, 0);
+	}
+
+	private static AmpSettings mode(AmpMode mode) {
+		return new AmpSettings(true, mode, AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN);
+	}
+
+	private void player() {
+		devices.put(PLAYER, Device.player(Facing4.NORTH, true));
+	}
+
+	private void amp(AmpSettings settings) {
+		devices.put(AMP, Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, settings));
+	}
+
+	private void speaker(int x, SpeakerKind kind) {
+		devices.put(at(x), Device.speaker(kind, Facing4.NORTH));
+	}
+
+	private void cable(DevicePos a, int sa, DevicePos b, int sb) {
+		segments.add(new Segment(new SocketRef(a, sa), new SocketRef(b, sb), RED));
+	}
+
+	private SocketReport report(DevicePos pos, boolean stereo) {
+		CableGraph graph = SavedCables.restore(devices, segments);
+		Flow flow = graph.systems().playerOf(pos).map(graph.systems()::flow)
+				.orElse(new Flow(List.of(), Map.of(), Map.of()));
+		return SocketReports.of(graph, flow, pos, devices.get(pos), stereo).orElseThrow();
+	}
+
+	private SocketLine line(DevicePos pos, boolean stereo, int socket) {
+		return report(pos, stereo).lines().get(socket);
+	}
+
+	/** Player outputs into amp input A only. */
+	private void playerIntoInputA(AmpSettings settings) {
+		player();
+		amp(settings);
+		cable(PLAYER, 0, AMP, 0);
+	}
+
+	@Test
+	void freeSocketHasNoPeer() {
+		amp(AmpSettings.DEFAULT);
+		SocketReport report = report(AMP, true);
+		assertEquals(Setting.STEREO, report.setting());
+		assertEquals(4, report.lines().size());
+		for (SocketLine line : report.lines()) {
+			assertInstanceOf(Peer.Free.class, line.peer());
+			assertFalse(line.lit());
+			assertEquals(List.of(), line.warnings());
+		}
+	}
+
+	@Test
+	void ampInputShowsThePlayerAndItsSide() {
+		playerIntoInputA(AmpSettings.DEFAULT);
+		SocketLine line = line(AMP, true, 0);
+		assertTrue(line.lit());
+		assertEquals(Channel.LEFT, line.channel());
+		Peer.Linked peer = assertInstanceOf(Peer.Linked.class, line.peer());
+		assertEquals(PeerKind.PLAYER, peer.kind());
+		assertEquals(1, peer.lengthBlocks());
+		assertEquals(RED, peer.color());
+		assertEquals(Compass.WEST, peer.direction());
+	}
+
+	@Test
+	void parallelOutputsCarryInputA() {
+		playerIntoInputA(mode(AmpMode.PARALLEL));
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 2, at(4), 0);
+		cable(AMP, 3, at(6), 0);
+		SocketReport report = report(AMP, true);
+		assertEquals(Setting.PARALLEL, report.setting());
+		for (int socket = 2; socket < 4; socket++) {
+			assertTrue(report.lines().get(socket).lit());
+			assertEquals(Channel.LEFT, report.lines().get(socket).channel());
+		}
+	}
+
+	@Test
+	void ignoredInputWarns() {
+		for (AmpMode mode : List.of(AmpMode.PARALLEL, AmpMode.BRIDGED)) {
+			devices.clear();
+			segments.clear();
+			playerIntoInputA(mode(mode));
+			cable(PLAYER, 1, AMP, 1);
+			assertEquals(List.of(SocketWarning.IGNORED_INPUT), line(AMP, true, 1).warnings());
+		}
+	}
+
+	@Test
+	void bridgedOutputBIsCut() {
+		playerIntoInputA(mode(AmpMode.BRIDGED));
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 3, at(6), 0);
+		assertTrue(line(AMP, true, 3).warnings().contains(SocketWarning.CUT_OUTPUT));
+	}
+
+	@Test
+	void ampOffWarnsOnCabledOutputs() {
+		playerIntoInputA(new AmpSettings(false, AmpMode.STEREO, AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN));
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 2, at(4), 0);
+		assertTrue(line(AMP, true, 2).warnings().contains(SocketWarning.AMP_OFF));
+		assertEquals(List.of(), line(AMP, true, 3).warnings());
+	}
+
+	@Test
+	void channelOffWarns() {
+		playerIntoInputA(new AmpSettings(true, AmpMode.PARALLEL, AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF));
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 3, at(6), 0);
+		SocketLine line = line(AMP, true, 3);
+		assertEquals(List.of(SocketWarning.CHANNEL_OFF), line.warnings());
+		assertFalse(line.lit());
+	}
+
+	@Test
+	void activeSpeakerOnAmpWarns() {
+		playerIntoInputA(AmpSettings.DEFAULT);
+		speaker(4, SpeakerKind.BOOKSHELF);
+		cable(AMP, 2, at(4), 0);
+		SocketLine line = line(AMP, true, 2);
+		assertEquals(List.of(SocketWarning.ACTIVE_ON_AMP), line.warnings());
+		assertEquals(PeerKind.HOME, ((Peer.Linked) line.peer()).kind());
+	}
+
+	@Test
+	void passiveSpeakerOnPlayerWarns() {
+		player();
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		cable(PLAYER, 0, at(4), 0);
+		assertEquals(List.of(SocketWarning.PASSIVE_ON_PLAYER), line(PLAYER, false, 0).warnings());
+	}
+
+	@Test
+	void fedTwiceWarns() {
+		playerIntoInputA(mode(AmpMode.PARALLEL));
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 2, at(4), 0);
+		cable(AMP, 3, at(4), 1);
+		assertTrue(line(AMP, true, 2).warnings().contains(SocketWarning.FED_TWICE));
+		assertTrue(line(AMP, true, 3).warnings().contains(SocketWarning.FED_TWICE));
+	}
+
+	@Test
+	void stereoSideMissingWarns() {
+		player();
+		speaker(4, SpeakerKind.BOOKSHELF);
+		cable(PLAYER, 0, at(4), 0);
+		assertEquals(List.of(SocketWarning.SIDE_MISSING), line(PLAYER, true, 1).warnings());
+		assertEquals(List.of(), line(PLAYER, true, 0).warnings());
+		assertEquals(List.of(), line(PLAYER, false, 1).warnings());
+	}
+
+	@Test
+	void chainCountsSpeakers() {
+		playerIntoInputA(AmpSettings.DEFAULT);
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		speaker(8, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 2, at(4), 0);
+		cable(at(4), 1, at(6), 0);
+		cable(at(6), 1, at(8), 0);
+		Peer.Linked peer = (Peer.Linked) line(AMP, true, 2).peer();
+		assertEquals(3, peer.count());
+		assertEquals(PeerKind.TOP, peer.kind());
+	}
+
+	@Test
+	void chainLoopStops() {
+		playerIntoInputA(AmpSettings.DEFAULT);
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 3, at(4), 0);
+		cable(at(4), 1, at(6), 0);
+		cable(at(6), 1, AMP, 2);
+		assertEquals(2, ((Peer.Linked) line(AMP, true, 3).peer()).count());
+	}
+
+	@Test
+	void subPlaysMono() {
+		playerIntoInputA(AmpSettings.DEFAULT);
+		speaker(4, SpeakerKind.RUBBER_SUB);
+		cable(AMP, 2, at(4), 0);
+		assertEquals(Channel.MONO, line(AMP, true, 2).channel());
+	}
+
+	@Test
+	void noPlayerLightsNothing() {
+		amp(AmpSettings.DEFAULT);
+		speaker(4, SpeakerKind.BOOKSHELF);
+		cable(AMP, 2, at(4), 0);
+		SocketLine line = line(AMP, true, 2);
+		assertFalse(line.lit());
+		assertEquals(Channel.NONE, line.channel());
+		assertEquals(List.of(), line.warnings());
+	}
+
+	@Test
+	void notADeviceIsEmpty() {
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		CableGraph graph = SavedCables.restore(devices, segments);
+		assertEquals(Optional.empty(),
+				SocketReports.of(graph, new Flow(List.of(), Map.of(), Map.of()), at(4), devices.get(at(4)), true));
+	}
+
+	@Test
+	void warningsFollowDeclarationOrder() {
+		playerIntoInputA(new AmpSettings(false, AmpMode.BRIDGED, AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF));
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 3, at(6), 0);
+		assertEquals(List.of(SocketWarning.CUT_OUTPUT, SocketWarning.AMP_OFF, SocketWarning.CHANNEL_OFF),
+				line(AMP, true, 3).warnings());
+	}
+}

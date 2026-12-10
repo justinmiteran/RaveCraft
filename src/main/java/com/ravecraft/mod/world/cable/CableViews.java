@@ -29,7 +29,8 @@ public final class CableViews {
 	public static List<CableView> at(CableGraph graph, BlockPos pos) {
 		DevicePos device = CableDevice.pos(pos);
 		List<CableView> views = new ArrayList<>();
-		for (int socket = 0; socket <= 1; socket++) {
+		int sockets = graph.device(device).map(Device::sockets).orElse(0);
+		for (int socket = 0; socket < sockets; socket++) {
 			SocketRef near = new SocketRef(device, socket);
 			graph.at(near).map(segment -> view(graph, near, segment)).ifPresent(views::add);
 			graph.loose().at(near).map(cable -> view(graph, cable)).ifPresent(views::add);

@@ -5,8 +5,10 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.network.AmplifierNetwork;
 import com.ravecraft.mod.registry.AmpBlocks;
+import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.List;
@@ -69,6 +71,23 @@ public class AmplifierGameTest {
 		ItemLike w = ModItems.COPPER_WIRE;
 		ComponentsGameTest.crafted(h, "passive_crossover", 1, w, ModItems.PLASTIC_SHEET, w, null,
 				ModItems.CIRCUIT_BOARD, null);
+		h.succeed();
+	}
+
+	@GameTest
+	public void anEmptyHandUnplugsEachAmpSocket(GameTestHelper h) {
+		LinkedSpeakerGameTest.place(h, AmpBlocks.COMPACT, POS);
+		ServerPlayer player = Clicks.player(h);
+		for (int socket = 0; socket < 4; socket++) {
+			BlockPos top = new BlockPos(1 + socket, 2, 4);
+			LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, top);
+			CableNetworkGameTest.link(h, POS, socket, top, 0, Segment.NO_COLOR);
+		}
+		for (int socket = 0; socket < 4; socket++) {
+			CableGestureGameTest.clickSocket(h, player, POS, socket, ItemStack.EMPTY);
+			h.assertTrue(CableGestureGameTest.at(h, POS, socket).isEmpty(), "socket " + socket + " unplugged");
+		}
+		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
 

@@ -23,6 +23,8 @@ public final class AmpPanel {
 	public static final int FADER_DY = 12;
 	/** The fader's height. */
 	public static final int FADER_H = 62;
+	/** Where the gain text is centred in a channel strip. */
+	public static final int GAIN_CENTRE = 14;
 	/** The routing diagram's width. */
 	public static final int ROUTING_W = 58;
 	private static final int PANEL = 0xFF2E2E32;
@@ -100,26 +102,26 @@ public final class AmpPanel {
 		double wave = 0.75 + 0.25 * Math.abs(Math.sin(t * (4.0 + 1.3 * channel) + channel * 1.7));
 		meter(graphics, x + METER_DX, y + FADER_DY + FADER_H, AmpMeter.litSegments(strip.load(), strip.gain(), fed, wave, SEGMENTS,
 				RED_FROM));
-		int centre = x + METER_DX / 2 + 4;
+		int centre = x + GAIN_CENTRE;
 		graphics.text(font, gainText, centre - font.width(gainText) / 2, y + LABEL_DY, SpeakerSprites.TEXT, true);
 	}
 
 	/**
-	 * The protection text of a channel that tripped, in red; nothing otherwise.
+	 * The warning mark of a channel that tripped; nothing otherwise.
 	 *
 	 * @param graphics where to draw
-	 * @param font the font
-	 * @param x the text's left edge, or its right edge if {@code right}
-	 * @param y the top
+	 * @param x the mark's left edge
+	 * @param y the mark's top
 	 * @param load the channel's load
-	 * @param right whether {@code x} is the right edge
+	 * @return whether the mark is drawn
 	 */
-	public static void protection(GuiGraphicsExtractor graphics, Font font, int x, int y, ChannelLoad load,
-			boolean right) {
-		if (LoadGauge.shown(load) && LoadGauge.of(load) == LoadGauge.PROTECTED) {
-			Component text = Component.translatable("screen.ravecraft.amplifier.protection");
-			graphics.text(font, text, right ? x - font.width(text) : x, y, LIT[2], true);
+	public static boolean protection(GuiGraphicsExtractor graphics, int x, int y, ChannelLoad load) {
+		boolean tripped = LoadGauge.shown(load) && LoadGauge.of(load) == LoadGauge.PROTECTED;
+		if (tripped) {
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.ALERT, x, y, SpeakerSprites.ICON,
+					SpeakerSprites.ICON);
 		}
+		return tripped;
 	}
 
 	/**

@@ -45,8 +45,6 @@ public class AmplifierScreen extends PopupScreen {
 	private static final int STRIPS_W = 92;
 	private static final int STRIPS_H = 118;
 	private static final int GAUGE_Y = 115;
-	private static final int GAUGE_PITCH = 10;
-	private static final int GAUGE_INSET = 4;
 	private static final long BLINK_MS = 400;
 	private static final int STRIP_X = 14;
 	private static final int STRIP_Y = 23;
@@ -121,15 +119,29 @@ public class AmplifierScreen extends PopupScreen {
 	}
 
 	/**
-	 * Under the faders, the protection of a tripped channel, A's on the left and B's on the right; bridged, only A's.
-	 * A hovered fader shows its gain and its channel's load.
+	 * Under each channel's gain, a warning mark once the channel tripped, named on hover; bridged, only A's. A hovered
+	 * fader shows its gain and its channel's load.
 	 */
 	private void gauges(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		AmpPanel.protection(graphics, font, left + STRIPS_X + GAUGE_INSET, top + GAUGE_Y, load(0), false);
-		if (settings.mode() != AmpMode.BRIDGED) {
-			AmpPanel.protection(graphics, font, left + STRIPS_X + STRIPS_W - GAUGE_INSET, top + GAUGE_Y + GAUGE_PITCH,
-					load(1), true);
+		int channels = settings.mode() == AmpMode.BRIDGED ? 1 : 2;
+		for (int ch = 0; ch < channels; ch++) {
+			int x = left + STRIP_X + ch * AmpPanel.CHANNEL_W + AmpPanel.GAIN_CENTRE - SpeakerSprites.ICON / 2;
+			int y = top + GAUGE_Y;
+			boolean over = mouseX >= x && mouseX < x + SpeakerSprites.ICON
+					&& mouseY >= y && mouseY < y + SpeakerSprites.ICON;
+			if (AmpPanel.protection(graphics, x, y, load(ch)) && over) {
+				graphics.setComponentTooltipForNextFrame(font,
+						List.of(Component.translatable("screen.ravecraft.amplifier.protection")), mouseX, mouseY);
+			}
 		}
+		faderTooltips(graphics, mouseX, mouseY);
+		boolean dark = load(0).state() == LoadState.PROTECTED || load(1).state() == LoadState.PROTECTED
+				? Util.getMillis() / BLINK_MS % 2 == 0 : !settings.on();
+		power.show(dark ? SpeakerSprites.POWER_OFF : SpeakerSprites.POWER_ON, text(power()));
+	}
+
+	/** A hovered fader's gain and its channel's load. */
+	private void faderTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		for (int ch = 0; ch < faders.length; ch++) {
 			if (faders[ch] != null && faders[ch].isHovered()) {
 				List<Component> lines = new ArrayList<>(List.of(faders[ch].getMessage()));
@@ -137,9 +149,6 @@ public class AmplifierScreen extends PopupScreen {
 				graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
 			}
 		}
-		boolean dark = load(0).state() == LoadState.PROTECTED || load(1).state() == LoadState.PROTECTED
-				? Util.getMillis() / BLINK_MS % 2 == 0 : !settings.on();
-		power.show(dark ? SpeakerSprites.POWER_OFF : SpeakerSprites.POWER_ON, text(power()));
 	}
 
 	private void send(AmpSettings value) {

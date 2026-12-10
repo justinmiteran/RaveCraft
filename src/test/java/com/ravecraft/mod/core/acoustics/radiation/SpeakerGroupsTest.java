@@ -53,6 +53,14 @@ class SpeakerGroupsTest {
 	}
 
 	@Test
+	void differentDrivesDoNotGroup() {
+		SpeakerPlace calm = new SpeakerPlace(new DevicePos(0, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0);
+		SpeakerPlace driven = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 1.4);
+		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(calm, driven))));
+		assertEquals(1.4, SpeakerGroups.of(List.of(driven)).get(0).drive());
+	}
+
+	@Test
 	void touchingSpeakersFormOneGroup() {
 		List<Group> groups = SpeakerGroups.of(List.of(sub(0, 0, 0), sub(1, 0, 0), sub(1, 1, 0)));
 		assertEquals(List.of(3), counts(groups));

@@ -23,8 +23,9 @@ public record StreamOutputsNotice(UUID speakerId, ResourceKey<Level> dimension, 
 	 * @param kind what it is
 	 * @param channel the channel it plays
 	 * @param gainDb the gain of the amplifiers feeding it, in decibels
+	 * @param drive the load of its amplifier channel over what it can deliver; 0 without amplifier, above 1 it clips
 	 */
-	public record Output(BlockPos pos, SpeakerKind kind, OutputChannel channel, double gainDb) {
+	public record Output(BlockPos pos, SpeakerKind kind, OutputChannel channel, double gainDb, double drive) {
 		/**
 		 * Keeps an immutable copy of the position.
 		 *
@@ -32,6 +33,7 @@ public record StreamOutputsNotice(UUID speakerId, ResourceKey<Level> dimension, 
 		 * @param kind what it is
 		 * @param channel the channel it plays
 		 * @param gainDb the gain of the amplifiers feeding it
+		 * @param drive its overload
 		 */
 		public Output {
 			pos = pos.immutable();

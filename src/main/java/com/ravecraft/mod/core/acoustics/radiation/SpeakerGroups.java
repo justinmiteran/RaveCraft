@@ -66,6 +66,15 @@ public final class SpeakerGroups {
 		}
 
 		/**
+		 * The overload every member plays at.
+		 *
+		 * @return the drive, 0 when not overloaded
+		 */
+		public double drive() {
+			return anchor().drive();
+		}
+
+		/**
 		 * The number of speakers.
 		 *
 		 * @return the count
@@ -210,8 +219,9 @@ public final class SpeakerGroups {
 		return usable ? found : null;
 	}
 
-	/** Whether two speakers play the same model, channel and gain, so they may join. */
+	/** Whether two speakers play the same model, channel, gain and drive, so they may join. */
 	private static boolean playsLike(SpeakerPlace a, SpeakerPlace b) {
-		return a.kind() == b.kind() && a.channel() == b.channel() && Double.compare(a.gainDb(), b.gainDb()) == 0;
+		return a.kind() == b.kind() && a.channel() == b.channel() && Double.compare(a.gainDb(), b.gainDb()) == 0
+			&& Double.compare(a.drive(), b.drive()) == 0;
 	}
 }

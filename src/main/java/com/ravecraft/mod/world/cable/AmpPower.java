@@ -11,6 +11,7 @@ import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.SocketRef;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
@@ -33,6 +34,12 @@ final class AmpPower {
 		AcousticSettings acoustics = AcousticConfig.of(level.getServer()).get();
 		CableGraph graph = network.graph();
 		return AmpLoads.of(graph.systems().flow(player), graph::device, kind -> acoustics.profile(kind).powerWatts());
+	}
+
+	/** The overload of each amplifier output fed by {@code player}: 0 for a socket that carries no load. */
+	static ToDoubleFunction<SocketRef> drives(CableNetwork network, ServerLevel level, DevicePos player) {
+		Map<SocketRef, ChannelLoad> loads = loads(network, level, player);
+		return socket -> loads.getOrDefault(socket, ChannelLoad.NONE).ratio();
 	}
 
 	/** Gives each loaded amplifier of {@code system} its loads, and the trip service the ratio of each channel. */

@@ -1,0 +1,150 @@
+package com.ravecraft.mod.gametest;
+
+import com.ravecraft.mod.block.AmpLed;
+import com.ravecraft.mod.block.AmplifierBlock;
+import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
+import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.amp.PowerLoad;
+import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.Facing4;
+import com.ravecraft.mod.core.cable.Mute;
+import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.registry.AmpBlocks;
+import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.cable.AmpTripService;
+import com.ravecraft.mod.world.cable.CableNetwork;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+
+/** A compact amp (400 W a channel) driving rubber tops (150 W each) on its output A: it clips, then trips. */
+public class AmpPowerGameTest {
+	private static final BlockPos PLAYER = new BlockPos(1, 2, 1);
+	private static final BlockPos AMP = new BlockPos(4, 2, 1);
+	private static final List<BlockPos> TOPS = List.of(new BlockPos(1, 2, 4), new BlockPos(2, 2, 4),
+			new BlockPos(3, 2, 4), new BlockPos(4, 2, 4), new BlockPos(5, 2, 4));
+	private static final int SETTLE = 2;
+	private static final int TRIPPED = SETTLE + (int) PowerLoad.TRIP_TICKS + SETTLE;
+
+	/** A playing player, the amp, and {@code tops} rubber tops chained on its output A. */
+	private static ServerPlayer chain(GameTestHelper h, int tops) {
+		UUID id = StreamOutputsGameTest.poweredPlayer(h);
+		LinkedSpeakerGameTest.place(h, AmpBlocks.COMPACT, AMP);
+		CableNetworkGameTest.link(h, PLAYER, 0, AMP, 0, Segment.NO_COLOR);
+		BlockPos from = AMP;
+		int socket = 2;
+		for (BlockPos top : TOPS.subList(0, tops)) {
+			LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, top);
+			CableNetworkGameTest.link(h, from, socket, top, 0, Segment.NO_COLOR);
+			from = top;
+			socket = 1;
+		}
+		ServerPlayer owner = Clicks.player(h);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		return owner;
+	}
+
+	private static AmplifierBlockEntity amp(GameTestHelper h) {
+		return h.getBlockEntity(AMP, AmplifierBlockEntity.class);
+	}
+
+	private static AmpLed ledA(GameTestHelper h) {
+		return h.getBlockState(AMP).getValue(AmplifierBlock.LED_A);
+	}
+
+	private static Mute mute(GameTestHelper h, BlockPos top) {
+		CableNetwork network = CableNetwork.get(h.getLevel());
+		return network.graph().systems().flow(CableDevice.pos(h.absolutePos(PLAYER)))
+				.mute(CableDevice.pos(h.absolutePos(top)));
+	}
+
+	private static void finish(GameTestHelper h, ServerPlayer owner) {
+		SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
+	}
+
+	@GameTest(maxTicks = 40)
+	public void threeTopsClip(GameTestHelper h) {
+		ServerPlayer owner = chain(h, 3);
+		h.runAfterDelay(SETTLE, () -> {
+			h.assertValueEqual(amp(h).load(0).state(), LoadState.CLIPPING, "450 W on 400 W");
+			h.assertValueEqual(ledA(h), AmpLed.CLIP, "LED A");
+			finish(h, owner);
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void fiveTopsTrip(GameTestHelper h) {
+		ServerPlayer owner = chain(h, 5);
+		h.runAfterDelay(TRIPPED, () -> {
+			h.assertTrue(amp(h).trips().a(), "channel A tripped");
+			for (BlockPos top : TOPS) {
+				h.assertValueEqual(mute(h, top), Mute.PROTECTED, "top " + top);
+			}
+			h.assertValueEqual(ledA(h), AmpLed.PROTECT, "LED A");
+			finish(h, owner);
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void offOnClears(GameTestHelper h) {
+		ServerPlayer owner = chain(h, 5);
+		h.runAfterDelay(TRIPPED, () -> {
+			h.assertTrue(amp(h).trips().a(), "tripped first");
+			// breaking the 2nd and 3rd tops leaves only the first one on the amp: 150 W
+			h.setBlock(TOPS.get(1), Blocks.AIR);
+			h.setBlock(TOPS.get(2), Blocks.AIR);
+			amp(h).apply(AmpSettings.DEFAULT.withOn(false));
+			amp(h).apply(AmpSettings.DEFAULT);
+			h.assertFalse(amp(h).trips().a(), "cleared by off then on");
+		});
+		h.runAfterDelay(TRIPPED + SETTLE, () -> {
+			h.assertValueEqual(amp(h).load(0).state(), LoadState.NORMAL, "150 W on 400 W");
+			h.assertValueEqual(mute(h, TOPS.get(0)), Mute.NONE, "the first top sounds again");
+			finish(h, owner);
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void tripSurvivesReload(GameTestHelper h) {
+		ServerPlayer owner = chain(h, 5);
+		h.runAfterDelay(TRIPPED, () -> {
+			AmplifierBlockEntity amp = amp(h);
+			CompoundTag tag = amp.saveWithFullMetadata(h.getLevel().registryAccess());
+			AmplifierBlockEntity copy = new AmplifierBlockEntity(h.absolutePos(AMP), amp.getBlockState());
+			copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
+			h.assertTrue(copy.trips().a(), "trips saved");
+			// the saved graph rebuilds amplifiers untripped; the block entity puts its trips back as its chunk loads
+			CableNetwork network = CableNetwork.get(h.getLevel());
+			network.devices().updated(h.absolutePos(AMP), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH,
+					AmpSettings.DEFAULT));
+			network.chunks().chunkLoaded(ChunkPos.containing(h.absolutePos(AMP)));
+		});
+		h.runAfterDelay(TRIPPED + SETTLE, () -> {
+			h.assertValueEqual(mute(h, TOPS.get(0)), Mute.PROTECTED, "still protected after a reload");
+			finish(h, owner);
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void brokenAmpStopsTheCountdown(GameTestHelper h) {
+		ServerPlayer owner = chain(h, 5);
+		AmpTripService trips = AmpTripService.of(h.getLevel().getServer());
+		h.runAfterDelay(SETTLE, () -> h.assertTrue(trips.watches(h.getLevel(), h.absolutePos(AMP)), "counting"));
+		h.runAfterDelay(20, () -> h.setBlock(AMP, Blocks.AIR));
+		h.runAfterDelay(80, () -> {
+			h.assertFalse(trips.watches(h.getLevel(), h.absolutePos(AMP)), "no countdown left for a broken amp");
+			finish(h, owner);
+		});
+	}
+}

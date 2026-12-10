@@ -34,8 +34,8 @@ import org.jspecify.annotations.Nullable;
  */
 public class AmplifierBlock extends StandingSpeakerBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-	public static final BooleanProperty SIGNAL_A = BooleanProperty.create("signal_a");
-	public static final BooleanProperty SIGNAL_B = BooleanProperty.create("signal_b");
+	public static final EnumProperty<AmpLed> LED_A = EnumProperty.create("led_a", AmpLed.class);
+	public static final EnumProperty<AmpLed> LED_B = EnumProperty.create("led_b", AmpLed.class);
 	public static final EnumProperty<AmpRear> MODE = EnumProperty.create("mode", AmpRear.class);
 
 	private final AmpModel model;
@@ -50,7 +50,7 @@ public class AmplifierBlock extends StandingSpeakerBlock {
 		super(properties, Block.box(0, 0, 2, 16, 8, 15));
 		this.model = model;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, true)
-				.setValue(SIGNAL_A, false).setValue(SIGNAL_B, false).setValue(MODE, AmpRear.STEREO)
+				.setValue(LED_A, AmpLed.OFF).setValue(LED_B, AmpLed.OFF).setValue(MODE, AmpRear.STEREO)
 				.setValue(WATERLOGGED, false));
 	}
 
@@ -64,19 +64,21 @@ public class AmplifierBlock extends StandingSpeakerBlock {
 	}
 
 	/**
-	 * The state that shows {@code settings}: lit when on, the rear of its mode.
+	 * The state that shows {@code settings}: lit when on, the rear of its mode, dark LEDs when off. Once on, the cables
+	 * light the LEDs.
 	 *
 	 * @param state the current state
 	 * @param settings the settings
 	 * @return the state to show
 	 */
 	public static BlockState showing(BlockState state, AmpSettings settings) {
-		return state.setValue(POWERED, settings.on()).setValue(MODE, AmpRear.of(settings.mode()));
+		BlockState shown = state.setValue(POWERED, settings.on()).setValue(MODE, AmpRear.of(settings.mode()));
+		return settings.on() ? shown : shown.setValue(LED_A, AmpLed.OFF).setValue(LED_B, AmpLed.OFF);
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, POWERED, SIGNAL_A, SIGNAL_B, MODE, WATERLOGGED);
+		builder.add(FACING, POWERED, LED_A, LED_B, MODE, WATERLOGGED);
 	}
 
 	/** An amplifier placed from an item shows the settings the item keeps. */

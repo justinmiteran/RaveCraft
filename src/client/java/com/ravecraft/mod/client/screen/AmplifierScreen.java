@@ -109,11 +109,11 @@ public class AmplifierScreen extends PopupScreen {
 	/** Whether a signal reaches an output channel: the amplifier is on and its block shows a signal on the input. */
 	private boolean fed(int channel) {
 		BlockState state = minecraft.level == null ? null : minecraft.level.getBlockState(pos);
-		if (!settings.on() || state == null || !state.hasProperty(AmplifierBlock.SIGNAL_A)) {
+		if (!settings.on() || state == null || !state.hasProperty(AmplifierBlock.LED_A)) {
 			return false;
 		}
-		return GainScale.fed(settings.mode(), channel, state.getValue(AmplifierBlock.SIGNAL_A),
-				state.getValue(AmplifierBlock.SIGNAL_B));
+		return GainScale.fed(settings.mode(), channel, state.getValue(AmplifierBlock.LED_A).sounds(),
+				state.getValue(AmplifierBlock.LED_B).sounds());
 	}
 
 	@Override

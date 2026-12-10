@@ -1,11 +1,13 @@
 package com.ravecraft.mod.datagen;
 
+import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmpRear;
 import com.ravecraft.mod.block.AmplifierBlock;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
@@ -19,6 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /**
  * The amplifiers' blockstates: a multipart of the body with its front, which follows power and signal, and of the
@@ -75,9 +78,17 @@ final class AmpModels {
 
 	/** The front of a powered amp, with the meter of channel A moving if {@code a}, of channel B if {@code b}. */
 	private static void lit(MultiPartGenerator parts, Direction facing, boolean a, boolean b, MultiVariant model) {
-		parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)
-				.term(AmplifierBlock.POWERED, true).term(AmplifierBlock.SIGNAL_A, a)
-				.term(AmplifierBlock.SIGNAL_B, b), model);
+		ConditionBuilder condition = BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)
+				.term(AmplifierBlock.POWERED, true);
+		parts.with(led(led(condition, AmplifierBlock.LED_A, a), AmplifierBlock.LED_B, b), model);
+	}
+
+	/**
+	 * {@code condition}, with the LED {@code led} showing a moving meter if {@code lit}, else off.
+	 * shortcut: clip and protect show the signal front until they get their own textures.
+	 */
+	private static ConditionBuilder led(ConditionBuilder condition, EnumProperty<AmpLed> led, boolean lit) {
+		return lit ? condition.term(led, AmpLed.SIGNAL, AmpLed.CLIP, AmpLed.PROTECT) : condition.term(led, AmpLed.OFF);
 	}
 
 	/** The body with its front lit: {@code <amp>_on<signals>}, on texture {@code <amp>_front_on<signals>}. */

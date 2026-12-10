@@ -1,11 +1,17 @@
 package com.ravecraft.mod.blockentity;
 
+import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.AmpTrips;
+import com.ravecraft.mod.core.amp.ChannelLoad;
+import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.amp.PowerLoad;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
+import com.ravecraft.mod.world.cable.AmpCodecs;
 import com.ravecraft.mod.world.cable.CableCodecs;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import java.util.List;
@@ -26,8 +32,14 @@ import net.minecraft.world.level.storage.ValueOutput;
 /** A placed amplifier: its settings, kept by its item, and the cables plugged into it. */
 public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	private static final String SETTINGS_KEY = "settings";
+	private static final String TRIPS_KEY = "trips";
+	private static final String LOAD_A_KEY = "load_a";
+	private static final String LOAD_B_KEY = "load_b";
 
 	private AmpSettings settings = AmpSettings.DEFAULT;
+	private AmpTrips trips = AmpTrips.NONE;
+	private ChannelLoad loadA = ChannelLoad.NONE;
+	private ChannelLoad loadB = ChannelLoad.NONE;
 	private List<CableView> cables = List.of();
 
 	/**
@@ -50,17 +62,88 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	}
 
 	/**
-	 * Sets this amplifier: its block shows them, its clients receive them and its cables carry them.
+	 * Sets this amplifier: its block shows them, its clients receive them and its cables carry them. Switching it from off
+	 * to on resets its protection.
 	 *
 	 * @param value the new settings
 	 */
 	public void apply(AmpSettings value) {
+		if (value.on() && !settings.on()) {
+			trips = AmpTrips.NONE;
+		}
 		settings = value;
+		changed();
+	}
+
+	/**
+	 * Which channels tripped their protection.
+	 *
+	 * @return its trips
+	 */
+	public AmpTrips trips() {
+		return trips;
+	}
+
+	/**
+	 * Trips the protection of a channel: its speakers fall silent until the amplifier is switched off and on.
+	 *
+	 * @param channel 0 for channel A, 1 for channel B
+	 */
+	public void trip(int channel) {
+		trips = trips.with(channel);
+		changed();
+	}
+
+	/**
+	 * What a channel is asked to deliver; a tripped channel is protected even before its load is computed.
+	 *
+	 * @param channel 0 for channel A, 1 for channel B
+	 * @return its load
+	 */
+	public ChannelLoad load(int channel) {
+		ChannelLoad load = channel == 0 ? loadA : loadB;
+		return trips.channel(channel) && load.state() != LoadState.PROTECTED
+				? PowerLoad.of(0, load.availableWatts(), true) : load;
+	}
+
+	/**
+	 * Remembers what the channels are asked to deliver, and sends it to the clients when it changed. Memory only: the
+	 * cables compute it again as they load.
+	 *
+	 * @param a the load of channel A
+	 * @param b the load of channel B
+	 */
+	public void loads(ChannelLoad a, ChannelLoad b) {
+		if (a.equals(loadA) && b.equals(loadB)) {
+			return;
+		}
+		loadA = a;
+		loadB = b;
+		if (level instanceof ServerLevel server) {
+			server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/**
+	 * {@code state} with the LEDs this amplifier shows.
+	 *
+	 * @param state its block's state
+	 * @param signalA whether input A gets a playing signal
+	 * @param signalB whether input B gets a playing signal
+	 * @return the state to show
+	 */
+	public BlockState showingLeds(BlockState state, boolean signalA, boolean signalB) {
+		return state.setValue(AmplifierBlock.LED_A, AmpLed.of(settings.on(), load(0).state(), signalA))
+				.setValue(AmplifierBlock.LED_B, AmpLed.of(settings.on(), load(1).state(), signalB));
+	}
+
+	/** Saves the settings and trips, shows them on the block, sends them to the clients and to the cables. */
+	private void changed() {
 		setChanged();
 		if (!(level instanceof ServerLevel server)) {
 			return;
 		}
-		BlockState shown = AmplifierBlock.showing(getBlockState(), value);
+		BlockState shown = AmplifierBlock.showing(getBlockState(), settings);
 		if (shown != getBlockState()) {
 			server.setBlock(worldPosition, shown, Block.UPDATE_CLIENTS);
 		}
@@ -87,19 +170,23 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	@Override
 	public Optional<Device> device() {
 		return Optional.of(Device.amplifier(model(),
-				CableDevice.facing(getBlockState().getValue(AmplifierBlock.FACING)), settings));
+				CableDevice.facing(getBlockState().getValue(AmplifierBlock.FACING)), settings, trips));
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.store(SETTINGS_KEY, CableCodecs.AMP_SETTINGS, settings);
+		output.store(TRIPS_KEY, AmpCodecs.TRIPS, trips);
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		settings = input.read(SETTINGS_KEY, CableCodecs.AMP_SETTINGS).orElse(AmpSettings.DEFAULT);
+		trips = input.read(TRIPS_KEY, AmpCodecs.TRIPS).orElse(AmpTrips.NONE);
+		loadA = input.read(LOAD_A_KEY, AmpCodecs.LOAD).orElse(ChannelLoad.NONE);
+		loadB = input.read(LOAD_B_KEY, AmpCodecs.LOAD).orElse(ChannelLoad.NONE);
 		cables = CableDevice.received(input);
 	}
 
@@ -120,7 +207,7 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 		output.discard(SETTINGS_KEY);
 	}
 
-	/** The client needs the settings for the screen and the cables to draw them. */
+	/** The client needs the settings and loads for the screen and the cables to draw them. */
 	@Override
 	public ClientboundBlockEntityDataPacket getUpdatePacket() {
 		return ClientboundBlockEntityDataPacket.create(this);
@@ -128,6 +215,9 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		return CableDevice.send(this, saveCustomOnly(registries));
+		CompoundTag tag = CableDevice.send(this, saveCustomOnly(registries));
+		tag.store(LOAD_A_KEY, AmpCodecs.LOAD, loadA);
+		tag.store(LOAD_B_KEY, AmpCodecs.LOAD, loadB);
+		return tag;
 	}
 }

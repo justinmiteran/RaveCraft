@@ -3,10 +3,14 @@ package com.ravecraft.mod.world.cable;
 import com.ravecraft.mod.world.ServerParts;
 import net.minecraft.server.MinecraftServer;
 
-/** The cables' state on one server: the cables players are laying and the systems they selected with the tester. */
+/**
+ * The cables' state on one server: the cables players are laying, the systems they selected with the tester and the
+ * amplifier channels counting down to a trip.
+ */
 public final class CableParts {
 	private final PendingCables pending;
 	private final NetworkSelections selections;
+	private final AmpTripService trips;
 
 	/**
 	 * Builds the cables' state of {@code server}.
@@ -17,6 +21,7 @@ public final class CableParts {
 	public CableParts(MinecraftServer server, CableNotices notices) {
 		this.pending = new PendingCables(server, notices);
 		this.selections = new NetworkSelections(server, notices);
+		this.trips = new AmpTripService(server);
 	}
 
 	/**
@@ -35,5 +40,9 @@ public final class CableParts {
 
 	NetworkSelections selections() {
 		return selections;
+	}
+
+	AmpTripService trips() {
+		return trips;
 	}
 }

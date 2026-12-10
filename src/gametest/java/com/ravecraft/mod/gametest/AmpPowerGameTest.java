@@ -4,6 +4,7 @@ import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
@@ -19,6 +20,8 @@ import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.audio.StreamOutputNotices;
+import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.world.cable.AmpTripService;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import java.util.List;
@@ -90,6 +93,22 @@ public class AmpPowerGameTest {
 		h.runAfterDelay(SETTLE, () -> {
 			h.assertValueEqual(amp(h).load(0).state(), LoadState.CLIPPING, "450 W on 400 W");
 			h.assertValueEqual(ledA(h), AmpLed.CLIP, "LED A");
+			finish(h, owner);
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void clippingTopsAreToldTheirDrive(GameTestHelper h) {
+		ServerPlayer owner = chain(h, 3);
+		UUID id = h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).data().id();
+		h.runAfterDelay(SETTLE, () -> {
+			int session = StreamOutputsGameTest.session(h, id);
+			List<StreamOutputsNotice.Output> told = StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session)
+					.orElseThrow().outputs();
+			h.assertValueEqual(told.size(), 3, "three tops told");
+			for (StreamOutputsNotice.Output output : told) {
+				h.assertTrue(Math.abs(output.drive() - 450.0 / 400.0) < 1e-6, "drive 450/400, was " + output.drive());
+			}
 			finish(h, owner);
 		});
 	}

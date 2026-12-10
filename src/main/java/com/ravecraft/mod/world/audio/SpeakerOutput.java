@@ -22,17 +22,4 @@ public record SpeakerOutput(Vec3 position, Optional<BlockPos> block, SpeakerKind
 	public SpeakerOutput {
 		block = block.map(BlockPos::immutable);
 	}
-
-	/**
-	 * A speaker that is not overloaded.
-	 *
-	 * @param position where its sound comes from
-	 * @param block its block, when it is placed
-	 * @param kind its kind
-	 * @param channel the channel it plays
-	 * @param gainDb the gain of the amplifiers feeding it, in decibels
-	 */
-	public SpeakerOutput(Vec3 position, Optional<BlockPos> block, SpeakerKind kind, OutputChannel channel, double gainDb) {
-		this(position, block, kind, channel, gainDb, 0);
-	}
 }

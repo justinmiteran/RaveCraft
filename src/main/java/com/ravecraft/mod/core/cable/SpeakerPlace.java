@@ -14,18 +14,6 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
  */
 public record SpeakerPlace(DevicePos pos, SpeakerKind kind, OutputChannel channel, double gainDb, double drive) {
 	/**
-	 * A speaker that is not overloaded.
-	 *
-	 * @param pos its block
-	 * @param kind its model
-	 * @param channel the channel it plays
-	 * @param gainDb the gain of the amplifiers feeding it, in decibels
-	 */
-	public SpeakerPlace(DevicePos pos, SpeakerKind kind, OutputChannel channel, double gainDb) {
-		this(pos, kind, channel, gainDb, 0);
-	}
-
-	/**
 	 * A speaker no amplifier feeds.
 	 *
 	 * @param pos its block

@@ -203,6 +203,7 @@ final class RenderOutput {
 	/** Client thread: silent, where it is. */
 	void mute() {
 		volume = 0;
+		drive = 0;
 	}
 
 	/** Audio thread: (re)builds the equalizer for the profile of the speaker's kind, as last refreshed. */

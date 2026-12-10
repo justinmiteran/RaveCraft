@@ -8,6 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.AmpTrips;
+import com.ravecraft.mod.core.amp.ChannelLoad;
+import com.ravecraft.mod.core.cable.AmpLoads;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
@@ -27,6 +30,7 @@ import org.junit.jupiter.api.Test;
 class SocketReportsTest {
 	private static final DevicePos PLAYER = at(0);
 	private static final DevicePos AMP = at(2);
+	private static final double TOP_WATTS = 150;
 	private static final int RED = 0xFFB02E26;
 
 	private final Map<DevicePos, Device> devices = new HashMap<>();
@@ -60,7 +64,8 @@ class SocketReportsTest {
 		CableGraph graph = SavedCables.restore(devices, segments);
 		Flow flow = graph.systems().playerOf(pos).map(graph.systems()::flow)
 				.orElse(new Flow(List.of(), Map.of(), Map.of()));
-		return SocketReports.of(graph, flow, pos, devices.get(pos), stereo).orElseThrow();
+		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(devices.get(at)), kind -> TOP_WATTS);
+		return SocketReports.of(graph, flow, pos, devices.get(pos), stereo, loads).orElseThrow();
 	}
 
 	private SocketLine line(DevicePos pos, boolean stereo, int socket) {
@@ -72,6 +77,32 @@ class SocketReportsTest {
 		player();
 		amp(settings);
 		cable(PLAYER, 0, AMP, 0);
+	}
+
+	/** Player into amp input A, three passive tops in a row on output A. */
+	private void threeTopsOnOutputA(AmpTrips trips) {
+		player();
+		devices.put(AMP, Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT, trips));
+		cable(PLAYER, 0, AMP, 0);
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		speaker(8, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 2, at(4), 0);
+		cable(at(4), 1, at(6), 0);
+		cable(at(6), 1, at(8), 0);
+	}
+
+	@Test
+	void overloadedAmpOutputWarns() {
+		threeTopsOnOutputA(AmpTrips.NONE);
+		assertTrue(report(AMP, true).lines().get(2).warnings().contains(SocketWarning.OVERLOAD));
+		assertEquals(450, report(AMP, true).lines().get(2).load().demandWatts(), 1e-6);
+	}
+
+	@Test
+	void protectedAmpOutputWarns() {
+		threeTopsOnOutputA(new AmpTrips(true, false));
+		assertTrue(report(AMP, true).lines().get(2).warnings().contains(SocketWarning.PROTECTED));
 	}
 
 	@Test
@@ -240,7 +271,7 @@ class SocketReportsTest {
 		speaker(4, SpeakerKind.RUBBER_TOP);
 		CableGraph graph = SavedCables.restore(devices, segments);
 		assertEquals(Optional.empty(),
-				SocketReports.of(graph, new Flow(List.of(), Map.of(), Map.of()), at(4), devices.get(at(4)), true));
+				SocketReports.of(graph, new Flow(List.of(), Map.of(), Map.of()), at(4), devices.get(at(4)), true, Map.of()));
 	}
 
 	@Test

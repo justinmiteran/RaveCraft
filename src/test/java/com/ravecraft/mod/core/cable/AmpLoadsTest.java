@@ -1,0 +1,91 @@
+package com.ravecraft.mod.core.cable;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.AmpTrips;
+import com.ravecraft.mod.core.amp.ChannelLoad;
+import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+class AmpLoadsTest {
+	private static final double TOP_WATTS = 150;
+	private static final DevicePos PLAYER = at(0);
+	private static final DevicePos AMP = at(2);
+	private static final SocketRef OUT_A = new SocketRef(AMP, 2);
+	private static final SocketRef OUT_B = new SocketRef(AMP, 3);
+	private final CableStore store = new CableStore();
+
+	private static DevicePos at(int x) {
+		return new DevicePos(x, 0, 0);
+	}
+
+	private void cable(DevicePos a, int sa, DevicePos b, int sb) {
+		store.plugSegment(new Segment(new SocketRef(a, sa), new SocketRef(b, sb), Segment.NO_COLOR));
+	}
+
+	/** Player into amp input A, {@code tops} passive tops chained on output A. */
+	private Map<SocketRef, ChannelLoad> tops(int tops, AmpSettings settings, AmpTrips trips) {
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		store.putDevice(AMP, Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, settings, trips));
+		cable(PLAYER, 0, AMP, 0);
+		DevicePos previous = AMP;
+		int socket = 2;
+		for (int i = 0; i < tops; i++) {
+			DevicePos top = at(4 + 2 * i);
+			store.putDevice(top, Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH));
+			cable(previous, socket, top, 0);
+			previous = top;
+			socket = 1;
+		}
+		return load();
+	}
+
+	private Map<SocketRef, ChannelLoad> load() {
+		Flow flow = SignalFlow.from(store, PLAYER);
+		return AmpLoads.of(flow, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS);
+	}
+
+	@Test
+	void threeTopsOnACompactOutputClip() {
+		Map<SocketRef, ChannelLoad> loads = tops(3, AmpSettings.DEFAULT, AmpTrips.NONE);
+		assertEquals(LoadState.CLIPPING, loads.get(OUT_A).state());
+		assertEquals(450, loads.get(OUT_A).demandWatts(), 1e-6);
+	}
+
+	@Test
+	void gainOffNeverLoads() {
+		Map<SocketRef, ChannelLoad> loads = tops(10, AmpSettings.DEFAULT.withGainA(AmpSettings.GAIN_OFF), AmpTrips.NONE);
+		assertEquals(LoadState.NORMAL, loads.get(OUT_A).state());
+		assertEquals(0, loads.get(OUT_A).demandWatts());
+	}
+
+	@Test
+	void bridgedDoublesOutputAAndLeavesBEmpty() {
+		Map<SocketRef, ChannelLoad> loads = tops(5, AmpSettings.DEFAULT.withMode(AmpMode.BRIDGED), AmpTrips.NONE);
+		assertEquals(800, loads.get(OUT_A).availableWatts());
+		assertSame(ChannelLoad.NONE, loads.get(OUT_B));
+	}
+
+	@Test
+	void mutedSpeakersDoNotLoad() {
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		store.putDevice(AMP, Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT));
+		store.putDevice(at(4), Device.speaker(SpeakerKind.BOOKSHELF, Facing4.NORTH));
+		cable(PLAYER, 0, AMP, 0);
+		cable(AMP, 2, at(4), 0);
+		assertEquals(0, load().get(OUT_A).demandWatts());
+	}
+
+	@Test
+	void trippedChannelIsProtected() {
+		Map<SocketRef, ChannelLoad> loads = tops(1, AmpSettings.DEFAULT, new AmpTrips(true, false));
+		assertEquals(LoadState.PROTECTED, loads.get(OUT_A).state());
+	}
+}

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.OptionalInt;
@@ -37,8 +38,16 @@ class SignalFlowTest {
 		store.putDevice(at(x), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, settings));
 	}
 
+	private void amp(int x, AmpSettings settings, AmpTrips trips) {
+		store.putDevice(at(x), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, settings, trips));
+	}
+
 	private void cable(int x0, int s0, int x1, int s1) {
 		store.plugSegment(new Segment(new SocketRef(at(x0), s0), new SocketRef(at(x1), s1), Segment.NO_COLOR));
+	}
+
+	private static SocketRef out(int x, int socket) {
+		return new SocketRef(at(x), socket);
 	}
 
 	private Flow flow() {
@@ -67,13 +76,45 @@ class SignalFlowTest {
 	}
 
 	@Test
+	void fedRemembersTheAmpOutput() {
+		topBehindAmp(AmpSettings.DEFAULT);
+		assertEquals(out(2, 2), flow().fed().get(0).source());
+	}
+
+	@Test
+	void fedRemembersThePlayerOutput() {
+		player(0);
+		bookshelf(2);
+		cable(0, 1, 2, 0);
+		assertEquals(out(0, 1), flow().fed().get(0).source());
+	}
+
+	@Test
+	void trippedChannelMutesItsSpeakers() {
+		player(0);
+		amp(2, AmpSettings.DEFAULT, new AmpTrips(true, false));
+		top(4);
+		cable(0, 0, 2, 0);
+		cable(2, 2, 4, 0);
+		assertEquals(Mute.PROTECTED, flow().mute(at(4)));
+	}
+
+	@Test
+	void otherChannelStillSounds() {
+		twoChannels(AmpSettings.DEFAULT);
+		store.putDevice(at(2), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT, new AmpTrips(true, false)));
+		assertEquals(Mute.PROTECTED, flow().mute(at(4)));
+		assertEquals(Mute.NONE, flow().mute(at(6)));
+	}
+
+	@Test
 	void aChainIsReadInOrder() {
 		player(0);
 		bookshelf(2);
 		bookshelf(4);
 		cable(0, 0, 2, 0);
 		cable(2, 1, 4, 0);
-		assertEquals(List.of(new Fed(at(2), 0, 1, 0.0), new Fed(at(4), 0, 2, 0.0)), flow().fed());
+		assertEquals(List.of(new Fed(at(2), 0, 1, 0.0, out(0, 0)), new Fed(at(4), 0, 2, 0.0, out(0, 0))), flow().fed());
 		assertEquals(List.of(), flow().output(1));
 	}
 
@@ -139,7 +180,7 @@ class SignalFlowTest {
 	@Test
 	void aPassiveTopBehindAnAmpSounds() {
 		topBehindAmp(AmpSettings.DEFAULT);
-		assertEquals(List.of(new Fed(at(4), 0, 1, 0.0)), flow().fed());
+		assertEquals(List.of(new Fed(at(4), 0, 1, 0.0, out(2, 2))), flow().fed());
 		assertEquals(Mute.NONE, flow().mute(at(4)));
 	}
 
@@ -178,7 +219,7 @@ class SignalFlowTest {
 	@Test
 	void parallelSendsInputAToBothOutputs() {
 		twoChannels(AmpSettings.DEFAULT.withMode(AmpMode.PARALLEL).withGainB(-6));
-		assertEquals(List.of(new Fed(at(4), 0, 1, 0.0), new Fed(at(6), 0, 1, -6.0)), flow().fed());
+		assertEquals(List.of(new Fed(at(4), 0, 1, 0.0, out(2, 2)), new Fed(at(6), 0, 1, -6.0, out(2, 3))), flow().fed());
 	}
 
 	@Test
@@ -193,7 +234,7 @@ class SignalFlowTest {
 		topBehindAmp(AmpSettings.DEFAULT.withGainA(-6));
 		top(6);
 		cable(4, 1, 6, 0);
-		assertEquals(List.of(new Fed(at(4), 0, 1, -6.0), new Fed(at(6), 0, 2, -6.0)), flow().fed());
+		assertEquals(List.of(new Fed(at(4), 0, 1, -6.0, out(2, 2)), new Fed(at(6), 0, 2, -6.0, out(2, 2))), flow().fed());
 	}
 
 	@Test
@@ -205,7 +246,7 @@ class SignalFlowTest {
 		cable(0, 0, 2, 0);
 		cable(2, 1, 4, 0);
 		cable(4, 2, 6, 0);
-		assertEquals(List.of(new Fed(at(2), 0, 1, 0.0), new Fed(at(6), 0, 2, 0.0)), flow().fed());
+		assertEquals(List.of(new Fed(at(2), 0, 1, 0.0, out(0, 0)), new Fed(at(6), 0, 2, 0.0, out(4, 2))), flow().fed());
 	}
 
 	@Test

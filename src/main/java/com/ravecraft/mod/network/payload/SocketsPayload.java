@@ -1,6 +1,8 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.amp.ChannelLoad;
+import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.Compass;
 import com.ravecraft.mod.core.sockets.Peer;
@@ -29,6 +31,13 @@ public record SocketsPayload(BlockPos pos, SocketReport report) implements Custo
 	private static final StreamCodec<ByteBuf, Setting> SETTING = ByteBufCodecs.idMapper(i -> Setting.values()[i], Setting::ordinal);
 	private static final StreamCodec<ByteBuf, SocketWarning> WARNING =
 			ByteBufCodecs.idMapper(i -> SocketWarning.values()[i], SocketWarning::ordinal);
+	private static final StreamCodec<ByteBuf, LoadState> STATE =
+			ByteBufCodecs.idMapper(i -> LoadState.values()[i], LoadState::ordinal);
+	private static final StreamCodec<ByteBuf, ChannelLoad> LOAD = StreamCodec.composite(
+			ByteBufCodecs.DOUBLE, ChannelLoad::demandWatts,
+			ByteBufCodecs.DOUBLE, ChannelLoad::availableWatts,
+			STATE, ChannelLoad::state,
+			ChannelLoad::new);
 	private static final StreamCodec<ByteBuf, Peer.Linked> LINKED = StreamCodec.composite(
 			KIND, Peer.Linked::kind,
 			ByteBufCodecs.VAR_INT, Peer.Linked::count,
@@ -45,6 +54,7 @@ public record SocketsPayload(BlockPos pos, SocketReport report) implements Custo
 			PEER, SocketLine::peer,
 			CHANNEL, SocketLine::channel,
 			WARNING.apply(ByteBufCodecs.list(SocketLine.MAX_WARNINGS)), SocketLine::warnings,
+			LOAD, SocketLine::load,
 			SocketLine::new);
 	private static final StreamCodec<ByteBuf, SocketReport> REPORT = StreamCodec.composite(
 			SETTING, SocketReport::setting,

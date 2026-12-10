@@ -2,7 +2,9 @@ package com.ravecraft.mod.core.sockets;
 
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
+import com.ravecraft.mod.core.cable.SocketRef;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.OptionalInt;
@@ -88,6 +90,12 @@ final class AmpSockets {
 			warnings.add(SocketWarning.CHANNEL_OFF);
 		}
 		warnings.addAll(context.muteWarnings(chain));
+		switch (context.loads().getOrDefault(new SocketRef(context.pos(), OUTPUT_A + channel), ChannelLoad.NONE).state()) {
+			case CLIPPING -> warnings.add(SocketWarning.OVERLOAD);
+			case PROTECTED -> warnings.add(SocketWarning.PROTECTED);
+			case NORMAL -> {
+			}
+		}
 		return warnings;
 	}
 }

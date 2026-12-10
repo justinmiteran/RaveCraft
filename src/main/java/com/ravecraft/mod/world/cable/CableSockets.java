@@ -39,7 +39,7 @@ public final class CableSockets {
 		Optional<DevicePos> player = graph.systems().playerOf(at);
 		Flow flow = player.map(graph.systems()::flow).orElse(NO_FLOW);
 		boolean stereo = stereo(level.getBlockState(CableDevice.blockPos(player.orElse(at))));
-		return SocketReports.of(graph, flow, at, device.get(), stereo);
+		return SocketReports.of(graph, flow, at, device.get(), stereo, Map.of());
 	}
 
 	private static boolean stereo(BlockState state) {

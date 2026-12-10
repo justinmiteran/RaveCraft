@@ -66,6 +66,7 @@
   "hud.ravecraft.network.mute.fed_twice": "Fed twice",
   "hud.ravecraft.network.mute.amp_off": "Amp off",
   "hud.ravecraft.network.mute.no_player": "No player",
+  "hud.ravecraft.network.mute.protected": "Amp in protection",
   "hud.ravecraft.network.length": "%s blocks of cable",
   "hud.ravecraft.network.socket.0": "L",
   "hud.ravecraft.network.socket.1": "R",
@@ -348,6 +349,9 @@
   "screen.ravecraft.sockets.warning.passive_on_player": "Passive speaker: it needs an amp",
   "screen.ravecraft.sockets.warning.fed_twice": "A speaker gets the sound twice",
   "screen.ravecraft.sockets.warning.side_missing": "In stereo, this side goes nowhere",
+  "screen.ravecraft.sockets.warning.overload": "Overloaded: the sound clips",
+  "screen.ravecraft.sockets.warning.protected": "Amp in protection: no sound",
+  "screen.ravecraft.sockets.load": "Load: %s / %s W",
   "screen.ravecraft.sockets.inputs": "Inputs",
   "screen.ravecraft.sockets.outputs": "Outputs",
   "screen.ravecraft.sockets.socket_line": "%s: %s"

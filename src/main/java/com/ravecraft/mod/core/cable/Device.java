@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.cable;
 
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Optional;
 
@@ -35,7 +36,20 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 * @return the device
 	 */
 	static Device amplifier(AmpModel model, Facing4 facing, AmpSettings settings) {
-		return new Amplifier(model, facing, settings);
+		return new Amplifier(model, facing, settings, AmpTrips.NONE);
+	}
+
+	/**
+	 * An amplifier, with some channels tripped.
+	 *
+	 * @param model its model
+	 * @param facing where its front looks
+	 * @param settings what is set on it
+	 * @param trips the channels that tripped their protection
+	 * @return the device
+	 */
+	static Device amplifier(AmpModel model, Facing4 facing, AmpSettings settings, AmpTrips trips) {
+		return new Amplifier(model, facing, settings, trips);
 	}
 
 	/**
@@ -132,8 +146,9 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 * @param model its model
 	 * @param facing where its front looks
 	 * @param settings what is set on it
+	 * @param trips the channels that tripped their protection
 	 */
-	record Amplifier(AmpModel model, Facing4 facing, AmpSettings settings) implements Device {
+	record Amplifier(AmpModel model, Facing4 facing, AmpSettings settings, AmpTrips trips) implements Device {
 		@Override
 		public Optional<SpeakerKind> kind() {
 			return Optional.empty();
@@ -151,7 +166,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 
 		@Override
 		public Device withPowered(boolean on) {
-			return new Amplifier(model, facing, settings.withOn(on));
+			return new Amplifier(model, facing, settings.withOn(on), trips);
 		}
 	}
 

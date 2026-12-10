@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.sockets;
 
+import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
@@ -9,6 +10,7 @@ import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -20,8 +22,9 @@ import java.util.Set;
  * @param flow the signal of the player of the block's system, empty when it has none
  * @param pos the block
  * @param stereo whether that player is in stereo
+ * @param loads what each amp output of the system is asked to deliver
  */
-record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo) {
+record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo, Map<SocketRef, ChannelLoad> loads) {
 	/**
 	 * What a socket of the block leads to.
 	 *
@@ -81,6 +84,7 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo)
 				case ON_AMP -> warnings.add(SocketWarning.ACTIVE_ON_AMP);
 				case NO_AMP -> warnings.add(SocketWarning.PASSIVE_ON_PLAYER);
 				case FED_TWICE -> warnings.add(SocketWarning.FED_TWICE);
+				case PROTECTED -> warnings.add(SocketWarning.PROTECTED);
 				default -> {
 				}
 			}
@@ -96,10 +100,11 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo)
 	 * @param lit whether the signal goes through
 	 * @param channel the channel when lit
 	 * @param warnings its warnings
-	 * @return the line
+	 * @return the line, with the load of the socket when it is an amp output
 	 */
 	SocketLine line(int socket, SocketChain chain, boolean lit, Channel channel, Set<SocketWarning> warnings) {
-		return new SocketLine(socket, lit, chain.peer(pos), lit ? channel : Channel.NONE, List.copyOf(warnings));
+		ChannelLoad load = loads.getOrDefault(new SocketRef(pos, socket), ChannelLoad.NONE);
+		return new SocketLine(socket, lit, chain.peer(pos), lit ? channel : Channel.NONE, List.copyOf(warnings), load);
 	}
 
 	/**
@@ -110,6 +115,6 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo)
 	 * @return the line
 	 */
 	static SocketLine free(int socket, Set<SocketWarning> warnings) {
-		return new SocketLine(socket, false, new Peer.Free(), Channel.NONE, List.copyOf(warnings));
+		return new SocketLine(socket, false, new Peer.Free(), Channel.NONE, List.copyOf(warnings), ChannelLoad.NONE);
 	}
 }

@@ -104,7 +104,7 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo,
 	 */
 	SocketLine line(int socket, SocketChain chain, boolean lit, Channel channel, Set<SocketWarning> warnings) {
 		ChannelLoad load = loads.getOrDefault(new SocketRef(pos, socket), ChannelLoad.NONE);
-		return new SocketLine(socket, lit, chain.peer(pos), lit ? channel : Channel.NONE, List.copyOf(warnings), load);
+		return new SocketLine(socket, lit, chain.peer(graph), lit ? channel : Channel.NONE, List.copyOf(warnings), load);
 	}
 
 	/**

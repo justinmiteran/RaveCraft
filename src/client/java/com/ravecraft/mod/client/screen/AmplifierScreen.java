@@ -22,6 +22,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.block.state.BlockState;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * An amplifier's screen, drawn like the player's: a fader and a level meter per channel in a recessed panel, and
@@ -60,6 +62,7 @@ public class AmplifierScreen extends PopupScreen {
 	private final BlockPos pos;
 	private AmpSettings settings;
 	private IconButton power;
+	private final AmpFader[] faders = new AmpFader[2];
 	private int left;
 	private int top;
 
@@ -88,7 +91,7 @@ public class AmplifierScreen extends PopupScreen {
 		for (int channel = 0; channel < 2; channel++) {
 			int ch = channel;
 			int gain = ch == 0 ? settings.gainA() : settings.gainB();
-			addRenderableWidget(new AmpFader(left + STRIP_X + ch * AmpPanel.CHANNEL_W,
+			faders[ch] = addRenderableWidget(new AmpFader(left + STRIP_X + ch * AmpPanel.CHANNEL_W,
 					top + STRIP_Y + AmpPanel.FADER_DY, AmpPanel.FADER_H, gain,
 					g -> Component.translatable(KEY + "gain_" + (ch == 0 ? "a" : "b"), gainText(g)),
 					g -> send(ch == 0 ? settings.withGainA(g) : settings.withGainB(g))));
@@ -117,12 +120,22 @@ public class AmplifierScreen extends PopupScreen {
 				? amp.load(channel) : ChannelLoad.NONE;
 	}
 
-	/** The load gauges under the faders, A's on the left and B's on the right; bridged, only A's. */
-	private void gauges(GuiGraphicsExtractor graphics) {
-		AmpPanel.gauge(graphics, font, left + STRIPS_X + GAUGE_INSET, top + GAUGE_Y, load(0), false);
+	/**
+	 * Under the faders, the protection of a tripped channel, A's on the left and B's on the right; bridged, only A's.
+	 * A hovered fader shows its gain and its channel's load.
+	 */
+	private void gauges(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		AmpPanel.protection(graphics, font, left + STRIPS_X + GAUGE_INSET, top + GAUGE_Y, load(0), false);
 		if (settings.mode() != AmpMode.BRIDGED) {
-			AmpPanel.gauge(graphics, font, left + STRIPS_X + STRIPS_W - GAUGE_INSET, top + GAUGE_Y + GAUGE_PITCH,
+			AmpPanel.protection(graphics, font, left + STRIPS_X + STRIPS_W - GAUGE_INSET, top + GAUGE_Y + GAUGE_PITCH,
 					load(1), true);
+		}
+		for (int ch = 0; ch < faders.length; ch++) {
+			if (faders[ch] != null && faders[ch].isHovered()) {
+				List<Component> lines = new ArrayList<>(List.of(faders[ch].getMessage()));
+				lines.addAll(AmpPanel.loadLine(load(ch)));
+				graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+			}
 		}
 		boolean dark = load(0).state() == LoadState.PROTECTED || load(1).state() == LoadState.PROTECTED
 				? Util.getMillis() / BLINK_MS % 2 == 0 : !settings.on();
@@ -163,7 +176,7 @@ public class AmplifierScreen extends PopupScreen {
 			AmpPanel.channel(graphics, font, left + STRIP_X + channel * AmpPanel.CHANNEL_W, top + STRIP_Y,
 					new AmpPanel.Strip(channel, fed(channel), gain, gainText(gain)));
 		}
-		gauges(graphics);
+		gauges(graphics, mouseX, mouseY);
 		AmpPanel.routing(graphics, font, left + COLUMN_X + (COLUMN_W - AmpPanel.ROUTING_W) / 2, top + ROUTING_Y + 3,
 				settings.mode());
 		Component name = text("mode." + settings.mode().id());

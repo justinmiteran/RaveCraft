@@ -3,7 +3,6 @@ package com.ravecraft.mod.client.screen;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.sockets.Channel;
-import com.ravecraft.mod.core.sockets.Compass;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.Setting;
 import com.ravecraft.mod.core.sockets.SocketLine;
@@ -56,7 +55,8 @@ final class SocketLabel {
 			graphics.fill(ix + 1, iy + 4, ix + 8, iy + 5, DASH);
 			return;
 		}
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.peer(linked.kind().id()), ix, iy,
+		// one pixel down: the icons' tops then line up with the text's capitals
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.peer(linked.kind().id()), ix, iy + 1,
 				SpeakerSprites.ICON, SpeakerSprites.ICON);
 		ix += SpeakerSprites.ICON + GAP;
 		if (linked.count() > 1) {
@@ -83,7 +83,7 @@ final class SocketLabel {
 	}
 
 	/**
-	 * The tooltip of a socket: where its cable leads, how long it is and which way, the chain, an amp output's load,
+	 * The tooltip of a socket: where its cable leads, the channel it carries, the chain, an amp output's load,
 	 * then each warning.
 	 *
 	 * @param name the socket's name
@@ -98,14 +98,13 @@ final class SocketLabel {
 			return lines;
 		}
 		lines.add(Component.translatable(KEY + "socket_line", name, Component.translatable(KEY + "peer." + linked.kind().id())));
-		Component length = Component.translatable("hud.ravecraft.network.length", linked.lengthBlocks());
-		if (linked.direction() != Compass.VERTICAL) {
-			length = Component.empty().append(length).append(", ").append(Component.translatable(KEY + "toward",
-					Component.translatable(KEY + "compass." + linked.direction().id())));
+		if (line.channel() != Channel.NONE) {
+			lines.add(Component.translatable(KEY + "carries", Component.translatable(KEY + "channel_name."
+					+ line.channel().name().toLowerCase(Locale.ROOT))).withStyle(ChatFormatting.GRAY));
 		}
-		lines.add(length.copy().withStyle(ChatFormatting.GRAY));
 		if (linked.count() > 1) {
-			lines.add(Component.translatable(KEY + "chain", linked.count()).withStyle(ChatFormatting.GRAY));
+			String chain = linked.mixed() ? "mixed" : linked.kind().id();
+			lines.add(Component.translatable(KEY + "chain." + chain, linked.count()).withStyle(ChatFormatting.GRAY));
 		}
 		ChannelLoad load = line.load();
 		if (!load.equals(ChannelLoad.NONE)) {

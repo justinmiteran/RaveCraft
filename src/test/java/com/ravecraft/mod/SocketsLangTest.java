@@ -1,12 +1,12 @@
 package com.ravecraft.mod;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.ravecraft.mod.core.cable.Mute;
-import com.ravecraft.mod.core.sockets.Compass;
+import com.ravecraft.mod.core.sockets.Channel;
+import com.ravecraft.mod.core.sockets.PeerKind;
 import com.ravecraft.mod.core.sockets.SocketWarning;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 class SocketsLangTest {
@@ -22,15 +23,15 @@ class SocketsLangTest {
 	private static final String KEY = "screen.ravecraft.sockets.";
 
 	@Test
-	void frenchDirectionElidesTheArticle() throws IOException {
-		JsonObject lang = JsonParser.parseString(Files.readString(FR, StandardCharsets.UTF_8)).getAsJsonObject();
-		String toward = lang.get(KEY + "toward").getAsString();
-		for (Compass compass : Compass.values()) {
-			if (compass != Compass.VERTICAL) {
-				String line = toward.replace("%s", lang.get(KEY + "compass." + compass.id()).getAsString());
-				assertFalse(line.matches(".* le [aeiou].*"), line);
-			}
+	void everyChainAndChannelIsNamed() throws IOException {
+		List<String> keys = new ArrayList<>(List.of(KEY + "carries", KEY + "chain.mixed"));
+		for (PeerKind kind : List.of(PeerKind.TOP, PeerKind.SUB, PeerKind.HOME)) {
+			keys.add(KEY + "chain." + kind.id());
 		}
+		for (Channel channel : List.of(Channel.LEFT, Channel.RIGHT, Channel.MONO)) {
+			keys.add(KEY + "channel_name." + channel.name().toLowerCase(Locale.ROOT));
+		}
+		assertTranslated(keys);
 	}
 
 	@Test

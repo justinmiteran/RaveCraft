@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.sockets.Channel;
-import com.ravecraft.mod.core.sockets.Compass;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.PeerKind;
 import com.ravecraft.mod.core.sockets.Setting;
@@ -21,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class SocketsPayloadTest {
 	@Test
 	void roundTrips() {
-		SocketLine linked = new SocketLine(2, true, new Peer.Linked(PeerKind.TOP, 3, 0xFFB02E26, 5, Compass.SOUTH_WEST),
+		SocketLine linked = new SocketLine(2, true, new Peer.Linked(PeerKind.TOP, 3, 0xFFB02E26, true),
 				Channel.LEFT, List.of(SocketWarning.AMP_OFF, SocketWarning.FED_TWICE),
 				new ChannelLoad(450, 400, LoadState.CLIPPING));
 		SocketLine free = new SocketLine(3, false, new Peer.Free(), Channel.NONE, List.of(), ChannelLoad.NONE);

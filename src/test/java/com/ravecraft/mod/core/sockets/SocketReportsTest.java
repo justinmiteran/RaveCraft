@@ -126,9 +126,7 @@ class SocketReportsTest {
 		assertEquals(Channel.LEFT, line.channel());
 		Peer.Linked peer = assertInstanceOf(Peer.Linked.class, line.peer());
 		assertEquals(PeerKind.PLAYER, peer.kind());
-		assertEquals(1, peer.lengthBlocks());
 		assertEquals(RED, peer.color());
-		assertEquals(Compass.WEST, peer.direction());
 	}
 
 	@Test
@@ -234,6 +232,19 @@ class SocketReportsTest {
 		Peer.Linked peer = (Peer.Linked) line(AMP, true, 2).peer();
 		assertEquals(3, peer.count());
 		assertEquals(PeerKind.TOP, peer.kind());
+		assertFalse(peer.mixed());
+	}
+
+	@Test
+	void chainOfATopAndASubIsMixed() {
+		playerIntoInputA(AmpSettings.DEFAULT);
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		speaker(6, SpeakerKind.RUBBER_SUB);
+		cable(AMP, 2, at(4), 0);
+		cable(at(4), 1, at(6), 0);
+		Peer.Linked peer = (Peer.Linked) line(AMP, true, 2).peer();
+		assertEquals(2, peer.count());
+		assertTrue(peer.mixed());
 	}
 
 	@Test

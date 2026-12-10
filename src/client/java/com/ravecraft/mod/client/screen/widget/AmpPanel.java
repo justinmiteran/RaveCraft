@@ -5,7 +5,7 @@ import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
 import com.ravecraft.mod.core.amp.LoadGauge;
 import com.ravecraft.mod.core.cable.NetworkPalette;
-import java.util.Locale;
+import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -103,31 +103,45 @@ public final class AmpPanel {
 	}
 
 	/**
-	 * A channel's load gauge, {@code "320 / 400 W"}: green within the channel's power, orange up to the trip level,
-	 * red beyond, and the protection text once the channel tripped.
+	 * The protection text of a channel that tripped, in red; nothing otherwise.
 	 *
 	 * @param graphics where to draw
 	 * @param font the font
-	 * @param x the gauge's left edge, or its right edge if {@code right}
+	 * @param x the text's left edge, or its right edge if {@code right}
 	 * @param y the top
 	 * @param load the channel's load
 	 * @param right whether {@code x} is the right edge
 	 */
-	public static void gauge(GuiGraphicsExtractor graphics, Font font, int x, int y, ChannelLoad load, boolean right) {
+	public static void protection(GuiGraphicsExtractor graphics, Font font, int x, int y, ChannelLoad load,
+			boolean right) {
+		if (LoadGauge.shown(load) && LoadGauge.of(load) == LoadGauge.PROTECTED) {
+			Component text = Component.translatable("screen.ravecraft.amplifier.protection");
+			graphics.text(font, text, right ? x - font.width(text) : x, y, LIT[2], true);
+		}
+	}
+
+	/**
+	 * A channel's load for its fader's tooltip, {@code "Load: 320 / 400 W"}: green within the channel's power, orange
+	 * up to the trip level, red beyond, and the protection text once the channel tripped.
+	 *
+	 * @param load the channel's load
+	 * @return the line, or nothing when the channel shows no load
+	 */
+	public static List<Component> loadLine(ChannelLoad load) {
 		if (!LoadGauge.shown(load)) {
-			return;
+			return List.of();
 		}
 		LoadGauge gauge = LoadGauge.of(load);
 		Component text = gauge == LoadGauge.PROTECTED
 				? Component.translatable("screen.ravecraft.amplifier.protection")
-				: Component.literal(String.format(Locale.ROOT, "%d / %d W", Math.round(load.demandWatts()),
-						Math.round(load.availableWatts())));
+				: Component.translatable("screen.ravecraft.sockets.load", Math.round(load.demandWatts()),
+						Math.round(load.availableWatts()));
 		int color = switch (gauge) {
 			case GOOD -> LIT[0];
 			case HOT -> HOT;
 			case OVER, PROTECTED -> LIT[2];
 		};
-		graphics.text(font, text, right ? x - font.width(text) : x, y, color, true);
+		return List.of(text.copy().withColor(color));
 	}
 
 	private static void meter(GuiGraphicsExtractor graphics, int x, int bottom, int lit) {

@@ -7,7 +7,6 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -99,7 +98,6 @@ public final class AmpFader extends AbstractWidget {
 	private void updateLabel() {
 		Component text = label.apply(gain);
 		setMessage(text);
-		setTooltip(Tooltip.create(text));
 	}
 
 	@Override

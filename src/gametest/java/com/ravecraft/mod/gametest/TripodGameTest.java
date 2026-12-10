@@ -101,7 +101,7 @@ public class TripodGameTest {
 			shape(h, 2);
 		});
 		h.runAfterDelay(4, () -> {
-			h.assertValueEqual(h.getBlockState(BASE.above(2)), top.setValue(LinkedSpeakerBlock.LIT, true), "top");
+			h.assertValueEqual(h.getBlockState(BASE.above(2)), top, "top, dark without an amp");
 			h.assertValueEqual(color(h, 2), red, "grille colour");
 			h.assertValueEqual(cable(h, 2), Optional.of(RED), "cable");
 			h.assertBlockPresent(Blocks.AIR, BASE.above(3));

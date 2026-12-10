@@ -1,11 +1,13 @@
 package com.ravecraft.mod.world.cable;
 
+import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Flow;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -70,7 +72,7 @@ final class CableChanges {
 		List<DevicePos> sent = List.copyOf(resent);
 		marked.clear();
 		resent.clear();
-		refresh(network.graph(), level, touched, listener);
+		refresh(network, level, touched, listener);
 		sent.forEach(pos -> send(level, CableDevice.blockPos(pos)));
 		if (!touched.isEmpty()) {
 			CableDevicesTouched.EVENT.invoker().touched(level, touched);
@@ -93,38 +95,67 @@ final class CableChanges {
 	}
 
 	/** Lights the speakers of each system {@code touched} belongs to, and tells its player. */
-	private static void refresh(CableGraph graph, ServerLevel level, List<DevicePos> touched, Consumer<UUID> listener) {
+	private static void refresh(CableNetwork network, ServerLevel level, List<DevicePos> touched,
+			Consumer<UUID> listener) {
+		CableGraph graph = network.graph();
 		Set<DevicePos> done = new HashSet<>();
 		for (DevicePos pos : touched) {
 			if (!done.contains(pos)) {
 				Set<DevicePos> system = graph.systems().system(pos);
 				done.addAll(system);
-				refreshSystem(graph, level, system, listener);
+				refreshSystem(network, level, system, listener);
 			}
 		}
 	}
 
-	private static void refreshSystem(CableGraph graph, ServerLevel level, Set<DevicePos> system,
+	/** What lights up in a system: its powered player, the speakers that sound, the amp inputs that get a playing signal. */
+	private record Lights(Optional<DevicePos> player, Set<DevicePos> fed, Set<DevicePos> signalA, Set<DevicePos> signalB) {
+		static Lights of(CableNetwork network, Set<DevicePos> system) {
+			CableGraph graph = network.graph();
+			Optional<DevicePos> player = graph.systems().playerOf(system.iterator().next())
+					.filter(pos -> graph.device(pos).filter(Device::powered).isPresent());
+			if (player.isEmpty()) {
+				return new Lights(player, Set.of(), Set.of(), Set.of());
+			}
+			Flow flow = graph.systems().flow(player.get());
+			boolean playing = network.devices().isPlaying(player.get());
+			return new Lights(player, Set.copyOf(flow.speakers()), playing ? flow.ampsWithSignal(0) : Set.of(),
+					playing ? flow.ampsWithSignal(1) : Set.of());
+		}
+
+		boolean lit(DevicePos pos) {
+			return player.filter(pos::equals).isPresent() || fed.contains(pos);
+		}
+	}
+
+	private static void refreshSystem(CableNetwork network, ServerLevel level, Set<DevicePos> system,
 			Consumer<UUID> listener) {
-		DevicePos any = system.iterator().next();
-		boolean on = graph.systems().playerOf(any).flatMap(graph::device).filter(Device::powered).isPresent();
+		Lights lights = Lights.of(network, system);
 		for (DevicePos pos : system) {
 			BlockPos block = CableDevice.blockPos(pos);
-			light(level, block, on);
+			light(level, block, pos, lights);
 			if (blockEntity(level, block) instanceof SpeakerBlockEntity player && player.kind().isEmpty()) {
 				listener.accept(player.data().id());
 			}
 		}
 	}
 
-	private static void light(ServerLevel level, BlockPos pos, boolean on) {
-		LevelChunk chunk = chunk(level, pos);
+	/** Sets the light of the speaker, or the signal lights of the amp, at {@code block} to what {@code lights} says. */
+	private static void light(ServerLevel level, BlockPos block, DevicePos pos, Lights lights) {
+		LevelChunk chunk = chunk(level, block);
 		if (chunk == null) {
 			return;
 		}
-		BlockState state = chunk.getBlockState(pos);
-		if (state.getBlock() instanceof LinkedSpeakerBlock && state.getValue(LinkedSpeakerBlock.LIT) != on) {
-			level.setBlock(pos, state.setValue(LinkedSpeakerBlock.LIT, on), Block.UPDATE_CLIENTS);
+		BlockState state = chunk.getBlockState(block);
+		BlockState lit = state;
+		if (state.getBlock() instanceof LinkedSpeakerBlock) {
+			lit = state.setValue(LinkedSpeakerBlock.LIT, lights.lit(pos));
+		} else if (state.getBlock() instanceof AmplifierBlock) {
+			lit = state.setValue(AmplifierBlock.SIGNAL_A, lights.signalA().contains(pos))
+					.setValue(AmplifierBlock.SIGNAL_B, lights.signalB().contains(pos));
+		}
+		if (lit != state) {
+			level.setBlock(block, lit, Block.UPDATE_CLIENTS);
 		}
 	}
 

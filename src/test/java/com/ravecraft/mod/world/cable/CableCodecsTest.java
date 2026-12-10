@@ -20,6 +20,7 @@ import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
+import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -78,6 +79,15 @@ class CableCodecsTest {
 		CableGraph read = decoded(encoded(graph));
 		assertEquals(Optional.of(amp), read.device(at(2)));
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+	}
+
+	@Test
+	void anOldWorldGoesQuiet() {
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.WEST)), ORANGE,
+				CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(Mute.NO_AMP, read.systems().flow(at(0)).mute(at(2)));
 	}
 
 	@Test

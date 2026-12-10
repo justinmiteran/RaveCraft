@@ -41,7 +41,7 @@ public class StreamOutputsGameTest {
 	private static final double TOLERANCE = 0.5;
 	private static final int QUIET = 1;
 
-	private static UUID poweredPlayer(GameTestHelper h) {
+	static UUID poweredPlayer(GameTestHelper h) {
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
 		h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).togglePower();
 		return h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).data().id();
@@ -59,11 +59,11 @@ public class StreamOutputsGameTest {
 		return SpeakerHosts.of(h.getLevel().getServer()).handle(id).orElseThrow();
 	}
 
-	private static int session(GameTestHelper h, UUID id) {
+	static int session(GameTestHelper h, UUID id) {
 		return StreamSessions.of(h.getLevel().getServer()).table().byKey(id).orElseThrow().id();
 	}
 
-	private static List<BlockPos> outputs(GameTestHelper h, int session) {
+	static List<BlockPos> outputs(GameTestHelper h, int session) {
 		return StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session).orElseThrow().outputs().stream()
 				.map(StreamOutputsNotice.Output::pos).toList();
 	}

@@ -1,15 +1,21 @@
 package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
+import com.ravecraft.mod.core.amp.LoadGauge;
 import com.ravecraft.mod.core.cable.NetworkPalette;
+import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
-/** The painted parts of the amplifier's screen: its recessed panels, a channel's meter and the routing diagram. */
+/**
+ * The painted parts of the amplifier's screen: its recessed panels, a channel's meter and load gauge, and the routing
+ * diagram.
+ */
 public final class AmpPanel {
 	/** A channel strip's width. */
 	public static final int CHANNEL_W = 44;
@@ -33,6 +39,7 @@ public final class AmpPanel {
 	private static final int RED_FROM = 19;
 	private static final int[] LIT = {0xFF5AE05A, 0xFFF0D040, 0xFFF04030};
 	private static final int[] DARK = {0xFF1E3A1E, 0xFF3C361A, 0xFF3C1A18};
+	private static final int HOT = 0xFFF0A030;
 	private static final int WIRE_OFF = 0xFF6E6E6E;
 	private static final int JACK = 0xFF141414;
 	private static final int ROW_A = 4;
@@ -93,6 +100,31 @@ public final class AmpPanel {
 		meter(graphics, x + METER_DX, y + FADER_DY + FADER_H, GainScale.litSegments(strip.gain(), fed, wave, SEGMENTS));
 		int centre = x + METER_DX / 2 + 4;
 		graphics.text(font, gainText, centre - font.width(gainText) / 2, y + LABEL_DY, SpeakerSprites.TEXT, true);
+	}
+
+	/**
+	 * A channel's load gauge, {@code "320 / 400 W"}: green within the channel's power, orange up to the trip level,
+	 * red beyond, and the protection text once the channel tripped.
+	 *
+	 * @param graphics where to draw
+	 * @param font the font
+	 * @param x the gauge's left edge, or its right edge if {@code right}
+	 * @param y the top
+	 * @param load the channel's load
+	 * @param right whether {@code x} is the right edge
+	 */
+	public static void gauge(GuiGraphicsExtractor graphics, Font font, int x, int y, ChannelLoad load, boolean right) {
+		LoadGauge gauge = LoadGauge.of(load);
+		Component text = gauge == LoadGauge.PROTECTED
+				? Component.translatable("screen.ravecraft.amplifier.protection")
+				: Component.literal(String.format(Locale.ROOT, "%d / %d W", Math.round(load.demandWatts()),
+						Math.round(load.availableWatts())));
+		int color = switch (gauge) {
+			case GOOD -> LIT[0];
+			case HOT -> HOT;
+			case OVER, PROTECTED -> LIT[2];
+		};
+		graphics.text(font, text, right ? x - font.width(text) : x, y, color, true);
 	}
 
 	private static void meter(GuiGraphicsExtractor graphics, int x, int bottom, int lit) {

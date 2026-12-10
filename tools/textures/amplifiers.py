@@ -11,9 +11,11 @@ import machine_parts
 
 H = 8
 COPPER_D = (150, 82, 50)
-# The front states: power, signal A, signal B. A signal only lights on a powered amp.
-STATES = {"": (False, False, False), "_on": (True, False, False), "_on_a": (True, True, False),
-          "_on_b": (True, False, True), "_on_ab": (True, True, True)}
+# The front states: power, LED of channel A, LED of channel B (the block state values of AmpLed). A LED only lights
+# on a powered amp.
+LEDS = ("off", "signal", "clip", "protect")
+OFF, ON = (False, "off", "off"), (True, "off", "off")
+RED, RED_D = (226, 58, 44), (140, 30, 26)
 # Rear sockets, texture x of their left column on the 8 px rear: inputs A, B on steel, outputs A, B on copper,
 # symmetric about the middle.
 SOCKETS_X, SOCKET_Y = (0, 4, 9, 13), 3
@@ -52,13 +54,19 @@ def rear(mode="stereo"):
 
 
 def meters(f, state, x_a, x_b, w, bars, frame):
-    """One level meter per output, its bars bouncing in the tester colour while that output carries a signal."""
-    for channel, (x0, c, on) in enumerate(((x_a, ORANGE, state[1]), (x_b, BLUE, state[2]))):
+    """One level meter per output: dark when off; its bars bouncing in the tester colour on a signal; the same with
+    its top strip lit orange when it clips; all red, blinking, when its channel is protected."""
+    for channel, (x0, c, led) in enumerate(((x_a, ORANGE, state[1]), (x_b, BLUE, state[2]))):
+        red = led == "protect" and frame // (FRAMES // 2) % 2 == 0
         for y in range(4):
             for x in range(w):
-                put(f, x0 + x, 1 + y, SCREEN_EDGE if y == 0 or x == 0 else SCREEN)
-        if on:
+                edge = y == 0 or x == 0
+                put(f, x0 + x, 1 + y, (RED_D if edge else RED) if red else SCREEN_EDGE if edge else SCREEN)
+        if led in ("signal", "clip"):
             bouncing_bars(f, frame, x0 + 1, 4, bars, 3, c, channel)
+        if led == "clip":
+            for x in range(1, w):
+                put(f, x0 + x, 1, ORANGE)
 
 
 def body(face):
@@ -81,7 +89,7 @@ def knob_at(m, tx, ty):
     knob(m, 16 - tx - 2, H - ty - 2, 2)
 
 
-def compact_amplifier(state=STATES[""], frame=0):
+def compact_amplifier(state=OFF, frame=0):
     """Rubber face, two level meters, a gain knob under each, the power LED between them."""
     f = rubber(16, H, 2)
     meters(f, state, 1, 9, 6, 3, frame)
@@ -108,7 +116,7 @@ def handles(m):
         m.cube([x, H - 2, 1.2], [x + 1.2, H - 1, 2], steel)
 
 
-def touring_amplifier(state=STATES[""], frame=0):
+def touring_amplifier(state=OFF, frame=0):
     """Copper face, two level meters, two power LEDs, steel handles."""
     f = copper_plate(16, H)
     meters(f, state, 2, 9, 5, 2, frame)
@@ -170,26 +178,30 @@ def block_textures():
         for mode in MODE_DOTS:
             suffix = "" if mode == "stereo" else f"_{mode}"
             out[f"{name}_rear{suffix}"] = lambda m=mode: padded(rear(m))
-        for suffix in ("", "_on"):
-            out[f"{name}_front{suffix}"] = lambda s=shape, st=STATES[suffix]: padded(s(st).named()["front"])
+        out[f"{name}_front"] = lambda s=shape: padded(s(OFF).named()["front"])
+        out[f"{name}_front_on_off_off"] = lambda s=shape: padded(s(ON).named()["front"])
     return out
 
 
 def animated_fronts():
-    """The fronts with a signal: their bars only ever show while a track plays, so they always bounce."""
+    """The powered fronts with a lit LED, <amp>_front_on_<led A>_<led B>: bars only show while a track plays, so they
+    always bounce, and a protected channel blinks."""
     out = {}
     for name, shape in AMPS.items():
-        for suffix in ("_on_a", "_on_b", "_on_ab"):
-            out[f"{name}_front{suffix}"] = (lambda s=shape, st=STATES[suffix]:
-                                            [padded(s(st, t).named()["front"]) for t in range(FRAMES)], FRAMETIME)
+        for a in LEDS:
+            for b in LEDS:
+                if a == b == "off":
+                    continue
+                out[f"{name}_front_on_{a}_{b}"] = (lambda s=shape, st=(True, a, b):
+                                                   [padded(s(st, t).named()["front"]) for t in range(FRAMES)], FRAMETIME)
     return out
 
 
 def icons():
     out = {"passive_crossover": passive_crossover}
     for name, shape in AMPS.items():
-        out[name] = lambda s=shape: icon(s, STATES[""])
-        out[f"{name}_on"] = lambda s=shape: icon(s, STATES["_on"])
+        out[name] = lambda s=shape: icon(s, OFF)
+        out[f"{name}_on"] = lambda s=shape: icon(s, ON)
     return out
 
 

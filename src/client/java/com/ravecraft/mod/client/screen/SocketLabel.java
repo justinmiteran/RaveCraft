@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
+import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.Compass;
 import com.ravecraft.mod.core.sockets.Peer;
@@ -82,7 +83,8 @@ final class SocketLabel {
 	}
 
 	/**
-	 * The tooltip of a socket: where its cable leads, how long it is and which way, the chain, then each warning.
+	 * The tooltip of a socket: where its cable leads, how long it is and which way, the chain, an amp output's load,
+	 * then each warning.
 	 *
 	 * @param name the socket's name
 	 * @param line what the socket carries
@@ -104,6 +106,11 @@ final class SocketLabel {
 		lines.add(length.copy().withStyle(ChatFormatting.GRAY));
 		if (linked.count() > 1) {
 			lines.add(Component.translatable(KEY + "chain", linked.count()).withStyle(ChatFormatting.GRAY));
+		}
+		ChannelLoad load = line.load();
+		if (!load.equals(ChannelLoad.NONE)) {
+			lines.add(Component.translatable(KEY + "load", Math.round(load.demandWatts()),
+					Math.round(load.availableWatts())).withStyle(ChatFormatting.GRAY));
 		}
 		for (SocketWarning warning : line.warnings()) {
 			lines.add(Component.translatable(KEY + "warning." + warning.id(),

@@ -7,8 +7,11 @@ import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.IconButton;
 import com.ravecraft.mod.client.screen.widget.ModeSwitch;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
+import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
+import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.network.payload.AmplifierSettingsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -17,16 +20,18 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * An amplifier's screen, drawn like the player's: a fader and a level meter per channel in a recessed panel, and
- * on the right the routing of the current mode above a three-position switch. Each change goes to the server at once.
+ * on the right the routing of the current mode above a three-position switch. Under the faders, each channel's load
+ * gauge; the power button blinks while a channel is in protection. Each change goes to the server at once.
  */
 public class AmplifierScreen extends PopupScreen {
 	private static final String KEY = "screen.ravecraft.amplifier.";
 	private static final int WIDTH = 176;
-	private static final int HEIGHT = 124;
+	private static final int HEIGHT = 144;
 	private static final int TITLE_X = 8;
 	private static final int TITLE_Y = 6;
 	private static final int POWER_X = 156;
@@ -36,7 +41,11 @@ public class AmplifierScreen extends PopupScreen {
 	private static final int STRIPS_X = 7;
 	private static final int STRIPS_Y = 19;
 	private static final int STRIPS_W = 92;
-	private static final int STRIPS_H = 98;
+	private static final int STRIPS_H = 118;
+	private static final int GAUGE_Y = 115;
+	private static final int GAUGE_PITCH = 10;
+	private static final int GAUGE_INSET = 4;
+	private static final long BLINK_MS = 400;
 	private static final int STRIP_X = 14;
 	private static final int STRIP_Y = 23;
 	private static final int COLUMN_X = 103;
@@ -50,6 +59,7 @@ public class AmplifierScreen extends PopupScreen {
 
 	private final BlockPos pos;
 	private AmpSettings settings;
+	private IconButton power;
 	private int left;
 	private int top;
 
@@ -71,8 +81,8 @@ public class AmplifierScreen extends PopupScreen {
 	protected void init() {
 		left = (width - WIDTH) / 2;
 		top = (height - HEIGHT) / 2;
-		addRenderableWidget(new IconButton(left + POWER_X, top + POWER_Y, POWER_SIZE, powerIcon(), text(power()),
-				this::togglePower));
+		power = addRenderableWidget(new IconButton(left + POWER_X, top + POWER_Y, POWER_SIZE, powerIcon(),
+				text(power()), this::togglePower));
 		addRenderableWidget(SocketsPopup.button(left + SOCKETS_X, top + POWER_Y, POWER_SIZE,
 				() -> openPopup(new SocketsPopup(this, pos, title, true))));
 		for (int channel = 0; channel < 2; channel++) {
@@ -99,6 +109,24 @@ public class AmplifierScreen extends PopupScreen {
 
 	private Identifier powerIcon() {
 		return settings.on() ? SpeakerSprites.POWER_ON : SpeakerSprites.POWER_OFF;
+	}
+
+	/** The load of a channel, as the amplifier's block entity last received it. */
+	private ChannelLoad load(int channel) {
+		return minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof AmplifierBlockEntity amp
+				? amp.load(channel) : ChannelLoad.NONE;
+	}
+
+	/** The load gauges under the faders, A's on the left and B's on the right; bridged, only A's. */
+	private void gauges(GuiGraphicsExtractor graphics) {
+		AmpPanel.gauge(graphics, font, left + STRIPS_X + GAUGE_INSET, top + GAUGE_Y, load(0), false);
+		if (settings.mode() != AmpMode.BRIDGED) {
+			AmpPanel.gauge(graphics, font, left + STRIPS_X + STRIPS_W - GAUGE_INSET, top + GAUGE_Y + GAUGE_PITCH,
+					load(1), true);
+		}
+		boolean dark = load(0).state() == LoadState.PROTECTED || load(1).state() == LoadState.PROTECTED
+				? Util.getMillis() / BLINK_MS % 2 == 0 : !settings.on();
+		power.show(dark ? SpeakerSprites.POWER_OFF : SpeakerSprites.POWER_ON, text(power()));
 	}
 
 	private void send(AmpSettings value) {
@@ -135,6 +163,7 @@ public class AmplifierScreen extends PopupScreen {
 			AmpPanel.channel(graphics, font, left + STRIP_X + channel * AmpPanel.CHANNEL_W, top + STRIP_Y,
 					new AmpPanel.Strip(channel, fed(channel), gain, gainText(gain)));
 		}
+		gauges(graphics);
 		AmpPanel.routing(graphics, font, left + COLUMN_X + (COLUMN_W - AmpPanel.ROUTING_W) / 2, top + ROUTING_Y + 3,
 				settings.mode());
 		Component name = text("mode." + settings.mode().id());

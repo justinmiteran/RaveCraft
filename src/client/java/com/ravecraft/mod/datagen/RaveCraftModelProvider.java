@@ -109,15 +109,10 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static void mediaPlayer(BlockModelGenerators generators) {
 		Block player = ModBlocks.MEDIA_PLAYER;
 		Identifier off = ModelLocationUtils.getModelLocation(player);
-		MultiVariant on = retextured(player, off, "_on", TextureSlot.FRONT, generators);
-		ModelTemplate mono = new ModelTemplate(Optional.of(off), Optional.empty(), TextureSlot.FRONT, REAR);
-		TextureMapping rearMono = new TextureMapping().put(REAR, TextureMapping.getBlockTexture(player, "_rear_mono"));
-		MultiVariant monoOff = BlockModelGenerators.plainVariant(mono.createWithSuffix(player, "_mono",
-				rearMono.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(player, "_front")),
-				generators.modelOutput));
-		MultiVariant monoOn = BlockModelGenerators.plainVariant(mono.createWithSuffix(player, "_mono_on",
-				rearMono.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(player, "_front_on")),
-				generators.modelOutput));
+		MultiVariant on = retextured(player, off, "_on", TextureSlot.FRONT, "_front_on", generators);
+		MultiVariant monoOff = retextured(player, off, "_mono", REAR, "_rear_mono", generators);
+		Identifier mono = ModelLocationUtils.getModelLocation(player, "_mono");
+		MultiVariant monoOn = retextured(player, mono, "_mono_on", TextureSlot.FRONT, "_front_on", generators);
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(player)
 				.with(PropertyDispatch.initial(SpeakerBlock.POWERED, MediaPlayerBlock.STEREO)
 						.select(true, true, on).select(false, true, BlockModelGenerators.plainVariant(off))
@@ -148,9 +143,9 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
 				.with(PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)
 						.select(true, false, BlockModelGenerators.plainVariant(covered))
-						.select(true, true, retextured(block, covered, "_lit", REAR, generators))
+						.select(true, true, retextured(block, covered, "_lit", REAR, "_rear_on", generators))
 						.select(false, false, BlockModelGenerators.plainVariant(bare))
-						.select(false, true, retextured(block, bare, "_bare_lit", REAR, generators)))
+						.select(false, true, retextured(block, bare, "_bare_lit", REAR, "_rear_on", generators)))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item speaker = block.asItem();
 		Identifier icon = flatIcon(speaker, "", "_overlay", generators.modelOutput);
@@ -213,13 +208,12 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		return dispatch;
 	}
 
-	/** The model {@code parent} with its {@code slot} face lit: {@code <block>_<slot>_on}. */
+	/** The model {@code <block><suffix>}: {@code parent} with its {@code slot} face textured {@code <block><texture>}. */
 	private static MultiVariant retextured(Block block, Identifier parent, String suffix, TextureSlot slot,
-			BlockModelGenerators generators) {
+			String texture, BlockModelGenerators generators) {
 		ModelTemplate template = new ModelTemplate(Optional.of(parent), Optional.empty(), slot);
 		return BlockModelGenerators.plainVariant(template.createWithSuffix(block, suffix,
-				new TextureMapping().put(slot, TextureMapping.getBlockTexture(block, "_" + slot.getId() + "_on")),
-				generators.modelOutput));
+				new TextureMapping().put(slot, TextureMapping.getBlockTexture(block, texture)), generators.modelOutput));
 	}
 
 	private static ItemModel.Unbaked covered(ItemModel.Unbaked withGrille, ItemModel.Unbaked bare) {

@@ -222,10 +222,13 @@ public final class CableNetwork extends SavedData {
 	 */
 	public List<SocketSpeaker> loadedSpeakers(BlockPos player) {
 		List<SocketSpeaker> loaded = new ArrayList<>();
-		for (Fed fed : graph.systems().flow(CableDevice.pos(player)).fed()) {
+		DevicePos playerPos = CableDevice.pos(player);
+		var drives = AmpPower.drives(this, level(), playerPos);
+		for (Fed fed : graph.systems().flow(playerPos).fed()) {
 			BlockPos pos = CableDevice.blockPos(fed.pos());
 			if (CableChanges.device(level(), pos).isPresent()) {
-				loaded.add(new SocketSpeaker(pos, fed.output(), fed.gainDb()));
+				loaded.add(new SocketSpeaker(pos, fed.output(), fed.gainDb(),
+						drives.applyAsDouble(fed.source())));
 			}
 		}
 		return List.copyOf(loaded);

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.screen.widget;
 
+import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.GainScale;
@@ -7,7 +8,6 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -84,6 +84,16 @@ public final class AmpFader extends AbstractWidget {
 		return false;
 	}
 
+	/** The wheel moves the gain one step per notch, up to raise it. */
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (scrollY == 0) {
+			return false;
+		}
+		set(Mth.clamp(gain + Wheel.step(scrollY), AmpSettings.GAIN_OFF, AmpSettings.MAX_GAIN));
+		return true;
+	}
+
 	private int gainAt(double mouseY) {
 		return GainScale.gain(1 - (mouseY - getY() - KNOB_H / 2.0) / (height - KNOB_H));
 	}
@@ -99,7 +109,6 @@ public final class AmpFader extends AbstractWidget {
 	private void updateLabel() {
 		Component text = label.apply(gain);
 		setMessage(text);
-		setTooltip(Tooltip.create(text));
 	}
 
 	@Override

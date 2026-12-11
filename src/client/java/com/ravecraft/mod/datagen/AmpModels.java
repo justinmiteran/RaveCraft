@@ -1,8 +1,10 @@
 package com.ravecraft.mod.datagen;
 
+import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmpRear;
 import com.ravecraft.mod.block.AmplifierBlock;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
@@ -20,7 +22,8 @@ import net.minecraft.world.level.block.Block;
 
 /**
  * The amplifiers' blockstates: a multipart of the body with its front, which follows power and signal, and of the
- * back, which follows the mode. The two are independent, so each amp has 5 front models and 3 back ones, not 15.
+ * back, which follows the mode. The two are independent, so each amp has 17 front models (off, and one per pair of
+ * channel LEDs when on) and 3 back ones.
  * The body ({@code <amp>.json}) and the back ({@code <amp>_back.json}) are written by
  * {@code tools/textures/amplifiers.py}; the other models only retexture them ({@link FaceModels}).
  */
@@ -41,48 +44,54 @@ final class AmpModels {
 	static void amplifier(Block block, BlockModelGenerators generators) {
 		Identifier body = ModelLocationUtils.getModelLocation(block);
 		Identifier back = ModelLocationUtils.getModelLocation(block, "_back");
-		FaceModels fronts = new FaceModels(block, body, Map.of(TextureSlot.FRONT, "_front"), generators);
+		FaceModels frontFaces = new FaceModels(block, body, Map.of(TextureSlot.FRONT, "_front"), generators);
 		FaceModels backFaces = new FaceModels(block, back, Map.of(TextureSlot.BACK, "_back"), generators);
 		MultiVariant off = BlockModelGenerators.plainVariant(body);
-		MultiVariant on = front(fronts, "");
-		MultiVariant onA = front(fronts, "_a");
-		MultiVariant onB = front(fronts, "_b");
-		MultiVariant onAb = front(fronts, "_ab");
-		Map<AmpRear, MultiVariant> rears = new EnumMap<>(AmpRear.class);
+		Map<String, MultiVariant> fronts = new HashMap<>();
+		for (AmpLed a : AmpLed.values()) {
+			for (AmpLed b : AmpLed.values()) {
+				fronts.put(leds(a, b), BlockModelGenerators.plainVariant(
+						frontFaces.model(TextureSlot.FRONT, "_front_on" + leds(a, b))));
+			}
+		}
+		Map<AmpRear, MultiVariant> backs = new EnumMap<>(AmpRear.class);
 		for (AmpRear mode : AmpRear.values()) {
-			rears.put(mode, BlockModelGenerators.plainVariant(backFaces.model(TextureSlot.BACK, backTexture(mode))));
+			backs.put(mode, BlockModelGenerators.plainVariant(backFaces.model(TextureSlot.BACK, backTexture(mode))));
 		}
 		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
 		TURNS.forEach((facing, turn) -> {
 			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)
 					.term(AmplifierBlock.POWERED, false), off.with(turn));
-			lit(parts, facing, false, false, on.with(turn));
-			lit(parts, facing, true, false, onA.with(turn));
-			lit(parts, facing, false, true, onB.with(turn));
-			lit(parts, facing, true, true, onAb.with(turn));
-			rears.forEach((mode, model) -> parts.with(BlockModelGenerators.condition()
+			lit(parts, facing, fronts, turn);
+			backs.forEach((mode, model) -> parts.with(BlockModelGenerators.condition()
 					.term(AmplifierBlock.FACING, facing).term(AmplifierBlock.MODE, mode), model.with(turn)));
 		});
 		generators.blockStateOutput.accept(parts);
 		Item item = block.asItem();
+		Identifier quiet = frontFaces.model(TextureSlot.FRONT, "_front_on" + leds(AmpLed.OFF, AmpLed.OFF));
 		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
-				ItemModelUtils.composite(ItemModelUtils.plainModel(fronts.model(TextureSlot.FRONT, "_front_on")),
+				ItemModelUtils.composite(ItemModelUtils.plainModel(quiet),
 						ItemModelUtils.plainModel(back)),
 				ItemModelUtils.when(ItemDisplayContext.GUI, RaveCraftModelProvider.powered(
 						ItemModelUtils.plainModel(RaveCraftModelProvider.plainIcon(item, "_on", generators)),
 						ItemModelUtils.plainModel(RaveCraftModelProvider.plainIcon(item, "", generators))))));
 	}
 
-	/** The front of a powered amp, with the meter of channel A moving if {@code a}, of channel B if {@code b}. */
-	private static void lit(MultiPartGenerator parts, Direction facing, boolean a, boolean b, MultiVariant model) {
-		parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)
-				.term(AmplifierBlock.POWERED, true).term(AmplifierBlock.SIGNAL_A, a)
-				.term(AmplifierBlock.SIGNAL_B, b), model);
+	/** The fronts of a powered amp facing {@code facing}, one per pair of channel LEDs. */
+	private static void lit(MultiPartGenerator parts, Direction facing, Map<String, MultiVariant> fronts,
+			VariantMutator turn) {
+		for (AmpLed a : AmpLed.values()) {
+			for (AmpLed b : AmpLed.values()) {
+				parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)
+						.term(AmplifierBlock.POWERED, true).term(AmplifierBlock.LED_A, a).term(AmplifierBlock.LED_B, b),
+						fronts.get(leds(a, b)).with(turn));
+			}
+		}
 	}
 
-	/** The body with its front lit, on texture {@code <amp>_front_on<signals>}. */
-	private static MultiVariant front(FaceModels fronts, String signals) {
-		return BlockModelGenerators.plainVariant(fronts.model(TextureSlot.FRONT, "_front_on" + signals));
+	/** The suffix of the LEDs {@code a} and {@code b}: {@code _<a>_<b>}. */
+	private static String leds(AmpLed a, AmpLed b) {
+		return "_" + a.getSerializedName() + "_" + b.getSerializedName();
 	}
 
 	/** The back texture of a mode: the base's {@code <amp>_back} in stereo, {@code <amp>_back_<mode>} otherwise. */

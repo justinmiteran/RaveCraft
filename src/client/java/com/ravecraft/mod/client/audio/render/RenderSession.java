@@ -205,5 +205,6 @@ final class RenderSession {
 		SpeakerKind kind = heard.numbered().group().kind();
 		double volume = HostPointing.volumeOf(host) * Decibels.toAmplitude(heard.numbered().group().gainDb());
 		output.place(heard.centre(), kind, heard.anchorAxis(), volume, host.powered(), settings.profile(kind));
+		output.drive = heard.numbered().group().drive();
 	}
 }

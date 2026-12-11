@@ -1,9 +1,12 @@
 package com.ravecraft.mod.core.sockets;
 
+import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Flow;
+import com.ravecraft.mod.core.cable.SocketRef;
+import java.util.Map;
 import java.util.Optional;
 
 /** Builds the socket report of a block, for the sockets popup. */
@@ -19,10 +22,12 @@ public final class SocketReports {
 	 * @param pos the block
 	 * @param device the block as a device, even when no cable holds it
 	 * @param stereo whether that player is in stereo
+	 * @param loads what each amp output of the system is asked to deliver
 	 * @return the report, or nothing when the block is no amplifier and no media player
 	 */
-	public static Optional<SocketReport> of(CableGraph graph, Flow flow, DevicePos pos, Device device, boolean stereo) {
-		SocketContext context = new SocketContext(graph, flow, pos, stereo);
+	public static Optional<SocketReport> of(CableGraph graph, Flow flow, DevicePos pos, Device device, boolean stereo,
+			Map<SocketRef, ChannelLoad> loads) {
+		SocketContext context = new SocketContext(graph, flow, pos, stereo, loads);
 		return switch (device) {
 			case Device.Amplifier amp -> Optional.of(AmpSockets.of(context, amp.settings()));
 			case Device.MediaPlayer _ -> Optional.of(PlayerSockets.of(context));

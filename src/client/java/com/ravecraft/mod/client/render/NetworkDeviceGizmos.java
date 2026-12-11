@@ -1,5 +1,7 @@
 package com.ravecraft.mod.client.render;
 
+import com.ravecraft.mod.block.AmpLed;
+import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.AimPick;
@@ -18,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
@@ -93,15 +96,27 @@ final class NetworkDeviceGizmos {
 		return entry.player() || entry.amp() || entry.mute() != Mute.NONE;
 	}
 
-	/** Ivory for the media player, violet for an amplifier, red for a silent speaker, else its output's colour. */
+	/**
+	 * Ivory for the media player, violet for an amplifier (red in protection), red for a silent speaker, else its
+	 * output's colour.
+	 */
 	private static int colour(NetworkView.Entry entry) {
 		if (entry.player()) {
 			return NetworkPalette.IVORY;
 		}
 		if (entry.amp()) {
-			return NetworkPalette.VIOLET;
+			return isProtected(entry.pos()) ? NetworkPalette.RED : NetworkPalette.VIOLET;
 		}
 		return entry.mute() != Mute.NONE ? NetworkPalette.RED : NetworkPalette.outputColour(entry.place());
+	}
+
+	/** Whether the amplifier at {@code pos} shows a tripped protection on either LED. */
+	private static boolean isProtected(BlockPos pos) {
+		ClientLevel level = Minecraft.getInstance().level;
+		BlockState state = level == null ? null : level.getBlockState(pos);
+		return state != null && state.hasProperty(AmplifierBlock.LED_A)
+				&& (state.getValue(AmplifierBlock.LED_A) == AmpLed.PROTECT
+						|| state.getValue(AmplifierBlock.LED_B) == AmpLed.PROTECT);
 	}
 
 	/** The box round a device: its block, and the half block above for a tower. */

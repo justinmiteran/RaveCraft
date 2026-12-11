@@ -11,8 +11,8 @@ public enum OutputChannel {
 	/** The mean of all channels. */
 	BOTH(-1);
 
-	private static final Set<SpeakerKind> SUBS = Set.of(SpeakerKind.RUBBER_SUB, SpeakerKind.MOLDED_SUB,
-			SpeakerKind.HOME_SUB);
+	/** Active subs sum the stereo pair themselves; a passive sub plays what its amp channel sends it. */
+	private static final Set<SpeakerKind> ACTIVE_SUBS = Set.of(SpeakerKind.HOME_SUB);
 	private static final Set<SpeakerKind> STANDALONE = Set.of(SpeakerKind.PORTABLE, SpeakerKind.PARTY);
 	private static final int LAST_SOCKET = 1;
 
@@ -32,8 +32,8 @@ public enum OutputChannel {
 	}
 
 	/**
-	 * Picks the channel a speaker output plays. Mono streams, subs and standalone speakers play everything; tops
-	 * of a stereo stream play the channel of their socket.
+	 * Picks the channel a speaker output plays. Mono streams, active subs and standalone speakers play
+	 * everything; other speakers of a stereo stream, passive subs included, play the channel of their socket.
 	 *
 	 * @param layout the stream layout
 	 * @param socket the output socket, 0 or 1
@@ -45,7 +45,7 @@ public enum OutputChannel {
 		if (socket < 0 || socket > LAST_SOCKET) {
 			throw new IllegalArgumentException("socket " + socket);
 		}
-		if (layout == ChannelLayout.MONO || SUBS.contains(kind) || STANDALONE.contains(kind)) {
+		if (layout == ChannelLayout.MONO || ACTIVE_SUBS.contains(kind) || STANDALONE.contains(kind)) {
 			return BOTH;
 		}
 		return socket == 0 ? LEFT : RIGHT;

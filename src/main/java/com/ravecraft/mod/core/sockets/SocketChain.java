@@ -63,13 +63,11 @@ record SocketChain(Segment segment, SocketRef far, Device first, List<DevicePos>
 	/**
 	 * The far end as the popup shows it.
 	 *
-	 * @param from the block the socket belongs to
+	 * @param graph the cables
 	 * @return the peer
 	 */
-	Peer.Linked peer(DevicePos from) {
-		DevicePos to = far.pos();
-		Compass direction = Compass.of(to.x() - from.x(), to.z() - from.z());
-		return new Peer.Linked(PeerKind.of(first), Math.max(1, speakers.size()), segment.color(), segment.units(),
-				direction);
+	Peer.Linked peer(CableGraph graph) {
+		long kinds = speakers.stream().map(graph::device).flatMap(Optional::stream).map(PeerKind::of).distinct().count();
+		return new Peer.Linked(PeerKind.of(first), Math.max(1, speakers.size()), segment.color(), kinds > 1);
 	}
 }

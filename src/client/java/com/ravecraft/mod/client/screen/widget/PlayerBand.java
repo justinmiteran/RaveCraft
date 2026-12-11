@@ -1,11 +1,13 @@
 package com.ravecraft.mod.client.screen.widget;
 
+import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.client.screen.SpeakerStates;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.world.audio.SpeakerState.Entry;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
@@ -140,6 +142,17 @@ public final class PlayerBand extends AbstractWidget {
 				SpeakerStates.send(speakerId, Command.SEEK, msAt(event.x()));
 			}
 		}
+	}
+
+	/** Over the progress bar of a powered player, the wheel seeks a few seconds per notch, up to go forward. */
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (!overTrack(x, y) || !seekable()) {
+			return false;
+		}
+		OptionalLong target = Wheel.seek(states.positionMs(speakerId), duration(), scrollY);
+		target.ifPresent(ms -> SpeakerStates.send(speakerId, Command.SEEK, ms));
+		return target.isPresent();
 	}
 
 	@Override

@@ -19,7 +19,11 @@ public enum SocketWarning {
 	/** A speaker that gets the sound through two paths. */
 	FED_TWICE,
 	/** A stereo player whose other side is plugged but not this one. */
-	SIDE_MISSING;
+	SIDE_MISSING,
+	/** An amp output asked for more power than it can deliver: the sound clips. */
+	OVERLOAD,
+	/** An amp output whose protection tripped: it is silent. */
+	PROTECTED;
 
 	/**
 	 * The name used in translation keys.

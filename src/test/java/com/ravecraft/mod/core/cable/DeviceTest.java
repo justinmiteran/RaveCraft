@@ -5,7 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -29,5 +34,23 @@ class DeviceTest {
 		assertEquals(2, top.sockets());
 		assertSame(top, top.withPowered(true));
 		assertFalse(top.powered());
+	}
+
+	@Test
+	void anAmpHasFourSockets() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		assertEquals(4, amp.sockets());
+		assertTrue(amp.isAmplifier());
+		assertFalse(amp.isPlayer());
+		assertEquals(Optional.empty(), amp.kind());
+		assertTrue(amp.powered());
+		assertFalse(amp.withPowered(false).powered());
+	}
+
+	@Test
+	void onlyPartyTopsAndSubsArePassive() {
+		assertEquals(Set.of(SpeakerKind.RUBBER_TOP, SpeakerKind.RUBBER_SUB, SpeakerKind.MOLDED_TOP,
+				SpeakerKind.MOLDED_SUB),
+				EnumSet.allOf(SpeakerKind.class).stream().filter(SpeakerKind::passive).collect(Collectors.toSet()));
 	}
 }

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world;
 
+import com.ravecraft.mod.block.AmplifierScreens;
 import com.ravecraft.mod.block.MachineLoops;
 import com.ravecraft.mod.block.SpeakerScreens;
 import com.ravecraft.mod.world.cable.LocalCables;
@@ -15,6 +16,12 @@ public interface ClientSide {
 		@Override
 		public SpeakerScreens speakerScreens() {
 			return (speakerId, title) -> {
+			};
+		}
+
+		@Override
+		public AmplifierScreens amplifierScreens() {
+			return (pos, title) -> {
 			};
 		}
 
@@ -46,6 +53,13 @@ public interface ClientSide {
 	 * @return the screens
 	 */
 	SpeakerScreens speakerScreens();
+
+	/**
+	 * Opens the amplifiers' screens.
+	 *
+	 * @return the screens
+	 */
+	AmplifierScreens amplifierScreens();
 
 	/**
 	 * Plays the loops of the working machines.

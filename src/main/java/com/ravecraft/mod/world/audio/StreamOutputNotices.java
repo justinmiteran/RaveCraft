@@ -89,7 +89,8 @@ public final class StreamOutputNotices {
 
 	private StreamOutputsNotice noticeOf(SpeakerHandle handle) {
 		List<StreamOutputsNotice.Output> outputs = handle.outputs().stream()
-				.flatMap(output -> output.block().map(pos -> new StreamOutputsNotice.Output(pos, output.kind(), output.channel())).stream())
+				.flatMap(output -> output.block().map(pos -> new StreamOutputsNotice.Output(pos, output.kind(), output.channel(),
+						output.gainDb())).stream())
 				.toList();
 		return new StreamOutputsNotice(handle.id(), handle.level().dimension(), outputs);
 	}

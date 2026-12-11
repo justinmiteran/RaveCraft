@@ -1,0 +1,33 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "ravecraft:block/compact_amplifier",
+		"sheet": "ravecraft:block/compact_amplifier",
+		"back": "ravecraft:block/compact_amplifier_back"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				15
+			],
+			"to": [
+				16,
+				8,
+				15
+			],
+			"faces": {
+				"south": {
+					"uv": [
+						0.0,
+						0.0,
+						16.0,
+						8.0
+					],
+					"texture": "#back"
+				}
+			}
+		}
+	]
+}

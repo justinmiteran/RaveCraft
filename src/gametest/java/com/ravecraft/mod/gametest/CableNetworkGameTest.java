@@ -13,16 +13,18 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.world.cable.SocketSpeaker;
 import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.item.AudioCableItem;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
-import com.ravecraft.mod.world.cable.CableGraphCodec;
 import com.ravecraft.mod.world.cable.CableDrops;
+import com.ravecraft.mod.world.cable.CableGraphCodec;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import com.ravecraft.mod.world.cable.CableSystemChanged;
+import com.ravecraft.mod.world.cable.SocketSpeaker;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -67,8 +69,8 @@ public class CableNetworkGameTest {
 	/** Player, top, sub, linked by a red and an undyed cable. */
 	private static void chain(GameTestHelper h) {
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_SUB, SUB);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, HomeSpeakerWood.OAK), SUB);
 		link(h, PLAYER, 0, TOP, 0, RED);
 		link(h, TOP, 1, SUB, 0, Segment.NO_COLOR);
 	}
@@ -160,9 +162,9 @@ public class CableNetworkGameTest {
 
 	@GameTest
 	public void missingBlockLeavesOnChunkLoad(GameTestHelper h) {
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP);
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, OTHER);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), OTHER);
 		Device gone = Device.speaker(SpeakerKind.RUBBER_SUB, Facing4.NORTH);
 		Device top = h.getBlockEntity(TOP, LinkedSpeakerBlockEntity.class).device().orElseThrow();
 		CableGraph graph = network(h).graph();
@@ -190,6 +192,7 @@ public class CableNetworkGameTest {
 	@GameTest
 	public void chainSurvivesASave(GameTestHelper h) {
 		chain(h);
+		toggle(h);
 		Tag saved = CableGraphCodec.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();
 		CableGraph read = CableGraphCodec.GRAPH.parse(NbtOps.INSTANCE, saved).getOrThrow();
 		h.assertValueEqual(read.systems().flow(core(h, PLAYER)).speakers(), List.of(core(h, TOP), core(h, SUB)), "speakers read");
@@ -202,7 +205,7 @@ public class CableNetworkGameTest {
 	@GameTest
 	public void clientsGetTheCablesOfADevice(GameTestHelper h) {
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP);
 		link(h, PLAYER, 0, TOP, 0, RED);
 		CableView fromPlayer = sent(h, h.getBlockEntity(PLAYER, SpeakerBlockEntity.class),
 				new SpeakerBlockEntity(h.absolutePos(PLAYER), h.getBlockState(PLAYER)));

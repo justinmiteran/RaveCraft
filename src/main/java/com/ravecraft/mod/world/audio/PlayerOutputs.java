@@ -60,7 +60,8 @@ final class PlayerOutputs {
 	private List<Integer> sizesOf(List<SpeakerOutput> outputs) {
 		List<SpeakerPlace> places = new ArrayList<>();
 		for (SpeakerOutput output : outputs) {
-			output.block().ifPresent(block -> places.add(new SpeakerPlace(CableDevice.pos(block), output.kind(), output.channel())));
+			output.block().ifPresent(block -> places.add(new SpeakerPlace(CableDevice.pos(block), output.kind(), output.channel(),
+					output.gainDb())));
 		}
 		List<Integer> grouped = SpeakerGroups.sizes(places);
 		List<Integer> sizes = new ArrayList<>();
@@ -75,9 +76,11 @@ final class PlayerOutputs {
 	private List<SpeakerOutput> load(ServerLevel level, BlockPos pos, ChannelLayout layout) {
 		List<SpeakerOutput> outputs = new ArrayList<>();
 		for (SocketSpeaker placed : CableNetwork.get(level).loadedSpeakers(pos)) {
-			if (level.getBlockEntity(placed.pos()) instanceof LinkedSpeakerBlockEntity linked) {
+			boolean audible = placed.gainDb() != Double.NEGATIVE_INFINITY;
+			if (audible && level.getBlockEntity(placed.pos()) instanceof LinkedSpeakerBlockEntity linked) {
 				OutputChannel channel = OutputChannel.of(layout, placed.socket(), linked.kind());
-				outputs.add(new SpeakerOutput(centre(linked), Optional.of(placed.pos()), linked.kind(), channel));
+				outputs.add(new SpeakerOutput(centre(linked), Optional.of(placed.pos()), linked.kind(), channel,
+						placed.gainDb()));
 			}
 		}
 		return List.copyOf(outputs);

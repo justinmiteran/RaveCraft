@@ -1,19 +1,21 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
-import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.network.AudioRelay;
-import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerHandle;
 import com.ravecraft.mod.world.audio.SpeakerHostNotices;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerOutput;
 import com.ravecraft.mod.world.audio.StreamOutputNotices;
+import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.world.audio.StreamSessions;
 import java.util.List;
 import java.util.Optional;
@@ -34,11 +36,12 @@ public class StreamOutputsGameTest {
 	private static final float MOCK_CHUNKS_PER_TICK = 64F;
 	private static final BlockPos NEXT_TOP = new BlockPos(8, 2, 1);
 	private static final BlockPos FAR_TOP = new BlockPos(10, 2, 1);
-	private static final double TWO_TOPS_RADIUS = 225.9;
+	/** Two touching bookshelf speakers at full volume. */
+	private static final double TWO_SHELVES_RADIUS = 79.0;
 	private static final double TOLERANCE = 0.5;
 	private static final int QUIET = 1;
 
-	private static UUID poweredPlayer(GameTestHelper h) {
+	static UUID poweredPlayer(GameTestHelper h) {
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
 		h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).togglePower();
 		return h.getBlockEntity(PLAYER, SpeakerBlockEntity.class).data().id();
@@ -47,7 +50,7 @@ public class StreamOutputsGameTest {
 	/** A powered player linked to a top. */
 	private static UUID linkedPlayer(GameTestHelper h) {
 		UUID id = poweredPlayer(h);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP);
 		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
 		return id;
 	}
@@ -56,11 +59,11 @@ public class StreamOutputsGameTest {
 		return SpeakerHosts.of(h.getLevel().getServer()).handle(id).orElseThrow();
 	}
 
-	private static int session(GameTestHelper h, UUID id) {
+	static int session(GameTestHelper h, UUID id) {
 		return StreamSessions.of(h.getLevel().getServer()).table().byKey(id).orElseThrow().id();
 	}
 
-	private static List<BlockPos> outputs(GameTestHelper h, int session) {
+	static List<BlockPos> outputs(GameTestHelper h, int session) {
 		return StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session).orElseThrow().outputs().stream()
 				.map(StreamOutputsNotice.Output::pos).toList();
 	}
@@ -80,7 +83,7 @@ public class StreamOutputsGameTest {
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
 		SpeakerCommands.command(owner, id, Command.VOLUME, QUIET);
-		double radius = AudioRelay.relayRadius(handle(h, id), SpeakerKind.RUBBER_TOP);
+		double radius = AudioRelay.relayRadius(handle(h, id), SpeakerKind.BOOKSHELF);
 		h.assertTrue(radius > 0, "a quiet top is still heard");
 		Vec3 top = Vec3.atCenterOf(h.absolutePos(TOP));
 		ServerPlayer far = at(h, top.add(radius - 2, 0, 0));
@@ -97,7 +100,7 @@ public class StreamOutputsGameTest {
 	@GameTest(maxTicks = 40)
 	public void outputsFollowTheGraph(GameTestHelper h) {
 		UUID id = poweredPlayer(h);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP);
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
 		int session = session(h, id);
@@ -123,7 +126,7 @@ public class StreamOutputsGameTest {
 		h.assertTrue(SpeakerHostNotices.of(h.getLevel().getServer()).tellHost(listener, session), "host told");
 		h.assertTrue(StreamOutputNotices.of(h.getLevel().getServer()).tellOutputs(listener, session), "outputs told");
 		h.assertFalse(StreamOutputNotices.of(h.getLevel().getServer()).tellOutputs(listener, session), "not told twice");
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_SUB, SUB);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, HomeSpeakerWood.OAK), SUB);
 		CableNetworkGameTest.link(h, TOP, 1, SUB, 0, Segment.NO_COLOR);
 		h.runAfterDelay(2, () -> {
 			h.assertTrue(StreamOutputNotices.of(h.getLevel().getServer()).tellOutputs(listener, session), "told again after a change");
@@ -153,8 +156,8 @@ public class StreamOutputsGameTest {
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
 		SpeakerCommands.command(owner, id, Command.VOLUME, SpeakerSettings.MAX_VOLUME);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, NEXT_TOP);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, FAR_TOP);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), NEXT_TOP);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), FAR_TOP);
 		CableNetworkGameTest.link(h, TOP, 1, NEXT_TOP, 0, Segment.NO_COLOR);
 		CableNetworkGameTest.link(h, NEXT_TOP, 1, FAR_TOP, 0, Segment.NO_COLOR);
 		h.runAfterDelay(3, () -> {
@@ -167,9 +170,9 @@ public class StreamOutputsGameTest {
 				int expected = block.equals(h.absolutePos(FAR_TOP)) ? 1 : 2;
 				h.assertValueEqual(sizes.get(i), expected, "group size at " + block);
 			}
-			double radius = AudioRelay.relayRadius(handle, SpeakerKind.RUBBER_TOP, 2);
-			h.assertTrue(Math.abs(radius - TWO_TOPS_RADIUS) <= TOLERANCE, "radius of two tops: " + radius);
-			h.assertTrue(radius > AudioRelay.relayRadius(handle, SpeakerKind.RUBBER_TOP), "a group is heard farther");
+			double radius = AudioRelay.relayRadius(handle, SpeakerKind.BOOKSHELF, 2);
+			h.assertTrue(Math.abs(radius - TWO_SHELVES_RADIUS) <= TOLERANCE, "radius of two shelves: " + radius);
+			h.assertTrue(radius > AudioRelay.relayRadius(handle, SpeakerKind.BOOKSHELF), "a group is heard farther");
 			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
 		});
 	}

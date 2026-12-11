@@ -8,6 +8,7 @@ import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.client.item.property.HasGrille;
 import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.CableMesh;
+import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
@@ -65,6 +66,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		ModBlocks.paSpeakers().forEach(block -> linkedSpeaker(block, generators));
 		HomeSpeakerBlocks.all().forEach(block -> homeSpeaker(block, generators));
 		mediaPlayer(generators);
+		AmpBlocks.all().forEach(block -> AmpModels.amplifier(block, generators));
 		truss(generators);
 		tripod(generators);
 		StoneModels.generate(generators);
@@ -114,12 +116,12 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static void mediaPlayer(BlockModelGenerators generators) {
 		Block player = ModBlocks.MEDIA_PLAYER;
 		Identifier off = ModelLocationUtils.getModelLocation(player);
-		// The screen follows the power and the rear marks the layout, independently.
+		// The screen follows the power and the playback, the back marks the layout, independently.
 		FaceModels faces = new FaceModels(player, off, Map.of(TextureSlot.FRONT, "_front", TextureSlot.BACK, "_back"), generators);
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(player)
-				.with(PropertyDispatch.initial(SpeakerBlock.POWERED, MediaPlayerBlock.STEREO)
-						.generate((powered, stereo) -> BlockModelGenerators.plainVariant(faces.model(
-								TextureSlot.FRONT, powered ? "_front_on" : "_front",
+				.with(PropertyDispatch.initial(SpeakerBlock.POWERED, MediaPlayerBlock.STEREO, MediaPlayerBlock.PLAYING)
+						.generate((powered, stereo, playing) -> BlockModelGenerators.plainVariant(faces.model(
+								TextureSlot.FRONT, screen(powered, playing),
 								TextureSlot.BACK, stereo ? "_back" : "_back_mono"))))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item item = player.asItem();
@@ -131,8 +133,16 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 						ItemModelUtils.plainModel(plainIcon(item, "", generators))))));
 	}
 
+	/** The media player's screen texture: dark when off, its playing animation while a track plays. */
+	private static String screen(boolean powered, boolean playing) {
+		if (!powered) {
+			return "_front";
+		}
+		return playing ? "_front_playing" : "_front_on";
+	}
+
 	/** A flat icon of one layer, {@code <item><suffix>}. */
-	private static Identifier plainIcon(Item item, String suffix, BlockModelGenerators generators) {
+	static Identifier plainIcon(Item item, String suffix, BlockModelGenerators generators) {
 		return ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(item, suffix),
 				TextureMapping.layer0(TextureMapping.getItemTexture(item, suffix)), generators.modelOutput);
 	}
@@ -269,7 +279,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		return new Dye(ARGB.opaque(undyed));
 	}
 
-	private static ItemModel.Unbaked powered(ItemModel.Unbaked onModel, ItemModel.Unbaked offModel) {
+	static ItemModel.Unbaked powered(ItemModel.Unbaked onModel, ItemModel.Unbaked offModel) {
 		return ItemModelUtils.conditional(new SpeakerPowered(), onModel, offModel);
 	}
 

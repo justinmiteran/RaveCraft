@@ -26,6 +26,8 @@ import org.jspecify.annotations.Nullable;
 public class MediaPlayerBlock extends SpeakerBlock {
 	/** Whether the player plays in stereo: its outputs are colour-marked left and right only then. */
 	public static final BooleanProperty STEREO = BooleanProperty.create("stereo");
+	/** Whether the player plays a track: its screen's level bars move only then. Memory only, reset when it stops. */
+	public static final BooleanProperty PLAYING = BooleanProperty.create("playing");
 
 	/**
 	 * A media player, off and facing north by default.
@@ -34,13 +36,13 @@ public class MediaPlayerBlock extends SpeakerBlock {
 	 */
 	public MediaPlayerBlock(BlockBehaviour.Properties properties) {
 		super(properties, Optional.empty(), Block.box(0, 0, 1.5, 16, 6, 15));
-		registerDefaultState(defaultBlockState().setValue(STEREO, false));
+		registerDefaultState(defaultBlockState().setValue(STEREO, false).setValue(PLAYING, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder);
-		builder.add(STEREO);
+		builder.add(STEREO, PLAYING);
 	}
 
 	/** A player placed from an item keeps its layout. */

@@ -13,9 +13,10 @@ import net.minecraft.world.phys.Vec3;
  * @param block its block, when it is placed
  * @param kind its kind, which picks its acoustic profile
  * @param channel the channel of the stream it plays
+ * @param gainDb the gain of the amplifiers feeding it, in decibels; 0 without amplifier
  */
 public record SpeakerOutput(Vec3 position, Optional<BlockPos> block, SpeakerKind kind,
-		OutputChannel channel) {
+		OutputChannel channel, double gainDb) {
 	/** Keeps an immutable copy of the block position. */
 	public SpeakerOutput {
 		block = block.map(BlockPos::immutable);

@@ -12,7 +12,10 @@ import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.cable.SocketSpots;
+import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.item.AudioCableItem;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.cable.PendingCables;
 import java.util.List;
@@ -122,6 +125,8 @@ public class LooseCableSocketGameTest {
 	@GameTest(maxTicks = 40)
 	public void cuttingAtTheOnlyClipRefreshesBothEnds(GameTestHelper h) {
 		CableGestureGameTest.devices(h);
+		// An active speaker: a passive top on the player alone stays dark.
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP);
 		Clip clip = floorClip(h);
 		h.assertValueEqual(CableNetworkGameTest.network(h).connect(h.absolutePos(PLAYER), 0, h.absolutePos(TOP), 0,
 				Segment.NO_COLOR, List.of(clip)), ConnectResult.CONNECTED, "laid");

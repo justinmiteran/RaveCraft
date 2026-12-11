@@ -312,6 +312,21 @@ def screen(i, x0, y0, w, h, lit):
             put(i, x0 + x, y0 + h - 2 - d, GLOW_L if d == min(level, h - 2) - 1 else GLOW)
 
 
+# While a track plays, the level bars bounce (proposal A, picked by the user): 8 frames of fixed pseudo-random
+# heights, 2 ticks each; the top of each bar is lighter.
+BOUNCE = ((2, 3, 1, 3, 2, 1, 3, 2), (3, 1, 2, 2, 3, 3, 1, 2), (1, 2, 3, 1, 2, 3, 2, 3))
+FRAMES, FRAMETIME = 8, 2
+BAR_TOP = {ORANGE: (255, 214, 120), BLUE: (170, 214, 255), GLOW: GLOW_L}
+
+
+def bouncing_bars(i, t, x0, bottom, n, top, c, channel=0):
+    """n level bars every 2 pixels from x0 at frame t, at most top high; channel B is shifted in time."""
+    for k in range(n):
+        h = min(top, BOUNCE[k % 3][(t + 3 * channel) % FRAMES])
+        for d in range(h):
+            put(i, x0 + 2 * k, bottom - d, BAR_TOP[c] if d == h - 1 else c)
+
+
 def keys(i, x0, y0):
     for dx, top, below in ((0, KEY, RUBBER[3]), (2, COPPER_L, COPPER), (4, KEY, RUBBER[3])):
         put(i, x0 + dx, y0, top)
@@ -336,10 +351,13 @@ def outputs(i, stereo=True):
     return i
 
 
-def media_player(lit=False):
+def media_player(lit=False, frame=None):
+    """The player; with a frame, its screen shows that frame of the bouncing bars."""
     m = Model()
     f = rubber(16, 6, 3)
-    screen(f, 7, 1, 6, 4, lit)
+    screen(f, 7, 1, 6, 4, lit and frame is None)
+    if frame is not None:
+        bouncing_bars(f, frame, 8, 3, 2, 2, GLOW)
     keys(f, 2, 2)
     up = rubber(16, 13, 12)
     for y in range(2, 6, 2):
@@ -623,6 +641,8 @@ def cable_entity():
 
 
 BLOCKS = block_textures()
+ANIMATED = {"media_player_front_playing": (
+    lambda: [padded(media_player(True, t).named()["front"]) for t in range(FRAMES)], FRAMETIME)}
 ITEMS = icons()
 ENTITY = {"cable": cable_entity}
 

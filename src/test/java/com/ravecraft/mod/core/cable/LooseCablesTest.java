@@ -18,8 +18,8 @@ class LooseCablesTest {
 	private static final int RED = 0xFF0000;
 	private final CableGraph graph = new CableGraph();
 
-	private static Device top() {
-		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
+	private static Device speaker() {
+		return Device.speaker(SpeakerKind.BOOKSHELF, Facing4.NORTH);
 	}
 
 	private static Device player() {
@@ -39,7 +39,7 @@ class LooseCablesTest {
 	}
 
 	private ConnectResult leaveAt(int x, int socket, List<Clip> clips) {
-		return graph.loose().leave(end(x, socket, top()), RED, clips, LIMITS);
+		return graph.loose().leave(end(x, socket, speaker()), RED, clips, LIMITS);
 	}
 
 	@Test
@@ -47,13 +47,13 @@ class LooseCablesTest {
 		assertEquals(ConnectResult.CONNECTED, leaveAt(0, 0, List.of(clipAt(0, 0.5, ClipFace.UP))));
 		assertEquals(OptionalInt.of(1), graph.freeSocket(at(0)));
 		assertEquals(ConnectResult.NO_FREE_SOCKET,
-				graph.connect(end(0, 0, top()), end(3, 0, top()), Segment.NO_COLOR, LIMITS));
+				graph.connect(end(0, 0, speaker()), end(3, 0, speaker()), Segment.NO_COLOR, LIMITS));
 		assertEquals(ConnectResult.NO_FREE_SOCKET, leaveAt(0, 0, List.of(clipAt(0, 0.5, ClipFace.UP))));
 	}
 
 	@Test
 	void aLooseCableCarriesNoSound() {
-		graph.connect(end(0, 0, player()), end(2, 0, top()), Segment.NO_COLOR, LIMITS);
+		graph.connect(end(0, 0, player()), end(2, 0, speaker()), Segment.NO_COLOR, LIMITS);
 		leaveAt(2, 1, List.of(clipAt(3, 3.5, ClipFace.UP)));
 		assertEquals(Set.of(at(0), at(2)), graph.systems().system(at(2)));
 		assertEquals(List.of(at(2)), graph.systems().flow(at(0)).speakers());
@@ -91,7 +91,7 @@ class LooseCablesTest {
 
 	@Test
 	void aDeviceKeepsItsPlaceWhileItHoldsALooseCable() {
-		graph.connect(end(0, 0, player()), end(2, 0, top()), Segment.NO_COLOR, LIMITS);
+		graph.connect(end(0, 0, player()), end(2, 0, speaker()), Segment.NO_COLOR, LIMITS);
 		leaveAt(2, 1, List.of(clipAt(3, 3.5, ClipFace.UP)));
 		graph.disconnect(new SocketRef(at(2), 0));
 		assertEquals(Set.of(at(2)), graph.devices().keySet());
@@ -101,7 +101,7 @@ class LooseCablesTest {
 	void restoreKeepsLooseCablesWhoseDeviceIsKnown() {
 		LooseCable known = new LooseCable(new SocketRef(at(0), 0), RED, List.of(clipAt(1, 1.5, ClipFace.UP)));
 		LooseCable orphan = new LooseCable(new SocketRef(at(5), 0), RED, List.of(clipAt(5, 5.5, ClipFace.UP)));
-		CableGraph restored = SavedCables.restore(Map.of(at(0), top()), List.of(), List.of(known, orphan));
+		CableGraph restored = SavedCables.restore(Map.of(at(0), speaker()), List.of(), List.of(known, orphan));
 		assertEquals(List.of(known), List.copyOf(restored.loose().all()));
 		assertEquals(Set.of(at(0)), restored.devices().keySet());
 	}
@@ -136,7 +136,7 @@ class LooseCablesTest {
 		leaveAt(0, 0, List.of(ten));
 		Lay lay = layFrom(30, RED, twenty);
 		LooseCable cable = graph.loose().at(new SocketRef(at(0), 0)).orElseThrow();
-		assertEquals(ConnectResult.CONNECTED, joinFrom(30, top(), lay, 0));
+		assertEquals(ConnectResult.CONNECTED, joinFrom(30, speaker(), lay, 0));
 		Segment segment = graph.at(new SocketRef(at(30), 0)).orElseThrow();
 		assertEquals(List.of(twenty, ten), segment.clipsFrom(new SocketRef(at(30), 0)));
 		assertTrue(graph.loose().all().isEmpty());
@@ -148,7 +148,7 @@ class LooseCablesTest {
 	@Test
 	void joiningTooFarIsRefusedAndChangesNothing() {
 		leaveAt(0, 0, List.of(clipAt(10, 10.5, ClipFace.UP)));
-		assertEquals(ConnectResult.TOO_FAR, joinFrom(40, top(), layFrom(40, RED, clipAt(30, 30.5, ClipFace.UP)), 0));
+		assertEquals(ConnectResult.TOO_FAR, joinFrom(40, speaker(), layFrom(40, RED, clipAt(30, 30.5, ClipFace.UP)), 0));
 		assertEquals(1, graph.loose().all().size());
 		assertTrue(graph.all().isEmpty());
 		assertEquals(Set.of(clipAt(10, 10.5, ClipFace.UP).host()), graph.clips().hosts());
@@ -164,14 +164,14 @@ class LooseCablesTest {
 
 	@Test
 	void joiningWithoutALooseCableIsRefused() {
-		assertEquals(ConnectResult.NO_FREE_SOCKET, joinFrom(30, top(), layFrom(30, RED), 0));
+		assertEquals(ConnectResult.NO_FREE_SOCKET, joinFrom(30, speaker(), layFrom(30, RED), 0));
 	}
 
 	@Test
 	void joiningRefusesMoreClipsThanTheServerAllows() {
 		leaveAt(0, 0, List.of(clipAt(10, 10.5, ClipFace.UP)));
 		CableLimits two = new CableLimits(12, 3, 1);
-		ConnectResult result = graph.loose().join(end(30, 0, top()), layFrom(30, RED, clipAt(20, 20.5, ClipFace.UP)),
+		ConnectResult result = graph.loose().join(end(30, 0, speaker()), layFrom(30, RED, clipAt(20, 20.5, ClipFace.UP)),
 				new SocketRef(at(0), 0), two);
 		assertEquals(ConnectResult.TOO_MANY_CLIPS, result);
 		assertEquals(1, graph.loose().all().size());
@@ -180,8 +180,8 @@ class LooseCablesTest {
 	@Test
 	void joinUsesTheStoredDeviceOfTheLooseEnd() {
 		LooseCable cable = new LooseCable(new SocketRef(at(0), 0), RED, List.of(clipAt(10, 10.5, ClipFace.UP)));
-		CableGraph restored = SavedCables.restore(Map.of(at(0), top()), List.of(), List.of(cable));
-		ConnectResult result = restored.loose().join(end(20, 0, top()), layFrom(20, RED), new SocketRef(at(0), 0), LIMITS);
+		CableGraph restored = SavedCables.restore(Map.of(at(0), speaker()), List.of(), List.of(cable));
+		ConnectResult result = restored.loose().join(end(20, 0, speaker()), layFrom(20, RED), new SocketRef(at(0), 0), LIMITS);
 		assertEquals(ConnectResult.CONNECTED, result);
 		assertEquals(1, restored.all().size());
 	}
@@ -189,7 +189,7 @@ class LooseCablesTest {
 	@Test
 	void removingADeviceLeavesLooseEndsOnTheOtherSide() {
 		List<Clip> clips = List.of(clipAt(10, 10.5, ClipFace.UP), clipAt(20, 20.5, ClipFace.UP));
-		graph.connect(end(0, 0, top()), end(30, 0, top()), RED, clips, LIMITS);
+		graph.connect(end(0, 0, speaker()), end(30, 0, speaker()), RED, clips, LIMITS);
 		Removal removal = graph.moves().remove(at(30));
 		assertEquals(List.of(new LooseCable(new SocketRef(at(0), 0), RED, clips)), removal.left());
 		assertTrue(removal.drops().isEmpty());
@@ -201,7 +201,7 @@ class LooseCablesTest {
 	@Test
 	void removingADeviceDropsItsLooseCables() {
 		leaveAt(0, 0, List.of(clipAt(1, 1.5, ClipFace.UP)));
-		graph.loose().leave(end(0, 1, top()), Segment.NO_COLOR, List.of(clipAt(2, 2.5, ClipFace.UP)), LIMITS);
+		graph.loose().leave(end(0, 1, speaker()), Segment.NO_COLOR, List.of(clipAt(2, 2.5, ClipFace.UP)), LIMITS);
 		Removal removal = graph.moves().remove(at(0));
 		assertEquals(List.of(new CableDrop(RED, 2), new CableDrop(Segment.NO_COLOR, 2)), removal.drops());
 		assertTrue(removal.left().isEmpty());
@@ -240,7 +240,7 @@ class LooseCablesTest {
 
 	@Test
 	void pickingNeedsTheFirstSocketOfACompleteCable() {
-		graph.connect(end(0, 0, top()), end(4, 0, top()), RED, List.of(clipAt(2, 2.5, ClipFace.UP)), LIMITS);
+		graph.connect(end(0, 0, speaker()), end(4, 0, speaker()), RED, List.of(clipAt(2, 2.5, ClipFace.UP)), LIMITS);
 		SocketRef a = new SocketRef(at(0), 0);
 		SocketRef b = new SocketRef(at(4), 0);
 		assertThrows(IllegalArgumentException.class, () -> graph.clips().pick(new ClipHit(b, 0, false)));
@@ -252,7 +252,7 @@ class LooseCablesTest {
 	void removingTheFirstEndOfAClippedCableReversesItsClips() {
 		Clip ten = clipAt(10, 10.5, ClipFace.UP);
 		Clip twenty = clipAt(20, 20.5, ClipFace.UP);
-		graph.connect(end(0, 0, top()), end(30, 0, top()), RED, List.of(ten, twenty), CableLimits.DEFAULT);
+		graph.connect(end(0, 0, speaker()), end(30, 0, speaker()), RED, List.of(ten, twenty), CableLimits.DEFAULT);
 		Removal removal = graph.moves().remove(at(0));
 		assertEquals(List.of(new LooseCable(new SocketRef(at(30), 0), RED, List.of(twenty, ten))), removal.left());
 		assertTrue(removal.drops().isEmpty());
@@ -263,7 +263,7 @@ class LooseCablesTest {
 		Segment segment = new Segment(new SocketRef(at(0), 0), new SocketRef(at(2), 0), RED, List.of());
 		LooseCable taken = new LooseCable(new SocketRef(at(0), 0), RED, List.of(clipAt(1, 1.5, ClipFace.UP)));
 		LooseCable free = new LooseCable(new SocketRef(at(2), 1), RED, List.of(clipAt(3, 3.5, ClipFace.UP)));
-		CableGraph restored = SavedCables.restore(Map.of(at(0), top(), at(2), top()), List.of(segment),
+		CableGraph restored = SavedCables.restore(Map.of(at(0), speaker(), at(2), speaker()), List.of(segment),
 				List.of(taken, free));
 		assertEquals(List.of(free), List.copyOf(restored.loose().all()));
 		assertEquals(1, restored.all().size());
@@ -273,7 +273,7 @@ class LooseCablesTest {
 	void joiningFromAnotherSocketThanTheLayThrows() {
 		leaveAt(0, 0, List.of(clipAt(10, 10.5, ClipFace.UP)));
 		Lay lay = layFrom(30, RED, clipAt(20, 20.5, ClipFace.UP));
-		assertThrows(IllegalArgumentException.class, () -> joinFrom(31, top(), lay, 0));
+		assertThrows(IllegalArgumentException.class, () -> joinFrom(31, speaker(), lay, 0));
 		assertEquals(1, graph.loose().all().size());
 	}
 }

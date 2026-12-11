@@ -4,6 +4,7 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
+import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModCreativeTabs;
@@ -132,7 +133,7 @@ public class LinkedSpeakerGameTest {
 				h.getLevel().registryAccess()));
 		List<Item> items = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
 		List<ItemLike> expected = new ArrayList<>(List.of(ModBlocks.PORTABLE_SPEAKER, ModBlocks.PARTY_SPEAKER,
-				ModBlocks.MEDIA_PLAYER));
+				ModBlocks.MEDIA_PLAYER, AmpBlocks.COMPACT, AmpBlocks.TOURING));
 		expected.addAll(HomeSpeakerBlocks.all());
 		expected.addAll(List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
 				ModBlocks.MOLDED_SUB, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS, ModItems.AUDIO_CABLE,
@@ -167,21 +168,31 @@ public class LinkedSpeakerGameTest {
 		ItemStack red = dyed(new ItemStack(ModItems.SPEAKER_GRILLE));
 		ItemStack s = new ItemStack(sheet);
 		ItemStack made = craft(h, s, new ItemStack(ModItems.HORN_DRIVER), s, red,
-				new ItemStack(ModItems.WOOFER), new ItemStack(ModItems.AMPLIFIER_BOARD), s, s,
+				new ItemStack(ModItems.WOOFER), new ItemStack(ModItems.PASSIVE_CROSSOVER), s, s,
 				new ItemStack(ModItems.FEMALE_CONNECTOR)).orElse(ItemStack.EMPTY);
 		h.assertTrue(made.is(ModBlocks.RUBBER_TOP.asItem()), "a red grille makes a top too");
 		h.assertFalse(made.has(DataComponents.DYED_COLOR), "always a black grille");
 		h.succeed();
 	}
 
+	@GameTest
+	public void theTopNeedsTheCrossover(GameTestHelper h) {
+		ItemStack s = new ItemStack(ModItems.PLASTIC_SHEET);
+		ItemStack made = craft(h, s, new ItemStack(ModItems.HORN_DRIVER), s, new ItemStack(ModItems.SPEAKER_GRILLE),
+				new ItemStack(ModItems.WOOFER), new ItemStack(ModItems.AMPLIFIER_BOARD), s, s,
+				new ItemStack(ModItems.FEMALE_CONNECTOR)).orElse(ItemStack.EMPTY);
+		h.assertTrue(made.isEmpty(), "an amplifier board no longer makes a top");
+		h.succeed();
+	}
+
 	private static void top(GameTestHelper h, String name, ItemLike body) {
 		ComponentsGameTest.crafted(h, name, 1, body, ModItems.HORN_DRIVER, body, ModItems.SPEAKER_GRILLE,
-				ModItems.WOOFER, ModItems.AMPLIFIER_BOARD, body, body, ModItems.FEMALE_CONNECTOR);
+				ModItems.WOOFER, ModItems.PASSIVE_CROSSOVER, body, body, ModItems.FEMALE_CONNECTOR);
 	}
 
 	private static void sub(GameTestHelper h, String name, ItemLike body) {
 		ComponentsGameTest.crafted(h, name, 1, body, body, body, ModItems.SPEAKER_GRILLE,
-				ModItems.LARGE_WOOFER, ModItems.AMPLIFIER_BOARD, body, body, ModItems.FEMALE_CONNECTOR);
+				ModItems.LARGE_WOOFER, ModItems.PASSIVE_CROSSOVER, body, body, ModItems.FEMALE_CONNECTOR);
 	}
 
 	/** Sets {@code block} at {@code pos}, on a stone floor. */

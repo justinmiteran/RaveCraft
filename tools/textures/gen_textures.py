@@ -181,8 +181,20 @@ def portable_speaker_details():
     return speaker_details(False)
 
 
-def portable_speaker_details_on():
-    return speaker_details(True)
+def portable_speaker_top(on=False):
+    """The top controls on their own texture, the only face that changes when the speaker is on."""
+    return face_of(speaker_details(on), (0, 8, 8, 12))
+
+
+def portable_speaker_top_on():
+    return portable_speaker_top(True)
+
+
+def face_of(sheet, box):
+    """The `box` of a sheet moved to the top-left corner of its own texture."""
+    img = new()
+    img.paste(sheet.crop(box), (0, 0))
+    return img
 
 
 # Inventory icon (flat, GUI only, boombox front with radiator end caps): layer 0 is the grey fabric, tinted with the dye colour like leather armour;
@@ -303,8 +315,13 @@ def party_speaker_panel():
     return party_panel(False)
 
 
-def party_speaker_panel_on():
-    return party_panel(True)
+def party_speaker_side(on=False):
+    """The side control panel on its own texture, the only face that changes when the speaker is on."""
+    return face_of(party_panel(on), (0, 8, 10, 13))
+
+
+def party_speaker_side_on():
+    return party_speaker_side(True)
 
 
 def party_icon_layer(grille, on=False):
@@ -391,11 +408,13 @@ BLOCKS = {
     "portable_speaker_fabric": portable_speaker_fabric,
     "portable_speaker_rubber": portable_speaker_rubber,
     "portable_speaker_details": portable_speaker_details,
-    "portable_speaker_details_on": portable_speaker_details_on,
+    "portable_speaker_top": portable_speaker_top,
+    "portable_speaker_top_on": portable_speaker_top_on,
     "party_speaker_grille": party_speaker_grille,
     "party_speaker_rubber": party_speaker_rubber,
     "party_speaker_panel": party_speaker_panel,
-    "party_speaker_panel_on": party_speaker_panel_on,
+    "party_speaker_side": party_speaker_side,
+    "party_speaker_side_on": party_speaker_side_on,
 }
 ANIMATED = {}  # name -> (frames fn, frametime ticks)
 ITEMS = {  # name -> fn (flat item textures)

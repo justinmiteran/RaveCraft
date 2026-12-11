@@ -370,9 +370,9 @@
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAfUlEQVR4nGM0MXf4z0AmePbkAQMLiPHp43sUCT5+QbDYo0f3sGqUk1OCs5lgDA1tAzB9qsURhc/KwYmBkQETjPHr50+Is27cANsO4xMCTDAn37tzHSwQt/kHmIbxsQGQehhglJJWIDsQQYBFSkaBbM2jsQABjKOxwEBxXgAAnkdhccHqbeYAAAAASUVORK5CYII="
 		},
 		{
-			"uuid": "f2df1c45-53a0-58d4-91ef-bc077809da54",
+			"uuid": "ffa43f53-005e-54cd-a68f-e2ff09dbd037",
 			"id": "2",
-			"name": "rear.png",
+			"name": "back.png",
 			"path": "",
 			"folder": "block",
 			"namespace": "ravecraft",

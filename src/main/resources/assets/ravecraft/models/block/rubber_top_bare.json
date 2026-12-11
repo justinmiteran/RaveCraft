@@ -3,7 +3,7 @@
 	"textures": {
 		"particle": "ravecraft:block/rubber_top",
 		"sheet": "ravecraft:block/rubber_top",
-		"rear": "ravecraft:block/rubber_top_rear"
+		"back": "ravecraft:block/rubber_top_back"
 	},
 	"elements": [
 		{
@@ -34,7 +34,7 @@
 						12.0,
 						16.0
 					],
-					"texture": "#rear"
+					"texture": "#back"
 				},
 				"east": {
 					"uv": [

@@ -3,7 +3,7 @@
 	"textures": {
 		"particle": "ravecraft:block/rubber_sub",
 		"sheet": "ravecraft:block/rubber_sub",
-		"rear": "ravecraft:block/rubber_sub_rear"
+		"back": "ravecraft:block/rubber_sub_back"
 	},
 	"elements": [
 		{
@@ -34,7 +34,7 @@
 						16.0,
 						16.0
 					],
-					"texture": "#rear",
+					"texture": "#back",
 					"cullface": "south"
 				},
 				"east": {

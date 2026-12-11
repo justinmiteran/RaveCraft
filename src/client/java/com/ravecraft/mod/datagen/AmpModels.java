@@ -22,13 +22,12 @@ import net.minecraft.world.level.block.Block;
 
 /**
  * The amplifiers' blockstates: a multipart of the body with its front, which follows power and signal, and of the
- * rear, which follows the mode. The two are independent, so each amp has 17 front models (off, and one per pair of
- * channel LEDs when on) and 3 rear ones.
- * The body ({@code <amp>.json}) and the rear ({@code <amp>_back.json}) are written by
+ * back, which follows the mode. The two are independent, so each amp has 17 front models (off, and one per pair of
+ * channel LEDs when on) and 3 back ones.
+ * The body ({@code <amp>.json}) and the back ({@code <amp>_back.json}) are written by
  * {@code tools/textures/amplifiers.py}; the other models only retexture them ({@link FaceModels}).
  */
 final class AmpModels {
-	private static final TextureSlot REAR = TextureSlot.create("rear");
 	private static final Map<Direction, VariantMutator> TURNS = Map.of(Direction.NORTH, BlockModelGenerators.NOP,
 			Direction.EAST, BlockModelGenerators.Y_ROT_90, Direction.SOUTH, BlockModelGenerators.Y_ROT_180,
 			Direction.WEST, BlockModelGenerators.Y_ROT_270);
@@ -46,7 +45,7 @@ final class AmpModels {
 		Identifier body = ModelLocationUtils.getModelLocation(block);
 		Identifier back = ModelLocationUtils.getModelLocation(block, "_back");
 		FaceModels frontFaces = new FaceModels(block, body, Map.of(TextureSlot.FRONT, "_front"), generators);
-		FaceModels rearFaces = new FaceModels(block, back, Map.of(REAR, "_rear"), generators);
+		FaceModels backFaces = new FaceModels(block, back, Map.of(TextureSlot.BACK, "_back"), generators);
 		MultiVariant off = BlockModelGenerators.plainVariant(body);
 		Map<String, MultiVariant> fronts = new HashMap<>();
 		for (AmpLed a : AmpLed.values()) {
@@ -55,16 +54,16 @@ final class AmpModels {
 						frontFaces.model(TextureSlot.FRONT, "_front_on" + leds(a, b))));
 			}
 		}
-		Map<AmpRear, MultiVariant> rears = new EnumMap<>(AmpRear.class);
+		Map<AmpRear, MultiVariant> backs = new EnumMap<>(AmpRear.class);
 		for (AmpRear mode : AmpRear.values()) {
-			rears.put(mode, BlockModelGenerators.plainVariant(rearFaces.model(REAR, rearTexture(mode))));
+			backs.put(mode, BlockModelGenerators.plainVariant(backFaces.model(TextureSlot.BACK, backTexture(mode))));
 		}
 		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
 		TURNS.forEach((facing, turn) -> {
 			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)
 					.term(AmplifierBlock.POWERED, false), off.with(turn));
 			lit(parts, facing, fronts, turn);
-			rears.forEach((mode, model) -> parts.with(BlockModelGenerators.condition()
+			backs.forEach((mode, model) -> parts.with(BlockModelGenerators.condition()
 					.term(AmplifierBlock.FACING, facing).term(AmplifierBlock.MODE, mode), model.with(turn)));
 		});
 		generators.blockStateOutput.accept(parts);
@@ -95,8 +94,8 @@ final class AmpModels {
 		return "_" + a.getSerializedName() + "_" + b.getSerializedName();
 	}
 
-	/** The rear texture of a mode: the base's {@code <amp>_rear} in stereo, {@code <amp>_rear_<mode>} otherwise. */
-	private static String rearTexture(AmpRear mode) {
-		return mode == AmpRear.STEREO ? "_rear" : "_rear_" + mode.getSerializedName();
+	/** The back texture of a mode: the base's {@code <amp>_back} in stereo, {@code <amp>_back_<mode>} otherwise. */
+	private static String backTexture(AmpRear mode) {
+		return mode == AmpRear.STEREO ? "_back" : "_back_" + mode.getSerializedName();
 	}
 }

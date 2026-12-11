@@ -2,7 +2,8 @@
 	"parent": "minecraft:block/block",
 	"textures": {
 		"particle": "ravecraft:block/warped_bookshelf_speaker",
-		"sheet": "ravecraft:block/warped_bookshelf_speaker"
+		"sheet": "ravecraft:block/warped_bookshelf_speaker",
+		"front": "ravecraft:block/warped_bookshelf_speaker_front"
 	},
 	"elements": [
 		{
@@ -19,12 +20,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						5.5,
-						0.25,
-						7.5,
-						3.0
+						0.0,
+						0.0,
+						8.0,
+						11.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"south": {
 					"uv": [

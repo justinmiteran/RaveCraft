@@ -1,5 +1,5 @@
 """Block models drawn face by face: each cube face is a small image, one pixel per model unit. The faces of a model are
-packed into one sheet, except the named ones (the dyed grille, the rear with its LED) that get their own texture.
+packed into one sheet, except the named ones (the dyed grille, the back with its LED) that get their own texture.
 Writes the block model JSON and the Blockbench source of the same geometry."""
 from __future__ import annotations
 

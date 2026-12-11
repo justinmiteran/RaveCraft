@@ -17,7 +17,8 @@ import net.minecraft.client.Minecraft;
 public record LocalClientSide(SessionParts session) implements ClientSide {
 	@Override
 	public SpeakerScreens speakerScreens() {
-		return (speakerId, title) -> Minecraft.getInstance().gui.setScreen(new SpeakerScreen(session, ClientParts.of(Minecraft.getInstance()), speakerId, title));
+		return (speakerId, title, placed) -> Minecraft.getInstance().gui.setScreen(
+				new SpeakerScreen(session, ClientParts.of(Minecraft.getInstance()), speakerId, title, placed));
 	}
 
 	@Override

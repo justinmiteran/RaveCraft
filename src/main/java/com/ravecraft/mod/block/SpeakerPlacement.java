@@ -44,7 +44,9 @@ final class SpeakerPlacement {
 				speaker.togglePower();
 			}
 		} else if (level.isClientSide()) {
-			ClientSide.of(level).speakerScreens().open(speaker.data().id(), speaker.customName() != null ? speaker.customName() : name);
+			ClientSide.of(level).speakerScreens().open(speaker.data().id(),
+					speaker.customName() != null ? speaker.customName() : name,
+					level.getBlockState(pos).getBlock() instanceof MediaPlayerBlock ? pos : null);
 		}
 	}
 }

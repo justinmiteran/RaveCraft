@@ -3,7 +3,7 @@
 	"textures": {
 		"particle": "ravecraft:block/molded_sub",
 		"sheet": "ravecraft:block/molded_sub",
-		"rear": "ravecraft:block/molded_sub_rear"
+		"back": "ravecraft:block/molded_sub_back"
 	},
 	"elements": [
 		{
@@ -34,7 +34,7 @@
 						16.0,
 						12.0
 					],
-					"texture": "#rear",
+					"texture": "#back",
 					"cullface": "south"
 				},
 				"east": {

@@ -36,7 +36,7 @@ def top():
     return up.rotate(180)
 
 
-def rear(mode="stereo"):
+def back_face(mode="stereo"):
     """Inputs A and B on a plain steel plate, outputs A and B on a copper-edged one, 2 px of rubber between them; the
     dot over each socket tells what the mode routes there: A (orange), B (blue), nothing (grey)."""
     i = rubber(16, H, 4)
@@ -62,7 +62,7 @@ def meters(f, state, x_a, x_b, w, bars, frame):
 
 
 def body(face):
-    """The case without its rear, which {@link back} draws: the blockstate picks the front and the rear apart."""
+    """The case without its back, which {@link back} draws: the blockstate picks the front and the back apart."""
     m = Model()
     m.cube([0, 0, 2], [16, H, 15], rubber, only=("north", "east", "west", "up", "down"), north=Face(face, "front"),
            up=top())
@@ -70,9 +70,9 @@ def body(face):
 
 
 def back():
-    """The rear alone, flat on the case's back."""
+    """The back alone, flat on the case."""
     m = Model()
-    m.cube([0, 0, 15], [16, H, 15], rubber, only=("south",), south=Face(rear(), "rear"))
+    m.cube([0, 0, 15], [16, H, 15], rubber, only=("south",), south=Face(back_face(), "back"))
     return m
 
 
@@ -169,7 +169,7 @@ def block_textures():
         out[name] = lambda s=shape: pack([s()], rubber)[0]
         for mode in MODE_DOTS:
             suffix = "" if mode == "stereo" else f"_{mode}"
-            out[f"{name}_rear{suffix}"] = lambda m=mode: padded(rear(m))
+            out[f"{name}_back{suffix}"] = lambda m=mode: padded(back_face(m))
         for suffix in ("", "_on"):
             out[f"{name}_front{suffix}"] = lambda s=shape, st=STATES[suffix]: padded(s(st).named()["front"])
     return out

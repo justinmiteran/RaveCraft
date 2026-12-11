@@ -34,6 +34,7 @@ TEAL_DIM = (52, 170, 150)
 HOLE = (16, 15, 18)
 GLOW = [HOLE, (24, 70, 66), (36, 118, 106), TEAL_DIM, (96, 214, 190), (170, 250, 228)]
 LIT_FRAMES = 8  # the warped glow's animation, five ticks a frame
+GLOWING_WOODS = ("warped",)  # lit from the player: their bare fronts flicker
 ROSE = [(150, 84, 102), (204, 128, 148), (222, 150, 168)]
 MESH = [(40, 42, 48), (58, 61, 68), (78, 82, 90)]
 WHITE = (255, 255, 255)  # the grille is woven in grey and tinted in game
@@ -311,12 +312,13 @@ def plinth(w, h, seed=5):
     return i
 
 
-def speaker(m, pal, sockets, covered, w, h, d, parts, feet="none", lift=0, cap=False, tall=False, frame=None):
+def speaker(m, pal, sockets, covered, w, h, d, parts, feet="none", lift=0, cap=False, tall=False, frame=None,
+            own_front=False):
     """One cabinet centred on x = 8, its front w x h, `lift` pixels above the ground on its feet; the front is
-    its own animated texture when an animation `frame` is given."""
+    its own texture when `own_front` (it changes when lit), drawn in animation `frame` when one is given."""
     x0, z0 = 8 - w / 2, 8.5 - d / 2
     front = front_maker(veneer(light(pal), False), parts, frame)(w, h)
-    front = front if frame is None else Face(front, "front_lit")
+    front = Face(front, "front") if own_front else front
     m.cube([x0, lift, z0], [x0 + w, lift + h, z0 + d], veneer(pal), north=front,
            south=back(pal, x0, lift + h, w, h, sockets))
     feet_of(m, feet, pal, x0, z0, w, d, lift)
@@ -407,13 +409,14 @@ DESIGNS = {
 
 @functools.cache
 def model(wood, kind, covered, frame=None):
-    """The model of one speaker; the tower stands in its lower half, up to 1.5 blocks high. With an animation
-    `frame`, the bare speaker's front glows (warped only)."""
+    """The model of one speaker; the tower stands in its lower half, up to 1.5 blocks high. A bare glowing speaker
+    has its own front texture, glowing in animation `frame` when one is given."""
     w, h, d, parts, opts = DESIGNS[wood][KINDS.index(kind)]
     opts = dict(opts)
     top = opts.pop("pod", None)
     m = Model()
-    speaker(m, palette(wood), SOCKETS[kind], covered, w, h, d, parts, tall=wood == "bamboo", frame=frame, **opts)  # black front
+    speaker(m, palette(wood), SOCKETS[kind], covered, w, h, d, parts, tall=wood == "bamboo", frame=frame,
+            own_front=not covered and wood in GLOWING_WOODS, **opts)  # black front
     if top:
         pod(m, palette(wood), opts.get("lift", 0) + h, *top)
     return m
@@ -443,14 +446,15 @@ def block_textures():
 
 
 BLOCKS = block_textures()
-GLOWING = [name for name in IDS if name.startswith("warped_")]  # lit from the player: their fronts flicker
+GLOWING = [name for name in IDS if split(name)[0] in GLOWING_WOODS]
 
 
-def lit_frames(name):
-    return [padded(model(*split(name), False, f).named()["front_lit"]) for f in range(LIT_FRAMES)]
+def front(name, frame=None):
+    return padded(model(*split(name), False, frame).named()["front"])
 
 
-ANIMATED = {f"{name}_front_lit": (lambda n=name: lit_frames(n), 5) for name in GLOWING}
+BLOCKS |= {f"{name}_front": (lambda n=name: front(n)) for name in GLOWING}
+ANIMATED = {f"{name}_front_on": (lambda n=name: [front(n, f) for f in range(LIT_FRAMES)], 5) for name in GLOWING}
 
 
 def main():
@@ -459,8 +463,6 @@ def main():
         spots = sheet(name)[1]
         write_model(name, "", model(wood, kind, True), spots)
         write_model(name, "_bare", model(wood, kind, False), spots)
-        if name in GLOWING:
-            write_model(name, "_bare_lit", model(wood, kind, False, 0), spots)
         write_source(name, model(wood, kind, True), spots, {"sheet": sheet(name)[0], "grille": grille_texture(name)})
     for wood in WOODS:  # the tower's upper half draws nothing: the lower half holds the whole tower
         top = {"textures": {"particle": f"ravecraft:block/{wood}_tower_speaker"}}

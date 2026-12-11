@@ -2,7 +2,8 @@
 	"parent": "minecraft:block/block",
 	"textures": {
 		"particle": "ravecraft:block/warped_home_sub",
-		"sheet": "ravecraft:block/warped_home_sub"
+		"sheet": "ravecraft:block/warped_home_sub",
+		"front": "ravecraft:block/warped_home_sub_front"
 	},
 	"elements": [
 		{
@@ -19,12 +20,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						10.75,
-						0.25,
-						13.75,
-						3.0
+						0.0,
+						0.0,
+						12.0,
+						11.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"south": {
 					"uv": [

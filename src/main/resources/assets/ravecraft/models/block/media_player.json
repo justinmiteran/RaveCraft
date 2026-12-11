@@ -3,8 +3,8 @@
 	"textures": {
 		"particle": "ravecraft:block/media_player",
 		"sheet": "ravecraft:block/media_player",
-		"front": "ravecraft:block/media_player_front",
-		"rear": "ravecraft:block/media_player_rear"
+		"back": "ravecraft:block/media_player_back",
+		"front": "ravecraft:block/media_player_front"
 	},
 	"elements": [
 		{
@@ -103,7 +103,7 @@
 						16.0,
 						6.0
 					],
-					"texture": "#rear"
+					"texture": "#back"
 				},
 				"east": {
 					"uv": [

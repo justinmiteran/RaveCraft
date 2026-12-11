@@ -47,7 +47,6 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 public class RaveCraftModelProvider extends FabricModelProvider {
 	/** Colour of an undyed grille item, lighter than on a speaker so that its holes show. */
 	private static final int GRILLE_ITEM_COLOR = 0x79797C;
-	private static final TextureSlot REAR = TextureSlot.create("rear");
 	/** The wood whose home speakers glow, its fronts animated while the player is on. */
 	private static final String GLOWING_WOOD = "block/warped_";
 
@@ -77,15 +76,16 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	}
 
 	/**
-	 * The blockstate and item model definition of a speaker. Its block models are hand-written Blockbench exports
-	 * ({@code models/block/<id>[_on].json}). The item shows a flat 2D icon in the inventory and the 3D block model
+	 * The blockstate and item model definition of a speaker. Its block model is a hand-written Blockbench export
+	 * ({@code models/block/<id>.json}) whose controls face lights up when on. The item shows a flat 2D icon in the inventory and the 3D block model
 	 * everywhere else (hand, ground, item frame), like the trident. Both tint layer / tintindex 0 (the fabric or
 	 * grille) with the item's dye colour, like leather armour, and light the power LED when the item carries
 	 * powered settings.
 	 */
 	private static void speaker(Block block, BlockModelGenerators generators) {
 		Identifier off = ModelLocationUtils.getModelLocation(block);
-		Identifier on = ModelLocationUtils.getModelLocation(block, "_on");
+		Identifier on = lit(block, off, block == ModBlocks.PORTABLE_SPEAKER ? TextureSlot.TOP : TextureSlot.SIDE,
+				generators);
 		poweredStates(block, BlockModelGenerators.plainVariant(on), BlockModelGenerators.plainVariant(off), generators);
 		Item speaker = block.asItem();
 		Identifier icon = flatIcon(speaker, "", "_overlay", generators.modelOutput);
@@ -95,6 +95,12 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				powered(ItemModelUtils.tintedModel(on, fabricTint), ItemModelUtils.tintedModel(off, fabricTint)),
 				ItemModelUtils.when(ItemDisplayContext.GUI,
 						powered(ItemModelUtils.tintedModel(iconOn, fabricTint), ItemModelUtils.tintedModel(icon, fabricTint)))));
+	}
+
+	/** {@code base} with its {@code face} textured {@code <block>_<face>_on} instead of {@code <block>_<face>}. */
+	private static Identifier lit(Block block, Identifier base, TextureSlot face, BlockModelGenerators generators) {
+		String texture = "_" + face.getId();
+		return new FaceModels(block, base, Map.of(face, texture), generators).model(face, texture + "_on");
 	}
 
 	private static void poweredStates(Block block, MultiVariant on, MultiVariant off, BlockModelGenerators generators) {
@@ -110,13 +116,13 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static void mediaPlayer(BlockModelGenerators generators) {
 		Block player = ModBlocks.MEDIA_PLAYER;
 		Identifier off = ModelLocationUtils.getModelLocation(player);
-		// The screen follows the power and the playback, the rear marks the layout, independently.
-		FaceModels faces = new FaceModels(player, off, Map.of(TextureSlot.FRONT, "_front", REAR, "_rear"), generators);
+		// The screen follows the power and the playback, the back marks the layout, independently.
+		FaceModels faces = new FaceModels(player, off, Map.of(TextureSlot.FRONT, "_front", TextureSlot.BACK, "_back"), generators);
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(player)
 				.with(PropertyDispatch.initial(SpeakerBlock.POWERED, MediaPlayerBlock.STEREO, MediaPlayerBlock.PLAYING)
 						.generate((powered, stereo, playing) -> BlockModelGenerators.plainVariant(faces.model(
 								TextureSlot.FRONT, screen(powered, playing),
-								REAR, stereo ? "_rear" : "_rear_mono"))))
+								TextureSlot.BACK, stereo ? "_back" : "_back_mono"))))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item item = player.asItem();
 		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
@@ -148,12 +154,12 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static void linkedSpeaker(Block block, BlockModelGenerators generators) {
 		Identifier covered = ModelLocationUtils.getModelLocation(block);
 		Identifier bare = ModelLocationUtils.getModelLocation(block, "_bare");
-		FaceModels withGrille = new FaceModels(block, covered, Map.of(REAR, "_rear"), generators);
-		FaceModels withoutGrille = new FaceModels(block, bare, Map.of(REAR, "_rear"), generators);
+		FaceModels withGrille = new FaceModels(block, covered, Map.of(TextureSlot.BACK, "_back"), generators);
+		FaceModels withoutGrille = new FaceModels(block, bare, Map.of(TextureSlot.BACK, "_back"), generators);
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
 				.with(PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)
 						.generate((grille, lit) -> BlockModelGenerators.plainVariant((grille ? withGrille : withoutGrille)
-								.model(REAR, lit ? "_rear_on" : "_rear"))))
+								.model(TextureSlot.BACK, lit ? "_back_on" : "_back"))))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		Item speaker = block.asItem();
 		Identifier icon = flatIcon(speaker, "", "_overlay", generators.modelOutput);
@@ -174,7 +180,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static void homeSpeaker(Block block, BlockModelGenerators generators) {
 		Identifier covered = ModelLocationUtils.getModelLocation(block);
 		Identifier bare = ModelLocationUtils.getModelLocation(block, "_bare");
-		Identifier bareLit = glows(block) ? ModelLocationUtils.getModelLocation(block, "_bare_lit") : bare;
+		Identifier bareLit = glows(block) ? lit(block, bare, TextureSlot.FRONT, generators) : bare;
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
 				.with(block instanceof TowerSpeakerBlock ? towerHalves(block, covered, bare, bareLit)
 						: PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)

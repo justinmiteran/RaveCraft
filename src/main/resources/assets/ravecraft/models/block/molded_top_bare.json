@@ -3,7 +3,7 @@
 	"textures": {
 		"particle": "ravecraft:block/molded_top",
 		"sheet": "ravecraft:block/molded_top",
-		"rear": "ravecraft:block/molded_top_rear"
+		"back": "ravecraft:block/molded_top_back"
 	},
 	"elements": [
 		{
@@ -174,7 +174,7 @@
 						10.0,
 						16.0
 					],
-					"texture": "#rear"
+					"texture": "#back"
 				},
 				"east": {
 					"uv": [

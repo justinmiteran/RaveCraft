@@ -181,7 +181,7 @@ def socket(i, x0, y0):
             put(i, x0 + dx, y0 + dy, STEEL[3] if (dx + dy) % 2 == 0 and (dx, dy) != (1, 1) else HOLE)
 
 
-def rear(i, led):
+def back(i, led):
     """Two identical sockets joined by a copper line: either one takes the cable."""
     w, h = i.width, i.height
     x0, y0 = w // 2 - 5, h // 2 - 3
@@ -233,7 +233,7 @@ def rubber_top(covered, led=LED_DARK):
     n.paste(p, (1, 1))
     side = handle(rubber(11, 16, 2), 3, 4)
     t.cube([2, 0, 3], [14, 16, 14], rubber, north=n, east=side, west=side,
-           south=Face(rear(rubber(12, 16, 3), led), "rear"))
+           south=Face(back(rubber(12, 16, 3), led), "back"))
     frame(t, 2, 14, 0, 16, 2, 3, rubber)
     if covered:
         t.cube([3, 1, 2.2], [13, 15, 2.9], rubber, north=Face(grille(10, 14, 8), "grille", True))
@@ -249,7 +249,7 @@ def rubber_sub(covered, led=LED_DARK):
     n.paste(p, (1, 1))
     side = handle(rubber(15, 16, 2), 5, 4)
     s.cube([0, 0, 1], [16, 16, 16], rubber, north=n, east=side, west=side,
-           south=Face(rear(rubber(16, 16, 3), led), "rear"))
+           south=Face(back(rubber(16, 16, 3), led), "back"))
     frame(s, 0, 16, 0, 16, 0, 1, rubber)
     if covered:
         s.cube([1, 1, .2], [15, 15, .9], rubber, north=Face(grille(14, 14), "grille", True))
@@ -272,7 +272,7 @@ def molded_top(covered, led=LED_DARK):
     t.cube([1, 0, 2], [15, 16, 6], shell, north=f)
     side = handle(shell(4, 16, 2), 0, 4, 4)
     t.cube([2, 0, 6], [14, 16, 10], shell, east=side, west=side)
-    t.cube([3, 0, 10], [13, 16, 14], shell, south=Face(rear(shell(10, 16, 3), led), "rear"))
+    t.cube([3, 0, 10], [13, 16, 14], shell, south=Face(back(shell(10, 16, 3), led), "back"))
     if covered:
         t.cube([2, 1, 1.25], [14, 9, 2], shell, north=Face(grille(12, 8, 8), "grille", True))
         logo(t, 8, 7, 1.25)
@@ -290,7 +290,7 @@ def molded_sub(covered, led=LED_DARK):
     else:
         driver(n, 8, 6, 5.8, 1.5)
     s.cube([0, 4, 1], [16, 16, 16], shell, north=n, east=side, west=side,
-           south=Face(rear(shell(16, 12, 3), led), "rear"))
+           south=Face(back(shell(16, 12, 3), led), "back"))
     s.cube([0, 0, 1], [16, 1, 16], shell)
     s.cube([0, 1, 1], [2, 4, 16], shell)
     s.cube([14, 1, 1], [16, 4, 16], shell)
@@ -327,7 +327,7 @@ def knob(m, x, y, z, n=2, depth=.8):
 
 
 def outputs(i, stereo=True):
-    """The rear of the player: its left and right outputs, colour-marked only in stereo."""
+    """The back of the player: its left and right outputs, colour-marked only in stereo."""
     for x0, (c, d) in ((i.width // 2 - 5, (BLUE, BLUE_D)), (i.width // 2 + 2, (ORANGE, ORANGE_D))):
         socket(i, x0, i.height // 2 - 1)
         if stereo:
@@ -351,7 +351,7 @@ def media_player(lit=False):
                 put(up, 4 + x, 7 + y, eq_color(x, y))
     knob(m, 1.5, 2, 2)
     m.cube([0, 0, 2], [16, 6, 15], rubber, north=Face(f, "front"), up=up.rotate(180),
-           south=Face(outputs(rubber(16, 6, 4)), "rear"))
+           south=Face(outputs(rubber(16, 6, 4)), "back"))
     for x in (0, 15):
         m.cube([x, 0, 1.5], [x + 1, 6, 2], steel)
     return m
@@ -569,13 +569,13 @@ def block_textures():
            "media_player": lambda: pack([media_player()], rubber)[0],
            "media_player_front": lambda: padded(media_player().named()["front"]),
            "media_player_front_on": lambda: padded(media_player(True).named()["front"]),
-           "media_player_rear": lambda: padded(media_player().named()["rear"]),
-           "media_player_rear_mono": lambda: padded(outputs(rubber(16, 6, 4), stereo=False))}
+           "media_player_back": lambda: padded(media_player().named()["back"]),
+           "media_player_back_mono": lambda: padded(outputs(rubber(16, 6, 4), stereo=False))}
     for name, (shape, _) in SPEAKERS.items():
         out[name] = lambda n=name: speaker_sheet(n)[0]
         out[f"{name}_grille"] = lambda s=shape: padded(s(True).named()["grille"])
-        out[f"{name}_rear"] = lambda s=shape: padded(s(True).named()["rear"])
-        out[f"{name}_rear_on"] = lambda s=shape: padded(s(True, LED_LIT).named()["rear"])
+        out[f"{name}_back"] = lambda s=shape: padded(s(True).named()["back"])
+        out[f"{name}_back_on"] = lambda s=shape: padded(s(True, LED_LIT).named()["back"])
     return out
 
 

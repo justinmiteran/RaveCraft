@@ -5,7 +5,8 @@
     "fabric": "ravecraft:block/portable_speaker_fabric",
     "rubber": "ravecraft:block/portable_speaker_rubber",
     "radiator": "ravecraft:block/portable_speaker_radiator",
-    "details": "ravecraft:block/portable_speaker_details"
+    "details": "ravecraft:block/portable_speaker_details",
+    "top": "ravecraft:block/portable_speaker_top"
   },
   "elements": [
     {
@@ -1308,11 +1309,11 @@
         "up": {
           "uv": [
             0,
+            0,
             8,
-            8,
-            12
+            4
           ],
-          "texture": "#details"
+          "texture": "#top"
         }
       }
     }

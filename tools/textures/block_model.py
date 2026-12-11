@@ -1,5 +1,5 @@
 """Block models drawn face by face: each cube face is a small image, one pixel per model unit. The faces of a model are
-packed into one sheet, except the named ones (the dyed grille, the rear with its LED) that get their own texture.
+packed into one sheet, except the named ones (the dyed grille, the back with its LED) that get their own texture.
 Writes the block model JSON and the Blockbench source of the same geometry."""
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ class Face(NamedTuple):
     image: Image.Image
     key: str
     tint: bool = False
+    box: tuple | None = None  # the part of the image this face shows, in pixels; the whole image when None
 
 
 class Cube(NamedTuple):
@@ -97,18 +98,25 @@ def pack(models, fill):
     return sheet, spots
 
 
+def texture_side(image):
+    """The side of the square texture of a named face: 16, or the next multiple of 16 for a larger face."""
+    return UV * math.ceil(max(*image.size, UV) / UV)
+
+
 def padded(image):
-    """A 16 x 16 texture holding a smaller face in its corner, tiled so that no pixel is transparent."""
-    out = img(UV, UV)
-    for y in range(UV):
-        for x in range(UV):
+    """A square texture holding a face in its corner, tiled so that no pixel is transparent."""
+    n = texture_side(image)
+    out = img(n, n)
+    for y in range(n):
+        for x in range(n):
             out.putpixel((x, y), image.getpixel((x % image.width, y % image.height)))
     return out
 
 
 def face_json(cube, side, face, spots):
     if isinstance(face, Face):
-        uv, ref = [0, 0, face.image.width, face.image.height], face.key
+        n = texture_side(face.image)
+        uv, ref = [v * UV / n for v in face.box or (0, 0, *face.image.size)], face.key
     else:
         x, y = spots[face.tobytes() + bytes(face.size)]
         uv, ref = [v * UV / SHEET for v in (x, y, x + face.width, y + face.height)], "sheet"

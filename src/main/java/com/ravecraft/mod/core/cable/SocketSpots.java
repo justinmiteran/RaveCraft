@@ -3,6 +3,9 @@ package com.ravecraft.mod.core.cable;
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.OptionalInt;
 
 /** Where the two sockets of each device are, to the pixel. */
@@ -15,18 +18,22 @@ public final class SocketSpots {
 	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14);
 	private static final Spots MOLDED_SUB = new Spots(5.5, 10.5, 9.5, 16);
 
+	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
+	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
+	private static final Spots HOME_SUB = new Spots(10.5, 5.5, 4.5, 14.5);
+
+	private static final Map<SpeakerKind, Spots> SPEAKERS = speakers();
+
 	private SocketSpots() {
 	}
 
-	/** The sockets of a speaker; only the PA speakers have some. */
+	/** The sockets of a speaker, for the speakers that have cable sockets. */
 	private static Spots speaker(SpeakerKind kind) {
-		return switch (kind) {
-			case RUBBER_TOP -> RUBBER_TOP;
-			case RUBBER_SUB -> RUBBER_SUB;
-			case MOLDED_TOP -> MOLDED_TOP;
-			case MOLDED_SUB -> MOLDED_SUB;
-			case PORTABLE, PARTY -> throw new IllegalArgumentException("A " + kind + " speaker has no sockets");
-		};
+		Spots spots = SPEAKERS.get(kind);
+		if (spots == null) {
+			throw new IllegalArgumentException("A " + kind + " speaker has no sockets");
+		}
+		return spots;
 	}
 
 	/** The sockets of a device facing north, in pixels: {@code x0} is socket 0, {@code x1} socket 1. */
@@ -74,5 +81,18 @@ public final class SocketSpots {
 			return OptionalInt.empty();
 		}
 		return OptionalInt.of(first <= second ? 0 : 1);
+	}
+
+	/** The sockets of every speaker that has cable sockets. */
+	private static Map<SpeakerKind, Spots> speakers() {
+		Map<SpeakerKind, Spots> speakers = new EnumMap<>(SpeakerKind.class);
+		speakers.put(SpeakerKind.RUBBER_TOP, RUBBER_TOP);
+		speakers.put(SpeakerKind.RUBBER_SUB, RUBBER_SUB);
+		speakers.put(SpeakerKind.MOLDED_TOP, MOLDED_TOP);
+		speakers.put(SpeakerKind.MOLDED_SUB, MOLDED_SUB);
+		speakers.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
+		speakers.put(SpeakerKind.TOWER, TOWER);
+		speakers.put(SpeakerKind.HOME_SUB, HOME_SUB);
+		return Collections.unmodifiableMap(speakers);
 	}
 }

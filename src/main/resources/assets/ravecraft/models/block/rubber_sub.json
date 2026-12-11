@@ -3,8 +3,8 @@
 	"textures": {
 		"particle": "ravecraft:block/rubber_sub",
 		"sheet": "ravecraft:block/rubber_sub",
-		"grille": "ravecraft:block/rubber_sub_grille",
-		"rear": "ravecraft:block/rubber_sub_rear"
+		"back": "ravecraft:block/rubber_sub_back",
+		"grille": "ravecraft:block/rubber_sub_grille"
 	},
 	"elements": [
 		{
@@ -30,12 +30,12 @@
 				},
 				"south": {
 					"uv": [
-						0,
-						0,
-						16,
-						16
+						0.0,
+						0.0,
+						16.0,
+						16.0
 					],
-					"texture": "#rear",
+					"texture": "#back",
 					"cullface": "south"
 				},
 				"east": {
@@ -378,10 +378,10 @@
 			"faces": {
 				"north": {
 					"uv": [
-						0,
-						0,
-						14,
-						14
+						0.0,
+						0.0,
+						14.0,
+						14.0
 					],
 					"texture": "#grille",
 					"tintindex": 0

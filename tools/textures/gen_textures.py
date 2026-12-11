@@ -19,6 +19,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import home_speakers  # sibling module: bookshelf speakers, towers and home subs in each wood
+import home_speaker_icons  # sibling module: their inventory icons
 import cable_parts  # sibling module: parts of the linked speakers and their cables
 import network_tester  # sibling module: the hand-held network tester
 import linked_speakers  # sibling module: tops, subs, their grille and the stands
@@ -179,8 +181,20 @@ def portable_speaker_details():
     return speaker_details(False)
 
 
-def portable_speaker_details_on():
-    return speaker_details(True)
+def portable_speaker_top(on=False):
+    """The top controls on their own texture, the only face that changes when the speaker is on."""
+    return face_of(speaker_details(on), (0, 8, 8, 12))
+
+
+def portable_speaker_top_on():
+    return portable_speaker_top(True)
+
+
+def face_of(sheet, box):
+    """The `box` of a sheet moved to the top-left corner of its own texture."""
+    img = new()
+    img.paste(sheet.crop(box), (0, 0))
+    return img
 
 
 # Inventory icon (flat, GUI only, boombox front with radiator end caps): layer 0 is the grey fabric, tinted with the dye colour like leather armour;
@@ -301,8 +315,13 @@ def party_speaker_panel():
     return party_panel(False)
 
 
-def party_speaker_panel_on():
-    return party_panel(True)
+def party_speaker_side(on=False):
+    """The side control panel on its own texture, the only face that changes when the speaker is on."""
+    return face_of(party_panel(on), (0, 8, 10, 13))
+
+
+def party_speaker_side_on():
+    return party_speaker_side(True)
 
 
 def party_icon_layer(grille, on=False):
@@ -389,11 +408,13 @@ BLOCKS = {
     "portable_speaker_fabric": portable_speaker_fabric,
     "portable_speaker_rubber": portable_speaker_rubber,
     "portable_speaker_details": portable_speaker_details,
-    "portable_speaker_details_on": portable_speaker_details_on,
+    "portable_speaker_top": portable_speaker_top,
+    "portable_speaker_top_on": portable_speaker_top_on,
     "party_speaker_grille": party_speaker_grille,
     "party_speaker_rubber": party_speaker_rubber,
     "party_speaker_panel": party_speaker_panel,
-    "party_speaker_panel_on": party_speaker_panel_on,
+    "party_speaker_side": party_speaker_side,
+    "party_speaker_side_on": party_speaker_side_on,
 }
 ANIMATED = {}  # name -> (frames fn, frametime ticks)
 ITEMS = {  # name -> fn (flat item textures)
@@ -413,6 +434,9 @@ ITEMS.update(cable_parts.ITEMS)
 ITEMS.update(network_tester.ITEMS)
 ITEMS.update(linked_speakers.ITEMS)
 BLOCKS.update(linked_speakers.BLOCKS)
+BLOCKS.update(home_speakers.BLOCKS)
+ANIMATED.update(home_speakers.ANIMATED)
+ITEMS.update(home_speaker_icons.ITEMS)
 
 
 # ---------------------------------------------------------------- GUI sprites (speaker screen)
@@ -746,9 +770,10 @@ def save_gui(name, img, scaling):
 
 
 def save_animated(name, frames, frametime):
-    strip = Image.new("RGBA", (S, S * len(frames)))
+    n = frames[0].width  # 16, or more for a large model face
+    strip = Image.new("RGBA", (n, n * len(frames)))
     for i, f in enumerate(frames):
-        strip.paste(f, (0, S * i))
+        strip.paste(f, (0, n * i))
     strip.save(BLOCK_DIR / f"{name}.png")
     (BLOCK_DIR / f"{name}.png.mcmeta").write_text(
         json.dumps({"animation": {"frametime": frametime}}, indent=2) + "\n", encoding="utf-8")

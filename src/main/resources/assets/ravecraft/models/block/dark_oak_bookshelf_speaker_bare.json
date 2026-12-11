@@ -1,0 +1,146 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "ravecraft:block/dark_oak_bookshelf_speaker",
+		"sheet": "ravecraft:block/dark_oak_bookshelf_speaker"
+	},
+	"elements": [
+		{
+			"from": [
+				4.0,
+				0,
+				4.0
+			],
+			"to": [
+				12.0,
+				12,
+				13.0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						5.5,
+						0.25,
+						7.5,
+						3.25
+					],
+					"texture": "#sheet"
+				},
+				"south": {
+					"uv": [
+						3.0,
+						0.25,
+						5.0,
+						3.25
+					],
+					"texture": "#sheet"
+				},
+				"east": {
+					"uv": [
+						0.25,
+						0.25,
+						2.5,
+						3.25
+					],
+					"texture": "#sheet"
+				},
+				"west": {
+					"uv": [
+						0.25,
+						0.25,
+						2.5,
+						3.25
+					],
+					"texture": "#sheet"
+				},
+				"up": {
+					"uv": [
+						10.75,
+						0.25,
+						12.75,
+						2.5
+					],
+					"texture": "#sheet"
+				},
+				"down": {
+					"uv": [
+						10.75,
+						0.25,
+						12.75,
+						2.5
+					],
+					"texture": "#sheet",
+					"cullface": "down"
+				}
+			}
+		},
+		{
+			"from": [
+				3.5,
+				12,
+				3.5
+			],
+			"to": [
+				12.5,
+				13,
+				13.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						3.25,
+						3.75,
+						5.5,
+						4.0
+					],
+					"texture": "#sheet"
+				},
+				"south": {
+					"uv": [
+						3.25,
+						3.75,
+						5.5,
+						4.0
+					],
+					"texture": "#sheet"
+				},
+				"east": {
+					"uv": [
+						0.25,
+						3.75,
+						2.75,
+						4.0
+					],
+					"texture": "#sheet"
+				},
+				"west": {
+					"uv": [
+						0.25,
+						3.75,
+						2.75,
+						4.0
+					],
+					"texture": "#sheet"
+				},
+				"up": {
+					"uv": [
+						8.0,
+						0.25,
+						10.25,
+						2.75
+					],
+					"texture": "#sheet"
+				},
+				"down": {
+					"uv": [
+						8.0,
+						0.25,
+						10.25,
+						2.75
+					],
+					"texture": "#sheet"
+				}
+			}
+		}
+	]
+}

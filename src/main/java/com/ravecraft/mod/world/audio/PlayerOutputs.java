@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
@@ -76,10 +77,15 @@ final class PlayerOutputs {
 		for (SocketSpeaker placed : CableNetwork.get(level).loadedSpeakers(pos)) {
 			if (level.getBlockEntity(placed.pos()) instanceof LinkedSpeakerBlockEntity linked) {
 				OutputChannel channel = OutputChannel.of(layout, placed.socket(), linked.kind());
-				outputs.add(new SpeakerOutput(Vec3.atCenterOf(placed.pos()), Optional.of(placed.pos()), linked.kind(), channel));
+				outputs.add(new SpeakerOutput(centre(linked), Optional.of(placed.pos()), linked.kind(), channel));
 			}
 		}
 		return List.copyOf(outputs);
+	}
+
+	private static Vec3 centre(LinkedSpeakerBlockEntity speaker) {
+		return speaker.getBlockState().getBlock() instanceof LinkedSpeakerBlock block
+				? block.soundCentre(speaker.getBlockPos()) : Vec3.atCenterOf(speaker.getBlockPos());
 	}
 
 	/** The system of player {@code id} changed: its speakers are looked up again when next asked. */

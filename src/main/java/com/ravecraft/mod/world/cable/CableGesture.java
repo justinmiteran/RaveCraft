@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
+import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.cable.Clip;
@@ -26,15 +27,16 @@ public final class CableGesture {
 	}
 
 	/**
-	 * A click on a block with a cable in one hand.
+	 * A click on a block with a cable in one hand. A click on a tower's upper half reaches its lower half.
 	 *
 	 * @param player the player
 	 * @param stack the cable in hand
-	 * @param pos the clicked block
+	 * @param clicked the clicked block
 	 * @param hit the clicked point
 	 * @return what the click did; a pass when no cable plugs into that block
 	 */
-	public static InteractionResult use(Player player, ItemStack stack, BlockPos pos, Vec3 hit) {
+	public static InteractionResult use(Player player, ItemStack stack, BlockPos clicked, Vec3 hit) {
+		BlockPos pos = TowerSpeakerBlock.base(player.level(), clicked);
 		if (SocketAim.device(player.level(), pos).isEmpty()) {
 			return InteractionResult.PASS;
 		}
@@ -128,6 +130,26 @@ public final class CableGesture {
 		OptionalInt aimed = device.device().map(d -> SocketAim.aimed(d, pos, hit)).orElse(OptionalInt.empty());
 		return aimed.isPresent()
 				&& device.cables().stream().mapToInt(CableView::socket).anyMatch(taken -> taken == aimed.getAsInt());
+	}
+
+	/**
+	 * An empty-hand click on a device: unplugs the cable it lands on, if any. A click on a tower's upper half reaches
+	 * its lower half.
+	 *
+	 * @param player the player
+	 * @param clicked the device's block
+	 * @param hit where the click lands
+	 * @return success when a cable is unplugged, else pass
+	 */
+	public static InteractionResult unplugClick(Player player, BlockPos clicked, Vec3 hit) {
+		BlockPos pos = TowerSpeakerBlock.base(player.level(), clicked);
+		if (!unplugs(player, pos, hit)) {
+			return InteractionResult.PASS;
+		}
+		if (player instanceof ServerPlayer server) {
+			unplug(server, pos, hit);
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	/**

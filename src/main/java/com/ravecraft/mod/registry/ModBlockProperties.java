@@ -33,6 +33,15 @@ final class ModBlockProperties {
 				.noOcclusion();
 	}
 
+	/** A home speaker: wood, a little slower to break than the metal ones, no tool required. */
+	static BlockBehaviour.Properties homeSpeaker() {
+		return BlockBehaviour.Properties.of()
+				.mapColor(MapColor.WOOD)
+				.sound(SoundType.WOOD)
+				.strength(2.0F)
+				.noOcclusion();
+	}
+
 	/** A speaker worn on the back in the chest slot; no asset id, so no armor model: BackSpeakerRenderer draws it. */
 	static Item.Properties wornOnBack() {
 		return new Item.Properties().stacksTo(1)

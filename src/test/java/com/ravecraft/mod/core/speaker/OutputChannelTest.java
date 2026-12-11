@@ -29,4 +29,11 @@ class OutputChannelTest {
 	void badSocketThrows() {
 		assertThrows(IllegalArgumentException.class, () -> OutputChannel.of(ChannelLayout.STEREO, 2, SpeakerKind.RUBBER_TOP));
 	}
+
+	@Test
+	void theHomeSubPlaysBothChannelsAndTheOthersTheirSocket() {
+		assertEquals(OutputChannel.BOTH, OutputChannel.of(ChannelLayout.STEREO, 1, SpeakerKind.HOME_SUB));
+		assertEquals(OutputChannel.RIGHT, OutputChannel.of(ChannelLayout.STEREO, 1, SpeakerKind.BOOKSHELF));
+		assertEquals(OutputChannel.LEFT, OutputChannel.of(ChannelLayout.STEREO, 0, SpeakerKind.TOWER));
+	}
 }

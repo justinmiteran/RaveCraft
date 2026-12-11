@@ -1,6 +1,7 @@
 package com.ravecraft.mod.world.acoustics;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMedium;
@@ -183,7 +184,8 @@ public final class BlockAcoustics {
 			}
 			shape = Shapes.block();
 		}
-		AcousticMaterial material = material(state, shape);
+		// A tower's upper half is part of the speaker: it must not muffle the sound leaving the lower half.
+		AcousticMaterial material = TowerSpeakerBlock.isUpper(state) ? null : material(state, shape);
 		if (material == null) {
 			return new Entry(null, 0, 0, 0);
 		}

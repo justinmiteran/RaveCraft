@@ -3,8 +3,8 @@
 	"textures": {
 		"particle": "ravecraft:block/molded_top",
 		"sheet": "ravecraft:block/molded_top",
-		"grille": "ravecraft:block/molded_top_grille",
-		"rear": "ravecraft:block/molded_top_rear"
+		"back": "ravecraft:block/molded_top_back",
+		"grille": "ravecraft:block/molded_top_grille"
 	},
 	"elements": [
 		{
@@ -170,12 +170,12 @@
 				},
 				"south": {
 					"uv": [
-						0,
-						0,
-						10,
-						16
+						0.0,
+						0.0,
+						10.0,
+						16.0
 					],
-					"texture": "#rear"
+					"texture": "#back"
 				},
 				"east": {
 					"uv": [
@@ -231,10 +231,10 @@
 			"faces": {
 				"north": {
 					"uv": [
-						0,
-						0,
-						12,
-						8
+						0.0,
+						0.0,
+						12.0,
+						8.0
 					],
 					"texture": "#grille",
 					"tintindex": 0

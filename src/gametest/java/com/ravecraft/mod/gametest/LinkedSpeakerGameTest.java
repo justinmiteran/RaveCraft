@@ -4,6 +4,7 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModCreativeTabs;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -131,7 +132,9 @@ public class LinkedSpeakerGameTest {
 				h.getLevel().registryAccess()));
 		List<Item> items = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
 		List<ItemLike> expected = new ArrayList<>(List.of(ModBlocks.PORTABLE_SPEAKER, ModBlocks.PARTY_SPEAKER,
-				ModBlocks.MEDIA_PLAYER, ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
+				ModBlocks.MEDIA_PLAYER));
+		expected.addAll(HomeSpeakerBlocks.all());
+		expected.addAll(List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
 				ModBlocks.MOLDED_SUB, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS, ModItems.AUDIO_CABLE,
 				ModItems.NETWORK_TESTER));
 		expected.addAll(ModBlocks.machines());
@@ -163,22 +166,22 @@ public class LinkedSpeakerGameTest {
 		ComponentsGameTest.crafted(h, "speaker_truss", 2, iron, bars, iron, bars, null, bars, iron, bars, iron);
 		ItemStack red = dyed(new ItemStack(ModItems.SPEAKER_GRILLE));
 		ItemStack s = new ItemStack(sheet);
-		ItemStack made = craft(h, s, red, s, new ItemStack(ModItems.HORN_DRIVER),
-				new ItemStack(ModItems.AMPLIFIER_BOARD), new ItemStack(ModItems.WOOFER), s,
-				new ItemStack(ModItems.FEMALE_CONNECTOR), s).orElse(ItemStack.EMPTY);
+		ItemStack made = craft(h, s, new ItemStack(ModItems.HORN_DRIVER), s, red,
+				new ItemStack(ModItems.WOOFER), new ItemStack(ModItems.AMPLIFIER_BOARD), s, s,
+				new ItemStack(ModItems.FEMALE_CONNECTOR)).orElse(ItemStack.EMPTY);
 		h.assertTrue(made.is(ModBlocks.RUBBER_TOP.asItem()), "a red grille makes a top too");
 		h.assertFalse(made.has(DataComponents.DYED_COLOR), "always a black grille");
 		h.succeed();
 	}
 
 	private static void top(GameTestHelper h, String name, ItemLike body) {
-		ComponentsGameTest.crafted(h, name, 1, body, ModItems.SPEAKER_GRILLE, body, ModItems.HORN_DRIVER,
-				ModItems.AMPLIFIER_BOARD, ModItems.WOOFER, body, ModItems.FEMALE_CONNECTOR, body);
+		ComponentsGameTest.crafted(h, name, 1, body, ModItems.HORN_DRIVER, body, ModItems.SPEAKER_GRILLE,
+				ModItems.WOOFER, ModItems.AMPLIFIER_BOARD, body, body, ModItems.FEMALE_CONNECTOR);
 	}
 
 	private static void sub(GameTestHelper h, String name, ItemLike body) {
-		ComponentsGameTest.crafted(h, name, 1, body, ModItems.SPEAKER_GRILLE, body, ModItems.AMPLIFIER_BOARD,
-				ModItems.LARGE_WOOFER, ModItems.AMPLIFIER_BOARD, body, ModItems.FEMALE_CONNECTOR, body);
+		ComponentsGameTest.crafted(h, name, 1, body, body, body, ModItems.SPEAKER_GRILLE,
+				ModItems.LARGE_WOOFER, ModItems.AMPLIFIER_BOARD, body, body, ModItems.FEMALE_CONNECTOR);
 	}
 
 	/** Sets {@code block} at {@code pos}, on a stone floor. */

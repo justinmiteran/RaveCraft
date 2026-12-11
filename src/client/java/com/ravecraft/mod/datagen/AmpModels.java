@@ -2,15 +2,13 @@ package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.block.AmpRear;
 import com.ravecraft.mod.block.AmplifierBlock;
+import java.util.EnumMap;
 import java.util.Map;
-import java.util.Optional;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
-import net.minecraft.client.data.models.model.ModelTemplate;
-import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.client.renderer.item.properties.select.DisplayContext;
@@ -24,7 +22,7 @@ import net.minecraft.world.level.block.Block;
  * The amplifiers' blockstates: a multipart of the body with its front, which follows power and signal, and of the
  * rear, which follows the mode. The two are independent, so each amp has 5 front models and 3 rear ones, not 15.
  * The body ({@code <amp>.json}) and the rear ({@code <amp>_back.json}) are written by
- * {@code tools/textures/amplifiers.py}; the other models only retexture them.
+ * {@code tools/textures/amplifiers.py}; the other models only retexture them ({@link FaceModels}).
  */
 final class AmpModels {
 	private static final TextureSlot REAR = TextureSlot.create("rear");
@@ -44,14 +42,17 @@ final class AmpModels {
 	static void amplifier(Block block, BlockModelGenerators generators) {
 		Identifier body = ModelLocationUtils.getModelLocation(block);
 		Identifier back = ModelLocationUtils.getModelLocation(block, "_back");
+		FaceModels fronts = new FaceModels(block, body, Map.of(TextureSlot.FRONT, "_front"), generators);
+		FaceModels rearFaces = new FaceModels(block, back, Map.of(REAR, "_rear"), generators);
 		MultiVariant off = BlockModelGenerators.plainVariant(body);
-		MultiVariant on = front(block, body, "", generators);
-		MultiVariant onA = front(block, body, "_a", generators);
-		MultiVariant onB = front(block, body, "_b", generators);
-		MultiVariant onAb = front(block, body, "_ab", generators);
-		Map<AmpRear, MultiVariant> rears = Map.of(AmpRear.STEREO, BlockModelGenerators.plainVariant(back),
-				AmpRear.PARALLEL, rear(block, back, AmpRear.PARALLEL, generators),
-				AmpRear.BRIDGED, rear(block, back, AmpRear.BRIDGED, generators));
+		MultiVariant on = front(fronts, "");
+		MultiVariant onA = front(fronts, "_a");
+		MultiVariant onB = front(fronts, "_b");
+		MultiVariant onAb = front(fronts, "_ab");
+		Map<AmpRear, MultiVariant> rears = new EnumMap<>(AmpRear.class);
+		for (AmpRear mode : AmpRear.values()) {
+			rears.put(mode, BlockModelGenerators.plainVariant(rearFaces.model(REAR, rearTexture(mode))));
+		}
 		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
 		TURNS.forEach((facing, turn) -> {
 			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)
@@ -66,7 +67,7 @@ final class AmpModels {
 		generators.blockStateOutput.accept(parts);
 		Item item = block.asItem();
 		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
-				ItemModelUtils.composite(ItemModelUtils.plainModel(ModelLocationUtils.getModelLocation(block, "_on")),
+				ItemModelUtils.composite(ItemModelUtils.plainModel(fronts.model(TextureSlot.FRONT, "_front_on")),
 						ItemModelUtils.plainModel(back)),
 				ItemModelUtils.when(ItemDisplayContext.GUI, RaveCraftModelProvider.powered(
 						ItemModelUtils.plainModel(RaveCraftModelProvider.plainIcon(item, "_on", generators)),
@@ -80,21 +81,13 @@ final class AmpModels {
 				.term(AmplifierBlock.SIGNAL_B, b), model);
 	}
 
-	/** The body with its front lit: {@code <amp>_on<signals>}, on texture {@code <amp>_front_on<signals>}. */
-	private static MultiVariant front(Block block, Identifier body, String signals, BlockModelGenerators generators) {
-		return retexture(block, body, "_on" + signals, TextureSlot.FRONT, "_front_on" + signals, generators);
+	/** The body with its front lit, on texture {@code <amp>_front_on<signals>}. */
+	private static MultiVariant front(FaceModels fronts, String signals) {
+		return BlockModelGenerators.plainVariant(fronts.model(TextureSlot.FRONT, "_front_on" + signals));
 	}
 
-	/** The rear of a mode: {@code <amp>_back_<mode>}, on texture {@code <amp>_rear_<mode>}. */
-	private static MultiVariant rear(Block block, Identifier back, AmpRear mode, BlockModelGenerators generators) {
-		String suffix = "_" + mode.getSerializedName();
-		return retexture(block, back, "_back" + suffix, REAR, "_rear" + suffix, generators);
-	}
-
-	private static MultiVariant retexture(Block block, Identifier parent, String suffix, TextureSlot slot,
-			String texture, BlockModelGenerators generators) {
-		ModelTemplate template = new ModelTemplate(Optional.of(parent), Optional.empty(), slot);
-		return BlockModelGenerators.plainVariant(template.createWithSuffix(block, suffix,
-				new TextureMapping().put(slot, TextureMapping.getBlockTexture(block, texture)), generators.modelOutput));
+	/** The rear texture of a mode: the base's {@code <amp>_rear} in stereo, {@code <amp>_rear_<mode>} otherwise. */
+	private static String rearTexture(AmpRear mode) {
+		return mode == AmpRear.STEREO ? "_rear" : "_rear_" + mode.getSerializedName();
 	}
 }

@@ -1,14 +1,14 @@
 package com.ravecraft.mod.core.cable;
 
-import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.Set;
 
 /**
- * The systems of a {@link CableGraph}, read along its cables: a system is a single line of devices with at most one
- * media player somewhere along it. A live view: it follows the graph as cables are laid and unplugged.
+ * The systems of a {@link CableGraph}, read along its cables: a system is every device linked to another, with at
+ * most one media player. A live view: it follows the graph as cables are laid and unplugged.
  */
 public final class CableSystems {
 	private final CableStore store;
@@ -38,35 +38,13 @@ public final class CableSystems {
 	}
 
 	/**
-	 * The speakers of one output of a media player.
+	 * Where the signal of a media player goes.
 	 *
 	 * @param player the media player
-	 * @param socket the output
-	 * @return its speakers, nearest first
+	 * @return the speakers it feeds and those it feeds twice
 	 */
-	public List<DevicePos> output(DevicePos player, int socket) {
-		List<DevicePos> found = new ArrayList<>();
-		SocketRef end = new SocketRef(player, socket);
-		Segment segment = store.segment(end);
-		while (segment != null) {
-			SocketRef entry = segment.other(end);
-			found.add(entry.pos());
-			end = entry.opposite();
-			segment = store.segment(end);
-		}
-		return found;
-	}
-
-	/**
-	 * Every speaker of a media player.
-	 *
-	 * @param player the media player
-	 * @return the speakers of output 0, then those of output 1
-	 */
-	public List<DevicePos> speakers(DevicePos player) {
-		List<DevicePos> found = new ArrayList<>(output(player, 0));
-		found.addAll(output(player, 1));
-		return found;
+	public Flow flow(DevicePos player) {
+		return SignalFlow.from(store, player);
 	}
 
 	/**
@@ -77,8 +55,25 @@ public final class CableSystems {
 	 */
 	public Set<DevicePos> system(DevicePos pos) {
 		Set<DevicePos> found = new LinkedHashSet<>();
+		Queue<DevicePos> pending = new ArrayDeque<>();
 		found.add(pos);
-		found.addAll(speakers(pos));
+		pending.add(pos);
+		while (!pending.isEmpty()) {
+			DevicePos device = pending.remove();
+			for (int socket = 0; socket < socketsOf(device); socket++) {
+				SocketRef here = new SocketRef(device, socket);
+				Segment segment = store.segment(here);
+				if (segment != null && found.add(segment.other(here).pos())) {
+					pending.add(segment.other(here).pos());
+				}
+			}
+		}
 		return found;
+	}
+
+	/** A device the store does not know counts as two sockets. */
+	private int socketsOf(DevicePos pos) {
+		Device device = store.device(pos);
+		return device == null ? Device.TWO_SOCKETS : device.sockets();
 	}
 }

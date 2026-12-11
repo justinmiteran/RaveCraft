@@ -163,7 +163,7 @@ public class CableNetworkGameTest {
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, OTHER);
-		Device gone = new Device(Optional.of(SpeakerKind.RUBBER_SUB), Facing4.NORTH, false);
+		Device gone = Device.speaker(SpeakerKind.RUBBER_SUB, Facing4.NORTH);
 		Device top = h.getBlockEntity(TOP, LinkedSpeakerBlockEntity.class).device().orElseThrow();
 		CableGraph graph = network(h).graph();
 		graph.connect(new CableEnd(new SocketRef(core(h, TOP), 0), top),
@@ -192,7 +192,7 @@ public class CableNetworkGameTest {
 		chain(h);
 		Tag saved = CableGraphCodec.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();
 		CableGraph read = CableGraphCodec.GRAPH.parse(NbtOps.INSTANCE, saved).getOrThrow();
-		h.assertValueEqual(read.systems().speakers(core(h, PLAYER)), List.of(core(h, TOP), core(h, SUB)), "speakers read");
+		h.assertValueEqual(read.systems().flow(core(h, PLAYER)).speakers(), List.of(core(h, TOP), core(h, SUB)), "speakers read");
 		h.assertTrue(network(h).isDirty(), "to be saved");
 		h.assertValueEqual(network(h).loadedSpeakers(h.absolutePos(PLAYER)).stream().map(SocketSpeaker::pos).toList(),
 				List.of(h.absolutePos(TOP), h.absolutePos(SUB)), "loaded speakers");

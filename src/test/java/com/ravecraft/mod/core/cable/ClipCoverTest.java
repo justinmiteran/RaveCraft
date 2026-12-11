@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ClipCoverTest {
@@ -15,7 +14,7 @@ class ClipCoverTest {
 	@Test
 	void theCellOfALaidOrLooseClipIsCovered() {
 		CableGraph graph = new CableGraph();
-		Device top = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		Device top = Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 		Clip up = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1.06, 1.5));
 		Clip side = new Clip(new DevicePos(2, 0, 3), ClipFace.NORTH, new Vec(2.5, 0.5, 2.94));
 		graph.connect(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top),

@@ -253,13 +253,13 @@ public class NetworkTesterGameTest {
 	public void unloadedDevicesAreNamedFromTheirKind(GameTestHelper h) {
 		DevicePos air = at(h, AIR);
 		h.assertValueEqual(NetworkNames.key(h.getLevel(), air,
-				new Device(Optional.of(SpeakerKind.MOLDED_SUB), Facing4.NORTH, false)), "block.ravecraft.molded_sub",
+				Device.speaker(SpeakerKind.MOLDED_SUB, Facing4.NORTH)), "block.ravecraft.molded_sub",
 				"a sub");
-		h.assertValueEqual(NetworkNames.key(h.getLevel(), air, new Device(Optional.empty(), Facing4.NORTH, false)),
+		h.assertValueEqual(NetworkNames.key(h.getLevel(), air, Device.player(Facing4.NORTH, false)),
 				"block.ravecraft.media_player", "a player");
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
 		h.assertValueEqual(NetworkNames.key(h.getLevel(), at(h, TOP),
-				new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false)),
+				Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH)),
 				ModBlocks.RUBBER_TOP.getDescriptionId(), "a loaded top");
 		h.succeed();
 	}

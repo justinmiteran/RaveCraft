@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +25,7 @@ class CableStoreTest {
 	}
 
 	private static Device top() {
-		return new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
 	@Test

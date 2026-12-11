@@ -42,7 +42,7 @@ public class PendingCablesGameTest {
 	/** Limits that let a cable reach the far start, which the graph itself is given. */
 	private static final CableLimits UNBOUNDED = new CableLimits(Double.POSITIVE_INFINITY, Integer.MAX_VALUE,
 			Segment.MAX_CLIPS);
-	private static final Device FAR_SPEAKER = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+	private static final Device FAR_SPEAKER = Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 
 	/** A player standing on the floor, a stack of cables in hand. */
 	private static ServerPlayer player(GameTestHelper h) {

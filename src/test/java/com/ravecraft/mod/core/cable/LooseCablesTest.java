@@ -19,11 +19,11 @@ class LooseCablesTest {
 	private final CableGraph graph = new CableGraph();
 
 	private static Device top() {
-		return new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
 	private static Device player() {
-		return new Device(Optional.empty(), Facing4.NORTH, true);
+		return Device.player(Facing4.NORTH, true);
 	}
 
 	private static DevicePos at(int x) {
@@ -56,7 +56,7 @@ class LooseCablesTest {
 		graph.connect(end(0, 0, player()), end(2, 0, top()), Segment.NO_COLOR, LIMITS);
 		leaveAt(2, 1, List.of(clipAt(3, 3.5, ClipFace.UP)));
 		assertEquals(Set.of(at(0), at(2)), graph.systems().system(at(2)));
-		assertEquals(List.of(at(2)), graph.systems().speakers(at(0)));
+		assertEquals(List.of(at(2)), graph.systems().flow(at(0)).speakers());
 	}
 
 	@Test

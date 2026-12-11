@@ -61,7 +61,8 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 
 	@Override
 	public void generateBlockStateModels(BlockModelGenerators generators) {
-		ModBlocks.speakers().forEach(block -> speaker(block, generators));
+		speaker(ModBlocks.PORTABLE_SPEAKER, TextureSlot.TOP, generators); // its buttons and LED are on top
+		speaker(ModBlocks.PARTY_SPEAKER, TextureSlot.SIDE, generators); // its control panel is on the side
 		ModBlocks.paSpeakers().forEach(block -> linkedSpeaker(block, generators));
 		HomeSpeakerBlocks.all().forEach(block -> homeSpeaker(block, generators));
 		mediaPlayer(generators);
@@ -77,15 +78,14 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 
 	/**
 	 * The blockstate and item model definition of a speaker. Its block model is a hand-written Blockbench export
-	 * ({@code models/block/<id>.json}) whose controls face lights up when on. The item shows a flat 2D icon in the inventory and the 3D block model
+	 * ({@code models/block/<id>.json}); when on, its {@code ledFace} shows {@code <id>_<face>_on}. The item shows a flat 2D icon in the inventory and the 3D block model
 	 * everywhere else (hand, ground, item frame), like the trident. Both tint layer / tintindex 0 (the fabric or
 	 * grille) with the item's dye colour, like leather armour, and light the power LED when the item carries
 	 * powered settings.
 	 */
-	private static void speaker(Block block, BlockModelGenerators generators) {
+	private static void speaker(Block block, TextureSlot ledFace, BlockModelGenerators generators) {
 		Identifier off = ModelLocationUtils.getModelLocation(block);
-		Identifier on = lit(block, off, block == ModBlocks.PORTABLE_SPEAKER ? TextureSlot.TOP : TextureSlot.SIDE,
-				generators);
+		Identifier on = withFaceOn(block, off, ledFace, generators);
 		poweredStates(block, BlockModelGenerators.plainVariant(on), BlockModelGenerators.plainVariant(off), generators);
 		Item speaker = block.asItem();
 		Identifier icon = flatIcon(speaker, "", "_overlay", generators.modelOutput);
@@ -98,7 +98,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	}
 
 	/** {@code base} with its {@code face} textured {@code <block>_<face>_on} instead of {@code <block>_<face>}. */
-	private static Identifier lit(Block block, Identifier base, TextureSlot face, BlockModelGenerators generators) {
+	private static Identifier withFaceOn(Block block, Identifier base, TextureSlot face, BlockModelGenerators generators) {
 		String texture = "_" + face.getId();
 		return new FaceModels(block, base, Map.of(face, texture), generators).model(face, texture + "_on");
 	}
@@ -180,7 +180,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	private static void homeSpeaker(Block block, BlockModelGenerators generators) {
 		Identifier covered = ModelLocationUtils.getModelLocation(block);
 		Identifier bare = ModelLocationUtils.getModelLocation(block, "_bare");
-		Identifier bareLit = glows(block) ? lit(block, bare, TextureSlot.FRONT, generators) : bare;
+		Identifier bareLit = glows(block) ? withFaceOn(block, bare, TextureSlot.FRONT, generators) : bare;
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
 				.with(block instanceof TowerSpeakerBlock ? towerHalves(block, covered, bare, bareLit)
 						: PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)

@@ -153,6 +153,8 @@ Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette P
 
 Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lecteur. La charge d'un canal d'ampli se calcule toujours d'après ses enceintes et son gain (spec de la limite de puissance). La saturation s'applique désormais à la somme de ce que reçoit le canal.
 
+**Note pour la console numérique :** aujourd'hui, la saturation dépend seulement de la charge en watts, comme si le morceau était toujours au maximum. Avec le mélange en bus, elle pourra suivre le vrai niveau du son, calculé chez chaque joueur sur la somme que reçoit le canal : les passages calmes restent propres, les coups forts grésillent, et deux lecteurs saturent ensemble. La protection (compte à rebours, coupure, sauvegarde) reste décidée par le serveur d'après les watts.
+
 ## 6. Sauvegarde
 
 - Chaque bloc garde les réglages de **ses** voies, Aux, Matrices et effets. Le bloc Master garde le Master, les DCA et les scènes.

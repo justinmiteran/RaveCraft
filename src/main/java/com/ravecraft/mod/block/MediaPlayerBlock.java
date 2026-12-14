@@ -1,18 +1,13 @@
 package com.ravecraft.mod.block;
 
-import com.ravecraft.mod.component.SpeakerData;
-import com.ravecraft.mod.core.speaker.ChannelLayout;
-import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.cable.CableGesture;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -20,12 +15,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import org.jspecify.annotations.Nullable;
 
-/** The media player: a speaker's queue and screen, without a speaker. Cables carry its sound to the linked speakers. */
-public class MediaPlayerBlock extends SpeakerBlock {
-	/** Whether the player plays in stereo: its outputs are colour-marked left and right only then. */
-	public static final BooleanProperty STEREO = BooleanProperty.create("stereo");
+/**
+ * The media player: a queue and a screen, without a speaker. Cables carry its sound to the linked speakers. It shows
+ * its layout: its outputs are colour-marked left and right in stereo only.
+ */
+public class MediaPlayerBlock extends AudioSourceBlock {
 	/** Whether the player plays a track: its screen's level bars move only then. Memory only, reset when it stops. */
 	public static final BooleanProperty PLAYING = BooleanProperty.create("playing");
 
@@ -35,7 +30,7 @@ public class MediaPlayerBlock extends SpeakerBlock {
 	 * @param properties the block's properties
 	 */
 	public MediaPlayerBlock(BlockBehaviour.Properties properties) {
-		super(properties, Optional.empty(), Block.box(0, 0, 1.5, 16, 6, 15));
+		super(properties, Block.box(0, 0, 1.5, 16, 6, 15));
 		registerDefaultState(defaultBlockState().setValue(STEREO, false).setValue(PLAYING, false));
 	}
 
@@ -43,15 +38,6 @@ public class MediaPlayerBlock extends SpeakerBlock {
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder);
 		builder.add(STEREO, PLAYING);
-	}
-
-	/** A player placed from an item keeps its layout. */
-	@Override
-	public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-		SpeakerData data = context.getItemInHand().get(ModDataComponents.SPEAKER);
-		BlockState state = super.getStateForPlacement(context);
-		return state == null ? null
-				: state.setValue(STEREO, data != null && data.settings().layout() == ChannelLayout.STEREO);
 	}
 
 	/** An empty hand unplugs the cable it clicks, instead of opening the screen. */

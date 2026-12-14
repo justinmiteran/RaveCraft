@@ -136,7 +136,7 @@ Règles de performance : aucun scan de blocs ou de chunks par tick. Les données
 
 1. Enregistrer dans `registry/ModBlocks` (bloc + `BlockItem`) ou `registry/ModItems`.
 2. Texture : une fonction dans `tools/textures/gen_textures.py`, puis régénérer et **regarder `art/textures/preview.png`**.
-3. Modèle et blockstate : une ligne dans `RaveCraftModelProvider` (`createTrivialCube`, `generateFlatItem`…). Pour une géométrie custom : Blockbench (`art/models`), export JSON dans `assets/<modid>/models/block/`.
+3. Modèle et blockstate : dans `datagen/model`, une ligne dans `RaveCraftModelProvider` pour un bloc simple (`createTrivialCube`, `generateFlatItem`…), sinon dans la classe de sa famille (`SpeakerModels`, `LinkedSpeakerModels`…), avec les outils communs de `Models`, `ItemModels` et `FaceModels`. Pour une géométrie custom : Blockbench (`art/models`), export JSON dans `assets/<modid>/models/block/`.
 4. Loot (`RaveCraftBlockLootProvider`), tags d'outil et tags communs (`RaveCraftBlockTagProvider`, `RaveCraftItemTagProvider`), recette (`RaveCraftRecipeProvider`).
 5. Traductions dans `assets/<modid>/lang/en_us.json` **et** `fr_fr.json`.
 6. Un test : JUnit si la logique est dans `core`, GameTest si elle dépend du monde.

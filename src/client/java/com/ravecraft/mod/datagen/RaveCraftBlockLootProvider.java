@@ -1,5 +1,6 @@
 package com.ravecraft.mod.datagen;
 
+import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.core.world.OreDrops;
 import com.ravecraft.mod.registry.ModBlocks;
@@ -15,9 +16,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.UniformContainerBase;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
@@ -74,13 +77,17 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 
 	/** Like vanilla shulker boxes: the dropped item keeps the speaker's own component, dye colour and name. */
 	private void speaker(Block block, DataComponentType<?> component) {
-		add(block, LootTable.lootTable()
-				.withPool(applyExplosionCondition(block, LootPool.lootPool()
-						.setRolls(ContextIntProviders.exactly(1))
-						.add(LootItem.lootTableItem(block)
-								.apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
-										.include(component)
-										.include(DataComponents.DYED_COLOR)
-										.include(DataComponents.CUSTOM_NAME))))));
+		UniformContainerBase.Builder<?> item = LootItem.lootTableItem(block)
+				.apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
+						.include(component)
+						.include(DataComponents.DYED_COLOR)
+						.include(DataComponents.CUSTOM_NAME));
+		if (block instanceof TowerSpeakerBlock) {
+			// Like vanilla doors: only the lower half drops the tower.
+			item.when(MatchBlock.blockMatches(blocks, block, StatePropertiesPredicate.Builder.properties()
+					.hasProperty(TowerSpeakerBlock.HALF, DoubleBlockHalf.LOWER)));
+		}
+		add(block, LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+				.setRolls(ContextIntProviders.exactly(1)).add(item))));
 	}
 }

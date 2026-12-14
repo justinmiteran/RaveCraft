@@ -4,7 +4,8 @@
     "grille": "ravecraft:block/party_speaker_grille",
     "particle": "ravecraft:block/party_speaker_rubber",
     "rubber": "ravecraft:block/party_speaker_rubber",
-    "panel": "ravecraft:block/party_speaker_panel"
+    "panel": "ravecraft:block/party_speaker_panel",
+    "side": "ravecraft:block/party_speaker_side"
   },
   "elements": [
     {
@@ -722,11 +723,11 @@
         "east": {
           "uv": [
             0,
-            8,
+            0,
             10,
-            13
+            5
           ],
-          "texture": "#panel"
+          "texture": "#side"
         }
       }
     }

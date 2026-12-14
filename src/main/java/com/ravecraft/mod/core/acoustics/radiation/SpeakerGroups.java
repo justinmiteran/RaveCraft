@@ -75,7 +75,7 @@ public final class SpeakerGroups {
 		}
 
 		/**
-		 * The centre of the box enclosing the member blocks.
+		 * The centre of the box enclosing the member blocks, raised by the model's {@link SpeakerKind#centreLift()}.
 		 *
 		 * @return the centre, in blocks
 		 */
@@ -84,7 +84,7 @@ public final class SpeakerGroups {
 			for (SpeakerPlace member : members) {
 				box = box.with(member.pos());
 			}
-			return new Vec((box.minX + box.maxX + 1) * HALF, (box.minY + box.maxY + 1) * HALF,
+			return new Vec((box.minX + box.maxX + 1) * HALF, (box.minY + box.maxY + 1) * HALF + kind().centreLift(),
 				(box.minZ + box.maxZ + 1) * HALF);
 		}
 
@@ -92,14 +92,14 @@ public final class SpeakerGroups {
 		 * The distance from a point to the nearest member.
 		 *
 		 * @param ear the point, in blocks
-		 * @return the distance to the centre of the nearest member block
+		 * @return the distance to the sound centre of the nearest member
 		 */
 		public double nearest(Vec ear) {
 			double best = Double.MAX_VALUE;
 			for (SpeakerPlace member : members) {
 				DevicePos p = member.pos();
 				double dx = p.x() + HALF - ear.x();
-				double dy = p.y() + HALF - ear.y();
+				double dy = p.y() + HALF + member.kind().centreLift() - ear.y();
 				double dz = p.z() + HALF - ear.z();
 				best = Math.min(best, Math.sqrt(dx * dx + dy * dy + dz * dz));
 			}

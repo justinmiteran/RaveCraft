@@ -8,7 +8,6 @@ import com.ravecraft.mod.world.cable.CableGesture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +23,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
@@ -39,6 +39,18 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	public static final int DEFAULT_COLOR = 0x57575B;
 
 	private final SpeakerKind kind;
+	private final int defaultColor;
+
+	/**
+	 * A linked speaker with its grille, unlit and facing north by default, whose grille is black unless dyed.
+	 *
+	 * @param properties the block's properties
+	 * @param kind the kind of speaker
+	 * @param north its outline when it faces north
+	 */
+	public LinkedSpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape north) {
+		this(properties, kind, north, DEFAULT_COLOR);
+	}
 
 	/**
 	 * A linked speaker with its grille, unlit and facing north by default.
@@ -46,10 +58,13 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	 * @param properties the block's properties
 	 * @param kind the kind of speaker
 	 * @param north its outline when it faces north
+	 * @param defaultColor the colour of its grille while undyed
 	 */
-	public LinkedSpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape north) {
+	public LinkedSpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape north,
+			int defaultColor) {
 		super(properties, north);
 		this.kind = kind;
+		this.defaultColor = defaultColor;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)
 				.setValue(LIT, false).setValue(GRILLE, true).setValue(WATERLOGGED, false));
 	}
@@ -63,6 +78,25 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 		return kind;
 	}
 
+	/**
+	 * The colour of the grille while it is undyed.
+	 *
+	 * @return the RGB colour
+	 */
+	public int defaultColor() {
+		return defaultColor;
+	}
+
+	/**
+	 * Where the speaker's sound comes from: its block's centre, raised by its kind's {@link SpeakerKind#centreLift()}.
+	 *
+	 * @param pos the speaker's position, the lower half's for a tower
+	 * @return the centre of its cabinet
+	 */
+	public Vec3 soundCentre(BlockPos pos) {
+		return Vec3.atCenterOf(pos).add(0, kind.centreLift(), 0);
+	}
+
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING, LIT, GRILLE, WATERLOGGED);
@@ -73,9 +107,25 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 		return placed(context).setValue(GRILLE, context.getItemInHand().getOrDefault(ModDataComponents.GRILLE, true));
 	}
 
+	/**
+	 * Where the speaker that a click on {@code pos} reaches stands: {@code pos} itself, unless the block is only part
+	 * of a speaker that stands elsewhere.
+	 *
+	 * @param level the level
+	 * @param pos the clicked block's position
+	 * @return the position of the speaker's block entity
+	 */
+	protected BlockPos speakerPos(LevelReader level, BlockPos pos) {
+		return pos;
+	}
+
 	/** Middle-click keeps the grille, or its absence, and its colour. */
 	@Override
 	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		BlockPos speakerPos = speakerPos(level, pos);
+		if (!speakerPos.equals(pos)) {
+			return level.getBlockState(speakerPos).getCloneItemStack(level, speakerPos, includeData);
+		}
 		ItemStack stack = super.getCloneItemStack(level, pos, state, includeData);
 		stack.set(ModDataComponents.GRILLE, state.getValue(GRILLE));
 		if (level.getBlockEntity(pos) instanceof LinkedSpeakerBlockEntity speaker && speaker.dyedColor() != null) {
@@ -93,24 +143,27 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hitResult) {
+		BlockPos speakerPos = speakerPos(level, pos);
+		if (!speakerPos.equals(pos)) {
+			return level.getBlockState(speakerPos).useWithoutItem(level, player, hitResult.withPosition(speakerPos));
+		}
 		return player.isSecondaryUseActive() ? SpeakerGrille.takeOff(state, level, pos, player)
-				: unplug(player, pos, hitResult);
-	}
-
-	private static InteractionResult unplug(Player player, BlockPos pos, BlockHitResult hit) {
-		if (!CableGesture.unplugs(player, pos, hit.getLocation())) {
-			return InteractionResult.PASS;
-		}
-		if (player instanceof ServerPlayer server) {
-			CableGesture.unplug(server, pos, hit.getLocation());
-		}
-		return InteractionResult.SUCCESS;
+				: CableGesture.unplugClick(player, pos, hitResult.getLocation());
 	}
 
 	/** A cable in hand plugs in; a grille in hand goes back on a speaker that has none. */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hitResult) {
+		BlockPos speakerPos = speakerPos(level, pos);
+		return speakerPos.equals(pos) ? useOwnItemOn(stack, state, level, player, hand, hitResult)
+				: level.getBlockState(speakerPos).useItemOn(stack, level, player, hand, hitResult.withPosition(speakerPos));
+	}
+
+	/** A click with {@code stack} on this speaker's own block, the one {@code hitResult} names. */
+	private InteractionResult useOwnItemOn(ItemStack stack, BlockState state, Level level, Player player,
+			InteractionHand hand, BlockHitResult hitResult) {
+		BlockPos pos = hitResult.getBlockPos();
 		if (stack.is(ModItems.AUDIO_CABLE)) {
 			return CableGesture.use(player, stack, pos, hitResult.getLocation());
 		}

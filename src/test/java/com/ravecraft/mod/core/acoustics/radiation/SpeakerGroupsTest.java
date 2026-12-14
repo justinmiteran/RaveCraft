@@ -119,6 +119,13 @@ class SpeakerGroupsTest {
 	}
 
 	@Test
+	void aTowerIsHeardFromItsCabinetCentre() {
+		Group group = SpeakerGroups.of(List.of(at(0, 0, 0, SpeakerKind.TOWER), at(1, 0, 0, SpeakerKind.TOWER))).get(0);
+		assertEquals(new Vec(1, 0.75, 0.5), group.centre());
+		assertEquals(4.0, group.nearest(new Vec(1.5, 0.75, 4.5)), 1e-9);
+	}
+
+	@Test
 	void sizesFollowTheGivenOrder() {
 		assertEquals(List.of(2, 1, 2), SpeakerGroups.sizes(List.of(sub(0, 0, 0), sub(5, 0, 0), sub(1, 0, 0))));
 	}

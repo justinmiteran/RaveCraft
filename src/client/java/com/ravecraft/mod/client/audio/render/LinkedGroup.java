@@ -62,7 +62,7 @@ final class LinkedGroup {
 		List<Vec> centres = new ArrayList<>();
 		for (SpeakerPlace member : numbered.group().members()) {
 			DevicePos pos = member.pos();
-			centres.add(new Vec(pos.x() + HALF, pos.y() + HALF, pos.z() + HALF));
+			centres.add(new Vec(pos.x() + HALF, pos.y() + HALF + member.kind().centreLift(), pos.z() + HALF));
 		}
 		this.blocks = List.copyOf(centres);
 		this.facings = new Direction[centres.size()];

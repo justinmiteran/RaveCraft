@@ -11,7 +11,8 @@ public enum OutputChannel {
 	/** The mean of all channels. */
 	BOTH(-1);
 
-	private static final Set<SpeakerKind> SUBS = Set.of(SpeakerKind.RUBBER_SUB, SpeakerKind.MOLDED_SUB);
+	private static final Set<SpeakerKind> SUBS = Set.of(SpeakerKind.RUBBER_SUB, SpeakerKind.MOLDED_SUB,
+			SpeakerKind.HOME_SUB);
 	private static final Set<SpeakerKind> STANDALONE = Set.of(SpeakerKind.PORTABLE, SpeakerKind.PARTY);
 	private static final int LAST_SOCKET = 1;
 

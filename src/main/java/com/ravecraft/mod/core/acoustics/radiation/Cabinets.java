@@ -2,7 +2,10 @@ package com.ravecraft.mod.core.acoustics.radiation;
 
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /** The cabinet of every kind of speaker. */
 public final class Cabinets {
@@ -31,6 +34,21 @@ public final class Cabinets {
 	private static final Cabinet MOLDED_SUB = new Cabinet(1, 1, 0.94,
 			List.of(new Driver(0, 0, 0, 0.12, 0, 0.2, 0, 100)));
 
+	/** The bookshelf: a woofer under a tweeter. */
+	private static final Cabinet BOOKSHELF = new Cabinet(0.5, 0.8125, 0.5625, List.of(
+			new Driver(0, 0, 0, -0.12, 0, 0.065, 0, 2500),
+			new Driver(0, 0, 0, 0.25, 0, 0.0125, 2500, 0)));
+	/** The tower: two woofers under a tweeter. */
+	private static final Cabinet TOWER = new Cabinet(0.5, 1.5, 0.5, List.of(
+			new Driver(0, 0, 0, -0.35, 0, 0.065, 0, 2500),
+			new Driver(0, 0, 0, -0.05, 0, 0.065, 0, 2500),
+			new Driver(0, 0, 0, 0.35, 0, 0.0125, 2500, 0)));
+	/** The home sub: one 25 cm woofer. */
+	private static final Cabinet HOME_SUB = new Cabinet(0.75, 0.6875, 0.75,
+			List.of(new Driver(0, 0, 0, 0, 0, 0.125, 0, 120)));
+
+	private static final Map<SpeakerKind, Cabinet> BY_KIND = byKind();
+
 	private Cabinets() {
 	}
 
@@ -41,14 +59,7 @@ public final class Cabinets {
 	 * @return its cabinet
 	 */
 	public static Cabinet of(SpeakerKind kind) {
-		return switch (kind) {
-			case PORTABLE -> PORTABLE;
-			case PARTY -> PARTY;
-			case RUBBER_TOP -> RUBBER_TOP;
-			case RUBBER_SUB -> RUBBER_SUB;
-			case MOLDED_TOP -> MOLDED_TOP;
-			case MOLDED_SUB -> MOLDED_SUB;
-		};
+		return BY_KIND.get(kind);
 	}
 
 	private static List<Driver> portableDrivers() {
@@ -59,5 +70,20 @@ public final class Cabinets {
 			drivers.add(new Driver(azimuth, 0, 0, 0, 0, PORTABLE_TWEETER_RADIUS, PORTABLE_CROSSOVER_HZ, 0));
 		}
 		return drivers;
+	}
+
+	/** The cabinet of every kind. */
+	private static Map<SpeakerKind, Cabinet> byKind() {
+		Map<SpeakerKind, Cabinet> byKind = new EnumMap<>(SpeakerKind.class);
+		byKind.put(SpeakerKind.PORTABLE, PORTABLE);
+		byKind.put(SpeakerKind.PARTY, PARTY);
+		byKind.put(SpeakerKind.RUBBER_TOP, RUBBER_TOP);
+		byKind.put(SpeakerKind.RUBBER_SUB, RUBBER_SUB);
+		byKind.put(SpeakerKind.MOLDED_TOP, MOLDED_TOP);
+		byKind.put(SpeakerKind.MOLDED_SUB, MOLDED_SUB);
+		byKind.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
+		byKind.put(SpeakerKind.TOWER, TOWER);
+		byKind.put(SpeakerKind.HOME_SUB, HOME_SUB);
+		return Collections.unmodifiableMap(byKind);
 	}
 }

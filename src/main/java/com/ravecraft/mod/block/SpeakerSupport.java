@@ -22,7 +22,7 @@ public final class SpeakerSupport {
 	public static StackRules.Support at(LevelReader level, BlockPos pos) {
 		BlockState below = level.getBlockState(pos);
 		if (below.getBlock() instanceof LinkedSpeakerBlock speaker) {
-			return StackRules.isSub(speaker.kind()) ? StackRules.Support.SUB : StackRules.Support.TOP;
+			return StackRules.supportOf(speaker.kind());
 		}
 		if (below.getBlock() instanceof TrussBlock || isPlate(below)) {
 			return StackRules.Support.STAND;

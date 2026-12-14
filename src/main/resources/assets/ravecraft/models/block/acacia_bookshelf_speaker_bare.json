@@ -1,0 +1,146 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "ravecraft:block/acacia_bookshelf_speaker",
+		"sheet": "ravecraft:block/acacia_bookshelf_speaker"
+	},
+	"elements": [
+		{
+			"from": [
+				4.0,
+				0,
+				4.0
+			],
+			"to": [
+				12.0,
+				8,
+				13.0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						8.0,
+						0.25,
+						10.0,
+						2.25
+					],
+					"texture": "#sheet"
+				},
+				"south": {
+					"uv": [
+						5.5,
+						0.25,
+						7.5,
+						2.25
+					],
+					"texture": "#sheet"
+				},
+				"east": {
+					"uv": [
+						2.75,
+						0.25,
+						5.0,
+						2.25
+					],
+					"texture": "#sheet"
+				},
+				"west": {
+					"uv": [
+						2.75,
+						0.25,
+						5.0,
+						2.25
+					],
+					"texture": "#sheet"
+				},
+				"up": {
+					"uv": [
+						0.25,
+						0.25,
+						2.25,
+						2.5
+					],
+					"texture": "#sheet"
+				},
+				"down": {
+					"uv": [
+						0.25,
+						0.25,
+						2.25,
+						2.5
+					],
+					"texture": "#sheet",
+					"cullface": "down"
+				}
+			}
+		},
+		{
+			"from": [
+				4.0,
+				8,
+				5.0
+			],
+			"to": [
+				12.0,
+				12,
+				12.0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0.25,
+						3.0,
+						2.25,
+						4.0
+					],
+					"texture": "#sheet"
+				},
+				"south": {
+					"uv": [
+						13.0,
+						0.25,
+						15.0,
+						1.25
+					],
+					"texture": "#sheet"
+				},
+				"east": {
+					"uv": [
+						2.75,
+						3.0,
+						4.5,
+						4.0
+					],
+					"texture": "#sheet"
+				},
+				"west": {
+					"uv": [
+						2.75,
+						3.0,
+						4.5,
+						4.0
+					],
+					"texture": "#sheet"
+				},
+				"up": {
+					"uv": [
+						10.5,
+						0.25,
+						12.5,
+						2.0
+					],
+					"texture": "#sheet"
+				},
+				"down": {
+					"uv": [
+						10.5,
+						0.25,
+						12.5,
+						2.0
+					],
+					"texture": "#sheet"
+				}
+			}
+		}
+	]
+}

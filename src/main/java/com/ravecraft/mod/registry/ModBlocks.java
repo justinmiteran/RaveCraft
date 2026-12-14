@@ -15,6 +15,7 @@ import com.ravecraft.mod.item.LinkedSpeakerItem;
 import com.ravecraft.mod.item.MediaPlayerItem;
 import com.ravecraft.mod.item.SpeakerItem;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
@@ -116,11 +117,20 @@ public final class ModBlocks {
 	}
 
 	/**
-	 * The tops then the subs: the blocks the linked speaker block entity type covers.
+	 * The tops then the subs, then the home speakers: the blocks the linked speaker block entity type covers.
 	 *
 	 * @return the linked speaker blocks
 	 */
 	public static List<Block> linkedSpeakers() {
+		return Stream.concat(paSpeakers().stream(), HomeSpeakerBlocks.all().stream()).toList();
+	}
+
+	/**
+	 * The PA tops then the PA subs.
+	 *
+	 * @return the four PA speaker blocks
+	 */
+	public static List<Block> paSpeakers() {
 		return List.of(RUBBER_TOP, MOLDED_TOP, RUBBER_SUB, MOLDED_SUB);
 	}
 

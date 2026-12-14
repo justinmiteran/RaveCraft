@@ -277,10 +277,10 @@ Chaque ligne de la grille est donnée entre barres, « · » est une case vide.
 | Grille | `SXS` / `XCX` / `SXS` | S plaque de plastique, X barreaux de fer, C cuivre | 4 |
 | Câble | `·t·` / `kwk` | t gaine, k connecteur mâle, w fil de cuivre | 2 |
 | Lecteur | `IsI` / `cUc` / `fPf` | I fer, s écran, c circuit simple, U puce, f connecteur femelle, P boîtier en plastique | 1 |
-| Tête 1 | `SGS` / `hAW` / `SfS` | S plaque de plastique, G grille, h moteur d'aigus, A carte d'amplification, W haut-parleur de grave, f connecteur femelle | 1 |
-| Caisson 1 | `SGS` / `AzA` / `SfS` | comme la Tête 1, z grand haut-parleur | 1 |
-| Tête 2 | `PGP` / `hAW` / `PfP` | comme la Tête 1, P boîtier en plastique | 1 |
-| Caisson 2 | `PGP` / `AzA` / `PfP` | comme le Caisson 1, P boîtier en plastique | 1 |
+| Tête 1 | `ShS` / `GWA` / `SSf` | S plaque de plastique, G grille, h moteur d'aigus, A carte d'amplification, W haut-parleur de grave, f connecteur femelle | 1 |
+| Caisson 1 | `SSS` / `GzA` / `SSf` | comme la Tête 1, z grand haut-parleur | 1 |
+| Tête 2 | `PhP` / `GWA` / `PPf` | comme la Tête 1, P boîtier en plastique | 1 |
+| Caisson 2 | `PPP` / `GzA` / `PPf` | comme le Caisson 1, P boîtier en plastique | 1 |
 | Trépied | `·S·` / `ICI` / `I·I` | S plaque de plastique, I fer, C cuivre | 1 |
 | Tour | `IXI` / `X·X` / `IXI` | I fer, X barreaux de fer | 2 |
 | Câble teint | sans forme (§ 4.1) | câble, une ou plusieurs teintures | 1 |

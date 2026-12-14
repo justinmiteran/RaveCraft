@@ -1708,11 +1708,11 @@
 				"up": {
 					"uv": [
 						0,
+						0,
 						8,
-						8,
-						12
+						4
 					],
-					"texture": 3
+					"texture": 4
 				},
 				"down": {
 					"uv": [
@@ -1845,6 +1845,32 @@
 			"folder": "block",
 			"namespace": "ravecraft",
 			"id": "details",
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": true
+		},
+		{
+			"uuid": "aaf97d28-b474-56d7-b21e-9a3b58a38f89",
+			"name": "portable_speaker_top.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAI0lEQVR4nGNggAIPn4j/IPpai8d/GN9GTg7MHgWjYBSMCAAAlQUH76sHH9QAAAAASUVORK5CYII=",
+			"path": "C:/Users/justi/Desktop/Projets/RaveCraft/art/tmp_pack/assets/ravecraft/textures/block/portable_speaker_details.png",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"folder": "block",
+			"namespace": "ravecraft",
+			"id": "top",
 			"particle": false,
 			"use_as_default": false,
 			"layers_enabled": false,

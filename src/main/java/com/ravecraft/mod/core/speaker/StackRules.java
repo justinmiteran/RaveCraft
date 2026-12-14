@@ -27,11 +27,41 @@ public final class StackRules {
 	 * @return true when it may stand there
 	 */
 	public static boolean accepts(SpeakerKind kind, Support below) {
+		if (groundOnly(kind)) {
+			return below == Support.GROUND;
+		}
+		return kind == SpeakerKind.BOOKSHELF ? below != Support.NONE : acceptsPa(kind, below);
+	}
+
+	/**
+	 * Whether a speaker stands only on the ground.
+	 *
+	 * @param kind the kind of speaker
+	 * @return true for the tower and the home sub
+	 */
+	public static boolean groundOnly(SpeakerKind kind) {
+		return kind == SpeakerKind.TOWER || kind == SpeakerKind.HOME_SUB;
+	}
+
+	private static boolean acceptsPa(SpeakerKind kind, Support below) {
 		return switch (below) {
 			case GROUND, SUB -> true;
 			case TOP, STAND -> !isSub(kind);
 			case NONE -> false;
 		};
+	}
+
+	/**
+	 * What a speaker offers to the one standing on it. Nothing stands on a home speaker.
+	 *
+	 * @param kind the speaker underneath
+	 * @return {@code SUB} for a PA sub, {@code TOP} for a PA top, {@code NONE} for a home speaker
+	 */
+	public static Support supportOf(SpeakerKind kind) {
+		if (kind.isHome()) {
+			return Support.NONE;
+		}
+		return isSub(kind) ? Support.SUB : Support.TOP;
 	}
 
 	/**
@@ -41,6 +71,7 @@ public final class StackRules {
 	 * @return true for a sub
 	 */
 	public static boolean isSub(SpeakerKind kind) {
-		return kind == SpeakerKind.RUBBER_SUB || kind == SpeakerKind.MOLDED_SUB;
+		return kind == SpeakerKind.RUBBER_SUB || kind == SpeakerKind.MOLDED_SUB
+				|| kind == SpeakerKind.HOME_SUB;
 	}
 }

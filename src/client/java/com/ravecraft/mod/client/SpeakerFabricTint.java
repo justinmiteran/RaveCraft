@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class SpeakerFabricTint implements BlockTintSource {
 	@Override
 	public int color(BlockState state) {
-		return ARGB.opaque(state.getBlock() instanceof LinkedSpeakerBlock
-				? LinkedSpeakerBlock.DEFAULT_COLOR : SpeakerBlock.DEFAULT_COLOR);
+		return ARGB.opaque(state.getBlock() instanceof LinkedSpeakerBlock speaker
+				? speaker.defaultColor() : SpeakerBlock.DEFAULT_COLOR);
 	}
 
 	@Override

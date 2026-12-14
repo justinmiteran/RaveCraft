@@ -11,7 +11,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 
-/** A top or a sub as an item; says why when a sub cannot stand where it is placed. */
+/** A linked speaker as an item; says why when it cannot stand where it is placed. */
 public class LinkedSpeakerItem extends BlockItem {
 	/**
 	 * The item that places {@code block}.
@@ -37,7 +37,8 @@ public class LinkedSpeakerItem extends BlockItem {
 		InteractionResult result = super.place(context);
 		if (result == InteractionResult.FAIL && context.getPlayer() instanceof ServerPlayer player
 				&& refused(SpeakerSupport.at(context.getLevel(), context.getClickedPos().below()))) {
-			player.sendOverlayMessage(Component.translatable("message.ravecraft.sub_place"));
+			player.sendOverlayMessage(Component.translatable(StackRules.groundOnly(kind())
+					? "message.ravecraft.ground_only" : "message.ravecraft.sub_place"));
 		}
 		return result;
 	}

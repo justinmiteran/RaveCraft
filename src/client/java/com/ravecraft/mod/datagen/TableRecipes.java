@@ -1,6 +1,9 @@
 package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
@@ -8,12 +11,15 @@ import com.ravecraft.mod.registry.ModTags;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.CustomCraftingRecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.DyeRecipe;
@@ -69,6 +75,7 @@ final class TableRecipes extends KeyedRecipes {
 		top(ModBlocks.MOLDED_TOP, key(ModItems.PLASTIC_CASING));
 		sub(ModBlocks.RUBBER_SUB, sheet);
 		sub(ModBlocks.MOLDED_SUB, key(ModItems.PLASTIC_CASING));
+		homeSpeakers();
 		ModBlocks.linkedSpeakers().forEach(this::dyedGrille);
 		shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRIPOD, 1, "SIC", new Key[] {sheet, iron(), copper()},
 				" S ", "ICI", "I I");
@@ -79,16 +86,42 @@ final class TableRecipes extends KeyedRecipes {
 		dyedItem(ModItems.AUDIO_CABLE, "audio_cable_dye");
 	}
 
+	/**
+	 * The bookshelf speakers, the towers and the home subs, of each wood. Every speaker's grid reads like its front:
+	 * the drivers down the middle column as they sit on the cabinet, the grille on the left, the amplifier on the
+	 * right and the rear connector in the bottom right corner.
+	 */
+	private void homeSpeakers() {
+		Key grille = key(ModItems.SPEAKER_GRILLE);
+		for (HomeSpeakerWood wood : HomeSpeakerWood.values()) {
+			Key planks = key(planks(wood));
+			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, wood), "PGhAsf",
+					new Key[] {planks, grille, key(ModItems.HORN_DRIVER), key(ModItems.AMPLIFIER_BOARD),
+							key(ModItems.SPEAKER_DRIVER), key(ModItems.FEMALE_CONNECTOR)}, "PhP", "GsA", "PPf");
+			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.TOWER, wood), "PGWAhf",
+					new Key[] {planks, grille, key(ModItems.WOOFER), key(ModItems.AMPLIFIER_BOARD),
+							key(ModItems.HORN_DRIVER), key(ModItems.FEMALE_CONNECTOR)}, "PhP", "GWA", "PWf");
+			shapedCraft(RecipeCategory.REDSTONE, HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, wood), "PGzAf",
+					new Key[] {planks, grille, key(ModItems.LARGE_WOOFER), key(ModItems.AMPLIFIER_BOARD),
+							key(ModItems.FEMALE_CONNECTOR)}, "PPP", "GzA", "PPf");
+		}
+	}
+
+	/** The planks the speakers of a wood are built from: every vanilla wood names them {@code <wood>_planks}. */
+	private static Item planks(HomeSpeakerWood wood) {
+		return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(wood.id() + "_planks"));
+	}
+
 	private void top(ItemLike top, Key body) {
 		shapedCraft(RecipeCategory.REDSTONE, top, "SGhAWf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
 				key(ModItems.HORN_DRIVER), key(ModItems.AMPLIFIER_BOARD), key(ModItems.WOOFER),
-				key(ModItems.FEMALE_CONNECTOR)}, "SGS", "hAW", "SfS");
+				key(ModItems.FEMALE_CONNECTOR)}, "ShS", "GWA", "SSf");
 	}
 
 	private void sub(ItemLike sub, Key body) {
 		shapedCraft(RecipeCategory.REDSTONE, sub, "SGAzf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
 				key(ModItems.AMPLIFIER_BOARD), key(ModItems.LARGE_WOOFER), key(ModItems.FEMALE_CONNECTOR)},
-				"SGS", "AzA", "SfS");
+				"SSS", "GzA", "SSf");
 	}
 
 	/** Dyes the grille of a top or a sub, which must have one. */

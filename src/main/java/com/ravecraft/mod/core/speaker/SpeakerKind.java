@@ -13,7 +13,16 @@ public enum SpeakerKind {
 	/** The molded plastic top: mids and highs. */
 	MOLDED_TOP("molded_top"),
 	/** The molded plastic sub: lows. */
-	MOLDED_SUB("molded_sub");
+	MOLDED_SUB("molded_sub"),
+	/** The home bookshelf speaker: a small two-way speaker. */
+	BOOKSHELF("bookshelf_speaker"),
+	/** The home tower speaker: a tall three-way floor speaker. */
+	TOWER("tower_speaker"),
+	/** The home subwoofer. */
+	HOME_SUB("home_sub");
+
+	/** The tower's drivers sit a quarter block above its lower block's centre. */
+	private static final double TOWER_LIFT = 0.25;
 
 	private final String id;
 
@@ -28,5 +37,23 @@ public enum SpeakerKind {
 	 */
 	public String id() {
 		return id;
+	}
+
+	/**
+	 * Whether this is one of the home speakers.
+	 *
+	 * @return true for the bookshelf, the tower and the home sub
+	 */
+	public boolean isHome() {
+		return this == BOOKSHELF || this == TOWER || this == HOME_SUB;
+	}
+
+	/**
+	 * How far above its block's centre the speaker's cabinet centre is, where its sound comes from.
+	 *
+	 * @return the lift, in blocks
+	 */
+	public double centreLift() {
+		return this == TOWER ? TOWER_LIFT : 0;
 	}
 }

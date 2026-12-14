@@ -10,6 +10,7 @@ import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.CableMesh;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
+import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.List;
@@ -67,6 +68,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		HomeSpeakerBlocks.all().forEach(block -> homeSpeaker(block, generators));
 		mediaPlayer(generators);
 		AmpBlocks.all().forEach(block -> AmpModels.amplifier(block, generators));
+		MixerBlocks.all().forEach(block -> MixerModels.mixer(block, generators));
 		truss(generators);
 		tripod(generators);
 		StoneModels.generate(generators);

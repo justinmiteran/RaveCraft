@@ -4,6 +4,7 @@ import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.core.world.OreDrops;
 import com.ravecraft.mod.registry.AmpBlocks;
+import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
@@ -47,6 +48,7 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 		ModBlocks.sources().forEach(block -> speaker(block, ModDataComponents.SPEAKER));
 		ModBlocks.linkedSpeakers().forEach(block -> speaker(block, ModDataComponents.GRILLE));
 		AmpBlocks.all().forEach(block -> speaker(block, ModDataComponents.AMP_SETTINGS));
+		MixerBlocks.all().forEach(this::dropSelf);
 		dropSelf(ModBlocks.SPEAKER_TRUSS);
 		add(ModBlocks.SPEAKER_TRIPOD, tripod(ModBlocks.SPEAKER_TRIPOD));
 		add(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, createOreDrop(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, ModItems.RAW_NEODYMIUM));

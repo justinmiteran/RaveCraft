@@ -356,5 +356,7 @@
   "screen.ravecraft.sockets.chain.mixed": "%s enceintes à la suite",
   "screen.ravecraft.sockets.channel_name.left": "gauche",
   "screen.ravecraft.sockets.channel_name.right": "droite",
-  "screen.ravecraft.sockets.channel_name.mono": "mono"
+  "screen.ravecraft.sockets.channel_name.mono": "mono",
+  "block.ravecraft.analog_mixer": "Table de mixage analogique",
+  "screen.ravecraft.sockets.peer.mixer": "Table de mixage"
 }

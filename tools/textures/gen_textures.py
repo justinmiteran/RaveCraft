@@ -25,6 +25,7 @@ import cable_parts  # sibling module: parts of the linked speakers and their cab
 import network_tester  # sibling module: the hand-held network tester
 import linked_speakers  # sibling module: tops, subs, their grille and the stands
 import amplifiers  # sibling module: the compact and touring amps and the passive crossover
+import mixers  # sibling module: the analog mixer
 import machines  # sibling module: coil winder, its products and the machine screen
 import materials  # sibling module: shale family, ores, raw materials
 
@@ -439,6 +440,7 @@ ANIMATED.update(linked_speakers.ANIMATED)
 BLOCKS.update(amplifiers.BLOCKS)
 ANIMATED.update(amplifiers.ANIMATED)
 ITEMS.update(amplifiers.ITEMS)
+BLOCKS.update(mixers.BLOCKS)
 BLOCKS.update(home_speakers.BLOCKS)
 ANIMATED.update(home_speakers.ANIMATED)
 ITEMS.update(home_speaker_icons.ITEMS)
@@ -724,6 +726,12 @@ ICON_GLYPHS = {
                   "#dd##dd#",
                   "#dd##dd#",
                   "########"], PEER_INK),
+    "peer_mixer": (["......+#",
+                    "....+#d#",
+                    "..+#d#d#",
+                    "+#d#d#d#",
+                    "########",
+                    "#dd##dd#"], PEER_INK),
     "peer_top": (["+#####",
                   "#.dd.d",
                   "#d..dd",

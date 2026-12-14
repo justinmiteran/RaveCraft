@@ -356,5 +356,7 @@
   "screen.ravecraft.sockets.chain.mixed": "%s speakers in a row",
   "screen.ravecraft.sockets.channel_name.left": "left",
   "screen.ravecraft.sockets.channel_name.right": "right",
-  "screen.ravecraft.sockets.channel_name.mono": "mono"
+  "screen.ravecraft.sockets.channel_name.mono": "mono",
+  "block.ravecraft.analog_mixer": "Analog Mixer",
+  "screen.ravecraft.sockets.peer.mixer": "Mixer"
 }

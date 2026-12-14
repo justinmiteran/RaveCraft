@@ -4,6 +4,7 @@ import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
+import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -114,7 +115,10 @@ final class TableRecipes extends KeyedRecipes {
 		return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(wood.id() + "_planks"));
 	}
 
-	/** The two amplifiers, the touring one built on the compact one, and the passive crossover of the tops and subs. */
+	/**
+	 * The two amplifiers, the touring one built on the compact one, the passive crossover of the tops and subs, and the
+	 * analog mixer.
+	 */
 	private void amplifiers(Key sheet) {
 		Key board = key(ModItems.AMPLIFIER_BOARD);
 		shapedCraft(RecipeCategory.REDSTONE, AmpBlocks.COMPACT, "fAIc", new Key[] {
@@ -123,6 +127,8 @@ final class TableRecipes extends KeyedRecipes {
 				key(AmpBlocks.COMPACT), key(ModItems.CHIP)}, "IAI", "AaA", "IpI");
 		shapedCraft(RecipeCategory.MISC, ModItems.PASSIVE_CROSSOVER, "WPB", new Key[] {key(ModItems.COPPER_WIRE),
 				sheet, key(ModItems.CIRCUIT_BOARD)}, "WPW", " B ");
+		shapedCraft(RecipeCategory.REDSTONE, MixerBlocks.ANALOG, "fBPSI", new Key[] {key(ModItems.FEMALE_CONNECTOR),
+				key(ModItems.CIRCUIT_BOARD), sheet, key(ModItems.SIMPLE_CIRCUIT), iron()}, "fBf", "PSP", "III");
 	}
 
 	private void top(ItemLike top, Key body) {

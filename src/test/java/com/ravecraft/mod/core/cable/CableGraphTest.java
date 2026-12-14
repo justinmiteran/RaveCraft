@@ -231,6 +231,19 @@ class CableGraphTest {
 	}
 
 	@Test
+	void twoPlayersJoinThroughAMixer() {
+		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
+		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 2, 0, mixer));
+		assertEquals(ConnectResult.CONNECTED, link(4, 0, player(), 2, 1, mixer));
+	}
+
+	@Test
+	void twoPlayersWithoutAMixerStillRefused() {
+		link(0, 0, player(), 2, 0, speaker());
+		assertEquals(ConnectResult.TWO_PLAYERS, link(4, 0, player(), 2, 1, speaker()));
+	}
+
+	@Test
 	void theLimitCountsBothOutputs() {
 		chain();
 		assertEquals(ConnectResult.CONNECTED, link(0, 1, player(), -2, 0, speaker()));

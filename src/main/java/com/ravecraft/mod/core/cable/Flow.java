@@ -1,5 +1,8 @@
 package com.ravecraft.mod.core.cable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -12,19 +15,52 @@ import java.util.stream.Collectors;
  * @param fed the speakers that sound, output 0 first, nearest first
  * @param muted the speakers the signal reaches but that stay silent, with the reason
  * @param ampInputs the amplifier inputs that receive the player's signal, with the player output that feeds each
+ * @param loop whether the signal comes back into a mixer table it already crossed: then nothing sounds
  */
-public record Flow(List<Fed> fed, Map<DevicePos, Mute> muted, Map<SocketRef, Integer> ampInputs) {
+public record Flow(List<Fed> fed, Map<DevicePos, Mute> muted, Map<SocketRef, Integer> ampInputs, boolean loop) {
 	/**
 	 * Copies the inputs.
 	 *
 	 * @param fed the speakers that sound
 	 * @param muted the silent speakers
 	 * @param ampInputs the amplifier inputs with a signal, and their player output
+	 * @param loop whether the signal loops through a mixer table
 	 */
 	public Flow {
 		fed = List.copyOf(fed);
 		muted = Map.copyOf(muted);
 		ampInputs = Map.copyOf(ampInputs);
+	}
+
+	/**
+	 * A flow with no loop.
+	 *
+	 * @param fed the speakers that sound
+	 * @param muted the silent speakers
+	 * @param ampInputs the amplifier inputs with a signal, and their player output
+	 */
+	public Flow(List<Fed> fed, Map<DevicePos, Mute> muted, Map<SocketRef, Integer> ampInputs) {
+		this(fed, muted, ampInputs, false);
+	}
+
+	/**
+	 * The flows of several players of one system, as one: a speaker any of them feeds sounds, with the first player
+	 * that reaches it, and is no longer muted.
+	 *
+	 * @param flows the flows, first wins
+	 * @return their union
+	 */
+	public static Flow merge(List<Flow> flows) {
+		Map<DevicePos, Fed> fed = new LinkedHashMap<>();
+		Map<DevicePos, Mute> muted = new HashMap<>();
+		Map<SocketRef, Integer> inputs = new HashMap<>();
+		for (Flow flow : flows) {
+			flow.fed().forEach(one -> fed.putIfAbsent(one.pos(), one));
+			flow.muted().forEach(muted::putIfAbsent);
+			flow.ampInputs().forEach(inputs::putIfAbsent);
+		}
+		muted.keySet().removeAll(fed.keySet());
+		return new Flow(new ArrayList<>(fed.values()), muted, inputs, flows.stream().anyMatch(Flow::loop));
 	}
 
 	/**

@@ -17,7 +17,6 @@ Critères de réussite :
 
 - deux lecteurs sur deux voies d'une table, Master vers un ampli : on entend les deux morceaux mélangés, chacun à son fader ;
 - un Aux réglé *avant fader* vers un autre ampli : baisser le fader d'une voie ne change pas ce qu'elle envoie dans cet Aux ;
-- deux lecteurs forts qui ne saturent pas l'ampli chacun seul le saturent ensemble ;
 - le limiteur du Master tient la somme sous son seuil ;
 - les vumètres suivent le vrai son ;
 - le joueur qui a l'écran ouvert entend une voie en PFL dans son casque, et les autres joueurs n'entendent rien de différent ;
@@ -131,6 +130,8 @@ Aujourd'hui, chaque lecteur est une session de rendu, avec une source sonore par
 - une **sortie d'ampli** applique le gain et la saturation de l'ampli sur la somme qu'elle reçoit ;
 - chaque **groupe d'enceintes** reçoit **une seule source**, alimentée par le signal de sa sortie (canal G, D ou somme selon le mode, comme aujourd'hui).
 
+**Amendement (plans) :** tous les traitements de la table analogique sont linéaires (gain, filtres, égaliseur, balance, faders, départs, réverbération). Pour eux, traiter chaque flux à part puis additionner dans l'air donne exactement le même son que tout additionner d'abord. La table analogique se rend donc flux par flux, sans bus partagé. Le vrai mélange en bus de plusieurs flux n'est nécessaire que pour les traitements non linéaires de la console numérique : limiteurs de sortie, compresseur sur une somme. Il arrive avec elle. La saturation d'un ampli vient de sa charge en watts (spec de la limite de puissance), pas du niveau du son : deux lecteurs ne la font pas monter.
+
 Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette PR ne change rien à ce qu'on entend, et ses tests le vérifient. Elle rend exacts ce qui agit sur une somme (limiteurs, saturation d'ampli, effets), réduit le nombre de sources sonores (une par groupe d'enceintes et non plus une par lecteur et par groupe), et donne le vrai signal aux vumètres.
 
 ### 5.2 Réseau
@@ -146,7 +147,7 @@ Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette P
 - Le trajet suit : lecteur → entrée de voie → sortie de table (Master, Aux, Matrice) → ampli → enceintes.
 - On peut **chaîner des tables** : l'Aux d'une table vers une voie d'une autre.
 - Une **boucle** (une sortie qui revient, directement ou non, vers une entrée de la même chaîne) est coupée : toute la chaîne se tait, et la popup « Prises » et le testeur affichent « Boucle ».
-- Une table éteinte, ou sans source, ne transporte rien.
+- Une table n'a pas d'interrupteur : elle est toujours en marche. Sans source, elle ne transporte rien.
 
 ### 5.4 Puissance
 
@@ -162,7 +163,9 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 | PR | Contenu |
 |---|---|
 | `refactor/bus-render` | Rendu par bus (§5.1). Aucun changement audible |
-| `feat/analog-mixer` | Table analogique complète : bloc, fusion, rôle Master, prises, trajet du signal, écran, traitements de voie, Aux, réverbération, PFL, vumètres, recette |
+| `feat/mixer-block` | Bloc analogique, fusion, rôle Master, prises, trajet du signal à l'unité (plusieurs lecteurs par table), boucles, popup « Prises », modèle et recette |
+| `feat/mixer-settings` | Réglages et écran : gain, coupe-bas, égaliseur, balance, mute, fader, départs Aux avant et après fader, Master, vumètres, sauvegarde et envoi des réglages, rendu flux par flux |
+| `feat/mixer-effects` | Réverbération intégrée et PFL dans le casque |
 | `feat/digital-console` | Console numérique : porte de bruit, compresseur, égaliseur paramétrique, Matrices, délai, DCA, scènes, égaliseur et limiteur des sorties, recette |
 
 ## 8. Tests

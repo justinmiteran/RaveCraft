@@ -22,8 +22,27 @@ final class DeviceEdits {
 		List<LooseCable> left = new ArrayList<>();
 		List<CableDrop> drops = new ArrayList<>();
 		int sockets = graph.device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
-		for (Segment segment : graph.segments(pos)) {
-			SocketRef near = segment.a().pos().equals(pos) ? segment.a() : segment.b();
+		for (int socket = 0; socket < sockets; socket++) {
+			Removal one = release(graph, new SocketRef(pos, socket));
+			left.addAll(one.left());
+			drops.addAll(one.drops());
+		}
+		graph.store().removeDevice(pos);
+		return new Removal(left, drops);
+	}
+
+	/**
+	 * Unplugs the cable of one socket: a clipped cable hangs from its far side, and an unclipped one falls, as does a
+	 * loose cable hanging from the socket.
+	 *
+	 * @param graph the cables
+	 * @param near the socket
+	 * @return the loose cable left and the items that fall
+	 */
+	static Removal release(CableGraph graph, SocketRef near) {
+		List<LooseCable> left = new ArrayList<>();
+		List<CableDrop> drops = new ArrayList<>();
+		graph.at(near).ifPresent(segment -> {
 			SocketRef far = segment.other(near);
 			graph.store().unplugSegment(segment);
 			if (segment.clips().isEmpty()) {
@@ -34,14 +53,12 @@ final class DeviceEdits {
 				left.add(cable);
 			}
 			graph.store().forgetAlone(far.pos());
-		}
-		for (int socket = 0; socket < sockets; socket++) {
-			graph.loose().at(new SocketRef(pos, socket)).ifPresent(cable -> {
-				graph.store().unplugLoose(cable);
-				drops.add(new CableDrop(cable.color(), cable.units()));
-			});
-		}
-		graph.store().forgetAlone(pos);
+		});
+		graph.loose().at(near).ifPresent(cable -> {
+			graph.store().unplugLoose(cable);
+			drops.add(new CableDrop(cable.color(), cable.units()));
+		});
+		graph.store().forgetAlone(near.pos());
 		return new Removal(left, drops);
 	}
 

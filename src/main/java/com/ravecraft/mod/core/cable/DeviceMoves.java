@@ -32,6 +32,17 @@ public final class DeviceMoves {
 	}
 
 	/**
+	 * Unplugs whatever cable a socket holds, as when its device goes: a clipped cable hangs from its far side, and an
+	 * unclipped one falls.
+	 *
+	 * @param socket the socket
+	 * @return the loose cable left and the items that fall
+	 */
+	public Removal release(SocketRef socket) {
+		return DeviceEdits.release(graph, socket);
+	}
+
+	/**
 	 * Whether a device may move with its cables. A cable already over the limit may still get shorter.
 	 *
 	 * @param from where the device is

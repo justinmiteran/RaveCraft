@@ -70,6 +70,17 @@ public final class CableSystems {
 	}
 
 	/**
+	 * Whether a cable may plug into a socket: always, except on a mixer block, where its role in its table decides.
+	 *
+	 * @param socket the socket
+	 * @return false for a socket the block does not have in its role
+	 */
+	public boolean pluggable(SocketRef socket) {
+		return !(store.device(socket.pos()) instanceof Device.Mixer mixer) || table(socket.pos())
+				.map(table -> mixer.model().active(socket.socket(), table.master().equals(socket.pos()))).orElse(true);
+	}
+
+	/**
 	 * The mixer table a block belongs to.
 	 *
 	 * @param pos the block

@@ -69,7 +69,7 @@ public final class CableGesture {
 			return InteractionResult.PASS;
 		}
 		int color = AudioCableItem.color(stack);
-		OptionalInt socket = SocketAim.free(CableNetwork.get(player.level()).graph(), device.get(), pos, hit);
+		OptionalInt socket = SocketAim.free(CableNetwork.get(player.level()).graph(), player.level(), device.get(), pos, hit);
 		Optional<PendingCables.Start> start = PendingCables.of(player.level().getServer()).held(player).filter(started -> started.color() == color
 				&& started.level().equals(player.level().dimension()));
 		if (start.isPresent()) {
@@ -127,7 +127,7 @@ public final class CableGesture {
 		if (!player.getMainHandItem().isEmpty() || !(player.level().getBlockEntity(pos) instanceof CableDevice device)) {
 			return false;
 		}
-		OptionalInt aimed = device.device().map(d -> SocketAim.aimed(d, pos, hit)).orElse(OptionalInt.empty());
+		OptionalInt aimed = device.device().map(d -> SocketAim.aimed(player.level(), d, pos, hit)).orElse(OptionalInt.empty());
 		return aimed.isPresent()
 				&& device.cables().stream().mapToInt(CableView::socket).anyMatch(taken -> taken == aimed.getAsInt());
 	}
@@ -161,7 +161,7 @@ public final class CableGesture {
 	 * @return false when the click unplugs nothing
 	 */
 	public static boolean unplug(ServerPlayer player, BlockPos pos, Vec3 hit) {
-		OptionalInt aimed = SocketAim.device(player.level(), pos).map(d -> SocketAim.aimed(d, pos, hit)).orElse(OptionalInt.empty());
+		OptionalInt aimed = SocketAim.device(player.level(), pos).map(d -> SocketAim.aimed(player.level(), d, pos, hit)).orElse(OptionalInt.empty());
 		if (aimed.isEmpty()) {
 			return false;
 		}

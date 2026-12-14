@@ -65,4 +65,12 @@ class MixerTablesTest {
 		assertEquals(0, table.indexOf(ORIGIN));
 		assertEquals(2, table.indexOf(step(ORIGIN, Facing4.WEST, 2)));
 	}
+
+	@Test
+	void rowListsEveryTableFromTheLeft() {
+		List<MixerTables.Table> row = MixerTables.rowOf(step(ORIGIN, Facing4.NORTH, 3), Facing4.NORTH, row(Facing4.NORTH, 10));
+		assertEquals(2, row.size());
+		assertEquals(step(ORIGIN, Facing4.NORTH, 7), row.get(0).master());
+		assertEquals(List.of(step(ORIGIN, Facing4.NORTH, 8), step(ORIGIN, Facing4.NORTH, 9)), row.get(1).blocks());
+	}
 }

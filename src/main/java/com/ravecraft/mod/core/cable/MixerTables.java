@@ -35,6 +35,28 @@ public final class MixerTables {
 		return new Table(List.copyOf(blocks));
 	}
 
+	/**
+	 * Every table of the row a mixer block stands in, left to right seen from the front.
+	 *
+	 * @param pos a block of the row
+	 * @param facing where its front looks
+	 * @param sameModule whether a position holds a block of the same model facing the same way
+	 * @return the tables, empty when {@code pos} holds no such block
+	 */
+	public static List<Table> rowOf(DevicePos pos, Facing4 facing, Predicate<DevicePos> sameModule) {
+		DevicePos at = pos;
+		while (sameModule.test(step(at, facing, -1))) {
+			at = step(at, facing, -1);
+		}
+		List<Table> tables = new ArrayList<>();
+		while (sameModule.test(at)) {
+			Table table = tableOf(at, facing, sameModule);
+			tables.add(table);
+			at = step(table.master(), facing, 1);
+		}
+		return List.copyOf(tables);
+	}
+
 	private static DevicePos step(DevicePos from, Facing4 facing, int count) {
 		return new DevicePos(from.x() + facing.rightX() * count, from.y(), from.z() + facing.rightZ() * count);
 	}

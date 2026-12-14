@@ -45,6 +45,11 @@ public final class SavedCables {
 				graph.loose().leave(new CableEnd(cable.socket(), device), cable.color(), cable.clips(), NO_LIMITS);
 			}
 		}
+		devices.forEach((pos, device) -> {
+			if (device.isMixer()) {
+				graph.place(pos, device);
+			}
+		});
 		return graph;
 	}
 }

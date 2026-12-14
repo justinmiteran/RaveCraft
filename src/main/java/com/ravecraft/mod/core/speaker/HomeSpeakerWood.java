@@ -65,6 +65,15 @@ public enum HomeSpeakerWood {
 	}
 
 	/**
+	 * Whether its bare speakers glow while their player is on: the warped wood, whose fronts flicker.
+	 *
+	 * @return true for the warped wood
+	 */
+	public boolean glows() {
+		return this == WARPED;
+	}
+
+	/**
 	 * The default colour of the grille.
 	 *
 	 * @return the RGB colour, without alpha

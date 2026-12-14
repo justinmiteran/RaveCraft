@@ -5,8 +5,7 @@ import static com.ravecraft.mod.datagen.model.ItemModels.plain;
 import static com.ravecraft.mod.datagen.model.ItemModels.powered;
 import static com.ravecraft.mod.datagen.model.Models.ON;
 
-import com.ravecraft.mod.block.MediaPlayerBlock;
-import com.ravecraft.mod.block.SpeakerBlock;
+import com.ravecraft.mod.block.AudioSourceBlock;
 import com.ravecraft.mod.registry.ModBlocks;
 import java.util.Map;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
@@ -31,7 +30,7 @@ final class MediaPlayerModels {
 		Block player = ModBlocks.MEDIA_PLAYER;
 		Identifier off = Models.model(player);
 		FaceModels faces = models.faces(player, off, Map.of(TextureSlot.FRONT, "_front", TextureSlot.BACK, "_back"));
-		models.facing(player, PropertyDispatch.initial(SpeakerBlock.POWERED, MediaPlayerBlock.STEREO)
+		models.facing(player, PropertyDispatch.initial(AudioSourceBlock.POWERED, AudioSourceBlock.STEREO)
 				.generate((powered, stereo) -> Models.variant(faces.model(
 						TextureSlot.FRONT, powered ? "_front_on" : "_front",
 						TextureSlot.BACK, stereo ? "_back" : "_back_mono"))));

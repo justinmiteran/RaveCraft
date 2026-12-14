@@ -1,7 +1,7 @@
 package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.block.MediaPlayerBlock;
+import com.ravecraft.mod.block.AudioSourceBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.cable.Device;
@@ -65,7 +65,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	 * @return the speaker kind, empty for a media player
 	 */
 	public Optional<SpeakerKind> kind() {
-		return getBlockState().getBlock() instanceof SpeakerBlock block ? block.kind() : Optional.empty();
+		return getBlockState().getBlock() instanceof SpeakerBlock block ? Optional.of(block.kind()) : Optional.empty();
 	}
 
 	/**
@@ -110,9 +110,9 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 		setData(data.withSettings(data.settings().withLayout(layout)));
 		if (level != null && !level.isClientSide()) {
 			BlockState state = getBlockState();
-			if (state.hasProperty(MediaPlayerBlock.STEREO)) {
-				level.setBlock(worldPosition, state.setValue(MediaPlayerBlock.STEREO, layout == ChannelLayout.STEREO),
-						Block.UPDATE_CLIENTS);
+			BlockState shown = AudioSourceBlock.showingLayout(state, layout);
+			if (shown != state) {
+				level.setBlock(worldPosition, shown, Block.UPDATE_CLIENTS);
 			}
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		}
@@ -165,7 +165,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	public void togglePower() {
 		data = data.withSettings(data.settings().togglePower());
 		if (level != null) {
-			level.setBlock(worldPosition, getBlockState().setValue(SpeakerBlock.POWERED, data.settings().powered()), 3);
+			level.setBlock(worldPosition, getBlockState().setValue(AudioSourceBlock.POWERED, data.settings().powered()), 3);
 		}
 		setChanged();
 		if (level instanceof ServerLevel serverLevel) {

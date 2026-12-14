@@ -1,5 +1,6 @@
 package com.ravecraft.mod.gametest;
 
+import com.ravecraft.mod.block.AudioSourceBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
@@ -73,7 +74,7 @@ public class PortableSpeakerGameTest {
 		BlockPos pos = new BlockPos(1, 1, 1);
 		h.setBlock(pos, ModBlocks.PORTABLE_SPEAKER);
 		powerOn(h, pos);
-		h.assertBlockProperty(pos, SpeakerBlock.POWERED, true);
+		h.assertBlockProperty(pos, AudioSourceBlock.POWERED, true);
 		h.assertTrue(h.getBlockEntity(pos, SpeakerBlockEntity.class).data().settings().powered(), "data powered");
 		h.succeed();
 	}
@@ -83,7 +84,7 @@ public class PortableSpeakerGameTest {
 		BlockPos pos = new BlockPos(1, 1, 1);
 		h.setBlock(pos, ModBlocks.PORTABLE_SPEAKER);
 		h.useBlock(pos, h.makeMockPlayer(GameType.SURVIVAL));
-		h.assertBlockProperty(pos, SpeakerBlock.POWERED, false);
+		h.assertBlockProperty(pos, AudioSourceBlock.POWERED, false);
 		h.succeed();
 	}
 
@@ -114,7 +115,7 @@ public class PortableSpeakerGameTest {
 		h.placeAt(player, stack, pos.below(), Direction.UP);
 		h.assertValueEqual(h.getBlockEntity(pos, SpeakerBlockEntity.class).data(), data, "restored data");
 		h.assertBlockProperty(pos, SpeakerBlock.FACING, player.getDirection().getOpposite());
-		h.assertBlockProperty(pos, SpeakerBlock.POWERED, true);
+		h.assertBlockProperty(pos, AudioSourceBlock.POWERED, true);
 		h.succeed();
 	}
 
@@ -126,7 +127,7 @@ public class PortableSpeakerGameTest {
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack); // UseOnContext reads the stack from the hand
 		h.setBlock(pos.below(), Blocks.STONE); // the speaker needs a floor
 		h.placeAt(player, stack, pos.below(), Direction.UP);
-		h.assertBlockProperty(pos, SpeakerBlock.POWERED, false);
+		h.assertBlockProperty(pos, AudioSourceBlock.POWERED, false);
 		// A second placement of an identical stack must get its own identity.
 		BlockPos other = new BlockPos(3, 1, 1);
 		ItemStack second = new ItemStack(ModBlocks.PORTABLE_SPEAKER);

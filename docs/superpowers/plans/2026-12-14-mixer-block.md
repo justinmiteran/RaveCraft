@@ -123,7 +123,8 @@ The user picked a sloped rubber desk; the design is in spec §3.4. The mock-up s
   - `leftAloneFeedsBothMasterSides`: only voie 1 L is plugged, from player out 0. Both Master sides carry output 0;
   - `inputOnASecondBlockLeavesByTheMaster`: two blocks in a row. The voie is on the left block, and the cable leaves the right block's socket 5;
   - `auxCarriesNothing`: the speakers behind the Aux are muted `NO_SEND`;
-  - `twoMonoVoiesKeepTheFirstOutput` (Review Focus 1): Master L feeds with `output() == 0` only;
+  - `twoMonoVoiesKeepTheFirstOutput` (Review Focus 1), on a two-block table since the Master block has one voie: Master L feeds with `output() == 0` only;
+  - `rightVoieOfTheMasterCarriesNothing`: a cable forced onto socket 2 of a Master block (a store built by hand) feeds nothing;
   - `tableLoopSilencesTheChain`: table T1's Master L → a voie of T2, and T2's Master L → a voie of T1. `loop()` is true, `fed` is empty, and the speakers are muted `LOOP`;
   - `chainedTablesPass`: T1 Master → T2 voie → speakers, with no loop: the speakers are fed.
 

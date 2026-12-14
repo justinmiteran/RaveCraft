@@ -8,7 +8,6 @@ import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
-import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,8 +41,7 @@ public class SpeakerItem extends BlockItem {
 	 * @return the speaker kind
 	 */
 	public SpeakerKind kind() {
-		Optional<SpeakerKind> kind = getBlock() instanceof SpeakerBlock block ? block.kind() : Optional.empty();
-		return kind.orElse(SpeakerKind.PORTABLE);
+		return getBlock() instanceof SpeakerBlock block ? block.kind() : SpeakerKind.PORTABLE;
 	}
 
 	/**

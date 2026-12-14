@@ -1,7 +1,6 @@
 package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import java.util.Optional;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -18,6 +17,6 @@ public class PartySpeakerBlock extends SpeakerBlock {
 	 * @param properties the block's properties
 	 */
 	public PartySpeakerBlock(BlockBehaviour.Properties properties) {
-		super(properties, Optional.of(SpeakerKind.PARTY), SHAPE);
+		super(properties, SpeakerKind.PARTY, SHAPE);
 	}
 }

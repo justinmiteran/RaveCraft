@@ -6,6 +6,7 @@ import static com.ravecraft.mod.datagen.model.ItemModels.tinted;
 import static com.ravecraft.mod.datagen.model.Models.ON;
 import static com.ravecraft.mod.datagen.model.Models.OVERLAY;
 
+import com.ravecraft.mod.block.AudioSourceBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.registry.ModBlocks;
 import net.minecraft.client.data.models.BlockModelGenerators;
@@ -34,7 +35,7 @@ final class SpeakerModels {
 	private void speaker(Block block, TextureSlot ledFace) {
 		Identifier off = Models.model(block);
 		Identifier on = models.withFaceOn(block, off, ledFace);
-		models.facing(block, BlockModelGenerators.createBooleanModelDispatch(SpeakerBlock.POWERED,
+		models.facing(block, BlockModelGenerators.createBooleanModelDispatch(AudioSourceBlock.POWERED,
 				Models.variant(on), Models.variant(off)));
 		Item item = block.asItem();
 		int fabric = SpeakerBlock.DEFAULT_COLOR;

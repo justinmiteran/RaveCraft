@@ -20,7 +20,7 @@ Critères de réussite :
 - le limiteur du Master tient la somme sous son seuil ;
 - les vumètres suivent le vrai son ;
 - le joueur qui a l'écran ouvert entend une voie en PFL dans son casque, et les autres joueurs n'entendent rien de différent ;
-- trois blocs analogiques côte à côte donnent une table de 6 voies avec un seul Master, sur le bloc de droite.
+- trois blocs analogiques côte à côte donnent une table de 5 voies avec un seul Master, sur le bloc de droite.
 
 ## 2. Décisions
 
@@ -54,26 +54,35 @@ Non retenus :
 | Aux par bloc (sortie mono, 1 prise) | 1 | 2 |
 | Matrices par bloc (sortie stéréo, 2 prises) | — | 1 |
 | Effets intégrés par bloc | 1 | 2 |
-| Prises à l'arrière d'un bloc | 4 entrées + 1 Aux (+ 2 Master) | 8 entrées + 2 Aux + 2 Matrice (+ 2 Master) |
+| Prises à l'arrière d'un bloc | 4 entrées + 1 Aux ; bloc Master : 2 entrées + 1 Aux + 2 Master | 8 entrées + 2 Aux + 2 Matrice (+ 2 Master) |
 
-Exemples : une table de 6 voies = 3 blocs analogiques ; une console de 16 voies = 4 blocs numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
+Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une voie, voir 3.3) ; une console de 16 voies = 4 blocs numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
 
 ### 3.2 Fusion
 
 - Des blocs du **même modèle**, voisins par une face latérale et **tournés dans le même sens**, forment une seule table. Un bloc d'un autre modèle ou tourné autrement coupe la table.
 - Les voies sont numérotées **de gauche à droite vu de face**, bloc par bloc. Les Aux, les Matrices et les effets aussi.
 - La table fusionnée est recalculée sur événement seulement : pose, casse ou rotation d'un bloc de table. Aucun scan par tick.
-- Taille maximale : 8 blocs (16 voies analogiques, 32 voies numériques). Un 9e bloc commence une nouvelle table.
+- Taille maximale : 8 blocs (15 voies analogiques, 32 voies numériques). Un 9e bloc commence une nouvelle table.
 
 ### 3.3 Le Master
 
 - Seul le **bloc de droite vu de face** porte la section Master et ses 2 prises Master G/D. Une table d'un seul bloc est à la fois tranche et Master.
 - Le rôle est dans l'état du bloc (`master`, comme `stereo` sur le lecteur). La texture arrière ne montre les prises Master que sur ce bloc.
 - Poser un bloc à droite déplace le Master sur lui. Casser le bloc de droite le remet sur le bloc qui est désormais à droite. Casser un bloc au milieu coupe la table en deux, et chaque morceau a son Master.
-- Quand un bloc perd le rôle Master, les câbles de ses prises Master **se débranchent et pendent en bout libre**, comme quand on casse un appareil (les règles des bouts libres s'appliquent : aucun câble ne disparaît).
+- Sur la table **analogique**, la section Master prend la place de la voie de droite du bloc Master : ce bloc n'a qu'une voie (la voie de gauche), plus le fader Master et son vumètre. Une table de n blocs a donc 2n − 1 voies. (La console numérique sera décidée avec ses propositions visuelles.)
+- Quand un bloc perd le rôle Master, les câbles de ses prises Master **se débranchent et pendent en bout libre**, comme quand on casse un appareil (les règles des bouts libres s'appliquent : aucun câble ne disparaît). Quand un bloc analogique gagne le rôle, les câbles de sa voie de droite se débranchent de la même façon.
 - Les **réglages du Master** (Master, DCA, scènes) suivent le rôle : ils passent au nouveau bloc Master. Quand une table se coupe en deux, le morceau qui garde l'ancien bloc Master garde ses réglages, et l'autre repart des réglages par défaut.
 
-### 3.4 Voies stéréo
+### 3.4 Apparence du bloc analogique (choisie sur propositions)
+
+- Pupitre incliné en caoutchouc noir, comme l'ampli compact : un bord avant de 2 px, un plan incliné à 22,5°, un mur arrière de 9 px. Sur le plan : par voie un fader et deux boutons en relief ; sur le bloc Master, à droite, un fader Master à capuchon rouge et un vumètre G/D (orange et bleu).
+- Les côtés sont unis avec un grain léger. Chaque côté est **une seule face** dont les pixels au-dessus de la pente sont transparents (le jeu passe seul la face en rendu découpé) ; ses pixels montent un peu sous le plan incliné, dont le bord lisse cache l'escalier de pixels.
+- Au plus **8 cubes par bloc** (6 pour le Master) : corps, dessus du mur arrière, plan incliné, faders et boutons.
+- À l'arrière, même code que l'ampli : plaques acier pour les entrées, plaques cuivre pour les sorties, point orange pour G et bleu pour D. Bloc normal : voie de droite et voie de gauche (vu de face) en haut, petite sortie Aux en cuivre en bas. Bloc Master : sortie Master G/D sur cuivre à la place de la voie de droite.
+- Source de la maquette : `art/proposals/mixer/` (script de maquette du concept retenu, non livré).
+
+### 3.5 Voies stéréo
 
 - Chaque voie a une prise **G** et une prise **D**.
 - Si seule la prise G est branchée, la voie copie G des deux côtés : c'est l'entrée mono, comme sur une vraie table.

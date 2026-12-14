@@ -19,14 +19,14 @@
 - Checkstyle, PMD and ArchUnit pass. Done only when `./gradlew build` and `./gradlew codeQuality` are green.
 - Translations in `en_us.json` **and** `fr_fr.json`.
 - Values from the spec:
-  - analog block: 2 stereo voies and 1 Aux;
+  - analog block: 2 stereo voies and 1 Aux; the **Master block has only its left voie** (seen from the front): the Master section takes the place of its right voie (spec §3.3), so a table of n blocks has 2n − 1 voies;
   - at most **8 blocks** per table;
   - the Master sits on the **rightmost block seen from the front**;
-  - cables on a Master that moves **unplug**: they hang if they have clips, and drop otherwise, as when a device breaks;
+  - cables on a Master that moves **unplug**: they hang if they have clips, and drop otherwise, as when a device breaks. The block that gains the role unplugs its right voie (sockets 2 and 3) the same way;
   - a voie with only its L socket plugged copies L to both sides;
   - a **loop** silences the whole chain and shows « Boucle ».
 
-**Socket numbers of an analog block:** 0 = voie 1 L, 1 = voie 1 R, 2 = voie 2 L, 3 = voie 2 R, 4 = Aux, 5 = Master L, 6 = Master R. Sockets 5 and 6 exist only on the Master block: anywhere else they cannot be aimed or connected.
+**Socket numbers of an analog block:** 0 = voie 1 L, 1 = voie 1 R, 2 = voie 2 L, 3 = voie 2 R, 4 = Aux, 5 = Master L, 6 = Master R. Voie 1 is the left voie seen from the front. Sockets 5 and 6 exist only on the Master block, and sockets 2 and 3 only off it: elsewhere they cannot be aimed or connected (`MixerModel.active(int socket, boolean master)`).
 
 **At unity (this PR has no settings):**
 - a voie passes straight to the Master: L to Master L, R to Master R;
@@ -43,7 +43,9 @@
 
 ---
 
-### Task 1: Visual proposals for the analog block
+### Task 1: Visual proposals for the analog block — DONE (2026-12-14)
+
+The user picked a sloped rubber desk; the design is in spec §3.4. The mock-up scripts are in `art/proposals/mixer/scripts/` (never `git add`-ed); `mixer_clean3.py` builds the chosen one. Kept below for the record.
 
 **Files:**
 - Create: `art/proposals/mixer/*.bbmodel` and renders (never `git add`-ed)
@@ -74,6 +76,7 @@
     - `int auxSocket(int aux)` → `voies() * 2 + aux`;
     - `int masterLeft()` → 5;
     - `boolean isInput(int socket)` → `socket < voies() * 2`;
+    - `boolean active(int socket, boolean master)` → false for 5 and 6 off the Master, and for 2 and 3 on it;
   - `record Device.Mixer(MixerModel model, Facing4 facing) implements Device`:
     - `kind()` empty, `powered()` true, `sockets()` = `model.sockets()`, `withPowered` returns `this`;
     - factory `Device.mixer(MixerModel, Facing4)`;
@@ -90,6 +93,7 @@
   - `threeInARowMasterIsTheRightmostSeenFromTheFront`: for each `Facing4`, the right as seen *from the front* is the facing's own right, mirrored;
   - `otherModulesCutTheRow` (the predicate is false at one position);
   - `ninthBlockStartsANewTable`: 9 in a row, block 8 is the Master of blocks 1–8, and block 9 is alone;
+  - `masterBlockHasOnlyItsLeftVoie` (in a `MixerModelTest`): `active(2, true)` and `active(3, true)` are false, `active(5, true)` true, `active(5, false)` false;
   - `indexCountsFromTheLeft`.
 - [ ] **Step 2:** Run `./gradlew test --tests "*MixerTablesTest" </dev/null`. Expected: it fails to compile.
 - [ ] **Step 3:** Implement. The whole `switch` on `Device` (`CableDevice.matches`, `CableGraphCodec`, `SignalFlow.enter`) must compile: a mixer is not a speaker.
@@ -152,18 +156,19 @@
 - Consumes: Tasks 2 and 3.
 - Produces:
   - `SocketSpots.aimed` and `SocketSpots.of` handle `Device.Mixer`;
-  - `SocketSpots.aimed(device, pos, hit, boolean master)`: sockets 5 and 6 are never aimed on a block that is not the Master. The caller passes `MixerTables.tableOf(...).master().equals(pos)`;
+  - `SocketSpots.aimed(device, pos, hit, boolean master)`: a socket with `!model.active(socket, master)` is never aimed. The caller passes `MixerTables.tableOf(...).master().equals(pos)`. The spots follow the back of spec §3.4: from behind, the right voie (or the Master outputs) on the left half, the left voie on the right half, the Aux low in the middle-right;
   - `MixerSockets.report(SocketContext)` lines:
     - « Voie n G/D » with its peer;
     - « Aux » with its peer;
-    - « Master G/D » on the Master only;
+    - « Master G/D » on the Master only, and no « Voie 2 » line there;
     - a `SocketWarning` « Boucle » when `flow.loop()`.
 
 - [ ] **Step 1: Write the failing tests:**
   - `MixerSocketsTest.masterBlockListsItsMasterSockets`;
   - `MixerSocketsTest.otherBlockHasNoMasterLines`;
   - `MixerSocketsTest.loopWarns`;
-  - `SocketSpotsTest.masterSocketsNotAimedOffTheMaster`.
+  - `SocketSpotsTest.masterSocketsNotAimedOffTheMaster`;
+  - `SocketSpotsTest.rightVoieNotAimedOnTheMaster`.
 - [ ] **Step 2:** Run them. Expected: FAIL.
 - [ ] **Step 3:** Implement. The translation keys follow the existing `AmpSockets` keys.
 - [ ] **Step 4:** Run them. Expected: PASS.
@@ -187,13 +192,14 @@
 **Interfaces:**
 - Consumes: `MixerTables.tableOf`. In the world, the predicate is "same block and same `FACING`" from the level.
 - Produces:
-  - `MixerBlock.refreshRow(ServerLevel, BlockPos)`: recomputes the tables of the row and sets `MASTER` on each block. For every block that loses `MASTER`, it calls `CableNetwork` → `CableGraph.release` on sockets 5 and 6, and spawns the drops with `CableDrops.spawn`. It runs on `onPlace`, `affectNeighborsAfterRemoval`/`onRemove`, and `updateShape` when a side neighbour changes. Check the 26.3 names with the minecraft-dev MCP before use.
+  - `MixerBlock.refreshRow(ServerLevel, BlockPos)`: recomputes the tables of the row and sets `MASTER` on each block. For every block that loses `MASTER`, it calls `CableNetwork` → `CableGraph.release` on sockets 5 and 6; for every block that gains it, on sockets 2 and 3. It spawns the drops with `CableDrops.spawn`. It runs on `onPlace`, `affectNeighborsAfterRemoval`/`onRemove`, and `updateShape` when a side neighbour changes. Check the 26.3 names with the minecraft-dev MCP before use.
 
 - [ ] **Step 1: Write the failing GameTests:**
   - `aloneIsMaster`;
   - `threeFuseWithOneMaster`: the rightmost seen from the front, for two facings;
   - `breakingAMiddleBlockSplitsTheTable`: both pieces have a Master;
   - `masterMovesAndItsCablesUnplug`: a clipped cable on socket 5 hangs after a block is placed to the right, and an unclipped one drops as an item;
+  - `newMasterUnplugsItsRightVoie`: a cable on socket 2 of a block unplugs when the block to its right breaks and it becomes the Master;
   - `turnedBlockCutsTheTable`;
   - `mixerSurvivesSaveAndLoad`: round-trip of the graph codec.
 - [ ] **Step 2:** Run `./gradlew runGameTest </dev/null`. Expected: FAIL.
@@ -227,7 +233,7 @@
 
 **Files:**
 - Create:
-  - `art/models/analog_mixer.bbmodel`, from the concept picked in Task 1;
+  - `art/models/analog_mixer.bbmodel`, from the concept picked in Task 1: port `art/proposals/mixer/scripts/mixer_clean3.py` (`block_clean`, `back_face`, `top_face`, `clean_side`) into a `tools/textures/mixers.py` module modelled on `amplifiers.py`. At most 8 elements per block (6 on the Master). The sides are cutout faces (transparent above the slope): 26.3 picks the cutout layer from the texture alone (`ChunkSectionLayer`: `hasTransparent() ? CUTOUT : SOLID`), so no render-layer code;
   - the exported block models (`analog_mixer.json`, `analog_mixer_master.json`);
   - the texture functions in `tools/textures/gen_textures.py`.
 - Modify:
@@ -251,7 +257,8 @@
 - [ ] **Step 3:** Run `./gradlew build codeQuality </dev/null`. Expected: BUILD SUCCESSFUL.
 - [ ] **Step 4:** Add the PR line to `docs/SPEC.md` under 2d. Commit: `Add the analog mixer model, textures and recipe`.
 - [ ] **Step 5: In-game check (by the user):**
-  - three blocks fuse, and the Master sockets show on the right block only;
+  - three blocks fuse into 5 voies, and the Master sockets show on the right block only;
+  - the cutout sides look right in game (lighting, no holes);
   - two players through the table into an amp both play;
   - placing a 4th block on the right unplugs the Master cables;
   - a loop between two tables shows « Boucle ».

@@ -8,7 +8,9 @@ import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.cable.AmpLoads;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Flow;
 import com.ravecraft.mod.core.cable.SocketRef;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
@@ -24,21 +26,23 @@ final class AmpPower {
 	}
 
 	/**
-	 * What each amplifier output fed by {@code player} is asked to deliver: nothing while the player does not play, as
-	 * no speaker sounds then.
+	 * What each amplifier output of the system of {@code pos} is asked to deliver, from the merged flow of its playing
+	 * players: nothing while none plays, as no speaker sounds then.
 	 */
-	static Map<SocketRef, ChannelLoad> loads(CableNetwork network, ServerLevel level, DevicePos player) {
-		if (!network.devices().isPlaying(player)) {
+	static Map<SocketRef, ChannelLoad> loads(CableNetwork network, ServerLevel level, DevicePos pos) {
+		CableGraph graph = network.graph();
+		List<Flow> playing = graph.systems().players(pos).stream().filter(network.devices()::isPlaying)
+				.map(graph.systems()::flow).toList();
+		if (playing.isEmpty()) {
 			return Map.of();
 		}
 		AcousticSettings acoustics = AcousticConfig.of(level.getServer()).get();
-		CableGraph graph = network.graph();
-		return AmpLoads.of(graph.systems().flow(player), graph::device, kind -> acoustics.profile(kind).powerWatts());
+		return AmpLoads.of(Flow.merge(playing), graph::device, kind -> acoustics.profile(kind).powerWatts());
 	}
 
-	/** The overload of each amplifier output fed by {@code player}: 0 for a socket that carries no load. */
-	static ToDoubleFunction<SocketRef> drives(CableNetwork network, ServerLevel level, DevicePos player) {
-		Map<SocketRef, ChannelLoad> loads = loads(network, level, player);
+	/** The overload of each amplifier output of the system of {@code pos}: 0 for a socket that carries no load. */
+	static ToDoubleFunction<SocketRef> drives(CableNetwork network, ServerLevel level, DevicePos pos) {
+		Map<SocketRef, ChannelLoad> loads = loads(network, level, pos);
 		return socket -> loads.getOrDefault(socket, ChannelLoad.NONE).ratio();
 	}
 

@@ -4,19 +4,28 @@ import static com.ravecraft.mod.gametest.CableNetworkGameTest.cablesAround;
 import static com.ravecraft.mod.gametest.CableNetworkGameTest.core;
 import static com.ravecraft.mod.gametest.CableNetworkGameTest.network;
 
+import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.MixerBlock;
+import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
+import com.ravecraft.mod.core.cable.Mute;
+import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.world.cable.CableGraphCodec;
+import com.ravecraft.mod.world.cable.SocketSpeaker;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -135,6 +144,108 @@ public class MixerBlockGameTest {
 			h.assertTrue(cablesAround(h, MIDDLE) > 0, "the cable falls");
 			h.succeed();
 		});
+	}
+
+	private static final BlockPos PLAYER_A = new BlockPos(4, 2, 3);
+	private static final BlockPos PLAYER_B = new BlockPos(6, 2, 3);
+	private static final BlockPos AMP = new BlockPos(1, 2, 4);
+	private static final BlockPos TOP = new BlockPos(1, 2, 7);
+
+	/** Two players on the two voies of a two-block table, whose Master L drives a compact amp and a rubber top. */
+	private static void twoPlayerTable(GameTestHelper h) {
+		mixer(h, MIDDLE);
+		mixer(h, RIGHT);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER_A);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER_B);
+		LinkedSpeakerGameTest.place(h, AmpBlocks.COMPACT, AMP);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		CableNetworkGameTest.link(h, PLAYER_A, 0, MIDDLE, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, PLAYER_B, 0, RIGHT, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, RIGHT, 5, AMP, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, AMP, 2, TOP, 0, Segment.NO_COLOR);
+	}
+
+	private static SpeakerBlockEntity player(GameTestHelper h, BlockPos pos) {
+		return h.getBlockEntity(pos, SpeakerBlockEntity.class);
+	}
+
+	/** Switches the player at {@code pos} on and makes it play. */
+	private static void playing(GameTestHelper h, BlockPos pos) {
+		player(h, pos).togglePower();
+		CarriedSpeakerGameTest.play(h, Clicks.player(h), player(h, pos).data().id());
+	}
+
+	private static List<BlockPos> loaded(GameTestHelper h, BlockPos player) {
+		return network(h).loadedSpeakers(h.absolutePos(player)).stream().map(SocketSpeaker::pos).toList();
+	}
+
+	private static double topWatts(GameTestHelper h) {
+		return AcousticConfig.of(h.getLevel().getServer()).get().profile(SpeakerKind.RUBBER_TOP).powerWatts();
+	}
+
+	@GameTest
+	public void twoPlayersThroughATableBothFeedTheSpeakers(GameTestHelper h) {
+		twoPlayerTable(h);
+		playing(h, PLAYER_A);
+		playing(h, PLAYER_B);
+		h.runAfterDelay(2, () -> {
+			h.assertValueEqual(loaded(h, PLAYER_A), List.of(h.absolutePos(TOP)), "speakers of A");
+			h.assertValueEqual(loaded(h, PLAYER_B), List.of(h.absolutePos(TOP)), "speakers of B");
+			h.assertValueEqual(h.getBlockEntity(AMP, AmplifierBlockEntity.class).load(0).demandWatts(), topWatts(h),
+					"the amp drives the top once");
+			h.succeed();
+		});
+	}
+
+	/** Only {@code on} plays; the other player stays off: the top must still light and load the amp. */
+	private static void aloneLoadsTheAmpAndLightsTheTop(GameTestHelper h, BlockPos on) {
+		twoPlayerTable(h);
+		playing(h, on);
+		h.runAfterDelay(2, () -> {
+			h.assertTrue(h.getBlockState(TOP).getValue(LinkedSpeakerBlock.LIT), "the top lights with " + on + " alone");
+			h.assertValueEqual(h.getBlockEntity(AMP, AmplifierBlockEntity.class).load(0).demandWatts(), topWatts(h),
+					on + " alone loads the amp");
+			h.succeed();
+		});
+	}
+
+	@GameTest
+	public void playerAAloneLoadsTheAmpAndLightsTheTop(GameTestHelper h) {
+		aloneLoadsTheAmpAndLightsTheTop(h, PLAYER_A);
+	}
+
+	@GameTest
+	public void playerBAloneLoadsTheAmpAndLightsTheTop(GameTestHelper h) {
+		aloneLoadsTheAmpAndLightsTheTop(h, PLAYER_B);
+	}
+
+	@GameTest
+	public void tableLoopMutesTheChain(GameTestHelper h) {
+		mixer(h, MIDDLE);
+		mixer(h, RIGHT);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER_A);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		player(h, PLAYER_A).togglePower();
+		CableNetworkGameTest.link(h, PLAYER_A, 0, RIGHT, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, RIGHT, 5, MIDDLE, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, RIGHT, 6, TOP, 0, Segment.NO_COLOR);
+		NetworkSnapshot snapshot = NetworkSnapshot.of(network(h).graph(), core(h, TOP)).orElseThrow();
+		h.assertValueEqual(snapshot.devices().stream().filter(node -> node.pos().equals(core(h, TOP)))
+				.map(NetworkSnapshot.Node::mute).toList(), List.of(Mute.LOOP), "the top is muted by the loop");
+		h.succeed();
+	}
+
+	@GameTest
+	public void testerShowsEveryBlockOfATable(GameTestHelper h) {
+		mixer(h, LEFT);
+		mixer(h, MIDDLE);
+		mixer(h, RIGHT);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER_A);
+		CableNetworkGameTest.link(h, PLAYER_A, 0, RIGHT, 0, Segment.NO_COLOR);
+		NetworkSnapshot snapshot = NetworkSnapshot.of(network(h).graph(), core(h, PLAYER_A)).orElseThrow();
+		h.assertTrue(snapshot.devices().stream().anyMatch(node -> node.pos().equals(core(h, LEFT))),
+				"a table block with no cable is shown");
+		h.succeed();
 	}
 
 	@GameTest

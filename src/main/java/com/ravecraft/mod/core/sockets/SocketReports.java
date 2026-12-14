@@ -31,7 +31,8 @@ public final class SocketReports {
 		return switch (device) {
 			case Device.Amplifier amp -> Optional.of(AmpSockets.of(context, amp.settings()));
 			case Device.MediaPlayer _ -> Optional.of(PlayerSockets.of(context));
-			case Device.Mixer _, Device.Speaker _ -> Optional.empty();
+			case Device.Mixer mixer -> Optional.of(MixerSockets.of(context, mixer));
+			case Device.Speaker _ -> Optional.empty();
 		};
 	}
 }

@@ -26,6 +26,11 @@ public final class SocketSpots {
 	private static final double[] AMP_X = {5.5, 1.5, 14.5, 10.5};
 	private static final double AMP_Y = 3.5;
 	private static final double AMP_Z = 15;
+	// A mixer block, by socket: voie 1 L and R, voie 2 L and R, Aux, Master L and R. As on the player, each L sits east of
+	// its R, on the left seen from the front; the Master outputs take the place of voie 2.
+	private static final double[] MIXER_X = {13.5, 10.5, 5.5, 2.5, 11.5, 5.5, 2.5};
+	private static final double[] MIXER_Y = {5.5, 5.5, 5.5, 5.5, 1.5, 5.5, 5.5};
+	private static final double MIXER_Z = 15;
 
 	private static final Map<SpeakerKind, Spots> SPEAKERS = speakers();
 
@@ -56,6 +61,9 @@ public final class SocketSpots {
 	public static Vec of(Device device, DevicePos pos, int socket) {
 		if (device instanceof Device.Amplifier) {
 			return turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
+		}
+		if (device instanceof Device.Mixer) {
+			return turned(device.facing(), pos, MIXER_X[socket], MIXER_Y[socket], MIXER_Z);
 		}
 		Spots spots = device.kind().map(SocketSpots::speaker).orElse(PLAYER);
 		double x = socket == 0 ? spots.x0 : spots.x1;
@@ -110,16 +118,23 @@ public final class SocketSpots {
 	 * @param device the clicked device
 	 * @param pos its block
 	 * @param hit the clicked point
+	 * @param master for a mixer block, whether it is the Master of its table; ignored for any other device
 	 * @return the socket under that point, or nothing when the click is beside them all
 	 */
-	public static OptionalInt aimed(Device device, DevicePos pos, Vec hit) {
-		int nearest = 0;
-		for (int socket = 1; socket < device.sockets(); socket++) {
-			if (of(device, pos, socket).distance(hit) < of(device, pos, nearest).distance(hit)) {
-				nearest = socket;
+	public static OptionalInt aimed(Device device, DevicePos pos, Vec hit, boolean master) {
+		OptionalInt nearest = OptionalInt.empty();
+		for (int socket = 0; socket < device.sockets(); socket++) {
+			boolean closer = nearest.isEmpty() || of(device, pos, socket).distance(hit) < of(device, pos, nearest.getAsInt()).distance(hit);
+			if (closer && exists(device, socket, master)) {
+				nearest = OptionalInt.of(socket);
 			}
 		}
-		return of(device, pos, nearest).distance(hit) > AIM_RADIUS ? OptionalInt.empty() : OptionalInt.of(nearest);
+		return nearest.isPresent() && of(device, pos, nearest.getAsInt()).distance(hit) <= AIM_RADIUS ? nearest : OptionalInt.empty();
+	}
+
+	/** Whether a socket is there to plug into: on a mixer, only the sockets its role gives it. */
+	private static boolean exists(Device device, int socket, boolean master) {
+		return !(device instanceof Device.Mixer mixer) || mixer.model().active(socket, master);
 	}
 
 	/** The sockets of every speaker that has cable sockets. */

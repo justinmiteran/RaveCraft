@@ -70,6 +70,17 @@ public final class CableSystems {
 	}
 
 	/**
+	 * The mixer table a block belongs to.
+	 *
+	 * @param pos the block
+	 * @return its table, or nothing when the block is not a mixer
+	 */
+	public Optional<MixerTables.Table> table(DevicePos pos) {
+		return store.device(pos) instanceof Device.Mixer mixer ? Optional.of(MixerRoutes.tableOf(store, pos, mixer))
+				: Optional.empty();
+	}
+
+	/**
 	 * Every device linked to one, directly or not: by cables, or by being blocks of one mixer table.
 	 *
 	 * @param pos the device

@@ -344,6 +344,7 @@
   "screen.ravecraft.sockets.warning.side_missing": "En stéréo, ce côté ne sort nulle part",
   "screen.ravecraft.sockets.warning.overload": "Surcharge : le son sature",
   "screen.ravecraft.sockets.warning.protected": "Ampli en protection : plus de son",
+  "screen.ravecraft.sockets.warning.loop": "Le signal boucle dans une table : rien ne sonne",
   "screen.ravecraft.sockets.load": "Charge : %s / %s W",
   "screen.ravecraft.sockets.inputs": "Entrées",
   "screen.ravecraft.sockets.outputs": "Sorties",

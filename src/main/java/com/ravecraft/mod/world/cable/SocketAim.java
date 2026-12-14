@@ -40,7 +40,7 @@ final class SocketAim {
 
 	/** The socket of {@code device} that the point {@code hit} lands on, if any. */
 	static OptionalInt aimed(Device device, BlockPos pos, Vec3 hit) {
-		return SocketSpots.aimed(device, CableDevice.pos(pos), new Vec(hit.x, hit.y, hit.z));
+		return SocketSpots.aimed(device, CableDevice.pos(pos), new Vec(hit.x, hit.y, hit.z), false);
 	}
 
 	/** The cable device at {@code pos}, if a cable plugs into that block. */

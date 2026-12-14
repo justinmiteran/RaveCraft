@@ -344,6 +344,7 @@
   "screen.ravecraft.sockets.warning.side_missing": "In stereo, this side goes nowhere",
   "screen.ravecraft.sockets.warning.overload": "Overloaded: the sound clips",
   "screen.ravecraft.sockets.warning.protected": "Amp in protection: no sound",
+  "screen.ravecraft.sockets.warning.loop": "The signal loops through a mixer: nothing sounds",
   "screen.ravecraft.sockets.load": "Load: %s / %s W",
   "screen.ravecraft.sockets.inputs": "Inputs",
   "screen.ravecraft.sockets.outputs": "Outputs",

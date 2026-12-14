@@ -218,6 +218,16 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 		public Device withPowered(boolean on) {
 			return this;
 		}
+
+		/**
+		 * Whether a device beside this block fuses with it into one table: a mixer of the same model facing the same way.
+		 *
+		 * @param other the device, or null for none
+		 * @return true when they fuse
+		 */
+		public boolean joins(Device other) {
+			return other instanceof Mixer mixer && mixer.model == model && mixer.facing == facing;
+		}
 	}
 
 	/**

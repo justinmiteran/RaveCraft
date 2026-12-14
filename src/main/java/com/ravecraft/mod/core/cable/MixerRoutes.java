@@ -18,8 +18,7 @@ final class MixerRoutes {
 	 * @return its table
 	 */
 	static MixerTables.Table tableOf(CableStore store, DevicePos pos, Device.Mixer mixer) {
-		return MixerTables.tableOf(pos, mixer.facing(), at -> store.device(at) instanceof Device.Mixer other
-				&& other.model() == mixer.model() && other.facing() == mixer.facing());
+		return MixerTables.tableOf(pos, mixer.facing(), at -> mixer.joins(store.device(at)));
 	}
 
 	/**

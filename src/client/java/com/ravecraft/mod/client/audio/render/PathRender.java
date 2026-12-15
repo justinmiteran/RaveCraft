@@ -10,6 +10,7 @@ import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -23,9 +24,9 @@ final class PathRender {
 	final RoutedPath path;
 	private final List<Hop> hops;
 	private final HopChain[] chains;
-	private final MixerMeters.Tap[] voieTaps;
+	private final PeakHold[] voieTaps;
 	/** The meter of the output each hop ends on, the Master side or the Aux. */
-	private final MixerMeters.Tap[] outTaps;
+	private final PeakHold[] outTaps;
 	/** Written on the client thread once per tick, read on the audio thread. */
 	private volatile List<HopSettings> settings;
 
@@ -40,8 +41,8 @@ final class PathRender {
 		this.path = path;
 		this.hops = path.hops();
 		this.chains = new HopChain[hops.size()];
-		this.voieTaps = new MixerMeters.Tap[hops.size()];
-		this.outTaps = new MixerMeters.Tap[hops.size()];
+		this.voieTaps = new PeakHold[hops.size()];
+		this.outTaps = new PeakHold[hops.size()];
 		for (int i = 0; i < hops.size(); i++) {
 			Hop hop = hops.get(i);
 			chains[i] = new HopChain(StreamFormat.SAMPLE_RATE);
@@ -81,7 +82,7 @@ final class PathRender {
 
 	/**
 	 * Audio thread: runs {@code samples} through every hop, raising the meters of its voies and adding its peak to
-	 * the sum of the output it ends on, to {@link MixerMeters.Tap#commit() commit} once the output's paths are done.
+	 * the sum of the output it ends on, to {@link PeakHold#commit() commit} once the output's paths are done.
 	 *
 	 * @param samples the stream's channel this path starts from, processed in place
 	 * @param count the samples

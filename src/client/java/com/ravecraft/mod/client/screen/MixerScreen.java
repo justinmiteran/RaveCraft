@@ -144,11 +144,7 @@ public class MixerScreen extends PopupScreen {
 			rebuildWidgets();
 			return;
 		}
-		for (BlockPos block : table.blocks()) {
-			for (int slot = MixerMeters.aux(table.auxes()); slot < table.voies(); slot++) {
-				meters.tap(block, slot).fall(DECAY);
-			}
-		}
+		meters.fall(DECAY);
 	}
 
 	@Override

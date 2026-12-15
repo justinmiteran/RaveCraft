@@ -97,9 +97,9 @@ final class BusStrip {
 		AmpPanel.recessed(graphics, x, y, STRIP_W, half);
 		VoieStrip.centred(graphics, font, "Aux " + (aux + 1), x, y + 3, VoieStrip.GREEN);
 		int fader = half - AUX_FADER_LESS;
-		MixerMeters.Tap tap = view.meters().tap(table.auxBlock(aux), MixerMeters.aux(table.auxSlot(aux)));
+		float peak = view.meters().peak(table.auxBlock(aux), MixerMeters.aux(table.auxSlot(aux)));
 		AmpPanel.meter(graphics, x + METER_X, y + AUX_FADER_Y + fader, fader / PITCH,
-				MeterScale.lit(tap.peak(), fader / PITCH));
+				MeterScale.lit(peak, fader / PITCH));
 		VoieStrip.centred(graphics, font, MixerText.shortDb(table.aux(aux).levelDb()), x, y + half - 11, TEXT);
 	}
 
@@ -126,9 +126,9 @@ final class BusStrip {
 		int bottom = y + MASTER_FADER_Y + fader;
 		MixerMeters meters = view.meters();
 		AmpPanel.meter(graphics, x + LEFT_METER_X, bottom, segments,
-				MeterScale.lit(meters.tap(table.masterBlock(), MixerMeters.MASTER_L).peak(), segments));
+				MeterScale.lit(meters.peak(table.masterBlock(), MixerMeters.MASTER_L), segments));
 		AmpPanel.meter(graphics, x + RIGHT_METER_X, bottom, segments,
-				MeterScale.lit(meters.tap(table.masterBlock(), MixerMeters.MASTER_R).peak(), segments));
+				MeterScale.lit(meters.peak(table.masterBlock(), MixerMeters.MASTER_R), segments));
 		String db = MixerText.shortDb(table.master().levelDb()) + " dB";
 		graphics.text(font, db, x + (MASTER_W - font.width(db) + 1) / 2, y + height - 11, TEXT, false);
 	}

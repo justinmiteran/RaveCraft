@@ -137,9 +137,9 @@ final class VoieStrip {
 	static void front(GuiGraphicsExtractor graphics, Font font, MixerScreen.View view, int voie, int x, int y) {
 		MixerTable table = view.table();
 		MixerLayout layout = view.layout();
-		MixerMeters.Tap tap = view.meters().tap(table.voieBlock(voie), table.voieSlot(voie));
+		float peak = view.meters().peak(table.voieBlock(voie), table.voieSlot(voie));
 		centred(graphics, font, Integer.toString(voie + 1), x, y + 3, COPPER);
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, tap.peak() > SIGNAL ? SpeakerSprites.LED_ON
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, peak > SIGNAL ? SpeakerSprites.LED_ON
 				: SpeakerSprites.LED_OFF, x + STRIP_W - LED - 2, y + 3, LED, LED);
 		centred(graphics, font, "EQ", x, y + MixerLayout.EQ_HEAD, BLUE);
 		centred(graphics, font, "Aux", x, y + layout.auxHead(), GREEN);
@@ -147,7 +147,7 @@ final class VoieStrip {
 		graphics.text(font, MixerText.text("r"), x + STRIP_W - 8, y + layout.balance() + 3, BLUE, false);
 		int segments = layout.faderH() / 3;
 		AmpPanel.meter(graphics, x + METER_X, y + layout.fader() + layout.faderH(), segments,
-				MeterScale.lit(tap.peak(), segments));
+				MeterScale.lit(peak, segments));
 		centred(graphics, font, MixerText.shortDb(table.voie(voie).faderDb()), x, y + layout.db(), TEXT);
 	}
 

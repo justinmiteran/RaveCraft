@@ -6,10 +6,12 @@ import static com.ravecraft.mod.client.screen.MixerLayout.PITCH;
 import static com.ravecraft.mod.client.screen.MixerLayout.SIDE;
 import static com.ravecraft.mod.client.screen.MixerLayout.TOP;
 
+import com.mojang.blaze3d.platform.Window;
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.audio.render.PflSelection;
 import com.ravecraft.mod.client.screen.widget.HorizontalBar;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
+import com.ravecraft.mod.core.ScreenScale;
 import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.List;
@@ -81,20 +83,33 @@ public class MixerScreen extends PopupScreen {
 		if (table == null || !MixerRows.tableBlocks(minecraft.level, pos).equals(table.blocks())) {
 			table = MixerTable.of(minecraft.level, pos);
 		}
+		scale(ScreenScale.fit(playerScale(), minecraft.getWindow().getHeight(), MixerLayout.leastScreenH(table.auxes())));
 		layout = MixerLayout.of(table.auxes(), height);
 		int room = (width - 2 * SIDE - MASTER_W - 2 * GAP) / PITCH;
 		shown = Math.max(1, Math.min(columns(), room));
 		scroll = Math.clamp(scroll, 0, columns() - shown);
 		windowW = 2 * SIDE + shown * PITCH + 2 * GAP + MASTER_W;
-		int windowH = TOP + layout.height() + MixerLayout.BOTTOM;
 		left = (width - windowW) / 2;
-		top = Math.max(0, (height - windowH) / 2);
+		top = Math.max(0, (height - layout.windowH()) / 2);
 		addRenderableWidget(SocketsPopup.button(left + windowW - BUTTON - 3, top + BUTTON_Y, BUTTON,
 				() -> openPopup(new SocketsPopup(this, pos, title, () -> table.rear()))));
 		for (int i = 0; i < shown; i++) {
 			addColumn(scroll + i, columnX(i));
 		}
 		BusStrip.addMaster(this::addRenderableWidget, table, layout, masterX(), top + TOP);
+	}
+
+	/** The interface scale the player's options ask for. */
+	private int playerScale() {
+		return minecraft.getWindow().calculateScale(minecraft.options.guiScale().get(), minecraft.isEnforceUnicode());
+	}
+
+	/** Draws the interface at {@code scale} while the screen is open: a large table is taller than some screens. */
+	private void scale(int scale) {
+		Window window = minecraft.getWindow();
+		window.setGuiScale(scale);
+		width = window.getGuiScaledWidth();
+		height = window.getGuiScaledHeight();
 	}
 
 	/** Adds the controls of a column: a voie's strip, or up to two Aux. */
@@ -156,6 +171,7 @@ public class MixerScreen extends PopupScreen {
 			table.flush();
 		}
 		pfl.clear();
+		scale(playerScale());
 		super.removed();
 	}
 
@@ -180,7 +196,7 @@ public class MixerScreen extends PopupScreen {
 			return;
 		}
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.WINDOW, left, top, windowW,
-				TOP + layout.height() + MixerLayout.BOTTOM);
+				layout.windowH());
 		for (int i = 0; i < shown; i++) {
 			if (scroll + i < table.voies()) {
 				VoieStrip.back(graphics, layout, columnX(i), top + TOP);

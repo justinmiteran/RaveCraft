@@ -29,7 +29,7 @@ Depuis l'écran de l'ampli ou du lecteur, un bouton « Prises » ouvre une popup
 
 Fenêtre grise du lecteur (`speaker/window`), 240 × 150, titrée « Prises : <nom du bloc> ». En haut à droite, un badge cuivre donne le réglage du bloc : `Stéréo`, `Parallèle` ou `Bridgé` pour l'ampli, `Stéréo` ou `Mono` pour le lecteur. Un bandeau sombre en creux occupe le centre ; un bouton vanilla « OK » ferme la popup (Échap aussi).
 
-**Prises.** Au milieu du bandeau, sans plaque (charte des prises, spec [2026-12-14-mixing-console-design.md](2026-12-14-mixing-console-design.md) §3.6). Les prises sont des carrés 9 × 9 au contour orange (A, G) ou bleu (B, D), le trou sombre ; un trait souligne les sorties, en cuivre (vert pour l'Aux d'une table). « Entrées » est écrit à gauche des prises, « Sorties » à droite. Ampli : 2 entrées et 2 sorties. Lecteur : 2 sorties.
+**Plaque.** Au milieu du bandeau, un rectangle gris plat (70, 70, 76) éclairé en haut à gauche. Les prises y sont des carrés 9 × 9 au contour orange (A, G) ou bleu (B, D), le trou sombre ; un trait cuivre souligne les sorties de l'ampli. « Entrées » est écrit à gauche de la plaque, « Sorties » à droite. Ampli : 2 entrées et 2 sorties. Lecteur : 2 sorties.
 
 **Une étiquette par prise.** Entrées à gauche, sorties à droite ; prise A ou G en haut, B ou D en bas (le lecteur n'a que la rangée du haut). Une étiquette contient :
 

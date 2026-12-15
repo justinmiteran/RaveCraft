@@ -1,6 +1,5 @@
 package com.ravecraft.mod.client.screen;
 
-import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.cable.NetworkPalette;
 import com.ravecraft.mod.core.cable.SocketSpots;
 import java.util.stream.IntStream;
@@ -94,11 +93,6 @@ enum SocketRear {
 	/** Whether a socket is a mixer's Aux output. */
 	private boolean aux(int socket) {
 		return this == MIXER && socket == MIXER_INPUTS;
-	}
-
-	/** The line under an output, in the colour of what leaves there, as on the block: green for an Aux, else copper. */
-	int outputColor(int socket) {
-		return aux(socket) ? VoieStrip.GREEN : SpeakerSprites.COPPER;
 	}
 
 	/** A jack's ring and a label's name colour: orange for A and left, blue for B and right, green for an Aux. */

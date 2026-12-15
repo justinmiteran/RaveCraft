@@ -101,7 +101,7 @@ La même partout où un câble se branche. Les prises du lecteur, des amplis et 
 | Trait dessous | Sortie ; sans trait, c'est une entrée |
 | Couleur du trait | Cuivre : sortie principale (lecteur, ampli, Master) ; vert : Aux ; turquoise : Matrice |
 
-Les deux prises d'une paire stéréo de table se touchent. Les **enceintes** gardent leur plaque acier et leur ligne de cuivre entre les deux prises : on branche sur l'une ou l'autre. La popup « Prises » suit la même charte, l'anneau de la prise remplaçant le point (vert pour l'Aux).
+Les deux prises d'une paire stéréo de table se touchent. Les **enceintes** gardent leur plaque acier et leur ligne de cuivre entre les deux prises : on branche sur l'une ou l'autre. La popup « Prises » garde ses plaques, plus lisibles à plat : acier pour les entrées, bord cuivre pour les sorties principales, bord vert pour l'Aux, bord turquoise pour la Matrice.
 
 ## 4. Les réglages
 

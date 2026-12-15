@@ -130,8 +130,7 @@ class MixPathsTest {
 		assertEquals(2, paths().get(at(4)).getFirst().hops().size());
 	}
 
-	/** Four two-block tables in a row, each output of one feeding a voie of the next: 27 paths reach the last Master. */
-	/** Four chained tables, each feeding the next by both Masters and its Aux: more than 16 paths reach x=4. */
+	/** Four two-block tables in a row, each output of one feeding a voie of the next: 27 paths reach {@code speaker}. */
 	private void manyPathsTo(int speaker) {
 		player(0);
 		for (int base = 100; base <= 130; base += 10) {

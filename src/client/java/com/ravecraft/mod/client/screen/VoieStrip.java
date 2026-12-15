@@ -2,7 +2,6 @@ package com.ravecraft.mod.client.screen;
 
 import static com.ravecraft.mod.client.screen.MixerLayout.STRIP_W;
 
-import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.MixerKnob;

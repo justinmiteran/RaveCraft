@@ -38,11 +38,11 @@ public final class MixerCodecs {
 			Codec.INT.optionalFieldOf("level", MasterSettings.DEFAULT.levelDb()).forGetter(MasterSettings::levelDb))
 			.apply(i, MasterSettings::new));
 
-	/** The settings of a mixer block, as saved in the block and its item. */
 	/** Where a mixer block sat when its sends were last numbered. */
 	public static final Codec<AuxSeats.Seat> SEAT = RecordCodecBuilder.create(i -> i.group(
 			CableCodecs.POS.fieldOf("master").forGetter(AuxSeats.Seat::master),
 			Codec.INT.fieldOf("index").forGetter(AuxSeats.Seat::index)).apply(i, AuxSeats.Seat::new));
+	/** The settings of a mixer block, as saved in the block and its item. */
 	public static final Codec<MixerSettings> SETTINGS = RecordCodecBuilder.create(i -> i.group(
 			VOIE.listOf().optionalFieldOf("voies", MixerSettings.DEFAULT.voies()).forGetter(MixerSettings::voies),
 			AUX.listOf().optionalFieldOf("auxes", MixerSettings.DEFAULT.auxes()).forGetter(MixerSettings::auxes),

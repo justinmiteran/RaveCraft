@@ -9,6 +9,7 @@ import static com.ravecraft.mod.client.screen.MixerLayout.TOP;
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.controls.Wheel;
+import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -29,8 +30,6 @@ public class MixerScreen extends PopupScreen {
 	private static final int BAR_H = 3;
 	private static final int BAR_TRACK = 0xFF2A2A30;
 	private static final int BAR_THUMB = 0xFFAFAFB6;
-	/** What a meter keeps of its peak from one tick to the next. */
-	private static final float DECAY = 0.7f;
 
 	private final BlockPos pos;
 	private final MixerMeters meters;
@@ -144,7 +143,7 @@ public class MixerScreen extends PopupScreen {
 			rebuildWidgets();
 			return;
 		}
-		meters.fall(DECAY);
+		meters.fall(MeterScale.DECAY);
 	}
 
 	@Override

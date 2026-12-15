@@ -189,7 +189,7 @@ final class RenderSession {
 			output.fadeInMs = RenderOutput.CROSSFADE_MS;
 		}
 		output.channel = group.group().channel();
-		output.paths.tell(group.group().paths());
+		output.paths.tell(group.group());
 	}
 
 	/**

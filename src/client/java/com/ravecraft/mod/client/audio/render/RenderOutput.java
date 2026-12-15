@@ -78,6 +78,8 @@ final class RenderOutput {
 	volatile double heardGain;
 	/** Written on the audio thread each step: whether this output holds a sound source (for the debug screen). */
 	volatile boolean sounding;
+	/** Written on the audio thread: the peak of its last block queued, before its amplifier (for the amplifier's meter). */
+	private volatile float peak;
 	/** Client thread only: {@code heardGain} as the scheduler read it before sorting, stable during the sort. */
 	double sortGain;
 
@@ -223,6 +225,11 @@ final class RenderOutput {
 		configure();
 	}
 
+	/** The peak of the signal it plays now, before its amplifier; 0 while it holds no sound source. */
+	float level() {
+		return sounding ? peak : 0;
+	}
+
 	/**
 	 * Audio thread: one block of this output's channel, taken from the bus, through the equalizer, the soft clip of
 	 * its amplifier, the filter of the listener's direction and the occlusion low-pass at {@code highLoss}, then the
@@ -236,6 +243,7 @@ final class RenderOutput {
 	 * @param fluid the chorus, or null
 	 */
 	void block(float[] scratch, int samples, ByteBuffer out, double highLoss, @Nullable FluidReverb fluid) {
+		peak = PathRender.peak(scratch, samples);
 		if (eq != null) {
 			eq.process(scratch, samples);
 		}

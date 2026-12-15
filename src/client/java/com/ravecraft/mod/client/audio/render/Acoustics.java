@@ -10,6 +10,7 @@ public final class Acoustics {
 	private final SoundViewSnapshots snapshots = new SoundViewSnapshots();
 	private final MixerMeters meters = new MixerMeters();
 	private final AcousticRenderer renderer = new AcousticRenderer(radiation, meters);
+	private final AmpLevels ampLevels = new AmpLevels(renderer);
 	private final OcclusionScheduler occlusion = new OcclusionScheduler(this);
 	private final ReverbScheduler reverb = new ReverbScheduler(this);
 	private final AcousticDebugInfo debugInfo = new AcousticDebugInfo(this);
@@ -53,6 +54,15 @@ public final class Acoustics {
 	 */
 	public AcousticRenderer renderer() {
 		return renderer;
+	}
+
+	/**
+	 * The levels the amplifiers' meters follow.
+	 *
+	 * @return the levels
+	 */
+	public AmpLevels ampLevels() {
+		return ampLevels;
 	}
 
 	/**

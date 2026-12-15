@@ -118,7 +118,8 @@ final class PathRender {
 		}
 	}
 
-	private static float peak(float[] samples, int count) {
+	/** The loudest amplitude of the first {@code count} samples. */
+	static float peak(float[] samples, int count) {
 		float peak = 0;
 		for (int i = 0; i < count; i++) {
 			peak = Math.max(peak, Math.abs(samples[i]));

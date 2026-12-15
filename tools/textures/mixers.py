@@ -89,7 +89,7 @@ def side(west):
         z = u + 0.5 if west else 15.5 - u
         for v in range(H):
             y = H - v - 0.5
-            if z < 15 and y - 0.5 >= 2 + SLOPE * z:  # pixels reaching into the panel stay: its edge hides the steps
+            if z < 14 and y - 0.5 >= 2 + SLOPE * z:  # pixels reaching into the panel stay: its edge hides the steps
                 continue
             c = RUBBER[0] if y < 1 else RUBBER[2] if grain.random() < 0.12 else RUBBER[1]
             i.putpixel((u, v), (*c, 255))
@@ -114,7 +114,8 @@ def block(master):
     body = lambda w, h: rubber(w, h, 3)
     m.cube([0.05, 0, 0], [15.95, H, 16], body, only=("north", "east", "west", "down", "south"),
            north=front_face(), east=side(False), west=side(True), south=back_face(master))
-    m.cube([0.05, H - 1, 15], [15.95, H, 16], body, only=("up",))  # the top of the back wall
+    # The top of the back wall, from just under the tilted panel's rear edge: any further back leaves a slit.
+    m.cube([0.05, H - 1, 14.4], [15.95, H, 16], body, only=("up",))
     controls(m, master)
     return m
 

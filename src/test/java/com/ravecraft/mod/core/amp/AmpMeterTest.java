@@ -36,7 +36,18 @@ class AmpMeterTest {
 
 	@Test
 	void aClippingChannelLightsTheRedEvenAtLowGain() {
-		assertEquals(SEGMENTS, lit(load(401), -30, 0.75));
+		assertEquals(SEGMENTS, lit(load(800), -30, 0.75));
+	}
+
+	@Test
+	void anOverloadedChannelLeavesTheRedWhenTheMusicIsQuiet() {
+		assertTrue(lit(load(800), 0, 0.25) < RED_FROM);
+	}
+
+	@Test
+	void aSilentPassageLightsOneSegment() {
+		assertEquals(1, lit(load(400), 0, 0));
+		assertEquals(1, lit(load(800), 0, 0));
 	}
 
 	@Test

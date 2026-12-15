@@ -1,6 +1,9 @@
 package com.ravecraft.mod.client.audio.render;
 
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.RoutedPath;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,6 +16,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 // shortcut: going from no path to some (a table plugged in or out) still jumps between the plain channel and the
 // faded paths; fade the channel too if that click is heard
 final class OutputPaths {
+	/** Client thread: the speakers last told. */
+	private List<SpeakerPlace> speakers = List.of();
 	/** Client thread: the paths last told, and those the renders were built for. */
 	private List<RoutedPath> told = List.of();
 	private List<RoutedPath> built = List.of();
@@ -20,12 +25,23 @@ final class OutputPaths {
 	private volatile List<PathRender> renders = List.of();
 
 	/**
-	 * Client thread: the paths the server told for this output.
+	 * Client thread: the speakers the server told for this output, and their paths.
 	 *
-	 * @param paths its paths, empty when it crosses no table
+	 * @param group its speakers, which share the same paths, none when they cross no table
 	 */
-	void tell(List<RoutedPath> paths) {
-		told = List.copyOf(paths);
+	void tell(Group group) {
+		speakers = group.members();
+		told = List.copyOf(group.paths());
+	}
+
+	/**
+	 * Client thread: whether the output plays a speaker.
+	 *
+	 * @param speaker the speaker's block
+	 * @return whether it is one of the speakers last told
+	 */
+	boolean feed(DevicePos speaker) {
+		return speakers.stream().anyMatch(place -> place.pos().equals(speaker));
 	}
 
 	/**

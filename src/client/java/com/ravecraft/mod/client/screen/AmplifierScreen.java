@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
+import com.ravecraft.mod.client.audio.render.AmpLevels;
 import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.IconButton;
@@ -12,6 +13,7 @@ import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
 import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.AmplifierSettingsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -59,6 +61,9 @@ public class AmplifierScreen extends PopupScreen {
 	private static final int MODE_NAME_Y = 104;
 
 	private final BlockPos pos;
+	private final AmpLevels music;
+	/** What each channel's meter shows of the music: its last peak, falling each tick. */
+	private final float[] levels = new float[2];
 	private AmpSettings settings;
 	private IconButton power;
 	private final AmpFader[] faders = new AmpFader[2];
@@ -70,10 +75,12 @@ public class AmplifierScreen extends PopupScreen {
 	 *
 	 * @param pos the amplifier
 	 * @param title the title
+	 * @param music the levels the meters follow
 	 */
-	public AmplifierScreen(BlockPos pos, Component title) {
+	public AmplifierScreen(BlockPos pos, Component title, AmpLevels music) {
 		super(title);
 		this.pos = pos;
+		this.music = music;
 		this.settings = Minecraft.getInstance().level != null
 				&& Minecraft.getInstance().level.getBlockEntity(pos) instanceof AmplifierBlockEntity amp
 				? amp.settings() : AmpSettings.DEFAULT;
@@ -98,6 +105,20 @@ public class AmplifierScreen extends PopupScreen {
 		addRenderableWidget(new ModeSwitch(left + COLUMN_X + (COLUMN_W - ModeSwitch.WIDTH) / 2, top + SWITCH_Y + 3,
 				settings.mode(), mode -> text("mode." + mode.id()), mode -> text("mode." + mode.id() + ".tooltip"),
 				mode -> send(settings.withMode(mode))));
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		for (int channel = 0; channel < levels.length; channel++) {
+			levels[channel] = Math.max(levels[channel] * MeterScale.DECAY, level(channel));
+		}
+	}
+
+	/** The level of the music a channel amplifies, read on the first speaker of its chain. */
+	private float level(int channel) {
+		return minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof AmplifierBlockEntity amp
+				? amp.fedBy(channel).map(music::level).orElse(0f) : 0;
 	}
 
 	private void togglePower() {
@@ -184,7 +205,7 @@ public class AmplifierScreen extends PopupScreen {
 		for (int channel = 0; channel < 2; channel++) {
 			int gain = channel == 0 ? settings.gainA() : settings.gainB();
 			AmpPanel.channel(graphics, font, left + STRIP_X + channel * AmpPanel.CHANNEL_W, top + STRIP_Y,
-					new AmpPanel.Strip(channel, fed(channel), gain, gainText(gain), load(channel)));
+					new AmpPanel.Strip(channel, fed(channel), gain, gainText(gain), load(channel), levels[channel]));
 		}
 		gauges(graphics, mouseX, mouseY);
 		AmpPanel.routing(graphics, font, left + COLUMN_X + (COLUMN_W - AmpPanel.ROUTING_W) / 2, top + ROUTING_Y + 3,

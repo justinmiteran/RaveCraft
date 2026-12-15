@@ -26,7 +26,8 @@ public record LocalClientSide(SessionParts session) implements ClientSide {
 
 	@Override
 	public AmplifierScreens amplifierScreens() {
-		return (pos, title) -> Minecraft.getInstance().gui.setScreen(new AmplifierScreen(pos, title));
+		return (pos, title) -> Minecraft.getInstance().gui.setScreen(new AmplifierScreen(pos, title,
+				ClientParts.of(Minecraft.getInstance()).acoustics().ampLevels()));
 	}
 
 	@Override

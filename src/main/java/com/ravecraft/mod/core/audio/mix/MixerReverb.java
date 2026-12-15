@@ -8,6 +8,8 @@ import com.ravecraft.mod.core.mixer.ReverbType;
  * switching the reverb's type never allocates. Not thread-safe: one per side of a path.
  */
 public final class MixerReverb {
+	/** Below this a sample is silence, far under 16-bit resolution (3e-5). */
+	private static final float SILENT = 1e-20f;
 	private static final double TUNED_RATE = 44_100;
 	private static final int[] COMBS = {1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617};
 	private static final int[] ALLPASSES = {556, 441, 341, 225};
@@ -87,6 +89,14 @@ public final class MixerReverb {
 		}
 	}
 
+	/**
+	 * {@code value}, or 0 once it is too small to hear: a fading tail would otherwise settle on subnormal floats,
+	 * which never reach 0 and which the CPU computes many times slower.
+	 */
+	private static float flush(float value) {
+		return Math.abs(value) < SILENT ? 0f : value;
+	}
+
 	/** A feedback comb whose loop is low-passed: the tail darkens as it fades. */
 	private static final class Comb {
 		private final float[] buffer;
@@ -99,8 +109,8 @@ public final class MixerReverb {
 
 		float next(float x, float feedback, float damping) {
 			float y = buffer[at];
-			store = y * (1 - damping) + store * damping;
-			buffer[at] = x + store * feedback;
+			store = flush(y * (1 - damping) + store * damping);
+			buffer[at] = flush(x + store * feedback);
 			at = (at + 1) % buffer.length;
 			return y;
 		}
@@ -117,7 +127,7 @@ public final class MixerReverb {
 
 		float next(float x) {
 			float delayed = buffer[at];
-			buffer[at] = x + delayed * ALLPASS_FEEDBACK;
+			buffer[at] = flush(x + delayed * ALLPASS_FEEDBACK);
 			at = (at + 1) % buffer.length;
 			return delayed - x;
 		}

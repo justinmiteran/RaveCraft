@@ -57,6 +57,15 @@ class MixerReverbTest {
 		assertEquals(0, peak(run(new float[RATE], ReverbType.HALL, false), 0));
 	}
 
+	/** A tail must reach true silence, not linger in subnormal floats, which the CPU computes very slowly. */
+	@Test
+	void aTailFadesToExactZero() {
+		float[] out = run(impulse(10), ReverbType.HALL, false);
+		for (int i = out.length - RATE; i < out.length; i++) {
+			assertEquals(0f, out[i], "sample " + i);
+		}
+	}
+
 	@Test
 	void anImpulseRingsThenDies() {
 		float[] out = run(impulse(7), ReverbType.HALL, false);

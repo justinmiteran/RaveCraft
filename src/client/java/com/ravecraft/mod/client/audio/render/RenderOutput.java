@@ -83,6 +83,8 @@ final class RenderOutput {
 	volatile double heardGain;
 	/** Written on the audio thread each step: what part of that sound is its own session's, behind a shared table. */
 	volatile double share = 1;
+	/** Written on the audio thread each step: the volume its speakers play at, all the players of its table together. */
+	volatile double playedVolume;
 	/** Written on the audio thread: the output of another session whose voice plays the same speakers, if any. */
 	volatile @Nullable RenderOutput carrier;
 	/** Written on the audio thread each step: whether this output holds a sound source (for the debug screen). */
@@ -226,6 +228,14 @@ final class RenderOutput {
 
 	private static double square(double d) {
 		return d * d;
+	}
+
+	/**
+	 * The volume its sound is traced at: its own, or the one its speakers play at when a louder player shares them.
+	 * A player turned down must not mute the others, whose sound may come from its output.
+	 */
+	double tracedVolume() {
+		return Math.max(powered ? volume : 0, playedVolume);
 	}
 
 	/** Client thread: silent, where it is. */

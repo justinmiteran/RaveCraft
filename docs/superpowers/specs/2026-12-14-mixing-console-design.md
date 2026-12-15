@@ -159,11 +159,13 @@ Aujourd'hui, chaque lecteur est une session de rendu, avec une source sonore par
 **Depuis `refactor/table-bus`**, les bus sont partagés : les flux qui arrivent sur une même sortie de table sont additionnés sur le fil audio, et chaque groupe d'enceintes branché sur une table joue une seule source, quel que soit le nombre de lecteurs. Un lecteur seul sur une table garde le même son, sauf le point 3 pendant un branchement. Petites différences acceptées :
 
 1. Un morceau qui démarre alors qu'un autre joue déjà sur la table s'entend jusqu'à 0,4 s plus tard (la profondeur de la file de son).
-2. Brancher un câble qui réunit deux systèmes déjà en lecture relance l'un des deux, avec un fondu de 20 ms.
+2. Brancher un câble qui réunit deux systèmes déjà en lecture relance l'un des deux : jusqu'à 0,4 s de silence, puis un fondu de 20 ms. La réverbération en cours de celui-là est perdue.
 3. Un groupe d'enceintes branché sur une table déjà en lecture s'entend jusqu'à 0,4 s plus tard.
 4. Un ampli en surcharge sature la somme, et non plus chaque morceau à part.
 5. Deux lecteurs à des volumes différents sur les mêmes enceintes : le plus faible garde la portée du plus fort, et un changement de volume met jusqu'à 0,4 s à s'entendre.
 6. Les vumètres de la table montrent la vraie somme, volume du lecteur compris, même pour un lecteur seul : un lecteur à 50 % se lit 6 dB plus bas qu'avant. Le PFL garde son niveau.
+7. Un lecteur arrêté d'un coup s'entend encore jusqu'à 0,4 s si un autre joue sur les mêmes enceintes : son morceau est déjà dans la file commune.
+8. Tout près d'un système puissant, le volume entendu est plafonné. Deux lecteurs à 100 % et 50 % pouvaient y sonner aussi fort l'un que l'autre ; maintenant le second reste 6 dB plus bas, et remonte quand le premier s'arrête.
 
 Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette PR ne change rien à ce qu'on entend, et ses tests le vérifient. Elle rend exacts ce qui agit sur une somme (limiteurs, saturation d'ampli, effets), réduit le nombre de sources sonores (une par groupe d'enceintes et non plus une par lecteur et par groupe), et donne le vrai signal aux vumètres.
 

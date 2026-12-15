@@ -7,8 +7,8 @@ import java.util.List;
 
 /**
  * What one speaker group plays: the sum of the signals that reach it, its last {@link BlockRing#SIZE} blocks kept.
- * The streams enter the tables at their player's level, so each block is divided by the loudest one: the group's
- * source plays the block at that level. A signal that comes or goes fades over one block.
+ * The streams enter the tables at their player's level, so each block is divided by the loudest one, which moves
+ * across the block without a step: the group's source plays it at that level. A signal that comes or goes fades over one block.
  */
 final class SinkRender {
 	/** Below this level every player is silent. */
@@ -22,12 +22,14 @@ final class SinkRender {
 	private final float[][] blocks;
 	/** The number of the block each place holds, -1 for none. */
 	private final long[] numbers = new long[BlockRing.SIZE];
-	/** What each block was divided by. */
+	/** What the first and the last sample of each block were divided by. */
+	private final double[] froms = new double[BlockRing.SIZE];
 	private final double[] levels = new double[BlockRing.SIZE];
 	private final List<Entry> entries = new ArrayList<>();
 	private final float[] scratch;
 	private int[] sessions = {};
-	private double level;
+	/** The level at the end of the last block, negative before the first one. */
+	private double level = -1;
 	private boolean wired;
 
 	/**
@@ -71,6 +73,7 @@ final class SinkRender {
 			System.arraycopy(other.blocks[i], 0, blocks[i], 0, blocks[i].length);
 		}
 		System.arraycopy(other.numbers, 0, numbers, 0, numbers.length);
+		System.arraycopy(other.froms, 0, froms, 0, froms.length);
 		System.arraycopy(other.levels, 0, levels, 0, levels.length);
 		level = other.level;
 	}
@@ -104,12 +107,14 @@ final class SinkRender {
 		for (int session : sessions) {
 			loudest = Math.max(loudest, input.level(session));
 		}
+		loudest = Math.max(0, loudest);
+		froms[place] = level < 0 ? loudest : level;
 		level = loudest;
 		numbers[place] = block;
 		levels[place] = level;
-		double gain = level < SILENT ? 0 : 1 / level;
 		for (int i = 0; i < sum.length; i++) {
-			sum[i] = (float) (sum[i] * gain);
+			double by = levelAt(place, i);
+			sum[i] = by < SILENT ? 0 : (float) (sum[i] / by);
 		}
 	}
 
@@ -123,10 +128,15 @@ final class SinkRender {
 		}
 	}
 
-	/** What a block was divided by, or the last one when it is not kept. */
-	double level(long block) {
+	/** What a sample of a block was divided by, or the last level when the block is not kept. */
+	double level(long block, int sample) {
 		int place = Math.floorMod(block, BlockRing.SIZE);
-		return numbers[place] == block ? levels[place] : level;
+		return numbers[place] == block ? levelAt(place, sample) : Math.max(0, level);
+	}
+
+	private double levelAt(int place, int sample) {
+		double across = (double) sample / Math.max(1, scratch.length - 1);
+		return froms[place] + (levels[place] - froms[place]) * across;
 	}
 
 	/** How many streams it plays. */

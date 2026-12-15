@@ -224,13 +224,12 @@ class TableMixTest {
 			rig.levels.put(2, levels[block][1]);
 			rig.feedStreams(1, 2);
 			float[] played = rig.play(block);
-			float level = (float) rig.mix.level(ROOM, block);
 			for (int i = 0; i < N; i++) {
-				played[i] *= level;
+				played[i] *= (float) rig.mix.level(ROOM, block, i);
 			}
 			assertArrayEquals(rig.airSum(feeds), played, CLOSE, "block " + block);
 		}
-		assertEquals(3, rig.mix.level(ROOM, 2), 1e-9);
+		assertEquals(3, rig.mix.level(ROOM, 2, N - 1), 1e-9);
 		assertEquals(2, rig.mix.streams(ROOM));
 	}
 
@@ -242,7 +241,37 @@ class TableMixTest {
 		rig.levels.put(1, 0.01);
 		rig.feedStreams(1);
 		rig.play(1);
-		assertEquals(0.7, rig.mix.level(ROOM, 1), 1e-9);
+		assertEquals(0.7, rig.mix.level(ROOM, 1, N - 1), 1e-9);
+	}
+
+	@Test
+	void aLouderPlayerThatJoinsOrLeavesMakesNoStep() {
+		rig.constant.put(1, 0.25f);
+		rig.constant.put(2, 0f);
+		rig.mix.wire(Map.of(ROOM, List.of(feed(1, master(T1, 0)), feed(2, master(T1, 1)))));
+		double[] louder = {1, 1, 2, 2, 1, 1, 1};
+		float last = 0;
+		for (int block = 0; block < louder.length; block++) {
+			rig.levels.put(2, louder[block]);
+			rig.feedStreams(1, 2);
+			float[] played = rig.play(block);
+			if (block > 1) {
+				assertEquals(last, played[0], CLOSE, "block " + block);
+			}
+			last = played[N - 1];
+		}
+	}
+
+	@Test
+	void theLevelGoesOnIntoTheNextBlock() {
+		rig.mix.wire(Map.of(ROOM, List.of(feed(1, master(T1, 0)))));
+		for (int block = 0; block < 2; block++) {
+			rig.levels.put(1, block + 1.0);
+			rig.feedStreams(1);
+			rig.play(block);
+		}
+		assertEquals(1, rig.mix.level(ROOM, 0, 0), 1e-9);
+		assertEquals(rig.mix.level(ROOM, 1, 5), rig.mix.level(ROOM, 0, N + 5), 1e-9);
 	}
 
 	@Test

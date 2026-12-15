@@ -196,14 +196,15 @@ public final class TableMix<K> {
 	}
 
 	/**
-	 * The level the source of a speaker group must play a block at.
+	 * The level the source of a speaker group must play a sample at.
 	 *
 	 * @param sink the group
 	 * @param block the number of the block being played
+	 * @param sample the sample being played, from the start of that block; it may lie in the next ones
 	 * @return the level, in units of the mix; the last one when the block is not kept
 	 */
-	public double level(K sink, long block) {
-		return sinks.get(sink).level(block);
+	public double level(K sink, long block, int sample) {
+		return sinks.get(sink).level(block + sample / blockSamples, sample % blockSamples);
 	}
 
 	/**

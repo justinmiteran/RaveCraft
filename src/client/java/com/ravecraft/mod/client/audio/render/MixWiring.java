@@ -63,7 +63,9 @@ final class MixWiring {
 			return;
 		}
 		boolean stays = onTable.get(carrier.key) == carrier;
-		if (!stays || carrier.leaving && !twin.leaving) {
+		if (OutputTwins.takesOver(twin.leaving, stays, carrier.leaving, carrier.gone)) {
+			// A twin that fades out too goes on from where the carrier was.
+			twin.leave = twin.leaving ? carrier.leave : 1;
 			pool.hand(carrier, twin);
 		}
 	}

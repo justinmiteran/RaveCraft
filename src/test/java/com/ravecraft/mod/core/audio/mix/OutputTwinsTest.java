@@ -1,6 +1,8 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.audio.mix.OutputTwins.Output;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
@@ -63,5 +65,22 @@ class OutputTwinsTest {
 				output(third, ROOM, false, false));
 		assertEquals(List.of(List.of(SECOND, FIRST, third)), OutputTwins.of(both));
 		assertEquals(List.of(List.of(FIRST, third)), OutputTwins.of(List.of(both.getFirst(), both.getLast())));
+	}
+
+	@Test
+	void theSourceOfACarrierThatWentAwayIsTaken() {
+		assertTrue(OutputTwins.takesOver(false, false, false, false));
+		assertTrue(OutputTwins.takesOver(false, true, true, false));
+		assertFalse(OutputTwins.takesOver(false, true, false, false));
+	}
+
+	@Test
+	void twinsThatFadeOutTogetherKeepTheirCarrier() {
+		assertFalse(OutputTwins.takesOver(true, true, true, false));
+	}
+
+	@Test
+	void aTwinFadingOutNeverRevivesACarrierAlreadySilent() {
+		assertFalse(OutputTwins.takesOver(true, false, true, true));
 	}
 }

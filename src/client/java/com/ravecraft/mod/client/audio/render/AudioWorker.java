@@ -211,6 +211,7 @@ final class AudioWorker extends Thread {
 		double distance = output.nearest(ear.x, ear.y, ear.z);
 		RenderMix mix = Objects.requireNonNull(output.mix);
 		double volume = mix.volume(output);
+		output.playedVolume = volume;
 		output.share = mix.share(output);
 		BandGains heard = output.axis.heard(radiation.pattern(output.kind, output.shape), dx, dy, dz);
 		BandGains bands = Propagation.bandGains(settings, output.profile, volume, output.count, distance, heard);

@@ -71,4 +71,20 @@ public final class OutputTwins {
 		all.addAll(alone);
 		return List.copyOf(all);
 	}
+
+	/**
+	 * Whether an output takes over the voice of its carrier: the carrier went away, or fades out without it. Twins
+	 * that fade out together keep their carrier, and a carrier that already faded out is not heard again.
+	 *
+	 * @param leaving whether the output fades out
+	 * @param carrierStays whether the carrier is still an output of the mix
+	 * @param carrierLeaving whether the carrier fades out
+	 * @param carrierGone whether the carrier faded out
+	 * @return whether the voice changes hands
+	 */
+	public static boolean takesOver(boolean leaving, boolean carrierStays, boolean carrierLeaving,
+			boolean carrierGone) {
+		boolean silent = leaving && carrierGone;
+		return !silent && (!carrierStays || carrierLeaving && !leaving);
+	}
 }

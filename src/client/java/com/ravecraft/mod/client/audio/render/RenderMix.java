@@ -146,7 +146,7 @@ final class RenderMix {
 	// --- levels ---
 
 	/**
-	 * The volume the source of {@code output} plays at. On a table with several players, it is the one its block being
+	 * The volume the source of {@code output} plays at. On a table with several players, it is the one the sample being
 	 * heard was divided by.
 	 */
 	double volume(RenderOutput output) {
@@ -155,7 +155,14 @@ final class RenderMix {
 		if (!sessions.shared() || !voice.onTable()) {
 			return output.powered ? output.volume : 0;
 		}
-		return playing.ampGain * (voice.sounds() ? sessions.unit() * tables.level(voice, heard(voice)) : voice.loudest());
+		return playing.ampGain * (voice.sounds() ? soundingLevel(voice, voice.source) : voice.loudest());
+	}
+
+	/** The volume of the sample that {@code source} plays now for {@code voice}. */
+	private double soundingLevel(OutputVoice voice, AlSource source) {
+		// In this order: the offset counts from the first block still queued.
+		long block = heard(voice);
+		return sessions.unit() * tables.level(voice, block, source.sampleOffset());
 	}
 
 	/** What part of the sound of {@code output} is its own session's, from 0 to 1: its level over the loudest one. */

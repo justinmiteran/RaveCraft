@@ -26,6 +26,10 @@ final class PathRender {
 	private final List<Hop> hops;
 	private final HopChain[] chains;
 	private final GainRamp[] ramps;
+	/** Set on the client thread once the path is gone: the next block fades it out. */
+	volatile boolean leaving;
+	/** Set on the audio thread once a leaving path has faded out: the next read drops it. */
+	volatile boolean done;
 	private final PeakHold[] voieTaps;
 	/** The meter of the output each hop ends on, the Master side or the Aux. */
 	private final PeakHold[] outTaps;
@@ -87,19 +91,21 @@ final class PathRender {
 	/**
 	 * Audio thread: runs {@code samples} through every hop, raising the meter of each voie with its signal after its
 	 * fader, and adding the path's peak to the sum of the output it ends on, to {@link PeakHold#commit() commit} once
-	 * the output's paths are done.
+	 * the output's paths are done. A leaving path fades to silence over the block, then is done.
 	 *
 	 * @param samples the stream's channel this path starts from, processed in place
 	 * @param count the samples
 	 */
 	void process(float[] samples, int count) {
 		List<HopSettings> now = settings;
+		boolean out = leaving;
 		for (int i = 0; i < chains.length; i++) {
 			HopSettings hop = now.get(i);
 			chains[i].filter(samples, count, hop.voie());
 			voieTaps[i].raise((float) (peak(samples, count) * HopGain.fader(hop.voie())));
-			ramps[i].apply(samples, count, HopGain.of(hop.voie(), hops.get(i), hop.aux(), hop.master()));
+			ramps[i].apply(samples, count, out ? 0 : HopGain.of(hop.voie(), hops.get(i), hop.aux(), hop.master()));
 		}
+		done = out;
 		if (outTaps.length > 0) {
 			outTaps[outTaps.length - 1].add(peak(samples, count));
 		}

@@ -1,13 +1,17 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.cable.RoutedPath;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
  * The ways the stream reaches one output through mixer tables: told by the server, built into {@link PathRender}s
- * on the client thread only when they change, so that their filters keep their state, and played by the audio thread.
+ * on the client thread only when they change, and played by the audio thread. A path told again keeps its render,
+ * filters and ramps included; a new one fades in over its first block, and one gone fades out over its last.
  */
+// shortcut: going from no path to some (a table plugged in or out) still jumps between the plain channel and the
+// faded paths; fade the channel too if that click is heard
 final class OutputPaths {
 	/** Client thread: the paths last told, and those the renders were built for. */
 	private List<RoutedPath> told = List.of();
@@ -32,10 +36,29 @@ final class OutputPaths {
 	 */
 	void read(ClientLevel level, MixerMeters meters) {
 		if (!told.equals(built)) {
-			renders = told.stream().map(path -> new PathRender(path, meters)).toList();
+			renders = rebuilt(meters);
 			built = told;
+		} else if (renders.stream().anyMatch(render -> render.done)) {
+			renders = renders.stream().filter(render -> !render.done).toList();
 		}
 		renders.forEach(render -> render.read(level));
+	}
+
+	/** The renders of the told paths, kept where the path is unchanged, then those of the paths gone, leaving. */
+	private List<PathRender> rebuilt(MixerMeters meters) {
+		List<PathRender> old = new ArrayList<>(renders);
+		List<PathRender> next = new ArrayList<>();
+		for (RoutedPath path : told) {
+			PathRender kept = old.stream().filter(render -> !render.leaving && render.path.equals(path)).findFirst()
+					.orElseGet(() -> new PathRender(path, meters));
+			old.remove(kept);
+			next.add(kept);
+		}
+		old.stream().filter(render -> !render.done).forEach(render -> {
+			render.leaving = true;
+			next.add(render);
+		});
+		return List.copyOf(next);
 	}
 
 	/**

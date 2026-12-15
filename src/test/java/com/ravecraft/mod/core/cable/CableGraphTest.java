@@ -238,6 +238,22 @@ class CableGraphTest {
 	}
 
 	@Test
+	void twoPlayersThroughAMixerMayFeedItsSpeakers() {
+		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
+		link(0, 0, player(), 2, 0, mixer);
+		link(2, 5, mixer, 6, 0, speaker());
+		assertEquals(ConnectResult.CONNECTED, link(4, 0, player(), 2, 1, mixer));
+	}
+
+	@Test
+	void aSecondPlayerMayNotBypassTheMixer() {
+		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
+		link(0, 0, player(), 2, 0, mixer);
+		link(2, 5, mixer, 6, 0, speaker());
+		assertEquals(ConnectResult.TWO_PLAYERS, link(10, 0, player(), 6, 1, speaker()));
+	}
+
+	@Test
 	void twoPlayersWithoutAMixerStillRefused() {
 		link(0, 0, player(), 2, 0, speaker());
 		assertEquals(ConnectResult.TWO_PLAYERS, link(4, 0, player(), 2, 1, speaker()));

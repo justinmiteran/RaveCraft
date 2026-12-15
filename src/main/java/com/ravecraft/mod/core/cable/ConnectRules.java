@@ -54,7 +54,7 @@ final class ConnectRules {
 		Map<DevicePos, Device> joined = devicesWith(a);
 		joined.putAll(devicesWith(b));
 		long players = joined.values().stream().filter(Device::isPlayer).count();
-		if (players > 1 && joined.values().stream().noneMatch(Device::isMixer)) {
+		if (players > 1 && new SourceZones(store, systems, joined, a, b).meet()) {
 			return ConnectResult.TWO_PLAYERS;
 		}
 		long speakers = joined.values().stream().filter(device -> device.kind().isPresent()).count();

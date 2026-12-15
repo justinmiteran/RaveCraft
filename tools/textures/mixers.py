@@ -64,12 +64,18 @@ def cap(color, w, h):
     return f
 
 
+def cap_sides(color):
+    """The sides of a cap: its own colour, darker, lit from the left."""
+    shade = lambda f: img(1, 1, (*(int(c * f) for c in color), 255))
+    return dict(north=shade(.62), south=shade(.5), east=shade(.5), west=shade(.7))
+
+
 def knob(m, x, z, color):
-    m.cube([x, 3, z], [x + 2, 4, z + 2], flat(STEEL[1]), rotation=ROT, up=cap(color, 2, 2))
+    m.cube([x, 3, z], [x + 2, 4, z + 2], flat(color), rotation=ROT, up=cap(color, 2, 2), **cap_sides(color))
 
 
 def fader(m, x, z, color):
-    m.cube([x - 0.5, 3, z], [x + 2.5, 4, z + 1], flat(STEEL[0]), rotation=ROT, up=cap(color, 3, 1))
+    m.cube([x - 0.5, 3, z], [x + 2.5, 4, z + 1], flat(color), rotation=ROT, up=cap(color, 3, 1), **cap_sides(color))
 
 
 def front_face():

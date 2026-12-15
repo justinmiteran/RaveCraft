@@ -8,6 +8,17 @@ public final class GainRamp {
 	private double value;
 
 	/**
+	 * A ramp that starts at full gain, for a signal that already fades in by itself.
+	 *
+	 * @return the ramp
+	 */
+	public static GainRamp full() {
+		GainRamp ramp = new GainRamp();
+		ramp.value = 1;
+		return ramp;
+	}
+
+	/**
 	 * Multiplies a block in place by the gain, ramping from the last value to {@code target}.
 	 *
 	 * @param samples the samples

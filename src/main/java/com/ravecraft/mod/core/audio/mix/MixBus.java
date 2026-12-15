@@ -45,6 +45,19 @@ public final class MixBus {
 	 * @throws IllegalArgumentException for more than 2 channels, or more frames than the bus holds
 	 */
 	public void add(byte[] pcm, int channels, double gain) {
+		add(pcm, channels, gain, gain);
+	}
+
+	/**
+	 * Adds a block at a gain that moves across it; a mono block goes to both sides.
+	 *
+	 * @param pcm interleaved 16-bit little-endian PCM
+	 * @param channels its channels per frame, 1 or 2
+	 * @param from the amplitude of its first frame
+	 * @param to the amplitude of its last frame
+	 * @throws IllegalArgumentException for more than 2 channels, or more frames than the bus holds
+	 */
+	public void add(byte[] pcm, int channels, double from, double to) {
 		if (channels < 1 || channels > STEREO) {
 			throw new IllegalArgumentException("A bus takes mono or stereo, not " + channels + " channels");
 		}
@@ -54,9 +67,10 @@ public final class MixBus {
 			throw new IllegalArgumentException(frames + " frames, the bus holds " + left.length);
 		}
 		int rightOffset = (channels - 1) * Pcm16.SAMPLE_BYTES;
-		float scale = (float) gain / SAMPLE_SCALE;
+		double step = (to - from) / Math.max(1, frames - 1);
 		for (int frame = 0; frame < frames; frame++) {
 			int at = frame * frameBytes;
+			float scale = (float) (from + step * frame) / SAMPLE_SCALE;
 			left[frame] += Pcm16.sampleAt(pcm, at) * scale;
 			right[frame] += Pcm16.sampleAt(pcm, at + rightOffset) * scale;
 		}

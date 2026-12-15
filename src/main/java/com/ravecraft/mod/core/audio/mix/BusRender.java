@@ -1,0 +1,131 @@
+package com.ravecraft.mod.core.audio.mix;
+
+import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
+import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
+import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.mixer.PeakHold;
+import com.ravecraft.mod.core.mixer.ReverbType;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * An output of a table as it plays: the sum of its crossings, then the table's reverb of what they send when it is a
+ * Master side. Each block is rendered once, however many signals read it.
+ */
+final class BusRender implements SignalRender {
+	private final List<StripRender> strips = new ArrayList<>();
+	private final double sampleRate;
+	private final TableMix.Taps taps;
+	private final PeakHold tap;
+	private final @Nullable MixerReverb reverb;
+	private final float[] sum;
+	private final float[] send;
+	private final float[] wet;
+	/** What it sums, as last wired. */
+	private Bus signal;
+	private ReverbType type = ReverbType.ROOM;
+	private long rendered = -1;
+
+	/**
+	 * A bus that sums nothing yet.
+	 *
+	 * @param signal what it will sum
+	 * @param sampleRate the sample rate, in hertz
+	 * @param blockSamples the samples of a block
+	 * @param taps the meters to feed
+	 */
+	BusRender(Bus signal, double sampleRate, int blockSamples, TableMix.Taps taps) {
+		this.signal = signal;
+		this.sampleRate = sampleRate;
+		this.taps = taps;
+		this.tap = taps.out(signal.key());
+		HopOut out = signal.key().out();
+		this.reverb = out == HopOut.AUX ? null : new MixerReverb(sampleRate, out == HopOut.MASTER_R);
+		this.sum = new float[blockSamples];
+		this.send = new float[blockSamples];
+		this.wet = new float[blockSamples];
+	}
+
+	/** What it sums, as last wired. */
+	Bus signal() {
+		return signal;
+	}
+
+	/** The table output it plays. */
+	BusKey key() {
+		return signal.key();
+	}
+
+	/**
+	 * Sums other crossings: those already there keep playing, the others leave.
+	 *
+	 * @param next what it sums now, on the same output
+	 * @param wanted its crossings, as they render
+	 */
+	void wire(Bus next, List<Entry> wanted) {
+		signal = next;
+		List<StripRender> left = new ArrayList<>(strips);
+		for (Entry entry : wanted) {
+			StripRender strip = left.stream().filter(each -> each.plays(entry.hop(), entry.from())).findFirst()
+					.orElseGet(() -> add(entry));
+			left.remove(strip);
+		}
+		left.forEach(StripRender::leave);
+	}
+
+	private StripRender add(Entry entry) {
+		StripRender strip = new StripRender(entry.hop(), entry.from(), sampleRate, sum.length, taps.voie(entry.hop()));
+		strips.add(strip);
+		return strip;
+	}
+
+	@Override
+	public void read(long block, TableMix.Input input, float[] out) {
+		if (rendered != block) {
+			// Marked first: a crossing that fades out after cables were swapped may lead back here for its last block.
+			// It then reads a sum not finished yet rather than rendering forever.
+			rendered = block;
+			render(block, input);
+		}
+		System.arraycopy(sum, 0, out, 0, sum.length);
+	}
+
+	private void render(long block, TableMix.Input input) {
+		Arrays.fill(sum, 0f);
+		Arrays.fill(send, 0f);
+		// Indexed, from the end: no allocation, and a crossing that faded out is removed on the way.
+		for (int i = strips.size() - 1; i >= 0; i--) {
+			StripRender strip = strips.get(i);
+			if (strip.render(block, input, sum, send)) {
+				type = strip.reverb();
+			} else {
+				strips.remove(i);
+			}
+		}
+		if (reverb != null) {
+			addReverb(reverb);
+		}
+		tap.raise((float) (Peaks.of(sum) * input.unit()));
+	}
+
+	/** Adds the reverb of the sends. It always runs, so that its tail fades out naturally when they close. */
+	// shortcut: runs even when nothing was ever sent to it; skip it once silent if the CPU cost shows
+	private void addReverb(MixerReverb on) {
+		on.process(send, wet, sum.length, type);
+		for (int i = 0; i < sum.length; i++) {
+			sum[i] += wet[i];
+		}
+	}
+
+	/**
+	 * A crossing to sum.
+	 *
+	 * @param hop the crossing
+	 * @param from the signal that enters it
+	 */
+	record Entry(Hop hop, SignalRender from) {
+	}
+}

@@ -48,7 +48,7 @@ public class MixerBlockGameTest {
 		h.setBlock(pos, MixerBlocks.ANALOG.defaultBlockState().setValue(MixerBlock.FACING, facing));
 	}
 
-	private static void mixer(GameTestHelper h, BlockPos pos) {
+	static void mixer(GameTestHelper h, BlockPos pos) {
 		mixer(h, pos, Direction.NORTH);
 	}
 

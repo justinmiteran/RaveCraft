@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.PeerKind;
+import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.core.sockets.SocketWarning;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -75,6 +76,10 @@ class SocketsLangTest {
 		for (int socket = 0; socket < MixerModel.ANALOG.sockets(); socket++) {
 			keys.add(KEY + "socket.mixer." + socket);
 		}
+		for (RearPlan.Kind kind : RearPlan.Kind.values()) {
+			keys.add(KEY + kind.id());
+		}
+		keys.addAll(List.of(KEY + "letter.a", KEY + "letter.b"));
 		assertTranslated(keys);
 	}
 

@@ -11,7 +11,7 @@ Depuis l'écran de l'ampli ou du lecteur, un bouton « Prises » ouvre une popup
 - Ampli en parallèle, un câble sur l'entrée B : un triangle orange sur l'entrée B, et l'infobulle dit que l'entrée est ignorée dans ce mode.
 - Une enceinte de soirée sur une sortie d'ampli : triangle orange, l'infobulle dit qu'une enceinte active ne joue pas derrière un ampli.
 - Lecteur en stéréo avec la seule prise G branchée : triangle sur D, « la droite ne sort nulle part ».
-- Une prise qui transporte le son a sa LED allumée et son badge de canal (G, D ou M).
+- Une prise qui transporte le son a son badge de canal (G, D ou M).
 - Sans survol, la popup ne montre presque pas de texte : noms des prises, icônes, badges, fils.
 
 ## 2. Décisions
@@ -19,7 +19,7 @@ Depuis l'écran de l'ampli ou du lecteur, un bouton « Prises » ouvre une popup
 | # | Décision | Écarté |
 |---|---|---|
 | P1 | Un bouton « Prises » dans l'écran de l'ampli et dans celui du lecteur | Clic sur le bloc ; popup pour les enceintes (elles n'ont rien de compliqué sur leurs prises) |
-| P2 | Mise en page « arrière du bloc » : une plaque plate au milieu, les entrées décrites à gauche, les sorties à droite, un fil de la couleur du câble de chaque prise à sa description | Texture arrière du bloc (trop lourde) ; liste ; cartes ; colonnes |
+| P2 | Mise en page « arrière du bloc » commune au lecteur, à l'ampli et aux tables (section 3) : les blocs côte à côte, chaque prise avec son câble et son appareil juste dessous | Texture arrière du bloc (trop lourde) ; liste ; cartes ; étiquettes sur les côtés (ne tient pas pour une table) |
 | P3 | Peu de texte : icônes, badges et triangles d'alerte ; le détail dans une infobulle au survol | Tout écrit en clair |
 | P4 | Le serveur calcule le rapport des prises et l'envoie ; le client ne fait qu'afficher | Calcul côté client (il n'a pas le graphe des câbles) |
 | P5 | Le calcul vit dans `core` (Java pur, testé en JUnit) | Calcul dans `world` |
@@ -27,22 +27,25 @@ Depuis l'écran de l'ampli ou du lecteur, un bouton « Prises » ouvre une popup
 
 ## 3. Ce que montre la popup
 
-Fenêtre grise du lecteur (`speaker/window`), 240 × 150, titrée « Prises : <nom du bloc> ». En haut à droite, un badge cuivre donne le réglage du bloc : `Stéréo`, `Parallèle` ou `Bridgé` pour l'ampli, `Stéréo` ou `Mono` pour le lecteur. Un bandeau sombre en creux occupe le centre ; un bouton vanilla « OK » ferme la popup (Échap aussi).
+> Refaite le 2026-12-15 : une **base commune** pour le lecteur, l'ampli et les tables de mixage, choisie sur maquettes. Elle remplace la plaque unique, les étiquettes à gauche et à droite, les LED et les longs fils.
 
-**Plaque.** Au milieu du bandeau, un rectangle gris plat (70, 70, 76) éclairé en haut à gauche. Les prises y sont des carrés 9 × 9 au contour orange (A, G) ou bleu (B, D), le trou sombre ; un trait cuivre souligne les sorties de l'ampli. « Entrées » est écrit à gauche de la plaque, « Sorties » à droite. Ampli : 2 entrées et 2 sorties. Lecteur : 2 sorties.
+Fenêtre grise du lecteur (`speaker/window`), titrée « Prises : <nom du bloc> ». En haut à droite, un badge cuivre donne le réglage du bloc : `Stéréo`, `Parallèle` ou `Bridgé` pour l'ampli, `Stéréo` ou `Mono` pour le lecteur ; une table n'en a pas. Un bandeau sombre en creux occupe le centre ; un bouton vanilla « OK » ferme la popup (Échap aussi).
 
-**Une étiquette par prise.** Entrées à gauche, sorties à droite ; prise A ou G en haut, B ou D en bas (le lecteur n'a que la rangée du haut). Une étiquette contient :
+**Les blocs, vus de derrière.** Chaque bloc a son cadre sombre. Le lecteur et l'ampli en ont un, centré. Une table les montre tous, quel que soit le bloc cliqué : le Master à gauche, la voie 1 à droite. Quand la table est plus large que l'écran, la molette la fait défiler d'un bloc à la fois et une barre montre où l'on est.
 
-1. une LED 5 × 5 (`led_on` si un signal passe par la prise, sinon `led_off`) et le nom de la prise en orange ou en bleu ;
-2. une rangée d'icônes 9 × 9 :
-   - l'appareil au bout du câble : lecteur, ampli, tête, caisson, enceinte de soirée, enceinte portable, enceinte de maison ; un tiret gris si la prise est libre ;
-   - `x2`, `x3`… s'il y a plusieurs enceintes à la suite sur cette sortie ;
-   - le badge de canal : `G`, `D` ou `M` (mono, ou caisson qui joue G + D), seulement si la prise transporte le son du lecteur ;
-   - un triangle orange si au moins une alerte (section 4) vise la prise.
+**Les groupes.** Dans un bloc, les prises vont par groupe : Entrées, Sorties, Voie N, Master, Aux N, numérotés sur toute la table. Le nom est au-dessus de la plaque, dont le bord dit le rôle : acier pour une entrée, cuivre pour une sortie principale, vert pour l'Aux.
 
-**Fil.** De la prise à son étiquette, en équerre, de la couleur du câble (2 px, la ligne du bas plus sombre). Pas de fil pour une prise libre.
+**Une prise, de haut en bas :**
 
-**Infobulle** (vanilla) au survol d'une prise ou de son étiquette :
+1. sa lettre, en bleu à gauche (D ou B) et en orange à droite (G ou A) ; rien pour un Aux. Un triangle orange la remplace si au moins une alerte (section 4) vise la prise ;
+2. la prise, un carré 9 × 9 au trou sombre ;
+3. son câble, 2 px de sa couleur, qui descend droit jusqu'à l'icône de l'appareil au bout ; un tiret gris si la prise est libre ;
+4. le badge de canal : `G`, `D` ou `M`, seulement si la prise transporte le son ;
+5. `x2`, `x3`… s'il y a plusieurs enceintes à la suite.
+
+La disposition (`RearPlan`) est calculée dans `core` et testée en JUnit.
+
+**Infobulle** (vanilla) au survol d'une prise ou de ce qui pend dessous :
 
 1. `<prise> : <appareil>` en blanc, ou `<prise> : libre` ;
 2. `<n> blocs de câble, vers le <direction>` en gris (clé existante `hud.ravecraft.network.length` pour le nombre) (direction sur 8 points : nord, nord-est…) ;
@@ -102,7 +105,7 @@ Calculs :
 ## 6. Réseau
 
 - `SocketsRequestPayload(BlockPos pos)`, client → serveur.
-- `SocketsPayload(BlockPos pos, SocketReport report)`, serveur → client. Liste plafonnée à 4 lignes, 8 alertes par ligne, avant l'envoi (piège des codecs de liste).
+- `SocketsPayload(BlockPos pos, List<SocketReport> blocks)`, serveur → client : un rapport par bloc, de gauche à droite vu de face pour une table. Listes plafonnées à 8 blocs, 5 lignes par bloc, 8 alertes par ligne, avant l'envoi (piège des codecs de liste).
 - Le lecteur s'ouvre par l'id de son enceinte ; son écran connaît la position du bloc quand le lecteur est posé (via `SpeakerHost.Block`) et n'affiche pas le bouton sinon.
 - Le serveur ne répond que si le joueur est à portée d'interaction du bloc (même règle que `AmplifierSettingsPayload`), que le chunk est chargé et que le bloc est un ampli ou un lecteur. Au plus une réponse toutes les 10 ticks par joueur.
 - Le client redemande toutes les 20 ticks tant que la popup est ouverte.

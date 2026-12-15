@@ -12,6 +12,7 @@ import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
 import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.AmplifierSettingsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -85,7 +86,7 @@ public class AmplifierScreen extends PopupScreen {
 		power = addRenderableWidget(new IconButton(left + POWER_X, top + POWER_Y, POWER_SIZE, powerIcon(),
 				text(power()), this::togglePower));
 		addRenderableWidget(SocketsPopup.button(left + SOCKETS_X, top + POWER_Y, POWER_SIZE,
-				() -> openPopup(new SocketsPopup(this, pos, title, SocketRear.AMP))));
+				() -> openPopup(new SocketsPopup(this, pos, title, RearPlan::amp))));
 		for (int channel = 0; channel < 2; channel++) {
 			int ch = channel;
 			int gain = ch == 0 ? settings.gainA() : settings.gainB();

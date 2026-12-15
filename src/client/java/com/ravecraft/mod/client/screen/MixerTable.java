@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
+import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.MixerSettingsPayload;
 import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.List;
@@ -64,6 +65,11 @@ final class MixerTable {
 	/** The blocks, left to right. */
 	List<BlockPos> blocks() {
 		return blocks;
+	}
+
+	/** The table's rear, for the sockets popup. */
+	RearPlan rear() {
+		return RearPlan.mixer(model, blocks.size());
 	}
 
 	/** The voies of the whole table: the Master block's right voie is the Master section. */

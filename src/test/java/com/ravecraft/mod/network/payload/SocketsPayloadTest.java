@@ -24,8 +24,8 @@ class SocketsPayloadTest {
 				Channel.LEFT, List.of(SocketWarning.AMP_OFF, SocketWarning.FED_TWICE),
 				new ChannelLoad(450, 400, LoadState.CLIPPING));
 		SocketLine free = new SocketLine(3, false, new Peer.Free(), Channel.NONE, List.of(), ChannelLoad.NONE);
-		SocketsPayload payload = new SocketsPayload(new BlockPos(1, 2, 3), new SocketReport(Setting.PARALLEL,
-				List.of(linked, free)));
+		SocketsPayload payload = new SocketsPayload(new BlockPos(1, 2, 3), List.of(new SocketReport(Setting.PARALLEL,
+				List.of(linked, free)), new SocketReport(Setting.STEREO, List.of())));
 		ByteBuf buf = Unpooled.buffer();
 		SocketsPayload.CODEC.encode(buf, payload);
 		assertEquals(payload, SocketsPayload.CODEC.decode(buf));

@@ -6,6 +6,7 @@ import com.ravecraft.mod.client.screen.widget.ControlRow;
 import com.ravecraft.mod.client.screen.widget.PlayerBand;
 import com.ravecraft.mod.client.screen.widget.QueuePanel;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
+import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.core.speaker.SpeakerLayout;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
@@ -116,7 +117,7 @@ public final class SpeakerScreen extends PopupScreen {
 	/** Opens the sockets popup of the placed media player. */
 	private void openSockets() {
 		if (placed != null && !popupOpen()) {
-			openPopup(new SocketsPopup(this, placed, title, SocketRear.PLAYER));
+			openPopup(new SocketsPopup(this, placed, title, RearPlan::player));
 		}
 	}
 

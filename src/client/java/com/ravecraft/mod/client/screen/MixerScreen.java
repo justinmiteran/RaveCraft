@@ -8,6 +8,7 @@ import static com.ravecraft.mod.client.screen.MixerLayout.TOP;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.audio.render.PflSelection;
+import com.ravecraft.mod.client.screen.widget.HorizontalBar;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.world.cable.MixerRows;
@@ -27,9 +28,6 @@ public class MixerScreen extends PopupScreen {
 	private static final int TITLE_Y = 6;
 	private static final int BUTTON = 15;
 	private static final int BUTTON_Y = 3;
-	private static final int BAR_H = 3;
-	private static final int BAR_TRACK = 0xFF2A2A30;
-	private static final int BAR_THUMB = 0xFFAFAFB6;
 	/** What a meter keeps of its peak from one tick to the next. */
 	private static final float DECAY = 0.7f;
 
@@ -92,7 +90,7 @@ public class MixerScreen extends PopupScreen {
 		left = (width - windowW) / 2;
 		top = Math.max(0, (height - windowH) / 2);
 		addRenderableWidget(SocketsPopup.button(left + windowW - BUTTON - 3, top + BUTTON_Y, BUTTON,
-				() -> openPopup(new SocketsPopup(this, pos, title, SocketRear.MIXER))));
+				() -> openPopup(new SocketsPopup(this, pos, title, () -> table.rear()))));
 		for (int i = 0; i < shown; i++) {
 			addColumn(scroll + i, columnX(i));
 		}
@@ -217,15 +215,8 @@ public class MixerScreen extends PopupScreen {
 
 	/** The scrollbar under the strips, when the table does not fit. */
 	private void bar(GuiGraphicsExtractor graphics) {
-		if (shown >= columns()) {
-			return;
-		}
-		int x = left + SIDE;
-		int w = shown * PITCH + GAP;
-		int y = top + TOP + layout.height() + (MixerLayout.BOTTOM - BAR_H) / 2;
-		graphics.fill(x, y, x + w, y + BAR_H, BAR_TRACK);
-		int thumb = Math.max(BAR_H * 2, w * shown / columns());
-		int at = x + (w - thumb) * scroll / (columns() - shown);
-		graphics.fill(at, y, at + thumb, y + BAR_H, BAR_THUMB);
+		int y = top + TOP + layout.height() + (MixerLayout.BOTTOM - HorizontalBar.HEIGHT) / 2;
+		HorizontalBar.draw(graphics, left + SIDE, y, shown * PITCH + GAP,
+				new HorizontalBar.Columns(columns(), shown, scroll));
 	}
 }

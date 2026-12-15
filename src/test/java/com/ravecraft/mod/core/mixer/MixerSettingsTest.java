@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -52,5 +53,13 @@ class MixerSettingsTest {
 		assertEquals(VoieSettings.DEFAULT, settings.voies().get(0));
 		assertEquals(-3, settings.auxes().get(0).levelDb());
 		assertEquals(-7, settings.master().levelDb());
+	}
+
+	@Test
+	void settingsKeepAtMostEightVoiesAndAux() {
+		MixerSettings big = new MixerSettings(Collections.nCopies(12, VoieSettings.DEFAULT),
+				Collections.nCopies(12, AuxSettings.DEFAULT), MasterSettings.DEFAULT);
+		assertEquals(8, big.voies().size());
+		assertEquals(8, big.auxes().size());
 	}
 }

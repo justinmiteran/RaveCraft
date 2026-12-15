@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.MixerTables;
 
 /**
  * Everything a mixer block keeps: the settings of its own voies and Aux, and the Master's, used only while it is the Master.
@@ -13,13 +14,15 @@ import com.ravecraft.mod.core.cable.MixerModel;
  * @param master the Master section
  */
 public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, MasterSettings master) {
+	/** The most voies or Aux a block's settings keep, so that what a forged item carries can always be sent. */
+	public static final int MAX_ENTRIES = MixerTables.MAX_BLOCKS;
 	/** A fresh analog block. */
 	public static final MixerSettings DEFAULT = defaults(MixerModel.ANALOG);
 
-	/** Copies the lists. */
+	/** Copies the lists, cut to {@link #MAX_ENTRIES}. */
 	public MixerSettings {
-		voies = List.copyOf(voies);
-		auxes = List.copyOf(auxes);
+		voies = List.copyOf(voies.subList(0, Math.min(voies.size(), MAX_ENTRIES)));
+		auxes = List.copyOf(auxes.subList(0, Math.min(auxes.size(), MAX_ENTRIES)));
 	}
 
 	/**

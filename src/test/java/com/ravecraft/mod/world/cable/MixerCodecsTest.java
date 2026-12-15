@@ -10,6 +10,7 @@ import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 class MixerCodecsTest {
@@ -34,5 +35,14 @@ class MixerCodecsTest {
 		ByteBuf buf = Unpooled.buffer();
 		MixerCodecs.SETTINGS_STREAM.encode(buf, SET);
 		assertEquals(SET, MixerCodecs.SETTINGS_STREAM.decode(buf));
+	}
+
+	@Test
+	void anOversizedItemStillEncodes() {
+		MixerSettings big = new MixerSettings(Collections.nCopies(12, VoieSettings.DEFAULT),
+				Collections.nCopies(12, AuxSettings.DEFAULT), MasterSettings.DEFAULT);
+		ByteBuf buf = Unpooled.buffer();
+		MixerCodecs.SETTINGS_STREAM.encode(buf, big);
+		assertEquals(8, MixerCodecs.SETTINGS_STREAM.decode(buf).voies().size());
 	}
 }

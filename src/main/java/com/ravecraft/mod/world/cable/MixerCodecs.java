@@ -2,7 +2,6 @@ package com.ravecraft.mod.world.cable;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.ravecraft.mod.core.cable.MixerTables;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
@@ -14,7 +13,7 @@ import net.minecraft.network.codec.StreamCodec;
 /** How the settings of a mixer block are saved and sent. Every missing field reads as a fresh block's; the records clamp. */
 public final class MixerCodecs {
 	/** The most voies or Aux a block's settings may list. */
-	private static final int MAX_LIST = MixerTables.MAX_BLOCKS;
+	private static final int MAX_LIST = MixerSettings.MAX_ENTRIES;
 	private static final VoieSettings VOIE0 = VoieSettings.DEFAULT;
 
 	private static final Codec<VoieSettings> VOIE = RecordCodecBuilder.create(i -> i.group(

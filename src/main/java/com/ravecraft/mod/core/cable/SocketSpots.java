@@ -29,7 +29,7 @@ public final class SocketSpots {
 	// A mixer block, by socket: voie 1 L and R, voie 2 L and R, Aux, Master L and R. As on the player, each L sits east of
 	// its R, on the left seen from the front; the Master outputs take the place of voie 2.
 	private static final double[] MIXER_X = {13.5, 10.5, 5.5, 2.5, 11.5, 5.5, 2.5};
-	private static final double[] MIXER_Y = {5.5, 5.5, 5.5, 5.5, 1.5, 5.5, 5.5};
+	private static final double[] MIXER_Y = {6.5, 6.5, 6.5, 6.5, 2.5, 6.5, 6.5};
 	private static final double MIXER_Z = 15;
 
 	private static final Map<SpeakerKind, Spots> SPEAKERS = speakers();

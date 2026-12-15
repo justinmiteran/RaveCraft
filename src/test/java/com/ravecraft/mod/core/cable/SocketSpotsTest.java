@@ -85,6 +85,15 @@ class SocketSpotsTest {
 	}
 
 	@Test
+	void mixerSocketsSitWhereTheRearTextureDrawsThem() {
+		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
+		for (int socket = 0; socket < mixer.sockets(); socket++) {
+			double height = socket == 4 ? 2.5 : 6.5;
+			assertEquals(POS.y() + height / 16, SocketSpots.of(mixer, POS, socket).y(), 1e-9, "socket " + socket);
+		}
+	}
+
+	@Test
 	void rightVoieNotAimedOnTheMaster() {
 		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
 		assertEquals(OptionalInt.of(6), SocketSpots.aimed(mixer, POS, SocketSpots.of(mixer, POS, 3), true));

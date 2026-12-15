@@ -37,22 +37,9 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	private static final int BAND_Y = 18;
 	private static final int BAND_W = WIDTH - 14;
 	private static final int BAND_H = 106;
-	private static final int PLATE_Y = 60;
-	private static final int PLATE_H = 21;
-	private static final int PLATE_W = 32;
-	private static final int IN_PLATE_X = 86;
-	private static final int OUT_PLATE_X = 122;
-	private static final int PLAYER_PLATE_X = 104;
-	private static final int PLATE = 0xFF46464C;
-	private static final int PLATE_LIGHT = 0xFF5E5E66;
-	private static final int PLATE_DARK = 0xFF34343A;
 	private static final int HOLE = 0xFF141414;
 	private static final int JACK = 9;
-	private static final int AUX_PLATE_X = 129;
-	private static final int AUX_PLATE_Y = 82;
-	private static final int AUX_PLATE_W = 17;
-	private static final int AUX_PLATE_H = 13;
-	private static final int MASTER_LEFT = 5;
+	private static final int OUTPUT_LINE_H = 2;
 	private static final int IN_LABEL_X = 11;
 	private static final int OUT_LABEL_X = WIDTH - 11 - SocketLabel.WIDTH;
 	private static final int HEADING_Y = 22;
@@ -177,7 +164,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 				SpeakerSprites.LABEL, false);
 		AmpPanel.recessed(graphics, left + BAND_X, top + BAND_Y, BAND_W, BAND_H);
 		headings(graphics, font);
-		plate(graphics);
+		jacks(graphics);
 		if (report != null) {
 			for (SocketLine line : report.lines()) {
 				socket(graphics, font, line);
@@ -207,35 +194,17 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 				SpeakerSprites.MUTED, false);
 	}
 
-	/**
-	 * The rear as on the block: inputs on steel plates, outputs on copper-edged ones (a mixer's voie 2 plate turns
-	 * copper on the Master block, whose Master outputs take its place); then the jacks the block has.
-	 */
-	private void plate(GuiGraphicsExtractor graphics) {
-		boolean master = report != null && report.lines().stream().anyMatch(line -> line.socket() == MASTER_LEFT);
-		switch (rear) {
-			case AMP -> {
-				plateAt(graphics, IN_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, false);
-				plateAt(graphics, OUT_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, true);
-			}
-			case PLAYER -> plateAt(graphics, PLAYER_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, false);
-			case MIXER -> {
-				plateAt(graphics, IN_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, master);
-				plateAt(graphics, OUT_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, false);
-				plateAt(graphics, AUX_PLATE_X, AUX_PLATE_Y, AUX_PLATE_W, AUX_PLATE_H, true);
-			}
-		}
+	/** The jacks the block has, as on its rear: a line under each output. */
+	private void jacks(GuiGraphicsExtractor graphics) {
 		IntStream sockets = report == null ? rear.sockets() : report.lines().stream().mapToInt(SocketLine::socket);
-		sockets.forEach(socket -> jack(graphics, jackX(socket), jackY(socket), rear.color(socket)));
-	}
-
-	/** A flat plate, its rim lit from the top left: copper-edged or steel. */
-	private void plateAt(GuiGraphicsExtractor graphics, int px, int py, int w, int h, boolean copper) {
-		int x = left + px;
-		int y = top + py;
-		graphics.fill(x, y, x + w, y + h, copper ? SpeakerSprites.COPPER_DARK : PLATE_DARK);
-		graphics.fill(x, y, x + w - 1, y + h - 1, copper ? SpeakerSprites.COPPER : PLATE_LIGHT);
-		graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, PLATE);
+		sockets.forEach(socket -> {
+			int x = jackX(socket);
+			int y = jackY(socket);
+			jack(graphics, x, y, rear.color(socket));
+			if (rear.output(socket)) {
+				graphics.fill(x, y + JACK + 1, x + JACK, y + JACK + 1 + OUTPUT_LINE_H, rear.outputColor(socket));
+			}
+		});
 	}
 
 	private static void jack(GuiGraphicsExtractor graphics, int x, int y, int ring) {

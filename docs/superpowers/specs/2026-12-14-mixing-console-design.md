@@ -50,20 +50,20 @@ Non retenus :
 
 | | Table analogique | Console numérique |
 |---|---|---|
-| Voies stéréo par bloc | 2 | 4 |
-| Aux par bloc (sortie mono, 1 prise) | 1 | 2 |
+| Voies stéréo par bloc | 2 | 2 |
+| Aux par bloc (sortie mono, 1 prise) | 1 | 1 |
 | Matrices par bloc (sortie stéréo, 2 prises) | — | 1 |
 | Effets intégrés | 1 par table (sur le bloc Master) | 2 par bloc |
-| Prises à l'arrière d'un bloc | 4 entrées + 1 Aux ; bloc Master : 2 entrées + 1 Aux + 2 Master | 8 entrées + 2 Aux + 2 Matrice (+ 2 Master) |
+| Prises à l'arrière d'un bloc | 4 entrées + 1 Aux ; bloc Master : 2 entrées + 1 Aux + 2 Master | 4 entrées + 1 Aux + 2 Matrice ; bloc Master : 2 entrées + 1 Aux + 2 Matrice + 2 Master |
 
-Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une voie, voir 3.3) ; une console de 16 voies = 4 blocs numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
+Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une voie, voir 3.3) ; une console de 15 voies = 8 blocs, analogiques ou numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
 
 ### 3.2 Fusion
 
 - Des blocs du **même modèle**, voisins par une face latérale et **tournés dans le même sens**, forment une seule table. Un bloc d'un autre modèle ou tourné autrement coupe la table.
 - Les voies sont numérotées **de gauche à droite vu de face**, bloc par bloc. Les Aux, les Matrices et les effets aussi.
 - La table fusionnée est recalculée sur événement seulement : pose, casse ou rotation d'un bloc de table. Aucun scan par tick.
-- Taille maximale : 8 blocs (15 voies analogiques, 32 voies numériques). Un 9e bloc commence une nouvelle table.
+- Taille maximale : 8 blocs (15 voies). Un 9e bloc commence une nouvelle table.
 
 ### 3.3 Le Master
 
@@ -79,7 +79,7 @@ Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une
 - Pupitre incliné en caoutchouc noir, comme l'ampli compact : un bord avant de 2 px, un plan incliné à 22,5°, un mur arrière de 9 px. Sur le plan : par voie un fader et deux boutons en relief ; sur le bloc Master, à droite, un fader Master à capuchon rouge et un vumètre G/D (orange et bleu).
 - Les côtés sont unis avec un grain léger. Chaque côté est **une seule face** dont les pixels au-dessus de la pente sont transparents (le jeu passe seul la face en rendu découpé) ; ses pixels montent un peu sous le plan incliné, dont le bord lisse cache l'escalier de pixels.
 - Au plus **8 cubes par bloc** (6 pour le Master) : corps, dessus du mur arrière, plan incliné, faders et boutons.
-- À l'arrière, même code que l'ampli : plaques acier pour les entrées, plaques cuivre pour les sorties, point orange pour G et bleu pour D. Bloc normal : voie de droite et voie de gauche (vu de face) en haut, petite sortie Aux en cuivre en bas. Bloc Master : sortie Master G/D sur cuivre à la place de la voie de droite.
+- À l'arrière, la charte des prises (3.6). Bloc normal : voie de droite et voie de gauche (vu de face) en haut, sortie Aux en bas. Bloc Master : sortie Master G/D à la place de la voie de droite.
 - Source de la maquette : `art/proposals/mixer/` (script de maquette du concept retenu, non livré).
 
 ### 3.5 Voies stéréo
@@ -87,6 +87,21 @@ Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une
 - Chaque voie a une prise **G** et une prise **D**.
 - Si seule la prise G est branchée, la voie copie G des deux côtés : c'est l'entrée mono, comme sur une vraie table.
 - Un lecteur en mono envoie le même signal sur ses deux sorties : branché en G et D, il donne du mono centré, que la balance déplace.
+
+### 3.6 Charte des prises
+
+La même partout où un câble se branche. Les prises du lecteur, des amplis et des tables sont posées à nu sur le bloc, sans plaque.
+
+| Repère | Sens |
+|---|---|
+| Point orange au-dessus | Gauche, ou canal A |
+| Point bleu au-dessus | Droite, ou canal B |
+| Point gris au-dessus | Canal d'ampli inutilisé (parallèle, bridgé) |
+| Pas de point | Signal sans côté : Aux, lecteur en mono |
+| Trait dessous | Sortie ; sans trait, c'est une entrée |
+| Couleur du trait | Cuivre : sortie principale (lecteur, ampli, Master) ; vert : Aux ; turquoise : Matrice |
+
+Les deux prises d'une paire stéréo de table se touchent. Les **enceintes** gardent leur plaque acier et leur ligne de cuivre entre les deux prises : on branche sur l'une ou l'autre. La popup « Prises » suit la même charte, l'anneau de la prise remplaçant le point (vert pour l'Aux).
 
 ## 4. Les réglages
 
@@ -177,6 +192,7 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 | `feat/mixer-block` | Bloc analogique, fusion, rôle Master, prises, trajet du signal à l'unité (plusieurs lecteurs par table), boucles, popup « Prises », modèle et recette |
 | `feat/mixer-settings` | Réglages et écran : gain, coupe-bas, égaliseur, balance, mute, fader, départs Aux avant et après fader, Master, vumètres, sauvegarde et envoi des réglages, rendu flux par flux |
 | `feat/mixer-effects` | Réverbération intégrée et PFL dans le casque |
+| `refactor/socket-charter` | Charte commune des prises (3.6) sur le lecteur, les amplis, la table analogique et la popup « Prises » |
 | `refactor/table-bus` | Les flux d'une table additionnés sur le fil audio avant les traitements d'une somme. Aucun changement audible |
 | `feat/digital-block` | Bloc de la console numérique : modèle, fusion, Master, prises, recette |
 | `feat/digital-channel` | Une voie numérique : coupe-bas réglable, porte de bruit, compresseur, égaliseur paramétrique, et l'écran |
@@ -197,7 +213,10 @@ Avant de dessiner : 3 ou 4 propositions rendues pour chaque bloc (façade et arr
 
 Écran de la table analogique choisi : la fenêtre grise de l'ampli, une tranche creusée par voie, sans texte à gauche (repères « EQ », « Aux » et « Rev » dans la tranche). **Chaque commande a une infobulle** : nom et valeur, puis à quoi elle sert (« Aux 2 : −6 dB », « Envoi de la voie 1 vers Aux 2 »). Boutons rotatifs gris clair au trait sombre, sans contour, entourés de 9 points allumés dans la couleur du rôle jusqu'à la valeur : cuivre pour le gain, bleu pour l'égaliseur, vert pour les Aux, violet pour la réverbération, acier pour la balance (encadrée d'un G orange et d'un D bleu). Les départs Aux d'une voie sont une grille de 2 de large (une ligne pour 2 Aux, 4 lignes au plus pour 8 Aux) : la tranche grandit avec le nombre d'Aux. Mute (« M ») et PFL (« P ») sont côte à côte au-dessus du fader. Les tranches Aux (Pre/Post, fader, vumètre) font une demi-hauteur et se rangent sur 2 lignes dans l'ordre de lecture. La tranche Master porte en haut la réverbération (curseur à 3 crans Salle/Hall/Plaque et bouton de retour), puis le fader Master et les vumètres G/D. La fenêtre défile horizontalement. Le départ Rev, le PFL et la section réverbération du Master arrivent avec `feat/mixer-effects` ; leur place est gardée dès `feat/mixer-settings`. Maquette : `art/proposals/mixer-screen/mock10.py`.
 
+Bloc numérique choisi : faders à plat devant, écran relevé à 45° derrière (12 px de haut), un fin rebord en haut. Par voie, l'écran montre un bandeau cuivre, un vumètre et une courbe ; le Master a un bandeau gris clair. À l'arrière : les voies (ou le Master) en haut ; en bas la Matrice à gauche et l'Aux à droite, vus de derrière. Maquette : `art/proposals/digital-mixer/`.
+
+Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA.
+
 ## 10. Questions ouvertes pour les plans
 
 - Les recettes des deux modèles, à partir des composants existants (circuits, puces) : à fixer dans le plan de chaque PR.
-- La disposition exacte des prises à l'arrière d'un bloc numérique (8 entrées + 4 sorties, + 2 Master) : à valider avec les propositions visuelles.

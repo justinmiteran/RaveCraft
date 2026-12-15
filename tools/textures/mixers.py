@@ -3,7 +3,7 @@ of the Master block, and their Blockbench source. All original; the user picked 
 (a panel tilted at 22.5 degrees on a back box, plain cutout sides with a little grain).
 
 Each block holds two voies, seen from the front: voie 1 on the left, voie 2 on the right. The Master block, the rightmost
-of a table, swaps voie 2 for the Master section. Behind, inputs sit on steel plates, outputs on copper ones; on each
+of a table, swaps voie 2 for the Master section. Behind, a copper line underlines the Master outputs and a green one the Aux; on each
 stereo pair L is east of R, as the socket spots of SocketSpots say."""
 from __future__ import annotations
 
@@ -11,38 +11,28 @@ import math
 import random
 
 from block_model import Model, flat, img, pack, put, write_model, write_source
-from linked_speakers import BLUE, COPPER, COPPER_L, HOLE, ORANGE, RUBBER, STEEL, rubber, socket
+from linked_speakers import BLUE, COPPER, HOLE, ORANGE, RUBBER, STEEL, jack, rubber
 
 RED = (226, 58, 44)
+AUX_GREEN = (80, 190, 80)  # the Aux green of the mixer screen
 SLOPE = math.tan(math.radians(22.5))
 ROT = {"angle": -22.5, "axis": "x", "origin": [8, 2, 0]}
 H = 9  # height of the back box
 NAME = "analog_mixer"
 
 
-def plate(i, x0, y0, w, h, copper):
-    for y in range(h):
-        for x in range(w):
-            edge = y in (0, h - 1) or x in (0, w - 1)
-            put(i, x0 + x, y0 + y,
-                (COPPER_L if y == 0 else COPPER) if copper and edge else STEEL[2] if y == 0 else STEEL[0])
-
-
-def pair(i, x0, copper):
-    """A stereo pair on an 8 px plate: R (blue dot) on the left seen from behind, L (orange dot) on the right."""
-    plate(i, x0, 0, 8, 6, copper)
-    for dx, dot in ((1, BLUE), (4, ORANGE)):
-        socket(i, x0 + dx, 2)
-        put(i, x0 + dx + 1, 1, dot)
+def pair(i, x0, y0, out=None):
+    """A stereo pair, its two sockets touching: R (blue dot) on the left seen from behind, L (orange dot) on the right."""
+    jack(i, x0, y0, BLUE, out)
+    jack(i, x0 + 3, y0, ORANGE, out)
 
 
 def back_face(master):
     """Seen from behind, x 0..7 is the right half seen from the front: the Master outputs or voie 2."""
     i = rubber(16, H, 4)
-    pair(i, 0, master)
-    pair(i, 8, False)
-    plate(i, 9, 6, 5, 3, True)  # the Aux output, low under voie 1
-    socket(i, 10, 6)
+    pair(i, 1, 1, COPPER if master else None)
+    pair(i, 9, 1)
+    jack(i, 10, 5, out=AUX_GREEN)  # the Aux output, low under voie 1
     return i
 
 

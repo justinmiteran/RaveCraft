@@ -33,4 +33,24 @@ public final class DbStep {
 	public static double amplitude(int db) {
 		return db <= OFF ? 0 : Math.pow(TEN, db / DB_PER_DECADE);
 	}
+
+	/**
+	 * Where a level sits on a fader, one even step per decibel.
+	 *
+	 * @param db the level
+	 * @return 0 for {@link #OFF} at the bottom, 1 for {@link #MAX} at the top
+	 */
+	public static double fraction(int db) {
+		return (double) (clamp(db) - OFF) / (MAX - OFF);
+	}
+
+	/**
+	 * The level at a place on a fader.
+	 *
+	 * @param fraction 0 at the bottom, 1 at the top; clamped
+	 * @return the nearest level
+	 */
+	public static int at(double fraction) {
+		return clamp(OFF + (int) Math.round(fraction * (MAX - OFF)));
+	}
 }

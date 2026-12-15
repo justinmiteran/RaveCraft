@@ -2,6 +2,7 @@ package com.ravecraft.mod.world;
 
 import com.ravecraft.mod.block.AmplifierScreens;
 import com.ravecraft.mod.block.MachineLoops;
+import com.ravecraft.mod.block.MixerScreens;
 import com.ravecraft.mod.block.SpeakerScreens;
 import com.ravecraft.mod.world.cable.LocalCables;
 import net.minecraft.world.level.Level;
@@ -21,6 +22,12 @@ public interface ClientSide {
 
 		@Override
 		public AmplifierScreens amplifierScreens() {
+			return (pos, title) -> {
+			};
+		}
+
+		@Override
+		public MixerScreens mixerScreens() {
 			return (pos, title) -> {
 			};
 		}
@@ -60,6 +67,13 @@ public interface ClientSide {
 	 * @return the screens
 	 */
 	AmplifierScreens amplifierScreens();
+
+	/**
+	 * Opens the mixer tables' screens.
+	 *
+	 * @return the screens
+	 */
+	MixerScreens mixerScreens();
 
 	/**
 	 * Plays the loops of the working machines.

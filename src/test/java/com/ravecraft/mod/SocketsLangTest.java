@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.PeerKind;
@@ -57,6 +58,23 @@ class SocketsLangTest {
 	@Test
 	void ampProtectionIsTranslated() throws IOException {
 		assertTranslated(List.of("screen.ravecraft.amplifier.protection"));
+	}
+
+	@Test
+	void everyMixerControlIsTranslated() throws IOException {
+		List<String> keys = new ArrayList<>();
+		for (String control : List.of("gain", "low_cut", "high", "mid", "low", "send", "balance", "mute", "fader", "aux",
+				"pre_fader", "master")) {
+			keys.add("screen.ravecraft.mixer." + control);
+			keys.add("screen.ravecraft.mixer." + control + ".hint");
+		}
+		for (String word : List.of("voie", "on", "off", "silent", "centre", "left", "right", "pre", "post", "l", "r")) {
+			keys.add("screen.ravecraft.mixer." + word);
+		}
+		for (int socket = 0; socket < MixerModel.ANALOG.sockets(); socket++) {
+			keys.add(KEY + "socket.mixer." + socket);
+		}
+		assertTranslated(keys);
 	}
 
 	private static void assertTranslated(List<String> keys) throws IOException {

@@ -2,8 +2,10 @@ package com.ravecraft.mod.client;
 
 import com.ravecraft.mod.block.AmplifierScreens;
 import com.ravecraft.mod.block.MachineLoops;
+import com.ravecraft.mod.block.MixerScreens;
 import com.ravecraft.mod.block.SpeakerScreens;
 import com.ravecraft.mod.client.screen.AmplifierScreen;
+import com.ravecraft.mod.client.screen.MixerScreen;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.LocalCables;
@@ -24,6 +26,12 @@ public record LocalClientSide(SessionParts session) implements ClientSide {
 	@Override
 	public AmplifierScreens amplifierScreens() {
 		return (pos, title) -> Minecraft.getInstance().gui.setScreen(new AmplifierScreen(pos, title));
+	}
+
+	@Override
+	public MixerScreens mixerScreens() {
+		return (pos, title) -> Minecraft.getInstance().gui.setScreen(new MixerScreen(pos, title,
+				ClientParts.of(Minecraft.getInstance()).acoustics().meters()));
 	}
 
 	@Override

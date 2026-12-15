@@ -94,7 +94,14 @@ public final class MixerRows {
 		return Optional.empty();
 	}
 
-	private static boolean fuses(BlockState state, BlockState other) {
+	/**
+	 * Whether two mixer blocks side by side join one table: the same model, facing the same way.
+	 *
+	 * @param state a mixer block
+	 * @param other the block beside it
+	 * @return whether they join
+	 */
+	public static boolean fuses(BlockState state, BlockState other) {
 		return other.is(state.getBlock()) && other.getValue(MixerBlock.FACING) == state.getValue(MixerBlock.FACING);
 	}
 

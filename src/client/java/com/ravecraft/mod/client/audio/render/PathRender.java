@@ -6,7 +6,6 @@ import com.ravecraft.mod.core.audio.mix.HopChain;
 import com.ravecraft.mod.core.audio.mix.HopGain;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
-import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
@@ -15,7 +14,6 @@ import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import org.jspecify.annotations.Nullable;
 
 /**
  * One way the stream reaches an output through mixer tables: the processing of each hop, the settings each hop reads,
@@ -26,7 +24,8 @@ final class PathRender {
 	private final List<Hop> hops;
 	private final HopChain[] chains;
 	private final MixerMeters.Tap[] voieTaps;
-	private final MixerMeters.@Nullable Tap[] masterTaps;
+	/** The meter of the output each hop ends on, the Master side or the Aux. */
+	private final MixerMeters.Tap[] outTaps;
 	/** Written on the client thread once per tick, read on the audio thread. */
 	private volatile List<HopSettings> settings;
 
@@ -42,14 +41,16 @@ final class PathRender {
 		this.hops = path.hops();
 		this.chains = new HopChain[hops.size()];
 		this.voieTaps = new MixerMeters.Tap[hops.size()];
-		this.masterTaps = new MixerMeters.Tap[hops.size()];
+		this.outTaps = new MixerMeters.Tap[hops.size()];
 		for (int i = 0; i < hops.size(); i++) {
 			Hop hop = hops.get(i);
 			chains[i] = new HopChain(StreamFormat.SAMPLE_RATE);
 			voieTaps[i] = meters.tap(blockPos(hop.voieBlock()), hop.voie());
-			masterTaps[i] = hop.out() == HopOut.AUX ? null
-					: meters.tap(blockPos(hop.outBlock()), hop.out() == HopOut.MASTER_L ? MixerMeters.MASTER_L
-							: MixerMeters.MASTER_R);
+			outTaps[i] = meters.tap(blockPos(hop.outBlock()), switch (hop.out()) {
+				case MASTER_L -> MixerMeters.MASTER_L;
+				case MASTER_R -> MixerMeters.MASTER_R;
+				case AUX -> MixerMeters.aux(hop.outSlot());
+			});
 		}
 		this.settings = hops.stream().map(hop -> HopSettings.DEFAULT).toList();
 	}
@@ -80,7 +81,7 @@ final class PathRender {
 
 	/**
 	 * Audio thread: runs {@code samples} through every hop, raising the meters of its voies and adding its peak to
-	 * the sum of the Master it ends on, to {@link MixerMeters.Tap#commit() commit} once the output's paths are done.
+	 * the sum of the output it ends on, to {@link MixerMeters.Tap#commit() commit} once the output's paths are done.
 	 *
 	 * @param samples the stream's channel this path starts from, processed in place
 	 * @param count the samples
@@ -94,17 +95,15 @@ final class PathRender {
 			peak = peak(samples, count);
 			voieTaps[i].raise(peak);
 		}
-		MixerMeters.Tap master = masterTaps.length == 0 ? null : masterTaps[masterTaps.length - 1];
-		if (master != null) {
-			master.add(peak);
+		if (outTaps.length > 0) {
+			outTaps[outTaps.length - 1].add(peak);
 		}
 	}
 
-	/** Audio thread: commits the Master sum this path added to. */
+	/** Audio thread: commits the output sum this path added to. */
 	void commit() {
-		MixerMeters.Tap master = masterTaps.length == 0 ? null : masterTaps[masterTaps.length - 1];
-		if (master != null) {
-			master.commit();
+		if (outTaps.length > 0) {
+			outTaps[outTaps.length - 1].commit();
 		}
 	}
 

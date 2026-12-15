@@ -40,7 +40,7 @@ final class AudioWorker extends Thread {
 	private final SourcePool pool;
 	private final StepTimer stepTimer = new StepTimer();
 	private final EffectSlots slots = new EffectSlots();
-	private final SessionMixer mixer = new SessionMixer(slots);
+	private final SessionMixer mixer;
 	private boolean efx;
 	private boolean wasPaused;
 	private @Nullable AcousticSettings configured;
@@ -58,6 +58,7 @@ final class AudioWorker extends Thread {
 		this.radiation = radiation;
 		this.pool = new SourcePool(renderer);
 		super("RaveCraft audio");
+		this.mixer = new SessionMixer(slots, renderer.headphones());
 		setDaemon(true);
 	}
 
@@ -94,6 +95,7 @@ final class AudioWorker extends Thread {
 				LockSupport.parkNanos(LOOP_NANOS);
 			}
 		} finally {
+			renderer.headphones().closeAll();
 			pool.releaseAll();
 			// Every send was detached (by delete) before its slot goes.
 			slots.release();
@@ -132,6 +134,7 @@ final class AudioWorker extends Thread {
 	/** One pass of the worker: updates the sources of every live output. */
 	private void step(long now) {
 		pool.dropDead(now);
+		renderer.headphones().closeDetached(renderer.attached());
 		sessions.clear();
 		sessions.addAll(renderer.attached().values());
 		outputs.clear();
@@ -177,6 +180,7 @@ final class AudioWorker extends Thread {
 		} else {
 			slots.resume(now);
 		}
+		renderer.headphones().pause(paused);
 		for (RenderSession session : sessions) {
 			List<AlSource> started = SessionMixer.started(session);
 			if (paused) {

@@ -29,6 +29,15 @@ final class OutputPaths {
 	}
 
 	/**
+	 * Client thread: the paths last told.
+	 *
+	 * @return the paths, empty when it crosses no table
+	 */
+	List<RoutedPath> told() {
+		return told;
+	}
+
+	/**
 	 * Client thread, each tick: builds the renders of new paths, then publishes the settings of the tables they cross.
 	 *
 	 * @param level the client's level

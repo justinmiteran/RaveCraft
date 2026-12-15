@@ -9,7 +9,8 @@ public final class Acoustics {
 	private final SpeakerRadiation radiation = new SpeakerRadiation();
 	private final SoundViewSnapshots snapshots = new SoundViewSnapshots();
 	private final MixerMeters meters = new MixerMeters();
-	private final AcousticRenderer renderer = new AcousticRenderer(radiation, meters);
+	private final PflSelection pfl = new PflSelection();
+	private final AcousticRenderer renderer = new AcousticRenderer(radiation, meters, pfl);
 	private final OcclusionScheduler occlusion = new OcclusionScheduler(this);
 	private final ReverbScheduler reverb = new ReverbScheduler(this);
 	private final AcousticDebugInfo debugInfo = new AcousticDebugInfo(this);
@@ -44,6 +45,15 @@ public final class Acoustics {
 	 */
 	public MixerMeters meters() {
 		return meters;
+	}
+
+	/**
+	 * The voies the player listens to in the headphones (PFL).
+	 *
+	 * @return the selection
+	 */
+	public PflSelection pfl() {
+		return pfl;
 	}
 
 	/**

@@ -45,7 +45,7 @@ final class PathRender {
 	private volatile List<HopSettings> settings;
 
 	/** What a hop reads from its tables. */
-	private record HopSettings(VoieSettings voie, AuxSettings aux, MasterSettings master) {
+	record HopSettings(VoieSettings voie, AuxSettings aux, MasterSettings master) {
 		static final HopSettings DEFAULT = new HopSettings(VoieSettings.DEFAULT, AuxSettings.DEFAULT,
 				MasterSettings.DEFAULT);
 	}
@@ -88,7 +88,8 @@ final class PathRender {
 		settings = hops.stream().map(hop -> read(level, hop)).toList();
 	}
 
-	private static HopSettings read(ClientLevel level, Hop hop) {
+	/** Client thread: what {@code hop} reads from its tables in {@code level}; a block not loaded reads as fresh. */
+	static HopSettings read(ClientLevel level, Hop hop) {
 		MixerSettings voieBlock = settingsAt(level, hop.voieBlock());
 		MixerSettings outBlock = settingsAt(level, hop.outBlock());
 		VoieSettings voie = hop.voie() < voieBlock.voies().size() ? voieBlock.voies().get(hop.voie()) : VoieSettings.DEFAULT;

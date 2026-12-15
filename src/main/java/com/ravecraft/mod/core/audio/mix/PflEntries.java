@@ -45,10 +45,6 @@ public final class PflEntries {
 	 * @param ear where it goes
 	 */
 	public record Entry(OutputChannel start, List<Hop> before, Hop at, Ear ear) {
-		/** Copies the hops. */
-		public Entry {
-			before = List.copyOf(before);
-		}
 	}
 
 	/**
@@ -65,7 +61,7 @@ public final class PflEntries {
 			for (int i = 0; i < hops.size(); i++) {
 				Hop hop = hops.get(i);
 				if (selected.contains(new Voie(hop.voieBlock(), hop.voie()))) {
-					List<Hop> before = hops.subList(0, i);
+					List<Hop> before = List.copyOf(hops.subList(0, i));
 					entries.putIfAbsent(new Key(path.start(), before, hop.voieBlock(), hop.voie(), hop.side(),
 							hop.monoCopy()), new Entry(path.start(), before, hop, ear(hop)));
 				}

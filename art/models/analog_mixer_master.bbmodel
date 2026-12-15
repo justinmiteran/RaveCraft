@@ -15,12 +15,12 @@
 			"name": "part_0",
 			"type": "cube",
 			"from": [
-				0.05,
+				0,
 				0,
 				0
 			],
 			"to": [
-				15.95,
+				16,
 				9,
 				16
 			],
@@ -38,24 +38,6 @@
 						0.25,
 						4.75,
 						4.25,
-						7.0
-					],
-					"texture": 0
-				},
-				"east": {
-					"uv": [
-						9.25,
-						4.75,
-						13.25,
-						7.0
-					],
-					"texture": 0
-				},
-				"west": {
-					"uv": [
-						4.75,
-						4.75,
-						8.75,
 						7.0
 					],
 					"texture": 0
@@ -78,6 +60,24 @@
 					],
 					"texture": 0
 				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
 				"up": {
 					"uv": [
 						0,
@@ -95,11 +95,90 @@
 			"type": "cube",
 			"from": [
 				0.05,
+				0,
+				0
+			],
+			"to": [
+				15.95,
+				9,
+				16
+			],
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"box_uv": false,
+			"autouv": 0,
+			"color": 0,
+			"faces": {
+				"east": {
+					"uv": [
+						9.25,
+						4.75,
+						13.25,
+						7.0
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						4.75,
+						4.75,
+						8.75,
+						7.0
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		},
+		{
+			"uuid": "b76b6433-b796-5d70-9e01-5dd1cd609013",
+			"name": "part_2",
+			"type": "cube",
+			"from": [
+				0,
 				8,
 				14.4
 			],
 			"to": [
-				15.95,
+				16,
 				9,
 				16
 			],
@@ -169,8 +248,8 @@
 			}
 		},
 		{
-			"uuid": "b76b6433-b796-5d70-9e01-5dd1cd609013",
-			"name": "part_2",
+			"uuid": "059abc2e-5fc2-53cd-b16a-c607577a149c",
+			"name": "part_3",
 			"type": "cube",
 			"from": [
 				0,
@@ -253,8 +332,8 @@
 			]
 		},
 		{
-			"uuid": "059abc2e-5fc2-53cd-b16a-c607577a149c",
-			"name": "part_3",
+			"uuid": "f64513b4-def8-5cdf-93ca-2295e86b0b87",
+			"name": "part_4",
 			"type": "cube",
 			"from": [
 				10.5,
@@ -337,8 +416,8 @@
 			]
 		},
 		{
-			"uuid": "f64513b4-def8-5cdf-93ca-2295e86b0b87",
-			"name": "part_4",
+			"uuid": "f7c7bd06-be5b-5297-b5cb-0965e9db701e",
+			"name": "part_5",
 			"type": "cube",
 			"from": [
 				11,
@@ -421,8 +500,8 @@
 			]
 		},
 		{
-			"uuid": "f7c7bd06-be5b-5297-b5cb-0965e9db701e",
-			"name": "part_5",
+			"uuid": "52461fe4-dcd0-591b-a51c-48062bf9e256",
+			"name": "part_6",
 			"type": "cube",
 			"from": [
 				11,
@@ -505,8 +584,8 @@
 			]
 		},
 		{
-			"uuid": "52461fe4-dcd0-591b-a51c-48062bf9e256",
-			"name": "part_6",
+			"uuid": "7d7311c1-571e-5918-be29-913dd488c4cb",
+			"name": "part_7",
 			"type": "cube",
 			"from": [
 				2.5,
@@ -597,7 +676,8 @@
 		"059abc2e-5fc2-53cd-b16a-c607577a149c",
 		"f64513b4-def8-5cdf-93ca-2295e86b0b87",
 		"f7c7bd06-be5b-5297-b5cb-0965e9db701e",
-		"52461fe4-dcd0-591b-a51c-48062bf9e256"
+		"52461fe4-dcd0-591b-a51c-48062bf9e256",
+		"7d7311c1-571e-5918-be29-913dd488c4cb"
 	],
 	"textures": [
 		{

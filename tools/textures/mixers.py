@@ -122,10 +122,12 @@ def controls(m, master):
 def block(master):
     m = Model()
     body = lambda w, h: rubber(w, h, 3)
-    m.cube([0.05, 0, 0], [15.95, H, 16], body, only=("north", "east", "west", "down", "south"),
-           north=front_face(), east=side(False), west=side(True), south=back_face(master))
+    # Full width, so that no daylight shows between two mixers side by side.
+    m.cube([0, 0, 0], [16, H, 16], body, only=("north", "down", "south"), north=front_face(), south=back_face(master))
+    # The sides alone sit a hair inside: flush, they would flicker with the panel's edges.
+    m.cube([0.05, 0, 0], [15.95, H, 16], body, only=("east", "west"), east=side(False), west=side(True))
     # The top of the back wall, from just under the tilted panel's rear edge: any further back leaves a slit.
-    m.cube([0.05, H - 1, 14.4], [15.95, H, 16], body, only=("up",))
+    m.cube([0, H - 1, 14.4], [16, H, 16], body, only=("up",))
     controls(m, master)
     return m
 

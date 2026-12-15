@@ -1,4 +1,4 @@
-"""The analog mixer: block texture sheet and, with `python tools/textures/mixers.py`, the block models of a plain block and
+"""The analog mixer: block texture sheet, inventory icon and, with `python tools/textures/mixers.py`, the block models of a plain block and
 of the Master block, and their Blockbench source. All original; the user picked the design from rendered proposals
 (a panel tilted at 22.5 degrees on a back box, plain cutout sides with a little grain).
 
@@ -89,7 +89,7 @@ def side(west):
         z = u + 0.5 if west else 15.5 - u
         for v in range(H):
             y = H - v - 0.5
-            if z < 15 and y - 0.5 >= 2 + SLOPE * z:  # pixels reaching into the panel stay: its edge hides the steps
+            if z < 14 and y - 0.5 >= 2 + SLOPE * z:  # pixels reaching into the panel stay: its edge hides the steps
                 continue
             c = RUBBER[0] if y < 1 else RUBBER[2] if grain.random() < 0.12 else RUBBER[1]
             i.putpixel((u, v), (*c, 255))
@@ -114,7 +114,8 @@ def block(master):
     body = lambda w, h: rubber(w, h, 3)
     m.cube([0.05, 0, 0], [15.95, H, 16], body, only=("north", "east", "west", "down", "south"),
            north=front_face(), east=side(False), west=side(True), south=back_face(master))
-    m.cube([0.05, H - 1, 15], [15.95, H, 16], body, only=("up",))  # the top of the back wall
+    # The top of the back wall, from just under the tilted panel's rear edge: any further back leaves a slit.
+    m.cube([0.05, H - 1, 14.4], [15.95, H, 16], body, only=("up",))
     controls(m, master)
     return m
 
@@ -123,6 +124,37 @@ def sheet():
     return pack([block(False), block(True)], rubber)
 
 
+CAP_GREY, CAP_RED = (STEEL[4], STEEL[3], STEEL[1]), ((255, 98, 84), RED, (150, 36, 30))  # light, face, shade
+
+
+def icon_fader(i, x, at, color):
+    """A fader of the icon: its slot, and its cap at row {@code at}."""
+    for y in range(5, 13):
+        put(i, x, y, HOLE)
+    light, face, shade = color
+    for dx in (-1, 0, 1):
+        put(i, x + dx, at, light if dx < 0 else face)
+        put(i, x + dx, at + 1, shade)
+
+
+def icon():
+    """The flat inventory icon: two voies and the Master in red, a light above each."""
+    i = img(16, 16)
+    for y in range(1, 15):
+        for x in range(1, 15):
+            c = RUBBER[2] if x == 1 or (x * 7 + y * 5) % 11 == 0 else RUBBER[1]
+            c = RUBBER[0] if x == 14 or y == 14 else RUBBER[3] if y == 1 else c
+            put(i, x, y, c)
+    for x, at, color in ((3, 9, CAP_GREY), (7, 6, CAP_GREY), (12, 8, CAP_RED)):
+        icon_fader(i, x, at, color)
+    put(i, 3, 3, CAP_RED[0])
+    put(i, 7, 3, CAP_RED[0])
+    put(i, 11, 3, ORANGE)
+    put(i, 12, 3, BLUE)
+    return i
+
+
+ITEMS = {NAME: icon}
 BLOCKS = {NAME: lambda: sheet()[0]}
 
 

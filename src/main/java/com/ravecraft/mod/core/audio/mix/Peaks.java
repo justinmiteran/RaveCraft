@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.audio.mix;
 
 /** The peak of a block. */
-final class Peaks {
+public final class Peaks {
 	private Peaks() {
 	}
 
@@ -11,7 +11,7 @@ final class Peaks {
 	 * @param samples the block
 	 * @return its peak
 	 */
-	static float of(float[] samples) {
+	public static float of(float[] samples) {
 		float peak = 0;
 		for (float sample : samples) {
 			peak = Math.max(peak, Math.abs(sample));

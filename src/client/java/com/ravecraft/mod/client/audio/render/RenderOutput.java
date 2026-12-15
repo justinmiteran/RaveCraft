@@ -11,6 +11,8 @@ import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
 import com.ravecraft.mod.core.audio.mix.OutputTwins;
+import com.ravecraft.mod.core.audio.mix.Peaks;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
@@ -89,6 +91,8 @@ final class RenderOutput {
 	volatile @Nullable RenderOutput carrier;
 	/** Written on the audio thread each step: whether this output holds a sound source (for the debug screen). */
 	volatile boolean sounding;
+	/** Written on the audio thread: the peak of its last block queued, before its amplifier (for the amplifier's meter). */
+	private volatile float peak;
 	/** Client thread only: {@code heardGain} as the scheduler read it before sorting, stable during the sort. */
 	double sortGain;
 
@@ -246,6 +250,22 @@ final class RenderOutput {
 	}
 
 	/**
+	 * Client thread: whether it plays a speaker.
+	 *
+	 * @param speaker the speaker's block
+	 * @return whether it is one of the speakers last told
+	 */
+	boolean feeds(DevicePos speaker) {
+		Group group = told;
+		return group != null && group.members().stream().anyMatch(place -> place.pos().equals(speaker));
+	}
+
+	/** The peak of the signal its speakers play now, before their amplifier; 0 while they hold no sound source. */
+	float level() {
+		return sounding ? playing().peak : 0;
+	}
+
+	/**
 	 * Audio thread: shapes one block and writes it as PCM into {@code out}, cleared and flipped: float samples when
 	 * its source takes them, else 16-bit ones. Several streams may add up beyond full scale, which float samples keep.
 	 *
@@ -256,6 +276,7 @@ final class RenderOutput {
 	 * @param streams how many streams the block sums
 	 */
 	void block(float[] samples, ByteBuffer out, double highLoss, @Nullable FluidReverb fluid, int streams) {
+		peak = Peaks.of(samples);
 		voice.shape(samples, drive, radiation, highLoss, fluid);
 		out.clear();
 		if (voice.source != null && voice.source.floats()) {

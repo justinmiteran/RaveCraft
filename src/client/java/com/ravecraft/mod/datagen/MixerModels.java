@@ -3,7 +3,6 @@ package com.ravecraft.mod.datagen;
 import com.ravecraft.mod.block.MixerBlock;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
-import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
@@ -29,6 +28,6 @@ final class MixerModels {
 				.with(BlockModelGenerators.createBooleanModelDispatch(MixerBlock.MASTER,
 						BlockModelGenerators.plainVariant(master), BlockModelGenerators.plainVariant(plain)))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
-		generators.itemModelOutput.accept(block.asItem(), ItemModelUtils.plainModel(master));
+		RaveCraftModelProvider.handAndIcon(block.asItem(), master, generators);
 	}
 }

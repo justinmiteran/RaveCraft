@@ -131,10 +131,9 @@ class MixPathsTest {
 	}
 
 	/** Four two-block tables in a row, each output of one feeding a voie of the next: 27 paths reach the last Master. */
-	@Test
-	void pathsAreCappedPerSpeaker() {
+	/** Four chained tables, each feeding the next by both Masters and its Aux: more than 16 paths reach x=4. */
+	private void manyPathsTo(int speaker) {
 		player(0);
-		bookshelf(4);
 		for (int base = 100; base <= 130; base += 10) {
 			mixer(base);
 			mixer(base - 1);
@@ -145,7 +144,24 @@ class MixPathsTest {
 			cable(base - 1, MASTER_R, base + 10, 2);
 			cable(base, AUX, base + 9, 0);
 		}
-		cable(129, MASTER_L, 4, 0);
+		cable(129, MASTER_L, speaker, 0);
+	}
+
+	@Test
+	void pathsAreCappedPerSpeaker() {
+		bookshelf(4);
+		manyPathsTo(4);
 		assertEquals(MixPaths.MAX_PER_SPEAKER, paths().get(at(4)).size());
+	}
+
+	@Test
+	void aSpeakerAfterAFullOneIsFullToo() {
+		bookshelf(4);
+		bookshelf(6);
+		manyPathsTo(4);
+		cable(4, 1, 6, 0);
+		Map<DevicePos, List<MixPath>> paths = paths();
+		assertEquals(MixPaths.MAX_PER_SPEAKER, paths.get(at(6)).size());
+		assertEquals(paths.get(at(4)), paths.get(at(6)));
 	}
 }

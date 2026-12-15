@@ -72,10 +72,11 @@ public final class MixPaths {
 			MixerRoutes.of(store, in).ifPresent(route -> cross(in, route, walk));
 		} else if (device == null || !device.isPlayer()) {
 			List<MixPath> paths = found.computeIfAbsent(in.pos(), pos -> new ArrayList<>());
+			// Full: every walk recorded here already went on, so whatever is chained after is full too.
 			if (paths.size() < MAX_PER_SPEAKER) {
 				paths.add(new MixPath(walk.output(), walk.hops()));
+				leave(new SocketRef(in.pos(), 1 - in.socket()), walk);
 			}
-			leave(new SocketRef(in.pos(), 1 - in.socket()), walk);
 		}
 	}
 

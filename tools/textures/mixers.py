@@ -89,7 +89,7 @@ def side(west):
         z = u + 0.5 if west else 15.5 - u
         for v in range(H):
             y = H - v - 0.5
-            if z < 14 and y - 0.5 >= 2 + SLOPE * z:  # pixels reaching into the panel stay: its edge hides the steps
+            if z < 14 and y + 0.5 > 3.08 + SLOPE * (z - 0.5):  # its corner would show above the panel
                 continue
             c = RUBBER[0] if y < 1 else RUBBER[2] if grain.random() < 0.12 else RUBBER[1]
             i.putpixel((u, v), (*c, 255))
@@ -112,10 +112,14 @@ def controls(m, master):
 def block(master):
     m = Model()
     body = lambda w, h: rubber(w, h, 3)
-    m.cube([0.05, 0, 0], [15.95, H, 16], body, only=("north", "east", "west", "down", "south"),
-           north=front_face(), east=side(False), west=side(True), south=back_face(master))
+    # Full width, so that no daylight shows between two mixers side by side.
+    m.cube([0, 0, 0], [16, H, 16], body, only=("north", "down", "south"), north=front_face(), south=back_face(master))
+    # The sides alone sit a hair inside: flush, they would flicker with the panel's edges.
+    m.cube([0.05, 0, 0], [15.95, H, 16], body, only=("east", "west"), east=side(False), west=side(True))
+    # A tilted band under the panel's edges fills the steps the sides' pixels leave there.
+    m.cube([0.03, 1, 0], [15.97, 2, 16], flat(RUBBER[1]), only=("east", "west"), rotation=ROT)
     # The top of the back wall, from just under the tilted panel's rear edge: any further back leaves a slit.
-    m.cube([0.05, H - 1, 14.4], [15.95, H, 16], body, only=("up",))
+    m.cube([0, H - 1, 14.4], [16, H, 16], body, only=("up",))
     controls(m, master)
     return m
 

@@ -66,4 +66,16 @@ class HopGainTest {
 	void noSendIsSilent() {
 		assertEquals(0, gain(VoieSettings.DEFAULT, hop(0, false, HopOut.AUX), PRE));
 	}
+
+	@Test
+	void faderIsSilentWhenMuted() {
+		assertEquals(0, HopGain.fader(VoieSettings.DEFAULT.withMute(true)));
+	}
+
+	@Test
+	void faderFollowsTheFaderAlone() {
+		VoieSettings voie = VoieSettings.DEFAULT.withFader(-6);
+		assertEquals(DbStep.amplitude(-6), HopGain.fader(voie), 1e-9);
+		assertEquals(HopGain.fader(voie), HopGain.fader(voie.withBalance(-VoieSettings.MAX_BALANCE)), 1e-9);
+	}
 }

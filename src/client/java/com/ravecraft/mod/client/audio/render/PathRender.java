@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.audio.mix.GainRamp;
 import com.ravecraft.mod.core.audio.mix.HopChain;
 import com.ravecraft.mod.core.audio.mix.HopGain;
 import com.ravecraft.mod.core.cable.DevicePos;
@@ -24,6 +25,7 @@ final class PathRender {
 	final RoutedPath path;
 	private final List<Hop> hops;
 	private final HopChain[] chains;
+	private final GainRamp[] ramps;
 	private final PeakHold[] voieTaps;
 	/** The meter of the output each hop ends on, the Master side or the Aux. */
 	private final PeakHold[] outTaps;
@@ -41,11 +43,13 @@ final class PathRender {
 		this.path = path;
 		this.hops = path.hops();
 		this.chains = new HopChain[hops.size()];
+		this.ramps = new GainRamp[hops.size()];
 		this.voieTaps = new PeakHold[hops.size()];
 		this.outTaps = new PeakHold[hops.size()];
 		for (int i = 0; i < hops.size(); i++) {
 			Hop hop = hops.get(i);
 			chains[i] = new HopChain(StreamFormat.SAMPLE_RATE);
+			ramps[i] = new GainRamp();
 			voieTaps[i] = meters.tap(blockPos(hop.voieBlock()), hop.voie());
 			outTaps[i] = meters.tap(blockPos(hop.outBlock()), switch (hop.out()) {
 				case MASTER_L -> MixerMeters.MASTER_L;
@@ -81,23 +85,23 @@ final class PathRender {
 	}
 
 	/**
-	 * Audio thread: runs {@code samples} through every hop, raising the meters of its voies and adding its peak to
-	 * the sum of the output it ends on, to {@link PeakHold#commit() commit} once the output's paths are done.
+	 * Audio thread: runs {@code samples} through every hop, raising the meter of each voie with its signal after its
+	 * fader, and adding the path's peak to the sum of the output it ends on, to {@link PeakHold#commit() commit} once
+	 * the output's paths are done.
 	 *
 	 * @param samples the stream's channel this path starts from, processed in place
 	 * @param count the samples
 	 */
 	void process(float[] samples, int count) {
 		List<HopSettings> now = settings;
-		float peak = 0;
 		for (int i = 0; i < chains.length; i++) {
 			HopSettings hop = now.get(i);
-			chains[i].process(samples, count, hop.voie(), HopGain.of(hop.voie(), hops.get(i), hop.aux(), hop.master()));
-			peak = peak(samples, count);
-			voieTaps[i].raise(peak);
+			chains[i].filter(samples, count, hop.voie());
+			voieTaps[i].raise((float) (peak(samples, count) * HopGain.fader(hop.voie())));
+			ramps[i].apply(samples, count, HopGain.of(hop.voie(), hops.get(i), hop.aux(), hop.master()));
 		}
 		if (outTaps.length > 0) {
-			outTaps[outTaps.length - 1].add(peak);
+			outTaps[outTaps.length - 1].add(peak(samples, count));
 		}
 	}
 

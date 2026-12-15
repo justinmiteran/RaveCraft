@@ -34,6 +34,16 @@ public final class HopGain {
 		};
 	}
 
+	/**
+	 * The voie's fader alone, as its meter reads it: silent when muted, the balance aside.
+	 *
+	 * @param voie the voie
+	 * @return the amplitude
+	 */
+	public static double fader(VoieSettings voie) {
+		return voie.mute() ? 0 : DbStep.amplitude(voie.faderDb());
+	}
+
 	private static double master(VoieSettings voie, int side, MasterSettings master) {
 		if (voie.mute()) {
 			return 0;

@@ -30,7 +30,13 @@ public final class MixMembers {
 	 * @param buses the table outputs its streams cross
 	 */
 	public record Mix(int mix, boolean sounding, Set<BusKey> buses) {
-		/** Copies the outputs. */
+		/**
+		 * Copies the outputs.
+		 *
+		 * @param mix its number
+		 * @param sounding whether one of its sources plays
+		 * @param buses the table outputs its streams cross
+		 */
 		public Mix {
 			buses = Set.copyOf(buses);
 		}

@@ -36,20 +36,19 @@ final class SourcePool {
 	}
 
 	/**
-	 * Sessions that ended (or drained) leave; any output no longer attached (its session detached or replaced, or
-	 * its speaker gone from its media player) gives its source back, and so does an output that faded out.
+	 * Any output no longer attached (its session detached or replaced, or its speaker gone from its media player)
+	 * gives its source back, and so does an output that faded out.
 	 *
 	 * @param now the time, in milliseconds
 	 */
 	void dropDead(long now) {
 		Map<Integer, RenderSession> attached = renderer.attached();
-		attached.values().removeIf(session -> !session.alive.getAsBoolean());
 		for (Iterator<RenderOutput> it = held.values().iterator(); it.hasNext(); ) {
 			RenderOutput output = it.next();
 			RenderSession session = attached.get(output.key.session());
 			if (output.gone || session == null || session.output(output.key.output()) != output) {
 				it.remove();
-				giveBack(output, session, now);
+				giveBack(output, now);
 			}
 		}
 	}
@@ -66,7 +65,7 @@ final class SourcePool {
 	void assign(List<RenderOutput> outputs, Map<OutputKey, Double> gains, int max, boolean efx, long now) {
 		Set<OutputKey> chosen = SourceSelector.select(gains, held.keySet(), max);
 		for (RenderOutput output : outputs) {
-			if (output.source != null && !chosen.contains(output.key)) {
+			if (output.voice.source != null && !chosen.contains(output.key)) {
 				release(output, now);
 			}
 		}
@@ -75,7 +74,7 @@ final class SourcePool {
 		}
 		acquireChosen(outputs, chosen, max, efx, now);
 		for (RenderOutput output : outputs) {
-			output.sounding = output.source != null;
+			output.sounding = output.playing().voice.source != null;
 		}
 	}
 
@@ -83,15 +82,15 @@ final class SourcePool {
 	private void acquireChosen(List<RenderOutput> outputs, Set<OutputKey> chosen, int max, boolean efx, long now) {
 		for (RenderOutput output : outputs) {
 			// A replaced session's output may still hold this key's source until the next step releases it.
-			if (output.source == null && chosen.contains(output.key) && !held.containsKey(output.key)) {
+			if (output.voice.source == null && chosen.contains(output.key) && !held.containsKey(output.key)) {
 				acquireFor(output, max, efx, now);
 			}
 		}
 	}
 
 	private void acquireFor(RenderOutput output, int max, boolean efx, long now) {
-		output.source = acquire(max, efx, now);
-		if (output.source != null) {
+		output.voice.source = acquire(max, efx, now);
+		if (output.voice.source != null) {
 			held.put(output.key, output);
 		}
 	}
@@ -116,37 +115,51 @@ final class SourcePool {
 	}
 
 	private void release(RenderOutput output, long now) {
-		if (output.source != null) {
+		if (output.voice.source != null) {
 			held.remove(output.key);
-			giveBack(output, renderer.attached().get(output.key.session()), now);
+			giveBack(output, now);
 		}
 	}
 
 	/**
-	 * Takes the output's source back into the free pool. When its session has no source left, the session's clock
+	 * Moves the voice of {@code from} to {@code to}, the same speakers in another session: what plays goes on.
+	 *
+	 * @param from the output that carried the voice
+	 * @param to the output that carries it now, without a source of its own
+	 */
+	void hand(RenderOutput from, RenderOutput to) {
+		held.remove(from.key, from);
+		OutputVoice voice = from.voice;
+		from.voice = to.voice;
+		to.voice = voice;
+		held.put(to.key, to);
+	}
+
+	/**
+	 * Takes the output's source back into the free pool. When its mix has no source left, the mix's clock
 	 * waits out the blocks it had queued, already taken from the playout.
 	 */
-	private void giveBack(RenderOutput output, @Nullable RenderSession session, long now) {
-		AlSource source = output.source;
+	private void giveBack(RenderOutput output, long now) {
+		AlSource source = output.voice.source;
 		if (source == null) {
 			return;
 		}
 		int pending = source.pendingBlocks();
 		source.reset();
 		free.add(source);
-		output.source = null;
-		output.resetFilters();
-		if (session != null && SessionMixer.silent(session)) {
-			session.pacer.resetAfter(now, pending);
+		output.voice.source = null;
+		output.voice.resetFilters();
+		if (output.mix != null && output.mix.silent()) {
+			output.mix.pacer.resetAfter(now, pending);
 		}
 	}
 
 	/** Deletes every source while the OpenAL context still exists; sessions stay attached. */
 	void releaseAll() {
 		for (RenderOutput output : held.values()) {
-			if (output.source != null) {
-				output.source.delete();
-				output.source = null;
+			if (output.voice.source != null) {
+				output.voice.source.delete();
+				output.voice.source = null;
 			}
 		}
 		held.clear();

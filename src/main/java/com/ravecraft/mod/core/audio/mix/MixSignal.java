@@ -35,7 +35,12 @@ public sealed interface MixSignal {
 	 * @param crossings what it sums
 	 */
 	record Bus(BusKey key, Set<Crossing> crossings) implements MixSignal {
-		/** Copies the crossings. */
+		/**
+		 * Copies the crossings.
+		 *
+		 * @param key the output
+		 * @param crossings what it sums
+		 */
 		public Bus {
 			crossings = Set.copyOf(crossings);
 		}

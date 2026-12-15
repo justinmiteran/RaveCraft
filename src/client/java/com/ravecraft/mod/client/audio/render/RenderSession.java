@@ -2,12 +2,11 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.Decibels;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
-import com.ravecraft.mod.core.acoustics.VirtualPacer;
 import com.ravecraft.mod.core.audio.stream.BlockRing;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
 import com.ravecraft.mod.core.audio.stream.OutputRenumbering;
-import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.audio.stream.PcmBlock;
 import com.ravecraft.mod.core.audio.stream.StreamPlayout;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.network.payload.SpeakerHostPayload;
@@ -36,9 +35,15 @@ final class RenderSession {
 	final StreamHosts hosts;
 	final StreamPlayout playout;
 	final BooleanSupplier alive;
-	/** Audio thread only: the session's last blocks, and its clock while no output has a source. */
+	/** Client thread writes, audio thread reads: its volume, 0 while it is not powered or not here. */
+	volatile double level;
+	/** Client thread writes, audio thread reads: whether it plays here, so that a mixer table may sum it. */
+	volatile boolean here = true;
+	/** Moved by the client thread after its outputs or their paths changed; the audio thread then wires them again. */
+	volatile int wiring;
+	/** Audio thread only: the session's last blocks, and what to add to their numbers to get those of its mix. */
 	final BlockRing ring;
-	final VirtualPacer pacer;
+	long base;
 	/** Written on the client thread, read on the audio thread: the outputs by number. */
 	private final Map<Integer, RenderOutput> outputs = new ConcurrentHashMap<>();
 	/** Client thread only: the outputs notice last matched, and its groups with their numbers. */
@@ -47,14 +52,13 @@ final class RenderSession {
 	/** The settings of the last refresh, which give each output its device profile. Client thread only. */
 	private AcousticSettings settings = AcousticSettings.DEFAULT;
 
-	RenderSession(int sessionId, UUID speakerId, StreamHosts hosts, StreamPlayout playout, BooleanSupplier alive, long nowMs) {
+	RenderSession(int sessionId, UUID speakerId, StreamHosts hosts, StreamPlayout playout, BooleanSupplier alive) {
 		this.sessionId = sessionId;
 		this.speakerId = speakerId;
 		this.hosts = hosts;
 		this.playout = playout;
 		this.alive = alive;
 		this.ring = new BlockRing(playout::nextBlock);
-		this.pacer = new VirtualPacer(nowMs, StreamFormat.FRAMES_PER_CHUNK * StreamFormat.FRAME_MS);
 	}
 
 	/**
@@ -77,6 +81,31 @@ final class RenderSession {
 	}
 
 	/**
+	 * Audio thread: a block of its stream.
+	 *
+	 * @param mixBlock the number of the block in its mix
+	 * @return the block, or null before it joined the mix and once too old: it is then silent
+	 */
+	@Nullable PcmBlock block(long mixBlock) {
+		return ring.block(mixBlock - base);
+	}
+
+	/** Client thread, the only one to write it: has the outputs wired again if they or their paths {@code changed}. */
+	private void rewire(boolean changed) {
+		if (changed) {
+			wiring = wiring + 1;
+		}
+	}
+
+	/** Client thread: whether it now plays here, and at which volume. Away, its tables play on without it. */
+	private void arrive(boolean now, double volume) {
+		level = now ? volume : 0;
+		boolean moved = now != here;
+		here = now;
+		rewire(moved);
+	}
+
+	/**
 	 * Client thread: copies where each output is and the speaker's volume and power for the audio thread. A speaker is
 	 * its own single output; a media player sounds from its linked speakers, one output per group of them. An output
 	 * is silent (volume 0) while its host is unknown or not here (another dimension, entity not loaded, block no longer
@@ -90,6 +119,7 @@ final class RenderSession {
 		SpeakerHostPayload host = hosts.host(speakerId).orElse(null);
 		if (host == null || level == null) {
 			outputs.values().forEach(RenderOutput::mute);
+			arrive(false, 0);
 			return;
 		}
 		if (host.kind().isPresent()) {
@@ -102,15 +132,18 @@ final class RenderSession {
 	/** A speaker: one output, 0, at the host. */
 	private void refreshSpeaker(SpeakerHostPayload host, SpeakerKind kind, ClientLevel level) {
 		forget();
-		outputs.keySet().removeIf(n -> n != 0);
+		boolean changed = outputs.keySet().removeIf(n -> n != 0);
 		RenderOutput output = outputs.get(0);
 		if (output == null || output.leaving) {
 			output = new RenderOutput(new OutputKey(sessionId, 0));
 			outputs.put(0, output);
+			changed = true;
 		}
 		output.alone = true;
 		output.group(List.of(), null);
 		HostPointing.placeAlone(output, hosts.position(speakerId, level), host, level, kind, settings.profile(kind));
+		arrive(true, output.powered ? output.volume : 0);
+		rewire(changed);
 	}
 
 	/**
@@ -121,14 +154,17 @@ final class RenderSession {
 		StreamOutputsPayload now = hosts.outputs(speakerId).orElse(null);
 		if (now == null) {
 			forget();
+			boolean had = !outputs.isEmpty();
 			outputs.clear();
+			rewire(had);
 			return;
 		}
+		arrive(level.dimension().equals(now.dimension()), host.powered() ? HostPointing.volumeOf(host) : 0);
 		if (now != told) {
 			renumber(now);
+			rewire(true);
 		}
-		outputs.values().removeIf(output -> output.gone);
-		boolean here = level.dimension().equals(now.dimension());
+		rewire(outputs.values().removeIf(output -> output.gone));
 		for (LinkedGroup heard : groups) {
 			RenderOutput output = outputs.get(heard.numbered().output());
 			if (output != null && !output.leaving) {
@@ -188,8 +224,7 @@ final class RenderSession {
 		if (group.crossfade()) {
 			output.fadeInMs = RenderOutput.CROSSFADE_MS;
 		}
-		output.channel = group.group().channel();
-		output.paths.tell(group.group().paths());
+		output.told = group.group();
 	}
 
 	/**
@@ -204,8 +239,10 @@ final class RenderSession {
 		}
 		output.group(heard.blocks(), heard.shape());
 		SpeakerKind kind = heard.numbered().group().kind();
-		double volume = HostPointing.volumeOf(host) * Decibels.toAmplitude(heard.numbered().group().gainDb());
-		output.place(heard.centre(), kind, heard.anchorAxis(), volume, host.powered(), settings.profile(kind));
+		double ampGain = Decibels.toAmplitude(heard.numbered().group().gainDb());
+		output.ampGain = ampGain;
+		output.place(heard.centre(), kind, heard.anchorAxis(), HostPointing.volumeOf(host) * ampGain, host.powered(),
+				settings.profile(kind));
 		output.drive = heard.numbered().group().drive();
 	}
 }

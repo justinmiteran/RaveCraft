@@ -4,13 +4,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * One meter's peak amplitude: raised by the audio thread, let fall by whoever shows it, without losing either's
- * write when they meet. The sum of one block's paths is gathered by the audio thread alone before it is committed.
+ * write when they meet.
  */
 public final class PeakHold {
 	/** The peak, as float bits, so that a raise and a fall never overwrite each other. */
 	private final AtomicInteger peak = new AtomicInteger(Float.floatToIntBits(0f));
-	/** Audio thread only: the sum of the paths of one block ending here, before {@link #commit()}. */
-	private float pending;
 
 	/**
 	 * The peak now.
@@ -39,20 +37,5 @@ public final class PeakHold {
 	public void fall(float decay) {
 		peak.accumulateAndGet(Float.floatToIntBits(decay),
 				(now, by) -> Float.floatToIntBits(Float.intBitsToFloat(now) * Float.intBitsToFloat(by)));
-	}
-
-	/**
-	 * Audio thread: adds a path's peak to the sum of this block.
-	 *
-	 * @param value the path's peak
-	 */
-	public void add(float value) {
-		pending += value;
-	}
-
-	/** Audio thread: raises the peak to this block's sum, and starts the next. */
-	public void commit() {
-		raise(pending);
-		pending = 0;
 	}
 }

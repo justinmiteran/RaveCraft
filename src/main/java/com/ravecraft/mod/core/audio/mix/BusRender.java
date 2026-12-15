@@ -93,6 +93,7 @@ final class BusRender implements SignalRender {
 		System.arraycopy(sum, 0, out, 0, sum.length);
 	}
 
+	/** Sums every strip into {@link #sum}, the reverb of their sends on top. */
 	private void render(long block, TableMix.Input input) {
 		Arrays.fill(sum, 0f);
 		Arrays.fill(send, 0f);

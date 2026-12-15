@@ -80,7 +80,9 @@ final class SpeakerSpaces {
 		double sameSpaceLossDb = pass.reverb().sameSpaceLossDb();
 		for (RenderOutput stream : acoustics.renderer().outputs()) {
 			boolean audible = OcclusionScheduler.isAudible(settings, stream, ear);
-			if (audible && !memory.same(stream.key, stream.occlusionKnown, stream.occlusionLossDb, sameSpaceLossDb)) {
+			// Outputs that share a voice are one sound in one room.
+			if (audible && stream.playing() == stream
+					&& !memory.same(stream.key, stream.occlusionKnown, stream.occlusionLossDb, sameSpaceLossDb)) {
 				outside.put(stream.key, stream.heardGain);
 				byId.put(stream.key, stream);
 			}
@@ -88,7 +90,7 @@ final class SpeakerSpaces {
 		memory.endTick();
 		List<@Nullable OutputKey> assigned = SpaceSlots.assign(outside, sessions);
 		for (RenderOutput stream : acoustics.renderer().outputs()) {
-			stream.reverbSlot = slotOf(assigned, stream.key);
+			stream.reverbSlot = slotOf(assigned, stream.playing().key);
 		}
 		for (int i = 0; i < SpaceSlots.SLOTS; i++) {
 			update(i, assigned.get(i), ear, pass);

@@ -31,7 +31,15 @@ public final class OutputTwins {
 	 * @param held whether it holds the source now
 	 */
 	public record Output(OutputKey key, SpeakerKind kind, Set<DevicePos> speakers, boolean leaving, boolean held) {
-		/** Copies the positions. */
+		/**
+		 * Copies the positions.
+		 *
+		 * @param key the output
+		 * @param kind the model of its speakers
+		 * @param speakers where they stand
+		 * @param leaving whether it fades out
+		 * @param held whether it holds the source now
+		 */
 		public Output {
 			speakers = Set.copyOf(speakers);
 		}

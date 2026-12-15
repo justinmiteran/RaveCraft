@@ -1,30 +1,30 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
-import com.ravecraft.mod.core.acoustics.Equalizer;
-import com.ravecraft.mod.core.acoustics.SoftClip;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionRamp;
-import com.ravecraft.mod.core.acoustics.occlusion.OcclusionFilter;
 import com.ravecraft.mod.core.acoustics.radiation.BandGains;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
-import com.ravecraft.mod.core.acoustics.radiation.RadiationFilter;
-import com.ravecraft.mod.core.acoustics.reverb.Chorus;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
-import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.audio.mix.OutputTwins;
+import com.ravecraft.mod.core.cable.RoutedPath;
+import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * One speaker a session sounds from, as the renderer sees it: where it is and its state, refreshed each client tick
- * by its {@link RenderSession}, and the audio-thread side (equalizer, filters, source). A speaker alone is output 0
+ * by its {@link RenderSession}, and the audio-thread side, its {@link OutputVoice}. A speaker alone is output 0
  * of its session; a media player has one output per group of touching linked speakers, which plays from the group's
  * centre as one bigger speaker. When the groups change, the outputs that went away fade out while the new ones fade in.
  */
@@ -46,6 +46,8 @@ final class RenderOutput {
 	volatile double y;
 	volatile double z;
 	volatile double volume;
+	/** The gain of its amplifier channel, part of {@code volume}; 0 while it is not here. */
+	volatile double ampGain;
 	volatile boolean powered;
 	/** The overload of its amplifier channel, 0 when none; above 1 the sound is soft-clipped. */
 	volatile double drive;
@@ -57,6 +59,9 @@ final class RenderOutput {
 	volatile List<Vec> members = List.of();
 	volatile int count = 1;
 	volatile @Nullable GroupShape shape;
+
+	/** The group of speakers the server told, with the channel and the paths it plays; null for a speaker alone. */
+	volatile @Nullable Group told;
 
 	/** Client thread, set before it first plays: how long it fades in when it joins a playing session. */
 	volatile double fadeInMs = FADE_IN_MS;
@@ -76,23 +81,21 @@ final class RenderOutput {
 
 	/** Written on the audio thread each step, read by the occlusion scheduler to trace the loudest outputs first. */
 	volatile double heardGain;
+	/** Written on the audio thread each step: what part of that sound is its own session's, behind a shared table. */
+	volatile double share = 1;
+	/** Written on the audio thread: the output of another session whose voice plays the same speakers, if any. */
+	volatile @Nullable RenderOutput carrier;
 	/** Written on the audio thread each step: whether this output holds a sound source (for the debug screen). */
 	volatile boolean sounding;
 	/** Client thread only: {@code heardGain} as the scheduler read it before sorting, stable during the sort. */
 	double sortGain;
 
 	// Audio thread only.
-	@Nullable Equalizer eq;
-	/** The profile {@code eq} was built for. */
-	@Nullable DeviceProfile eqProfile;
+	OutputVoice voice = new OutputVoice();
+	/** The mix it was wired in, null before. */
+	@Nullable RenderMix mix;
 	/** What the listener's direction does to this step's sound, its loudest band untouched. */
 	BandGains radiation = BandGains.FLAT;
-	private RadiationFilter radiationFilter = new RadiationFilter(StreamFormat.SAMPLE_RATE);
-	private OcclusionFilter occlusionFilter = new OcclusionFilter(StreamFormat.SAMPLE_RATE);
-	private Chorus chorus = new Chorus(StreamFormat.SAMPLE_RATE);
-	@Nullable AlSource source;
-	/** Fades the reverb send between slots when {@code reverbSlot} changes. */
-	final SendRoute route = new SendRoute();
 	/** This step's distance to the listener, and its gain (propagation, then occlusion). */
 	double distance;
 	double gain;
@@ -100,14 +103,6 @@ final class RenderOutput {
 	double lossDb;
 	double highLossDb;
 	final OcclusionRamp occlusionRamp = new OcclusionRamp(OCCLUSION_RAMP_MS);
-	/** The channel of the stereo stream it plays, told by the server; both mixed for a single speaker. */
-	volatile OutputChannel channel = OutputChannel.BOTH;
-	/** The ways the stream reaches it through mixer tables; none: it plays its channel. */
-	final OutputPaths paths = new OutputPaths();
-	/** The number of the next block of the session's ring this output queues. */
-	long nextBlock;
-	/** Its fade-in, from 0 to 1. */
-	double fade = 1;
 	/** Its fade-out once leaving, from 1 to 0. */
 	double leave = 1;
 
@@ -122,6 +117,37 @@ final class RenderOutput {
 	 */
 	String label() {
 		return alone ? Integer.toString(key.session()) : key.session() + "." + key.output();
+	}
+
+	/** The channel of the stream it plays; both mixed for a single speaker. */
+	OutputChannel channel() {
+		Group group = told;
+		return group == null ? OutputChannel.BOTH : group.channel();
+	}
+
+	/** The ways the stream reaches it through mixer tables; none: it plays its channel. */
+	List<RoutedPath> paths() {
+		Group group = told;
+		return group == null ? List.of() : group.paths();
+	}
+
+	/** Whether one of its paths crosses a mixer table. */
+	boolean crossesTable() {
+		return paths().stream().anyMatch(path -> !path.hops().isEmpty());
+	}
+
+	/** The output whose voice plays its speakers: itself, unless another session's carries it. */
+	RenderOutput playing() {
+		RenderOutput other = carrier;
+		return other == null ? this : other;
+	}
+
+	/** Audio thread: how it is compared with the outputs of the other sessions of its table, once told a group. */
+	OutputTwins.Output described() {
+		Group group = Objects.requireNonNull(told);
+		return new OutputTwins.Output(key, group.kind(),
+				group.members().stream().map(SpeakerPlace::pos).collect(Collectors.toSet()), leaving,
+				voice.source != null);
 	}
 
 	/** Client thread: where it plays from and how, for the audio thread. */
@@ -205,48 +231,32 @@ final class RenderOutput {
 	/** Client thread: silent, where it is. */
 	void mute() {
 		volume = 0;
+		ampGain = 0;
 		drive = 0;
 	}
 
-	/** Audio thread: (re)builds the equalizer for the profile of the speaker's kind, as last refreshed. */
-	void configure() {
-		DeviceProfile current = profile;
-		eq = new Equalizer(StreamFormat.SAMPLE_RATE, current);
-		eqProfile = current;
-	}
-
-	/** Audio thread: forgets what its filters heard, before it gets a source again. */
-	void resetFilters() {
-		radiationFilter = new RadiationFilter(StreamFormat.SAMPLE_RATE);
-		occlusionFilter = new OcclusionFilter(StreamFormat.SAMPLE_RATE);
-		chorus = new Chorus(StreamFormat.SAMPLE_RATE);
-		configure();
-	}
-
 	/**
-	 * Audio thread: one block of this output's channel, taken from the bus, through the equalizer, the soft clip of
-	 * its amplifier, the filter of the listener's direction and the occlusion low-pass at {@code highLoss}, then the
-	 * underwater {@code fluid} chorus when given. Processed in place, then written as 16-bit PCM into {@code out},
-	 * cleared and flipped.
+	 * Audio thread: shapes one block and writes it as PCM into {@code out}, cleared and flipped: float samples when
+	 * its source takes them, else 16-bit ones. Several streams may add up beyond full scale, which float samples keep.
 	 *
-	 * @param scratch the block's samples, processed in place
-	 * @param samples how many samples the block has
+	 * @param samples the block, processed in place
 	 * @param out where the filtered block goes
 	 * @param highLoss the treble loss, in dB
-	 * @param fluid the chorus, or null
+	 * @param fluid the underwater chorus, or null
+	 * @param streams how many streams the block sums
 	 */
-	void block(float[] scratch, int samples, ByteBuffer out, double highLoss, @Nullable FluidReverb fluid) {
-		if (eq != null) {
-			eq.process(scratch, samples);
-		}
-		SoftClip.process(scratch, samples, drive);
-		radiationFilter.process(scratch, samples, radiation);
-		occlusionFilter.process(scratch, samples, highLoss);
-		chorus.process(scratch, samples, fluid);
+	void block(float[] samples, ByteBuffer out, double highLoss, @Nullable FluidReverb fluid, int streams) {
+		voice.shape(samples, drive, radiation, highLoss, fluid);
 		out.clear();
-		for (int i = 0; i < samples; i++) {
-			short s = (short) Math.round(Math.clamp(scratch[i], -1f, 32767f / 32768f) * 32768f);
-			out.put((byte) s).put((byte) (s >> 8));
+		if (voice.source != null && voice.source.floats()) {
+			for (float sample : samples) {
+				out.putFloat(Math.clamp(sample, -streams, streams));
+			}
+		} else {
+			for (float sample : samples) {
+				short s = (short) Math.round(Math.clamp(sample, -1f, 32767f / 32768f) * 32768f);
+				out.put((byte) s).put((byte) (s >> 8));
+			}
 		}
 		out.flip();
 	}

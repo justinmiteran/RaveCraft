@@ -84,26 +84,13 @@ class SignalFlowMixerTest {
 	}
 
 	@Test
-	void auxCarriesNothing() {
+	void auxCarriesTheSignal() {
 		player();
 		mixer(10);
 		bookshelf(4);
 		cable(0, 0, 10, 0);
 		cable(10, AUX, 4, 0);
-		assertEquals(Mute.NO_SEND, flow().mute(at(4)));
-	}
-
-	@Test
-	void twoMonoVoiesKeepTheFirstOutput() {
-		player();
-		mixer(10);
-		mixer(9);
-		bookshelf(4);
-		cable(0, 0, 10, 0);
-		cable(0, 1, 10, 2);
-		cable(9, MASTER_L, 4, 0);
 		assertEquals(List.of(at(4)), flow().output(0));
-		assertEquals(List.of(), flow().output(1));
 	}
 
 	@Test
@@ -162,7 +149,6 @@ class SignalFlowMixerTest {
 		cable(9, AUX, 6, 0);
 		CableSystems systems = new CableSystems(store);
 		assertEquals(List.of(PLAYER, second), systems.players(at(9)).stream().sorted().toList());
-		assertEquals(List.of(at(4)), systems.systemFlow(at(9)).speakers());
-		assertEquals(Mute.NO_SEND, systems.systemFlow(at(9)).mute(at(6)));
+		assertEquals(List.of(at(4), at(6)), systems.systemFlow(at(9)).speakers());
 	}
 }

@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
@@ -67,6 +68,16 @@ public final class CableSystems {
 	 */
 	public Flow flow(DevicePos player) {
 		return SignalFlow.from(store, player);
+	}
+
+	/**
+	 * Every path the signal of a media player takes to each speaker, through the mixer tables.
+	 *
+	 * @param player the media player
+	 * @return the paths of each speaker
+	 */
+	public Map<DevicePos, List<MixPath>> paths(DevicePos player) {
+		return MixPaths.of(store, player);
 	}
 
 	/**

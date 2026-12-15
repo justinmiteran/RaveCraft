@@ -67,7 +67,6 @@
   "hud.ravecraft.network.mute.amp_off": "Amp off",
   "hud.ravecraft.network.mute.no_player": "No player",
   "hud.ravecraft.network.mute.protected": "Amp in protection",
-  "hud.ravecraft.network.mute.no_send": "No Aux send",
   "hud.ravecraft.network.mute.loop": "Loop",
   "hud.ravecraft.network.length": "%s blocks of cable",
   "hud.ravecraft.network.socket.0": "L",

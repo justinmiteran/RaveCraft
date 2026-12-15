@@ -1,0 +1,114 @@
+package com.ravecraft.mod.core.cable;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Every path the signal of a media player takes to each speaker, depth-first, output 0 then output 1. Unlike
+ * {@link SignalFlow}, which finds whether a speaker sounds, it keeps every way through the mixer tables, so a client can
+ * apply the settings of each voie the signal crosses. A path enters each socket once and each table once.
+ */
+public final class MixPaths {
+	/** The most paths kept for one speaker. */
+	public static final int MAX_PER_SPEAKER = 16;
+	/** The most tables a path crosses. */
+	public static final int MAX_HOPS = 4;
+
+	private final CableStore store;
+	private final Map<DevicePos, List<MixPath>> found = new LinkedHashMap<>();
+
+	private MixPaths(CableStore store) {
+		this.store = store;
+	}
+
+	/**
+	 * The paths from a media player to each speaker it reaches.
+	 *
+	 * @param store the cables and devices
+	 * @param player the media player
+	 * @return the paths of each speaker, at most {@link #MAX_PER_SPEAKER} each
+	 */
+	public static Map<DevicePos, List<MixPath>> of(CableStore store, DevicePos player) {
+		MixPaths walk = new MixPaths(store);
+		Device device = store.device(player);
+		if (device != null && device.isPlayer()) {
+			for (int output = 0; output < device.sockets(); output++) {
+				walk.leave(new SocketRef(player, output), new Walk(output, List.of(), Set.of(), Set.of()));
+			}
+		}
+		return Map.copyOf(walk.found);
+	}
+
+	private void leave(SocketRef socket, Walk walk) {
+		Segment segment = store.segment(socket);
+		if (segment == null) {
+			return;
+		}
+		SocketRef in = segment.other(socket);
+		if (walk.entered().contains(in)) {
+			return;
+		}
+		Set<SocketRef> entered = new HashSet<>(walk.entered());
+		entered.add(in);
+		enter(in, new Walk(walk.output(), walk.hops(), walk.tables(), Set.copyOf(entered)));
+	}
+
+	private void enter(SocketRef in, Walk walk) {
+		Device device = store.device(in.pos());
+		if (device != null && device.isAmplifier()) {
+			if (in.socket() < AmpRoutes.OUTPUT_A) {
+				AmpRoutes.of(store, in).forEach(channel -> leave(channel.output(), walk));
+			}
+		} else if (device != null && device.isMixer()) {
+			MixerRoutes.of(store, in).ifPresent(route -> cross(in, route, walk));
+		} else if (device == null || !device.isPlayer()) {
+			List<MixPath> paths = found.computeIfAbsent(in.pos(), pos -> new ArrayList<>());
+			if (paths.size() < MAX_PER_SPEAKER) {
+				paths.add(new MixPath(walk.output(), walk.hops()));
+			}
+			leave(new SocketRef(in.pos(), 1 - in.socket()), walk);
+		}
+	}
+
+	/** Leaves the table by each Master side the voie feeds and by every Aux, unless the walk crossed it or is too long. */
+	private void cross(SocketRef in, MixerRoutes.Route route, Walk walk) {
+		if (walk.tables().contains(route.master()) || walk.hops().size() >= MAX_HOPS) {
+			return;
+		}
+		Set<DevicePos> tables = new HashSet<>(walk.tables());
+		tables.add(route.master());
+		MixerModel model = ((Device.Mixer) store.device(in.pos())).model();
+		int side = in.socket() % 2;
+		boolean monoCopy = route.masterOuts().size() > 1;
+		for (SocketRef out : route.masterOuts()) {
+			HopOut hopOut = out.socket() == model.masterLeft() ? HopOut.MASTER_L : HopOut.MASTER_R;
+			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, hopOut, out.pos(), 0, -1));
+		}
+		for (int send = 0; send < route.auxes().size(); send++) {
+			SocketRef out = route.auxes().get(send);
+			int slot = out.socket() - model.auxSocket(0);
+			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, HopOut.AUX, out.pos(), slot, send));
+		}
+	}
+
+	private void go(SocketRef out, Walk walk, Set<DevicePos> tables, Hop hop) {
+		List<Hop> hops = new ArrayList<>(walk.hops());
+		hops.add(hop);
+		leave(out, new Walk(walk.output(), List.copyOf(hops), Set.copyOf(tables), walk.entered()));
+	}
+
+	/**
+	 * Where a walk stands.
+	 *
+	 * @param output the player's output it left by
+	 * @param hops the tables it crossed, in order
+	 * @param tables the Masters of those tables
+	 * @param entered the sockets it entered
+	 */
+	private record Walk(int output, List<Hop> hops, Set<DevicePos> tables, Set<SocketRef> entered) {
+	}
+}

@@ -48,7 +48,7 @@ public final class Peak {
 		double a = Decibels.toAmplitude(db / 2);
 		double a0 = 1 + alpha / a;
 		b0 = (1 + alpha * a) / a0;
-		b1 = -2 * cos / a0;
+		b1 = -(cos + cos) / a0;
 		b2 = (1 - alpha * a) / a0;
 		a1 = b1;
 		a2 = (1 - alpha / a) / a0;

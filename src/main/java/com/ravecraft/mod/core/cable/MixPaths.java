@@ -43,6 +43,7 @@ public final class MixPaths {
 		return Map.copyOf(walk.found);
 	}
 
+	/** Follows the cable out of {@code socket}, unless the walk already entered the socket at its other end. */
 	private void leave(SocketRef socket, Walk walk) {
 		Segment segment = store.segment(socket);
 		if (segment == null) {
@@ -57,6 +58,10 @@ public final class MixPaths {
 		enter(in, new Walk(walk.output(), walk.hops(), walk.tables(), Set.copyOf(entered)));
 	}
 
+	/**
+	 * Goes into a device: through an amplifier's channels or a mixer table, or records the path at a speaker and goes
+	 * on out of its other socket.
+	 */
 	private void enter(SocketRef in, Walk walk) {
 		Device device = store.device(in.pos());
 		if (device != null && device.isAmplifier()) {

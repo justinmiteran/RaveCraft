@@ -12,7 +12,7 @@ import com.ravecraft.mod.core.cable.MixerModel;
 class MixerSettingsTest {
 	@Test
 	void clampsEveryField() {
-		VoieSettings voie = new VoieSettings(99, false, 40, -40, 16, 50, List.of(99), false, 99);
+		VoieSettings voie = new VoieSettings(99, false, 40, -40, 16, 50, List.of(99), false, 99, 99);
 		assertEquals(20, voie.gainDb());
 		assertEquals(15, voie.lowDb());
 		assertEquals(-15, voie.midDb());
@@ -23,7 +23,7 @@ class MixerSettingsTest {
 		assertEquals(DbStep.OFF, voie.sends().get(1));
 		assertEquals(DbStep.MAX, voie.faderDb());
 		assertEquals(DbStep.OFF, new AuxSettings(-200, true).levelDb());
-		assertEquals(DbStep.MAX, new MasterSettings(50).levelDb());
+		assertEquals(DbStep.MAX, MasterSettings.DEFAULT.withLevel(50).levelDb());
 	}
 
 	@Test
@@ -47,7 +47,7 @@ class MixerSettingsTest {
 	@Test
 	void withMethodsReplaceOneField() {
 		MixerSettings settings = MixerSettings.DEFAULT.withVoie(1, VoieSettings.DEFAULT.withSend(3, -10).withMute(true))
-				.withAux(0, new AuxSettings(-3, false)).withMaster(new MasterSettings(-7));
+				.withAux(0, new AuxSettings(-3, false)).withMaster(MasterSettings.DEFAULT.withLevel(-7));
 		assertEquals(-10, settings.voies().get(1).sends().get(3));
 		assertEquals(true, settings.voies().get(1).mute());
 		assertEquals(VoieSettings.DEFAULT, settings.voies().get(0));
@@ -61,5 +61,20 @@ class MixerSettingsTest {
 				Collections.nCopies(12, AuxSettings.DEFAULT), MasterSettings.DEFAULT);
 		assertEquals(8, big.voies().size());
 		assertEquals(8, big.auxes().size());
+	}
+
+	@Test
+	void aFreshVoieSendsNothingToTheReverb() {
+		assertEquals(DbStep.OFF, VoieSettings.DEFAULT.revDb());
+		assertEquals(-6, VoieSettings.DEFAULT.withRev(-6).revDb());
+	}
+
+	@Test
+	void aFreshMasterIsARoomAtZeroReturn() {
+		assertEquals(ReverbType.ROOM, MasterSettings.DEFAULT.reverb());
+		assertEquals(0, MasterSettings.DEFAULT.returnDb());
+		assertEquals(ReverbType.HALL, ReverbType.byId("hall"));
+		assertEquals(ReverbType.ROOM, ReverbType.byId("cave"));
+		assertEquals(ReverbType.PLATE, ReverbType.byIndex(99));
 	}
 }

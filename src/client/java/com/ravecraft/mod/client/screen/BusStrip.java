@@ -8,7 +8,6 @@ import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.mixer.AuxSettings;
-import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
@@ -78,7 +77,7 @@ final class BusStrip {
 	static void addMaster(Consumer<AbstractWidget> sink, MixerTable table, MixerLayout layout, int x, int y) {
 		sink.accept(new AmpFader(x + MASTER_FADER_X, y + MASTER_FADER_Y, layout.height() - MASTER_FADER_LESS,
 				table.master().levelDb(), db -> MixerText.lines("master", new Object[] {MixerText.db(db)}),
-				db -> table.setMaster(new MasterSettings(db))).scaled(AmpFader.Scale.DB).tipped());
+				db -> table.setMaster(table.master().withLevel(db))).scaled(AmpFader.Scale.DB).tipped());
 	}
 
 	/**

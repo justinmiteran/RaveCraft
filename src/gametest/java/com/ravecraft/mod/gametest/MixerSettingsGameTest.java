@@ -93,7 +93,7 @@ public class MixerSettingsGameTest {
 	@GameTest
 	public void masterSettingsFollowTheRole(GameTestHelper h) {
 		mixer(h, MIDDLE);
-		entity(h, MIDDLE).apply(MixerSettings.DEFAULT.withMaster(new MasterSettings(-7)));
+		entity(h, MIDDLE).apply(MixerSettings.DEFAULT.withMaster(MasterSettings.DEFAULT.withLevel(-7)));
 		mixer(h, RIGHT);
 		h.assertValueEqual(masterLevel(h, RIGHT), -7, "the new Master takes the Master settings");
 		h.succeed();
@@ -102,7 +102,7 @@ public class MixerSettingsGameTest {
 	@GameTest
 	public void placedItemDoesNotTakeBackTheMaster(GameTestHelper h) {
 		mixer(h, MIDDLE);
-		entity(h, MIDDLE).apply(MixerSettings.DEFAULT.withMaster(new MasterSettings(-7)));
+		entity(h, MIDDLE).apply(MixerSettings.DEFAULT.withMaster(MasterSettings.DEFAULT.withLevel(-7)));
 		h.setBlock(RIGHT.below(), Blocks.STONE);
 		ServerPlayer player = Clicks.player(h);
 		click(h, player, RIGHT.below(), new ItemStack(MixerBlocks.ANALOG), false);
@@ -115,10 +115,10 @@ public class MixerSettingsGameTest {
 	@GameTest
 	public void splitPieceStartsFromDefaults(GameTestHelper h) {
 		mixer(h, LEFT);
-		entity(h, LEFT).apply(MixerSettings.DEFAULT.withMaster(new MasterSettings(-3)));
+		entity(h, LEFT).apply(MixerSettings.DEFAULT.withMaster(MasterSettings.DEFAULT.withLevel(-3)));
 		mixer(h, MIDDLE);
 		mixer(h, RIGHT);
-		entity(h, RIGHT).apply(MixerSettings.DEFAULT.withMaster(new MasterSettings(-7)));
+		entity(h, RIGHT).apply(MixerSettings.DEFAULT.withMaster(MasterSettings.DEFAULT.withLevel(-7)));
 		h.setBlock(MIDDLE, Blocks.AIR);
 		h.assertValueEqual(masterLevel(h, LEFT), 0, "the cut-off piece starts from the defaults");
 		h.assertValueEqual(masterLevel(h, RIGHT), -7, "the old Master keeps its settings");

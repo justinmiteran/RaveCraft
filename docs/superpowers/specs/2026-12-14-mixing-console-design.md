@@ -177,7 +177,13 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 | `feat/mixer-block` | Bloc analogique, fusion, rôle Master, prises, trajet du signal à l'unité (plusieurs lecteurs par table), boucles, popup « Prises », modèle et recette |
 | `feat/mixer-settings` | Réglages et écran : gain, coupe-bas, égaliseur, balance, mute, fader, départs Aux avant et après fader, Master, vumètres, sauvegarde et envoi des réglages, rendu flux par flux |
 | `feat/mixer-effects` | Réverbération intégrée et PFL dans le casque |
-| `feat/digital-console` | Console numérique : porte de bruit, compresseur, égaliseur paramétrique, Matrices, délai, DCA, scènes, égaliseur et limiteur des sorties, recette |
+| `refactor/table-bus` | Les flux d'une table additionnés sur le fil audio avant les traitements d'une somme. Aucun changement audible |
+| `feat/digital-block` | Bloc de la console numérique : modèle, fusion, Master, prises, recette |
+| `feat/digital-channel` | Une voie numérique : coupe-bas réglable, porte de bruit, compresseur, égaliseur paramétrique, et l'écran |
+| `feat/digital-outputs` | Égaliseur et limiteur du Master et des Aux, Matrices, 2 effets par bloc dont le délai à tempo tapé |
+| `feat/digital-scenes` | DCA et scènes |
+
+La console numérique, prévue d'abord en une seule PR (`feat/digital-console`), est découpée en cinq, chacune avec son plan.
 
 ## 8. Tests
 

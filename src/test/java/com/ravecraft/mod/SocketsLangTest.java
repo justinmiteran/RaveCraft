@@ -64,11 +64,12 @@ class SocketsLangTest {
 	void everyMixerControlIsTranslated() throws IOException {
 		List<String> keys = new ArrayList<>();
 		for (String control : List.of("gain", "low_cut", "high", "mid", "low", "send", "balance", "mute", "fader", "aux",
-				"pre_fader", "master")) {
+				"pre_fader", "master", "rev", "pfl", "reverb", "return")) {
 			keys.add("screen.ravecraft.mixer." + control);
 			keys.add("screen.ravecraft.mixer." + control + ".hint");
 		}
-		for (String word : List.of("voie", "on", "off", "silent", "centre", "left", "right", "pre", "post", "l", "r")) {
+		for (String word : List.of("voie", "on", "off", "silent", "centre", "left", "right", "pre", "post", "l", "r",
+				"reverb.room", "reverb.hall", "reverb.plate")) {
 			keys.add("screen.ravecraft.mixer." + word);
 		}
 		for (int socket = 0; socket < MixerModel.ANALOG.sockets(); socket++) {

@@ -7,6 +7,7 @@ import static com.ravecraft.mod.client.screen.MixerLayout.SIDE;
 import static com.ravecraft.mod.client.screen.MixerLayout.TOP;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
+import com.ravecraft.mod.client.audio.render.PflSelection;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.world.cable.MixerRows;
@@ -34,6 +35,7 @@ public class MixerScreen extends PopupScreen {
 
 	private final BlockPos pos;
 	private final MixerMeters meters;
+	private final PflSelection pfl;
 	private MixerTable table;
 	private MixerLayout layout;
 	private int scroll;
@@ -43,13 +45,14 @@ public class MixerScreen extends PopupScreen {
 	private int windowW;
 
 	/**
-	 * What the strips draw from: the table, its layout and its meters.
+	 * What the strips draw from: the table, its layout, its meters and the voies listened to.
 	 *
 	 * @param table the table
 	 * @param layout its layout
 	 * @param meters the meters
+	 * @param pfl the voies listened to in the headphones
 	 */
-	record View(MixerTable table, MixerLayout layout, MixerMeters meters) {
+	record View(MixerTable table, MixerLayout layout, MixerMeters meters, PflSelection pfl) {
 	}
 
 	/**
@@ -58,11 +61,13 @@ public class MixerScreen extends PopupScreen {
 	 * @param pos a block of the table
 	 * @param title the title
 	 * @param meters the client's mixer meters
+	 * @param pfl the voies listened to in the headphones, cleared when the screen closes
 	 */
-	public MixerScreen(BlockPos pos, Component title, MixerMeters meters) {
+	public MixerScreen(BlockPos pos, Component title, MixerMeters meters, PflSelection pfl) {
 		super(title);
 		this.pos = pos;
 		this.meters = meters;
+		this.pfl = pfl;
 	}
 
 	/** The scrolling columns: one per voie, then one per two Aux. */
@@ -97,7 +102,7 @@ public class MixerScreen extends PopupScreen {
 	/** Adds the controls of a column: a voie's strip, or up to two Aux. */
 	private void addColumn(int column, int x) {
 		if (column < table.voies()) {
-			VoieStrip.add(this::addRenderableWidget, table, layout, column, x, top + TOP);
+			VoieStrip.add(this::addRenderableWidget, new View(table, layout, meters, pfl), column, x, top + TOP);
 			return;
 		}
 		for (int aux : auxes(column)) {
@@ -152,6 +157,7 @@ public class MixerScreen extends PopupScreen {
 		if (table != null) {
 			table.flush();
 		}
+		pfl.clear();
 		super.removed();
 	}
 
@@ -189,7 +195,7 @@ public class MixerScreen extends PopupScreen {
 		if (table != null) {
 			graphics.text(font, SpeakerSprites.fit(font, title.getString(), windowW - BUTTON - 2 * TITLE_X),
 					left + TITLE_X, top + TITLE_Y, SpeakerSprites.LABEL, false);
-			View view = new View(table, layout, meters);
+			View view = new View(table, layout, meters, pfl);
 			for (int i = 0; i < shown; i++) {
 				front(graphics, view, scroll + i, columnX(i));
 			}

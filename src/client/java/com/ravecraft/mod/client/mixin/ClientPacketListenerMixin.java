@@ -29,6 +29,7 @@ abstract class ClientPacketListenerMixin implements ModConnection {
 	@Inject(method = "clearLevel", at = @At("HEAD"))
 	private void ravecraft$close(CallbackInfo ci) {
 		session.close();
+		ClientParts.of(Minecraft.getInstance()).acoustics().pfl().clear();
 	}
 
 	@Override

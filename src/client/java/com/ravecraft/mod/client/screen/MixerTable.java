@@ -2,6 +2,8 @@ package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
+import com.ravecraft.mod.core.audio.mix.PflEntries;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
@@ -82,6 +84,12 @@ final class MixerTable {
 	/** A voie's index inside its block. */
 	int voieSlot(int voie) {
 		return voie % model.voies();
+	}
+
+	/** A voie as the headphones (PFL) know it. */
+	PflEntries.Voie pflVoie(int voie) {
+		BlockPos block = voieBlock(voie);
+		return new PflEntries.Voie(new DevicePos(block.getX(), block.getY(), block.getZ()), voieSlot(voie));
 	}
 
 	/** The block of an Aux of the table. */

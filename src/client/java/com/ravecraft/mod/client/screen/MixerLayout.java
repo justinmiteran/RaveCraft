@@ -59,9 +59,14 @@ record MixerLayout(int auxRows, int faderH) {
 		return auxHead() + HEAD;
 	}
 
-	/** The place kept for the reverb send, which comes with the effects. */
+	/** The head of the reverb send. */
 	int fxHead() {
 		return aux() + auxRows * KNOB_PITCH + 1;
+	}
+
+	/** The reverb send's knob, under its head. */
+	int fx() {
+		return fxHead() + HEAD;
 	}
 
 	int balance() {

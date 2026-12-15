@@ -189,6 +189,8 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 
 Avant de dessiner : 3 ou 4 propositions rendues pour chaque bloc (façade et arrière) et pour l'écran, dans le style vanilla, et l'utilisateur choisit.
 
+Écran de la table analogique choisi : la fenêtre grise de l'ampli, une tranche creusée par voie, sans texte à gauche (repères « EQ » et « Aux » dans la tranche, nom et valeur au survol). Boutons rotatifs gris clair au trait sombre, entourés de 11 points allumés dans la couleur du rôle jusqu'à la valeur : cuivre pour le gain, bleu pour l'égaliseur, vert pour les Aux, acier pour la balance. Une tranche Aux n'a que Pre/Post, son fader et son vumètre. Le fader Master prend toute la hauteur.
+
 ## 10. Questions ouvertes pour les plans
 
 - Les recettes des deux modèles, à partir des composants existants (circuits, puces) : à fixer dans le plan de chaque PR.

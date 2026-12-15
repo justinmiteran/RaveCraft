@@ -31,7 +31,7 @@ final class PathRender {
 	/** The table's reverb on each hop to the Master, null on a hop to an Aux; ramped by {@link #wetRamps}. */
 	private final MixerReverb[] reverbs;
 	private final GainRamp[] wetRamps;
-	/** Audio thread: a hop's signal before its fader, sent to the reverb, and what comes back. */
+	/** Audio thread: a hop's filtered signal, sent to the reverb at its own gain, and what comes back. */
 	private final float[] send = new float[StreamFormat.CHUNK_SAMPLES];
 	private final float[] wet = new float[StreamFormat.CHUNK_SAMPLES];
 	/** Set on the client thread once the path is gone: the next block fades it out. */
@@ -134,8 +134,8 @@ final class PathRender {
 	}
 
 	/**
-	 * Adds to a hop's output the reverb of its signal before the fader. The reverb always runs, so that its tail
-	 * fades out naturally when the send closes.
+	 * Adds to a hop's output the reverb of its filtered signal, sent after the fader. The reverb always runs, so that
+	 * its tail fades out naturally when the send closes.
 	 */
 	// shortcut: runs the reverb even when nothing was ever sent to it; skip it once silent if the CPU cost shows
 	private void addReverb(int i, HopSettings hop, float[] samples, int count, boolean out) {

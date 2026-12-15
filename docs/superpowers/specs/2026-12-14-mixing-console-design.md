@@ -53,7 +53,7 @@ Non retenus :
 | Voies stéréo par bloc | 2 | 4 |
 | Aux par bloc (sortie mono, 1 prise) | 1 | 2 |
 | Matrices par bloc (sortie stéréo, 2 prises) | — | 1 |
-| Effets intégrés par bloc | 1 | 2 |
+| Effets intégrés | 1 par table (sur le bloc Master) | 2 par bloc |
 | Prises à l'arrière d'un bloc | 4 entrées + 1 Aux ; bloc Master : 2 entrées + 1 Aux + 2 Master | 8 entrées + 2 Aux + 2 Matrice (+ 2 Master) |
 
 Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une voie, voir 3.3) ; une console de 16 voies = 4 blocs numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
@@ -122,7 +122,7 @@ Ordre de traitement dans une voie : gain → coupe-bas → porte de bruit → co
 | DCA | — | 4 groupes : un fader commande plusieurs voies |
 | Scènes | — | 8 mémoires de tous les réglages de la table |
 
-Le retour d'un effet entre dans le Master (et dans les Aux selon leur réglage), comme une voie stéréo sans prise.
+Le retour d'un effet entre dans le Master (et dans les Aux selon leur réglage), comme une voie stéréo sans prise. Sur la table analogique, le retour de la réverbération n'entre que dans le Master.
 
 ### 4.3 La pré-écoute (PFL)
 

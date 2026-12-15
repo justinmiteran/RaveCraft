@@ -4,6 +4,7 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 
 import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
+import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
@@ -176,5 +177,17 @@ public class MixerSettingsGameTest {
 		MixerSettingsPayload.CODEC.encode(buf, new MixerSettingsPayload(at, MixerSettings.DEFAULT));
 		buf.setByte(GAIN_BYTE, FORGED_GAIN);
 		return MixerSettingsPayload.CODEC.decode(buf);
+	}
+
+	@GameTest
+	public void addingABlockOnTheLeftKeepsTheSendOnItsAux(GameTestHelper h) {
+		mixer(h, MIDDLE);
+		mixer(h, RIGHT);
+		entity(h, RIGHT).apply(MixerSettings.DEFAULT.withVoie(0, VoieSettings.DEFAULT.withSend(1, -6)));
+		mixer(h, LEFT);
+		List<Integer> sends = entity(h, RIGHT).settings().voies().get(0).sends();
+		h.assertValueEqual(sends.get(2), -6, "the send follows the right block's Aux");
+		h.assertValueEqual(sends.get(1), DbStep.OFF, "the middle block's Aux gets nothing");
+		h.succeed();
 	}
 }

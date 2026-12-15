@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.cable;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.ravecraft.mod.core.mixer.AuxSeats;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
@@ -38,6 +39,10 @@ public final class MixerCodecs {
 			.apply(i, MasterSettings::new));
 
 	/** The settings of a mixer block, as saved in the block and its item. */
+	/** Where a mixer block sat when its sends were last numbered. */
+	public static final Codec<AuxSeats.Seat> SEAT = RecordCodecBuilder.create(i -> i.group(
+			CableCodecs.POS.fieldOf("master").forGetter(AuxSeats.Seat::master),
+			Codec.INT.fieldOf("index").forGetter(AuxSeats.Seat::index)).apply(i, AuxSeats.Seat::new));
 	public static final Codec<MixerSettings> SETTINGS = RecordCodecBuilder.create(i -> i.group(
 			VOIE.listOf().optionalFieldOf("voies", MixerSettings.DEFAULT.voies()).forGetter(MixerSettings::voies),
 			AUX.listOf().optionalFieldOf("auxes", MixerSettings.DEFAULT.auxes()).forGetter(MixerSettings::auxes),

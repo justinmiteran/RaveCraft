@@ -7,8 +7,11 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.MixerTables;
+import com.ravecraft.mod.core.mixer.AuxSeats;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -67,6 +70,28 @@ public final class MixerRows {
 					handOver(level, at, handed.orElse(null), at.equals(fresh));
 				}
 			}
+			reseat(level, table);
+		}
+	}
+
+	/** Renumbers the sends of the table's blocks when their places changed, so that each stays on its Aux. */
+	private static void reseat(ServerLevel level, MixerTables.Table table) {
+		List<MixerBlockEntity> entities = table.blocks().stream()
+				.map(block -> level.getBlockEntity(CableDevice.blockPos(block)))
+				.filter(MixerBlockEntity.class::isInstance).map(MixerBlockEntity.class::cast).toList();
+		if (entities.size() != table.blocks().size()) {
+			return;
+		}
+		Map<AuxSeats.Seat, Integer> newIndex = new HashMap<>();
+		boolean moved = false;
+		for (int i = 0; i < entities.size(); i++) {
+			Optional<AuxSeats.Seat> old = entities.get(i).seat();
+			int index = i;
+			old.ifPresent(seat -> newIndex.put(seat, index));
+			moved |= !old.equals(Optional.of(new AuxSeats.Seat(table.master(), i)));
+		}
+		for (int i = 0; moved && i < entities.size(); i++) {
+			entities.get(i).reseat(new AuxSeats.Seat(table.master(), i), newIndex);
 		}
 	}
 

@@ -129,6 +129,16 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	}
 
 	/**
+	 * These settings with other sends.
+	 *
+	 * @param value the send level to each Aux, padded or cut to {@link #MAX_SENDS}
+	 * @return the new settings
+	 */
+	public VoieSettings withSends(List<Integer> value) {
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, value, mute, faderDb);
+	}
+
+	/**
 	 * These settings muted or not.
 	 *
 	 * @param value whether the voie is muted

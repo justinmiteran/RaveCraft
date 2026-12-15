@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.stream.IntStream;
 
 /**
  * The cables of one world and the devices they link. Every socket holds one cable at most, so a system is a single
@@ -134,9 +135,11 @@ public final class CableGraph {
 	 * @return its cables, socket 0 first
 	 */
 	public List<Segment> segments(DevicePos pos) {
-		List<Segment> found = new ArrayList<>();
-		at(new SocketRef(pos, 0)).ifPresent(found::add);
-		at(new SocketRef(pos, 1)).ifPresent(found::add);
+		int sockets = device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
+		List<Segment> found = new ArrayList<>(sockets);
+		for (int socket = 0; socket < sockets; socket++) {
+			at(new SocketRef(pos, socket)).ifPresent(found::add);
+		}
 		return found;
 	}
 
@@ -170,13 +173,28 @@ public final class CableGraph {
 	 * The first free socket of a device.
 	 *
 	 * @param pos the device
-	 * @return its first free socket, or nothing when both are taken
+	 * @return its first free socket, or nothing when all are taken
 	 */
 	public OptionalInt freeSocket(DevicePos pos) {
-		if (!store.taken(new SocketRef(pos, 0))) {
-			return OptionalInt.of(0);
+		Device device = store.device(pos);
+		int sockets = device == null ? 2 : device.sockets();
+		return IntStream.range(0, sockets).filter(socket -> !store.taken(new SocketRef(pos, socket))).findFirst();
+	}
+
+	/**
+	 * Replaces a device of the graph by the same device with new settings.
+	 *
+	 * @param pos the device
+	 * @param device what it is now
+	 * @return true when that changed something
+	 */
+	public boolean update(DevicePos pos, Device device) {
+		Device before = store.device(pos);
+		if (before == null || before.equals(device)) {
+			return false;
 		}
-		return store.taken(new SocketRef(pos, 1)) ? OptionalInt.empty() : OptionalInt.of(1);
+		store.putDevice(pos, device);
+		return true;
 	}
 
 	/**

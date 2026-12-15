@@ -5,7 +5,7 @@ import static com.ravecraft.mod.core.cable.CableGraphTest.at;
 import static com.ravecraft.mod.core.cable.CableGraphTest.clipAt;
 import static com.ravecraft.mod.core.cable.CableGraphTest.end;
 import static com.ravecraft.mod.core.cable.CableGraphTest.player;
-import static com.ravecraft.mod.core.cable.CableGraphTest.top;
+import static com.ravecraft.mod.core.cable.CableGraphTest.speaker;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,12 +22,12 @@ class DeviceMovesTest {
 
 	/** Player at 0, tops at 2 and 4 on its output 0. */
 	private void chain() {
-		link(0, 0, player(), 2, 0, top());
-		link(2, 1, top(), 4, 0, top());
+		link(0, 0, player(), 2, 0, speaker());
+		link(2, 1, speaker(), 4, 0, speaker());
 	}
 
 	private ConnectResult linkClipped(int x0, int x1, List<Clip> clips) {
-		return graph.connect(end(x0, 0, top()), end(x1, 0, top()), Segment.NO_COLOR, clips, LIMITS);
+		return graph.connect(end(x0, 0, speaker()), end(x1, 0, speaker()), Segment.NO_COLOR, clips, LIMITS);
 	}
 
 	@Test
@@ -45,7 +45,7 @@ class DeviceMovesTest {
 		assertTrue(removal.left().isEmpty());
 		assertEquals(List.of(), graph.moves().remove(at(2)).drops());
 		assertTrue(graph.all().isEmpty());
-		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 4, 0, top()));
+		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 4, 0, speaker()));
 	}
 
 	@Test
@@ -59,13 +59,13 @@ class DeviceMovesTest {
 
 	@Test
 	void aMoveThatStretchesACableTooFarIsRefused() {
-		link(0, 0, top(), 12, 0, top());
+		link(0, 0, speaker(), 12, 0, speaker());
 		assertFalse(graph.moves().canMove(at(12), new DevicePos(12, 1, 0), LIMITS));
 	}
 
 	@Test
 	void aShorterMoveIsAcceptedOverTheLimit() {
-		graph.connect(end(0, 0, top()), end(12, 0, top()), Segment.NO_COLOR, LIMITS);
+		graph.connect(end(0, 0, speaker()), end(12, 0, speaker()), Segment.NO_COLOR, LIMITS);
 		assertTrue(graph.moves().canMove(at(12), at(11), new CableLimits(4, 3, Segment.MAX_CLIPS)));
 	}
 }

@@ -1,15 +1,19 @@
 package com.ravecraft.mod.core.cable;
 
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Optional;
 
 /**
- * A device a cable plugs into: a media player or a speaker. The graph remembers it, so a chain still holds while
+ * A device a cable plugs into: a media player, an amplifier or a speaker. The graph remembers it, so a chain still holds while
  * some of its chunks are unloaded. Each kind of device says how many sockets it has.
  */
-public sealed interface Device permits Device.MediaPlayer, Device.Speaker {
+public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Device.Speaker {
 	/** The sockets of a media player (left and right outputs) and of a speaker (two linked sockets). */
 	int TWO_SOCKETS = 2;
+	/** The sockets of an amplifier: inputs A and B, then outputs A and B. */
+	int FOUR_SOCKETS = 4;
 
 	/**
 	 * A media player.
@@ -20,6 +24,18 @@ public sealed interface Device permits Device.MediaPlayer, Device.Speaker {
 	 */
 	static Device player(Facing4 facing, boolean powered) {
 		return new MediaPlayer(facing, powered);
+	}
+
+	/**
+	 * An amplifier.
+	 *
+	 * @param model its model
+	 * @param facing where its front looks
+	 * @param settings what is set on it
+	 * @return the device
+	 */
+	static Device amplifier(AmpModel model, Facing4 facing, AmpSettings settings) {
+		return new Amplifier(model, facing, settings);
 	}
 
 	/**
@@ -36,7 +52,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Speaker {
 	/**
 	 * The kind of speaker.
 	 *
-	 * @return it, empty for a media player
+	 * @return it, empty for a media player or an amplifier
 	 */
 	Optional<SpeakerKind> kind();
 
@@ -50,7 +66,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Speaker {
 	/**
 	 * Whether this device is on.
 	 *
-	 * @return true for a media player that is on; always false for a speaker
+	 * @return true for a media player or an amplifier that is on; always false for a speaker
 	 */
 	boolean powered();
 
@@ -79,6 +95,15 @@ public sealed interface Device permits Device.MediaPlayer, Device.Speaker {
 	}
 
 	/**
+	 * Whether this device is an amplifier.
+	 *
+	 * @return true for an amplifier
+	 */
+	default boolean isAmplifier() {
+		return this instanceof Amplifier;
+	}
+
+	/**
 	 * A media player: socket 0 is its left output, socket 1 its right output.
 	 *
 	 * @param facing where its front looks
@@ -98,6 +123,35 @@ public sealed interface Device permits Device.MediaPlayer, Device.Speaker {
 		@Override
 		public Device withPowered(boolean on) {
 			return new MediaPlayer(facing, on);
+		}
+	}
+
+	/**
+	 * An amplifier: sockets 0 and 1 are its inputs A and B, sockets 2 and 3 its outputs A and B.
+	 *
+	 * @param model its model
+	 * @param facing where its front looks
+	 * @param settings what is set on it
+	 */
+	record Amplifier(AmpModel model, Facing4 facing, AmpSettings settings) implements Device {
+		@Override
+		public Optional<SpeakerKind> kind() {
+			return Optional.empty();
+		}
+
+		@Override
+		public boolean powered() {
+			return settings.on();
+		}
+
+		@Override
+		public int sockets() {
+			return FOUR_SOCKETS;
+		}
+
+		@Override
+		public Device withPowered(boolean on) {
+			return new Amplifier(model, facing, settings.withOn(on));
 		}
 	}
 

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.audio.render;
 
+import com.ravecraft.mod.core.acoustics.Decibels;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.VirtualPacer;
 import com.ravecraft.mod.core.audio.stream.BlockRing;
@@ -202,7 +203,7 @@ final class RenderSession {
 		}
 		output.group(heard.blocks(), heard.shape());
 		SpeakerKind kind = heard.numbered().group().kind();
-		output.place(heard.centre(), kind, heard.anchorAxis(), HostPointing.volumeOf(host), host.powered(),
-				settings.profile(kind));
+		double volume = HostPointing.volumeOf(host) * Decibels.toAmplitude(heard.numbered().group().gainDb());
+		output.place(heard.centre(), kind, heard.anchorAxis(), volume, host.powered(), settings.profile(kind));
 	}
 }

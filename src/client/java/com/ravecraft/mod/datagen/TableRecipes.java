@@ -3,6 +3,7 @@ package com.ravecraft.mod.datagen;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -61,7 +62,7 @@ final class TableRecipes extends KeyedRecipes {
 		linkedSpeakers();
 	}
 
-	/** The media player, the tops, the subs, their grille, the stands and the cable (linked speakers spec 12.2). */
+	/** The media player, the amplifiers, the tops, the subs, their grille, the stands and the cable (linked speakers spec 12.2). */
 	private void linkedSpeakers() {
 		Key sheet = key(ModItems.PLASTIC_SHEET);
 		Key bars = key(ConventionalItemTags.IRON_BARS, Items.IRON_BARS);
@@ -71,6 +72,7 @@ final class TableRecipes extends KeyedRecipes {
 		shapedCraft(RecipeCategory.REDSTONE, ModBlocks.MEDIA_PLAYER, "IscUfP", new Key[] {iron(),
 				key(ModItems.DISPLAY_SCREEN), key(ModItems.SIMPLE_CIRCUIT), key(ModItems.CHIP),
 				key(ModItems.FEMALE_CONNECTOR), key(ModItems.PLASTIC_CASING)}, "IsI", "cUc", "fPf");
+		amplifiers(sheet);
 		top(ModBlocks.RUBBER_TOP, sheet);
 		top(ModBlocks.MOLDED_TOP, key(ModItems.PLASTIC_CASING));
 		sub(ModBlocks.RUBBER_SUB, sheet);
@@ -112,15 +114,26 @@ final class TableRecipes extends KeyedRecipes {
 		return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(wood.id() + "_planks"));
 	}
 
+	/** The two amplifiers, the touring one built on the compact one, and the passive crossover of the tops and subs. */
+	private void amplifiers(Key sheet) {
+		Key board = key(ModItems.AMPLIFIER_BOARD);
+		shapedCraft(RecipeCategory.REDSTONE, AmpBlocks.COMPACT, "fAIc", new Key[] {
+				key(ModItems.FEMALE_CONNECTOR), board, iron(), key(ModItems.SIMPLE_CIRCUIT)}, "fAf", "IcI", "fAf");
+		shapedCraft(RecipeCategory.REDSTONE, AmpBlocks.TOURING, "IAap", new Key[] {iron(), board,
+				key(AmpBlocks.COMPACT), key(ModItems.CHIP)}, "IAI", "AaA", "IpI");
+		shapedCraft(RecipeCategory.MISC, ModItems.PASSIVE_CROSSOVER, "WPB", new Key[] {key(ModItems.COPPER_WIRE),
+				sheet, key(ModItems.CIRCUIT_BOARD)}, "WPW", " B ");
+	}
+
 	private void top(ItemLike top, Key body) {
 		shapedCraft(RecipeCategory.REDSTONE, top, "SGhAWf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
-				key(ModItems.HORN_DRIVER), key(ModItems.AMPLIFIER_BOARD), key(ModItems.WOOFER),
+				key(ModItems.HORN_DRIVER), key(ModItems.PASSIVE_CROSSOVER), key(ModItems.WOOFER),
 				key(ModItems.FEMALE_CONNECTOR)}, "ShS", "GWA", "SSf");
 	}
 
 	private void sub(ItemLike sub, Key body) {
 		shapedCraft(RecipeCategory.REDSTONE, sub, "SGAzf", new Key[] {body, key(ModItems.SPEAKER_GRILLE),
-				key(ModItems.AMPLIFIER_BOARD), key(ModItems.LARGE_WOOFER), key(ModItems.FEMALE_CONNECTOR)},
+				key(ModItems.PASSIVE_CROSSOVER), key(ModItems.LARGE_WOOFER), key(ModItems.FEMALE_CONNECTOR)},
 				"SSS", "GzA", "SSf");
 	}
 

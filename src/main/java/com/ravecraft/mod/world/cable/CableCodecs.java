@@ -2,32 +2,64 @@ package com.ravecraft.mod.world.cable;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
+import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import io.netty.buffer.ByteBuf;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 
 /** How the values of the cables (sockets, clips, segments, loose cables) and the views of a device are saved and sent. */
 public final class CableCodecs {
 	static final Codec<DevicePos> POS = BlockPos.CODEC.xmap(CableDevice::pos, CableDevice::blockPos);
-	private static final Codec<Integer> SOCKET = Codec.intRange(0, 1);
+	private static final Codec<Integer> SOCKET = Codec.intRange(0, Device.FOUR_SOCKETS - 1);
 	static final Codec<SpeakerKind> KIND = named(SpeakerKind.values(), SpeakerKind::id);
 	static final Codec<Facing4> FACING =
 			named(Facing4.values(), facing -> facing.name().toLowerCase(Locale.ROOT));
+	static final Codec<AmpModel> AMP_MODEL = named(AmpModel.values(), AmpModel::id);
+	private static final Codec<AmpMode> AMP_MODE = named(AmpMode.values(), AmpMode::id);
+	private static final Codec<Integer> GAIN = Codec.intRange(AmpSettings.GAIN_OFF, AmpSettings.MAX_GAIN);
+
+	/** What is set on an amplifier; each missing field reads as a freshly placed amplifier's. */
+	static final MapCodec<AmpSettings> AMP_SETTINGS_FIELDS = RecordCodecBuilder.mapCodec(i -> i.group(
+			Codec.BOOL.optionalFieldOf("on", AmpSettings.DEFAULT.on()).forGetter(AmpSettings::on),
+			AMP_MODE.optionalFieldOf("mode", AmpSettings.DEFAULT.mode()).forGetter(AmpSettings::mode),
+			GAIN.optionalFieldOf("gain_a", AmpSettings.DEFAULT.gainA()).forGetter(AmpSettings::gainA),
+			GAIN.optionalFieldOf("gain_b", AmpSettings.DEFAULT.gainB()).forGetter(AmpSettings::gainB))
+			.apply(i, AmpSettings::new));
+
+	/** What is set on an amplifier, as saved in its block and its item. */
+	public static final Codec<AmpSettings> AMP_SETTINGS = AMP_SETTINGS_FIELDS.codec();
+
+	/** What is set on an amplifier, as sent: the record clamps the gains a forged packet carries. */
+	public static final StreamCodec<ByteBuf, AmpSettings> AMP_SETTINGS_STREAM = StreamCodec.composite(
+			ByteBufCodecs.BOOL, AmpSettings::on,
+			ByteBufCodecs.idMapper(i -> AmpMode.values()[Math.floorMod(i, AmpMode.values().length)], AmpMode::ordinal),
+			AmpSettings::mode,
+			ByteBufCodecs.VAR_INT, AmpSettings::gainA,
+			ByteBufCodecs.VAR_INT, AmpSettings::gainB,
+			AmpSettings::new);
+
 	private static final Codec<ClipFace> CLIP_FACE =
 			named(ClipFace.values(), face -> face.name().toLowerCase(Locale.ROOT));
 	private static final Codec<Vec> VEC = Vec3.CODEC.xmap(v -> new Vec(v.x, v.y, v.z),

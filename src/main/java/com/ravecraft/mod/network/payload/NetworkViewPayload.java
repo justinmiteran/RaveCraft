@@ -3,6 +3,7 @@ package com.ravecraft.mod.network.payload;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.world.cable.NetworkView;
 import com.ravecraft.mod.core.cable.ChainPlace;
+import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import com.ravecraft.mod.core.cable.Segment;
 import io.netty.buffer.ByteBuf;
@@ -22,12 +23,15 @@ public record NetworkViewPayload(Optional<NetworkView> view) implements CustomPa
 			ByteBufCodecs.VAR_INT, ChainPlace::output,
 			ByteBufCodecs.VAR_INT, ChainPlace::step,
 			ChainPlace::new);
+	private static final StreamCodec<ByteBuf, Mute> MUTE = ByteBufCodecs.idMapper(i -> Mute.values()[i], Mute::ordinal);
 	private static final StreamCodec<ByteBuf, NetworkView.Entry> ENTRY = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, NetworkView.Entry::pos,
 			ByteBufCodecs.STRING_UTF8, NetworkView.Entry::nameKey,
 			ByteBufCodecs.VAR_INT, NetworkView.Entry::rank,
 			ByteBufCodecs.BOOL, NetworkView.Entry::player,
 			PLACE, NetworkView.Entry::place,
+			ByteBufCodecs.BOOL, NetworkView.Entry::amp,
+			MUTE, NetworkView.Entry::mute,
 			NetworkView.Entry::new);
 	private static final StreamCodec<ByteBuf, NetworkSnapshot.Wire> WIRE = StreamCodec.composite(
 			CablePendingPayload.VEC, NetworkSnapshot.Wire::from,
@@ -39,6 +43,8 @@ public record NetworkViewPayload(Optional<NetworkView> view) implements CustomPa
 	private static final StreamCodec<ByteBuf, NetworkSnapshot.Summary> SUMMARY = StreamCodec.composite(
 			ByteBufCodecs.BOOL, NetworkSnapshot.Summary::player,
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::speakers,
+			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::amps,
+			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::muted,
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::loose,
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::length,
 			ByteBufCodecs.BOOL, NetworkSnapshot.Summary::partial,

@@ -1,0 +1,151 @@
+package com.ravecraft.mod.client.screen.widget;
+
+import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.amp.GainScale;
+import com.ravecraft.mod.core.cable.NetworkPalette;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
+
+/** The painted parts of the amplifier's screen: its recessed panels, a channel's meter and the routing diagram. */
+public final class AmpPanel {
+	/** A channel strip's width. */
+	public static final int CHANNEL_W = 44;
+	/** Where the fader sits in a channel strip, below the letter. */
+	public static final int FADER_DY = 12;
+	/** The fader's height. */
+	public static final int FADER_H = 62;
+	/** The routing diagram's width. */
+	public static final int ROUTING_W = 58;
+	private static final int PANEL = 0xFF2E2E32;
+	private static final int SHADOW = 0xFF373737;
+	private static final int LIGHT = 0xFFFFFFFF;
+	private static final int SEGMENTS = 20;
+	private static final int SEGMENT_PITCH = 3;
+	private static final int METER_W = 6;
+	private static final int METER_DX = 20;
+	private static final int LED_DX = 24;
+	private static final int LED = 5;
+	private static final int LABEL_DY = 81;
+	private static final int YELLOW_FROM = 17;
+	private static final int RED_FROM = 19;
+	private static final int[] LIT = {0xFF5AE05A, 0xFFF0D040, 0xFFF04030};
+	private static final int[] DARK = {0xFF1E3A1E, 0xFF3C361A, 0xFF3C1A18};
+	private static final int WIRE_OFF = 0xFF6E6E6E;
+	private static final int JACK = 0xFF141414;
+	private static final int ROW_A = 4;
+	private static final int ROW_B = 18;
+	private static final int WIRE_IN = 8;
+
+	private AmpPanel() {
+	}
+
+	/**
+	 * What a channel strip shows.
+	 *
+	 * @param channel 0 for A, 1 for B
+	 * @param fed whether the channel carries a signal
+	 * @param gain the channel's gain
+	 * @param gainText the gain, as text
+	 */
+	public record Strip(int channel, boolean fed, int gain, Component gainText) {
+	}
+
+	/**
+	 * A dark panel sunk into the window, like the player's band: shadow on the top-left edges, light on the others.
+	 *
+	 * @param graphics where to draw
+	 * @param x the left edge
+	 * @param y the top
+	 * @param w the width
+	 * @param h the height
+	 */
+	public static void recessed(GuiGraphicsExtractor graphics, int x, int y, int w, int h) {
+		graphics.fill(x, y, x + w, y + h, PANEL);
+		graphics.fill(x, y, x + w, y + 1, SHADOW);
+		graphics.fill(x, y, x + 1, y + h, SHADOW);
+		graphics.fill(x, y + h - 1, x + w, y + h, LIGHT);
+		graphics.fill(x + w - 1, y + 1, x + w, y + h, LIGHT);
+	}
+
+	/**
+	 * A channel strip's letter, LED, level meter and gain, the fader aside. No sound level reaches the client, so while
+	 * the channel carries a signal the meter moves with a fixed pattern scaled by the gain, as the player's bars do.
+	 *
+	 * @param graphics where to draw
+	 * @param font the font
+	 * @param x the strip's left edge
+	 * @param y the strip's top
+	 * @param strip the channel and what it shows
+	 */
+	public static void channel(GuiGraphicsExtractor graphics, Font font, int x, int y, Strip strip) {
+		int channel = strip.channel();
+		boolean fed = strip.fed();
+		Component gainText = strip.gainText();
+		graphics.text(font, channel == 0 ? "A" : "B", x, y, channel == 0 ? NetworkPalette.ORANGE : NetworkPalette.BLUE,
+				true);
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, fed ? SpeakerSprites.LED_ON : SpeakerSprites.LED_OFF,
+				x + LED_DX, y + 1, LED, LED);
+		double t = Util.getMillis() / 1000.0;
+		double wave = 0.75 + 0.25 * Math.abs(Math.sin(t * (4.0 + 1.3 * channel) + channel * 1.7));
+		meter(graphics, x + METER_DX, y + FADER_DY + FADER_H, GainScale.litSegments(strip.gain(), fed, wave, SEGMENTS));
+		int centre = x + METER_DX / 2 + 4;
+		graphics.text(font, gainText, centre - font.width(gainText) / 2, y + LABEL_DY, SpeakerSprites.TEXT, true);
+	}
+
+	private static void meter(GuiGraphicsExtractor graphics, int x, int bottom, int lit) {
+		for (int i = 0; i < SEGMENTS; i++) {
+			int zone = i >= RED_FROM ? 2 : i >= YELLOW_FROM ? 1 : 0;
+			int top = bottom - (i + 1) * SEGMENT_PITCH + 1;
+			graphics.fill(x, top, x + METER_W, top + SEGMENT_PITCH - 1, i < lit ? LIT[zone] : DARK[zone]);
+		}
+	}
+
+	/**
+	 * Inputs A and B on the left, outputs A and B on the right, and copper wires where the mode sends the signal.
+	 *
+	 * @param graphics where to draw
+	 * @param font the font
+	 * @param x the left edge
+	 * @param y the top
+	 * @param mode the mode to show
+	 */
+	public static void routing(GuiGraphicsExtractor graphics, Font font, int x, int y, AmpMode mode) {
+		int ya = y + ROW_A;
+		int yb = y + ROW_B;
+		int l = x + WIRE_IN;
+		int r = x + ROUTING_W - WIRE_IN;
+		for (int side : new int[] {x, x + ROUTING_W - 5}) {
+			graphics.text(font, "A", side, ya - 3, NetworkPalette.ORANGE, true);
+			graphics.text(font, "B", side, yb - 3, NetworkPalette.BLUE, true);
+		}
+		wire(graphics, l, r, ya, true);
+		int mid = (l + r) / 2;
+		switch (mode) {
+			case STEREO -> wire(graphics, l, r, yb, true);
+			case PARALLEL -> {
+				graphics.fill(mid, ya, mid + 1, yb + 1, SpeakerSprites.COPPER);
+				graphics.fill(mid + 1, ya + 1, mid + 2, yb + 1, SpeakerSprites.COPPER_DARK);
+				wire(graphics, mid, r, yb, true);
+				wire(graphics, l, mid - 4, yb, false);
+			}
+			case BRIDGED -> {
+				wire(graphics, l, l + WIRE_IN, yb, false);
+				wire(graphics, r - WIRE_IN, r, yb, false);
+			}
+		}
+		for (int row : new int[] {ya, yb}) {
+			graphics.fill(l - 2, row - 1, l, row + 2, JACK);
+			graphics.fill(r + 1, row - 1, r + 3, row + 2, JACK);
+		}
+	}
+
+	private static void wire(GuiGraphicsExtractor graphics, int x0, int x1, int y, boolean on) {
+		graphics.fill(x0, y, x1 + 1, y + 1, on ? SpeakerSprites.COPPER : WIRE_OFF);
+		if (on) {
+			graphics.fill(x0, y + 1, x1 + 1, y + 2, SpeakerSprites.COPPER_DARK);
+		}
+	}
+}

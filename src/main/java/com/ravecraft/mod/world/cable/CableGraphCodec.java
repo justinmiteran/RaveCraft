@@ -8,11 +8,13 @@ import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.SavedCables;
 import com.ravecraft.mod.core.cable.Segment;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -20,13 +22,23 @@ import java.util.stream.Collectors;
  * {@link CableCodecs}. What cannot be read is left out, without losing the rest.
  */
 public final class CableGraphCodec {
+	/** The model and settings of an amplifier; whether it is on is saved as {@code powered}. */
+	private static final Codec<Device.Amplifier> AMP = RecordCodecBuilder.create(i -> i.group(
+			CableCodecs.AMP_MODEL.fieldOf("model").forGetter(Device.Amplifier::model),
+			CableCodecs.AMP_SETTINGS_FIELDS.forGetter(Device.Amplifier::settings))
+			.apply(i, (model, settings) -> new Device.Amplifier(model, Facing4.NORTH, settings)));
+
+	/** A device: an amplifier if it has an amplifier part, a speaker if it has a kind, else a media player. */
 	private static final Codec<Placed> PLACED = RecordCodecBuilder.create(i -> i.group(
 			CableCodecs.POS.fieldOf("pos").forGetter(Placed::pos),
 			CableCodecs.KIND.optionalFieldOf("kind").forGetter(p -> p.device.kind()),
+			AMP.optionalFieldOf("amplifier").forGetter(Placed::amplifier),
 			CableCodecs.FACING.fieldOf("facing").forGetter(p -> p.device.facing()),
 			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()))
-			.apply(i, (pos, kind, facing, powered) -> new Placed(pos,
-					kind.map(model -> Device.speaker(model, facing)).orElseGet(() -> Device.player(facing, powered)))));
+			.apply(i, (pos, kind, amp, facing, powered) -> new Placed(pos,
+					amp.<Device>map(a -> Device.amplifier(a.model(), facing, a.settings().withOn(powered)))
+							.or(() -> kind.map(model -> Device.speaker(model, facing)))
+							.orElseGet(() -> Device.player(facing, powered)))));
 
 	/** The cables of a level and the devices they link. */
 	public static final Codec<CableGraph> GRAPH = RecordCodecBuilder.create(i -> i.group(
@@ -41,7 +53,12 @@ public final class CableGraphCodec {
 
 	/** A device and its place. */
 	private record Placed(DevicePos pos, Device device) {
+		/** The amplifier part saved for an amplifier, empty for any other device. */
+		Optional<Device.Amplifier> amplifier() {
+			return device instanceof Device.Amplifier amp ? Optional.of(amp) : Optional.empty();
+		}
 	}
+
 
 	private static List<Placed> placed(CableGraph graph) {
 		return graph.devices().entrySet().stream().map(e -> new Placed(e.getKey(), e.getValue())).toList();

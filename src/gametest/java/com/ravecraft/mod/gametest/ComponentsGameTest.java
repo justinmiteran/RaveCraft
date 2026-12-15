@@ -67,7 +67,7 @@ public class ComponentsGameTest {
 				ModItems.IRON_MAGNET, ModItems.NEODYMIUM_MAGNET,
 				ModItems.MEMBRANE, ModItems.REINFORCED_MEMBRANE,
 				ModItems.PLASTIC_SHEET, ModItems.PLASTIC_CASING,
-				ModItems.CIRCUIT_BOARD, ModItems.SIMPLE_CIRCUIT, ModItems.CHIP, ModItems.AMPLIFIER_BOARD,
+				ModItems.CIRCUIT_BOARD, ModItems.SIMPLE_CIRCUIT, ModItems.CHIP, ModItems.AMPLIFIER_BOARD, ModItems.PASSIVE_CROSSOVER,
 				ModItems.DISPLAY_SCREEN,
 				ModItems.SPEAKER_DRIVER, ModItems.WOOFER, ModItems.LARGE_WOOFER, ModItems.HORN_DRIVER), "tab order");
 		h.assertValueEqual(ModItems.molds().getLast(), ModItems.SHEATH_MOLD, "last mold");

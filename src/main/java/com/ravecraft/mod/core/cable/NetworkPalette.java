@@ -19,6 +19,8 @@ public final class NetworkPalette {
 	public static final int RED = 0xFFE24B4A;
 	/** The colour of the media player's label and of the HUD's text. */
 	public static final int WHITE = 0xFFFFFFFF;
+	/** An amplifier: violet, a colour no output uses. */
+	public static final int VIOLET = 0xFFB57CE6;
 	private static final int OUTPUT_TWO = 2;
 	private static final int LIT_ALPHA = 0xFF;
 	private static final int DIM_ALPHA = 0x50;

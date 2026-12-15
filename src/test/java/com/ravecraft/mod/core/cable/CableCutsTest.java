@@ -17,7 +17,7 @@ class CableCutsTest {
 	private static final double THREE_PIXELS = Pixels.of(3);
 	private final CableGraph graph = new CableGraph();
 
-	private static Device top() {
+	private static Device speaker() {
 		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
@@ -30,7 +30,7 @@ class CableCutsTest {
 	}
 
 	private static CableEnd end(int x) {
-		return new CableEnd(socket(x), top());
+		return new CableEnd(socket(x), speaker());
 	}
 
 	private static Clip clipAt(int hostX, double x, ClipFace face) {

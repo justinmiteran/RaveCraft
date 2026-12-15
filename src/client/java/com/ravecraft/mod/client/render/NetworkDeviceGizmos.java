@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.AimPick;
 import com.ravecraft.mod.core.cable.ChainPlace;
 import com.ravecraft.mod.core.cable.LineBudget;
+import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.NetworkFocus;
 import com.ravecraft.mod.core.cable.NetworkPalette;
 import com.ravecraft.mod.world.cable.NetworkView;
@@ -74,8 +75,8 @@ final class NetworkDeviceGizmos {
 
 	/** One device's box, and its label when it stays lit. */
 	private static void device(NetworkView.Entry entry, boolean aimed, @Nullable ChainPlace focus) {
-		boolean lit = aimed || entry.player() || NetworkFocus.lit(focus, entry.place());
-		int colour = entry.player() ? NetworkPalette.IVORY : NetworkPalette.outputColour(entry.place());
+		boolean lit = aimed || alwaysLit(entry) || NetworkFocus.lit(focus, entry.place());
+		int colour = colour(entry);
 		NetworkPalette.Box box = NetworkPalette.box(colour, lit, aimed);
 		Gizmos.cuboid(outline(entry.pos()), GizmoStyle.strokeAndFill(box.stroke(), box.width(), box.fill()))
 				.setAlwaysOnTop();
@@ -87,6 +88,22 @@ final class NetworkDeviceGizmos {
 		}
 	}
 
+	/** The media player, the amplifiers and the silent speakers stay lit whatever is aimed at. */
+	private static boolean alwaysLit(NetworkView.Entry entry) {
+		return entry.player() || entry.amp() || entry.mute() != Mute.NONE;
+	}
+
+	/** Ivory for the media player, violet for an amplifier, red for a silent speaker, else its output's colour. */
+	private static int colour(NetworkView.Entry entry) {
+		if (entry.player()) {
+			return NetworkPalette.IVORY;
+		}
+		if (entry.amp()) {
+			return NetworkPalette.VIOLET;
+		}
+		return entry.mute() != Mute.NONE ? NetworkPalette.RED : NetworkPalette.outputColour(entry.place());
+	}
+
 	/** The box round a device: its block, and the half block above for a tower. */
 	private static AABB outline(BlockPos pos) {
 		ClientLevel level = Minecraft.getInstance().level;
@@ -96,13 +113,15 @@ final class NetworkDeviceGizmos {
 
 	/**
 	 * The label of a device: the media player's name; a speaker's tag, followed by its name when aimed at; the name
-	 * alone of a device behind no media player, when aimed at.
+	 * alone of a device behind no media player, when aimed at. A silent speaker shows why instead of a tag.
 	 */
 	private static String label(NetworkView.Entry entry, boolean aimed) {
 		if (entry.player()) {
 			return I18n.get(entry.nameKey());
 		}
-		String tag = NetworkFocus.tag(entry.place()).map(NetworkDeviceGizmos::tagText).orElse("");
+		String tag = entry.mute() == Mute.NONE
+				? NetworkFocus.tag(entry.place()).map(NetworkDeviceGizmos::tagText).orElse("")
+				: I18n.get("hud.ravecraft.network.mute." + entry.mute().id());
 		if (!aimed) {
 			return tag;
 		}

@@ -13,7 +13,7 @@ class LayEditsTest {
 	private static final CableLimits LIMITS = new CableLimits(12, 3, Segment.MAX_CLIPS);
 	private final CableGraph graph = new CableGraph();
 
-	private static Device top() {
+	private static Device speaker() {
 		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
@@ -28,14 +28,14 @@ class LayEditsTest {
 
 	@Test
 	void aLooseCableIsLaidOnFromItsSocket() {
-		graph.loose().leave(new CableEnd(socket(0), top()), Segment.NO_COLOR, clips(2), LIMITS);
+		graph.loose().leave(new CableEnd(socket(0), speaker()), Segment.NO_COLOR, clips(2), LIMITS);
 		assertEquals(Optional.of(socket(0)), LayEdits.start(graph, new ClipHit(socket(0), 1, true)));
 		assertEquals(Optional.of(socket(0)), LayEdits.start(graph, new ClipHit(socket(0), 0, true)));
 	}
 
 	@Test
 	void aCutIsLaidOnFromTheSideOfTheHand() {
-		graph.connect(new CableEnd(socket(0), top()), new CableEnd(socket(3), top()), Segment.NO_COLOR, clips(3),
+		graph.connect(new CableEnd(socket(0), speaker()), new CableEnd(socket(3), speaker()), Segment.NO_COLOR, clips(3),
 				LIMITS);
 		assertEquals(Optional.of(socket(0)), LayEdits.start(graph, new ClipHit(socket(0), 0, false)));
 		assertEquals(Optional.of(socket(0)), LayEdits.start(graph, new ClipHit(socket(0), 1, false)));

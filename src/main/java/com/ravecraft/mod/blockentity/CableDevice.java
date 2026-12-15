@@ -1,5 +1,6 @@
 package com.ravecraft.mod.blockentity;
 
+import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.MediaPlayerBlock;
 import com.ravecraft.mod.core.cable.Device;
@@ -83,6 +84,7 @@ public interface CableDevice {
 	static boolean matches(BlockState state, Device device) {
 		return switch (state.getBlock()) {
 			case LinkedSpeakerBlock speaker -> device.kind().equals(Optional.of(speaker.kind()));
+			case AmplifierBlock amp -> device instanceof Device.Amplifier a && a.model() == amp.model();
 			case MediaPlayerBlock _ -> device.isPlayer();
 			default -> false;
 		};

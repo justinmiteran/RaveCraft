@@ -65,7 +65,7 @@ public final class SpeakerTransport {
 		}
 		long startMs = queue.positionMs();
 		ChannelLayout layout = speaker.data().settings().layout();
-		parts.playing().put(speaker.id(), session.get().id(), entry.entryId(), startMs, server.getTickCount(), layout);
+		parts.playing().put(speaker, session.get().id(), entry.entryId(), startMs, server.getTickCount(), layout);
 		speaker.setQueue(queue);
 		// Hosts first: the owner must know where its own stream plays from before its first chunk.
 		parts.hostNotices().notice(speaker.id());

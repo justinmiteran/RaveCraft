@@ -225,7 +225,7 @@ public final class CableNetwork extends SavedData {
 		for (Fed fed : graph.systems().flow(CableDevice.pos(player)).fed()) {
 			BlockPos pos = CableDevice.blockPos(fed.pos());
 			if (CableChanges.device(level(), pos).isPresent()) {
-				loaded.add(new SocketSpeaker(pos, fed.output()));
+				loaded.add(new SocketSpeaker(pos, fed.output(), fed.gainDb()));
 			}
 		}
 		return List.copyOf(loaded);

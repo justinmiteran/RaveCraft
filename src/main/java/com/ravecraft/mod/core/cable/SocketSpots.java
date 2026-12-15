@@ -8,7 +8,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.OptionalInt;
 
-/** Where the two sockets of each device are, to the pixel. */
+/** Where the sockets of each device are, to the pixel. */
 public final class SocketSpots {
 	private static final double AIM_RADIUS = Pixels.of(2.5);
 	// Socket 0, the left output, is on the left seen from the front: on the east of a player facing north.
@@ -21,6 +21,10 @@ public final class SocketSpots {
 	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
 	private static final Spots HOME_SUB = new Spots(10.5, 5.5, 4.5, 14.5);
+	// Both amps: inputs A and B, then outputs A and B, from west to east on the rear of an amp facing north.
+	private static final double[] AMP_X = {1.5, 5.5, 10.5, 14.5};
+	private static final double AMP_Y = 3.5;
+	private static final double AMP_Z = 15;
 
 	private static final Map<SpeakerKind, Spots> SPEAKERS = speakers();
 
@@ -49,15 +53,17 @@ public final class SocketSpots {
 	 * @return the centre of the socket
 	 */
 	public static Vec of(Device device, DevicePos pos, int socket) {
+		if (device instanceof Device.Amplifier) {
+			return turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
+		}
 		Spots spots = device.kind().map(SocketSpots::speaker).orElse(PLAYER);
 		double x = socket == 0 ? spots.x0 : spots.x1;
-		return turned(device.facing(), pos, x, spots);
+		return turned(device.facing(), pos, x, spots.y, spots.z);
 	}
 
-	/** The point {@code x} pixels along the back of a device looking towards {@code facing}. */
-	private static Vec turned(Facing4 facing, DevicePos pos, double x, Spots spots) {
-		double z = spots.z;
-		double y = pos.y() + Pixels.of(spots.y);
+	/** The point {@code x} pixels along the back of a device looking towards {@code facing}, {@code y} pixels up. */
+	private static Vec turned(Facing4 facing, DevicePos pos, double x, double height, double z) {
+		double y = pos.y() + Pixels.of(height);
 		return switch (facing) {
 			case NORTH -> new Vec(pos.x() + Pixels.of(x), y, pos.z() + Pixels.of(z));
 			case EAST -> new Vec(pos.x() + Pixels.of(Pixels.PER_BLOCK - z), y, pos.z() + Pixels.of(x));
@@ -72,15 +78,16 @@ public final class SocketSpots {
 	 * @param device the clicked device
 	 * @param pos its block
 	 * @param hit the clicked point
-	 * @return the socket under that point, or nothing when the click is beside both
+	 * @return the socket under that point, or nothing when the click is beside them all
 	 */
 	public static OptionalInt aimed(Device device, DevicePos pos, Vec hit) {
-		double first = of(device, pos, 0).distance(hit);
-		double second = of(device, pos, 1).distance(hit);
-		if (Math.min(first, second) > AIM_RADIUS) {
-			return OptionalInt.empty();
+		int nearest = 0;
+		for (int socket = 1; socket < device.sockets(); socket++) {
+			if (of(device, pos, socket).distance(hit) < of(device, pos, nearest).distance(hit)) {
+				nearest = socket;
+			}
 		}
-		return OptionalInt.of(first <= second ? 0 : 1);
+		return of(device, pos, nearest).distance(hit) > AIM_RADIUS ? OptionalInt.empty() : OptionalInt.of(nearest);
 	}
 
 	/** The sockets of every speaker that has cable sockets. */

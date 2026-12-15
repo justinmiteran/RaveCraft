@@ -24,6 +24,7 @@ import home_speaker_icons  # sibling module: their inventory icons
 import cable_parts  # sibling module: parts of the linked speakers and their cables
 import network_tester  # sibling module: the hand-held network tester
 import linked_speakers  # sibling module: tops, subs, their grille and the stands
+import amplifiers  # sibling module: the compact and touring amps and the passive crossover
 import machines  # sibling module: coil winder, its products and the machine screen
 import materials  # sibling module: shale family, ores, raw materials
 
@@ -434,6 +435,10 @@ ITEMS.update(cable_parts.ITEMS)
 ITEMS.update(network_tester.ITEMS)
 ITEMS.update(linked_speakers.ITEMS)
 BLOCKS.update(linked_speakers.BLOCKS)
+ANIMATED.update(linked_speakers.ANIMATED)
+BLOCKS.update(amplifiers.BLOCKS)
+ANIMATED.update(amplifiers.ANIMATED)
+ITEMS.update(amplifiers.ITEMS)
 BLOCKS.update(home_speakers.BLOCKS)
 ANIMATED.update(home_speakers.ANIMATED)
 ITEMS.update(home_speaker_icons.ITEMS)
@@ -751,6 +756,10 @@ GUI = {  # sprite path under textures/gui/sprites -> (fn, gui scaling or None)
     "speaker/progress_track": (gui_progress_track, nine_slice(16, 5, 2)),
     "speaker/progress_fill": (gui_progress_fill, nine_slice(16, 3, 1)),
     "speaker/progress_knob": (gui_progress_knob, None),
+    # The amplifier's faders: the player's progress bar stood upright (transposed, so the light stays top-left).
+    "amplifier/fader_track": (lambda: gui_progress_track().transpose(Image.Transpose.TRANSPOSE), nine_slice(5, 16, 2)),
+    "amplifier/fader_fill": (lambda: gui_progress_fill().transpose(Image.Transpose.TRANSPOSE), nine_slice(3, 16, 1)),
+    "amplifier/fader_knob": (lambda: gui_progress_knob().transpose(Image.Transpose.TRANSPOSE), None),
     **{f"speaker/{n}": ((lambda n=n: gui_icon(n)), None) for n in ICON_GLYPHS},
     "speaker/led_on": (lambda: gui_led(True), None),
     "speaker/led_off": (lambda: gui_led(False), None),

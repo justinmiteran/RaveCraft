@@ -33,6 +33,8 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	/** The rank of a device that is not a speaker behind a media player. */
 	public static final int NO_RANK = 0;
 
+	/** The flow of a system without a media player: nothing sounds, every speaker lacks a player. */
+	private static final Flow NO_FLOW = new Flow(List.of(), Map.of(), Set.of());
 	private static final int PLAYER_GROUP = 0;
 	private static final int RANKED_GROUP = 1;
 	private static final int OTHER_GROUP = 2;
@@ -54,8 +56,9 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	 * @param rank 1, 2… for a speaker behind a media player, in the order the sound reaches it; {@link #NO_RANK}
 	 *        otherwise
 	 * @param place its output and step behind the media player, {@link ChainPlace#NONE} otherwise
+	 * @param mute why a speaker is silent, {@link Mute#NONE} for one that sounds and for a player or an amplifier
 	 */
-	public record Node(DevicePos pos, Device device, int rank, ChainPlace place) {
+	public record Node(DevicePos pos, Device device, int rank, ChainPlace place, Mute mute) {
 	}
 
 	/**
@@ -110,11 +113,13 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	 *
 	 * @param player whether it has a media player
 	 * @param speakers how many speakers it has
+	 * @param amps how many amplifiers it has
+	 * @param muted how many of its speakers stay silent
 	 * @param loose how many loose cables hang from it
 	 * @param length the length of all its cables, rounded to the block
 	 * @param partial whether some devices or cables were left out of the lists
 	 */
-	public record Summary(boolean player, int speakers, int loose, int length, boolean partial) {
+	public record Summary(boolean player, int speakers, int amps, int muted, int loose, int length, boolean partial) {
 	}
 
 	/**
@@ -129,8 +134,9 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 			return Optional.empty();
 		}
 		Set<DevicePos> members = walk(graph, anchor);
-		Map<DevicePos, ChainPlace> places = places(graph, members);
-		List<Node> nodes = nodes(graph, members, places);
+		Flow flow = playerOf(graph, members).map(graph.systems()::flow).orElse(NO_FLOW);
+		Map<DevicePos, ChainPlace> places = places(flow);
+		List<Node> nodes = nodes(graph, members, places, flow);
 		List<Wire> all = wires(graph, members, places);
 		List<Wire> kept = capped(all);
 		boolean partial = nodes.size() > MAX_DEVICES || kept.size() < all.size();
@@ -162,25 +168,26 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	}
 
 	/** The members as nodes with their rank, in display order. */
-	private static List<Node> nodes(CableGraph graph, Set<DevicePos> members, Map<DevicePos, ChainPlace> places) {
-		Map<DevicePos, Integer> ranks = ranks(graph, members);
+	private static List<Node> nodes(CableGraph graph, Set<DevicePos> members, Map<DevicePos, ChainPlace> places,
+			Flow flow) {
+		Map<DevicePos, Integer> ranks = ranks(flow);
 		List<Node> nodes = new ArrayList<>(members.size());
 		for (DevicePos pos : members) {
-			nodes.add(new Node(pos, graph.device(pos).orElseThrow(), ranks.getOrDefault(pos, NO_RANK),
-					places.getOrDefault(pos, ChainPlace.NONE)));
+			Device device = graph.device(pos).orElseThrow();
+			Mute mute = device.kind().isEmpty() ? Mute.NONE : flow.mute(pos);
+			nodes.add(new Node(pos, device, ranks.getOrDefault(pos, NO_RANK), places.getOrDefault(pos, ChainPlace.NONE),
+					mute));
 		}
 		nodes.sort(ORDER);
 		return nodes;
 	}
 
-	/** The rank of each speaker behind the first media player found, in the order the sound reaches them. */
-	private static Map<DevicePos, Integer> ranks(CableGraph graph, Set<DevicePos> members) {
+	/** The rank of each speaker that sounds behind the first media player found, in the order the sound reaches them. */
+	private static Map<DevicePos, Integer> ranks(Flow flow) {
 		Map<DevicePos, Integer> ranks = new HashMap<>();
-		playerOf(graph, members).ifPresent(found -> {
-			for (DevicePos speaker : graph.systems().flow(found).speakers()) {
-				ranks.putIfAbsent(speaker, ranks.size() + 1);
-			}
-		});
+		for (DevicePos speaker : flow.speakers()) {
+			ranks.putIfAbsent(speaker, ranks.size() + 1);
+		}
 		return ranks;
 	}
 
@@ -188,14 +195,12 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 		return members.stream().filter(pos -> graph.device(pos).filter(Device::isPlayer).isPresent()).findFirst();
 	}
 
-	/** The output and step of each speaker behind the first media player found. */
-	private static Map<DevicePos, ChainPlace> places(CableGraph graph, Set<DevicePos> members) {
+	/** The output and step of each speaker that sounds behind the first media player found. */
+	private static Map<DevicePos, ChainPlace> places(Flow flow) {
 		Map<DevicePos, ChainPlace> places = new HashMap<>();
-		playerOf(graph, members).ifPresent(found -> {
-			for (Fed fed : graph.systems().flow(found).fed()) {
-				places.put(fed.pos(), new ChainPlace(fed.output() + 1, fed.step()));
-			}
-		});
+		for (Fed fed : flow.fed()) {
+			places.put(fed.pos(), new ChainPlace(fed.output() + 1, fed.step()));
+		}
 		return places;
 	}
 
@@ -267,9 +272,11 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 
 	private static Summary summary(List<Node> nodes, List<Wire> all, boolean partial) {
 		boolean player = nodes.stream().anyMatch(node -> node.device().isPlayer());
-		int speakers = (int) nodes.stream().filter(node -> !node.device().isPlayer()).count();
+		int speakers = (int) nodes.stream().filter(node -> node.device().kind().isPresent()).count();
+		int amps = (int) nodes.stream().filter(node -> node.device() instanceof Device.Amplifier).count();
+		int muted = (int) nodes.stream().filter(node -> node.mute() != Mute.NONE).count();
 		int loose = (int) all.stream().filter(Wire::loose).count();
 		double length = all.stream().mapToDouble(Wire::length).sum();
-		return new Summary(player, speakers, loose, (int) Math.round(length), partial);
+		return new Summary(player, speakers, amps, muted, loose, (int) Math.round(length), partial);
 	}
 }

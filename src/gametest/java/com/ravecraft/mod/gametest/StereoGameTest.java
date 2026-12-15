@@ -4,11 +4,14 @@ import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
+import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.OutputChannel;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
-import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
+import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerHandle;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
@@ -188,9 +191,9 @@ public class StereoGameTest {
 
 	private static void wireTopsAndSub(GameTestHelper h) {
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP_LEFT);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP_RIGHT);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_SUB, SUB);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP_LEFT);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP_RIGHT);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.HOME_SUB, HomeSpeakerWood.OAK), SUB);
 		CableNetworkGameTest.link(h, POS, 0, TOP_LEFT, 0, Segment.NO_COLOR);
 		CableNetworkGameTest.link(h, POS, 1, TOP_RIGHT, 0, Segment.NO_COLOR);
 		CableNetworkGameTest.link(h, TOP_RIGHT, 1, SUB, 0, Segment.NO_COLOR);
@@ -209,7 +212,7 @@ public class StereoGameTest {
 	public void oneSocketStaysItsChannel(GameTestHelper h) {
 		ServerPlayer owner = Clicks.player(h);
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, POS);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP_RIGHT);
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP_RIGHT);
 		CableNetworkGameTest.link(h, POS, 1, TOP_RIGHT, 0, Segment.NO_COLOR);
 		UUID id = playing(h, ChannelLayout.STEREO, owner);
 		h.assertValueEqual(channels(h, id), List.of(OutputChannel.RIGHT), "right");

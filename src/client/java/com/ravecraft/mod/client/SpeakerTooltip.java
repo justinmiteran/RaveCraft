@@ -14,10 +14,12 @@ import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.List;
 import java.util.Optional;
+import com.ravecraft.mod.block.AmplifierBlock;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -35,6 +37,8 @@ public final class SpeakerTooltip {
 				addLines(stack, item.kind(), lines);
 			} else if (stack.getItem() instanceof LinkedSpeakerItem item) {
 				addLinkedLines(item.kind(), lines);
+			} else if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof AmplifierBlock amp) {
+				lines.add(gray("tooltip.ravecraft.amplifier.watts", amp.model().watts(), amp.model().bridgedWatts()));
 			} else if (stack.getItem() instanceof MediaPlayerItem) {
 				lines.add(Minecraft.getInstance().hasShiftDown() ? gray("tooltip.ravecraft.media_player.sockets")
 						: shiftHint());
@@ -78,6 +82,7 @@ public final class SpeakerTooltip {
 		lines.add(gray("tooltip.ravecraft.speaker.base", number(profile.powerWatts()),
 				Math.round(Propagation.range(settings, profile, 1)), directivityText(kind)));
 		band(profile).ifPresent(lines::add);
+		lines.add(gray(kind.passive() ? "tooltip.ravecraft.speaker.passive" : "tooltip.ravecraft.speaker.active"));
 		if (Minecraft.getInstance().hasShiftDown()) {
 			lines.add(gray("tooltip.ravecraft.speaker.sensitivity", number(profile.sensitivityDb())));
 		} else {

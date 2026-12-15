@@ -7,16 +7,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
-import com.ravecraft.mod.core.cable.CableEnd;
-import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.cable.CableEnd;
+import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.CableLimits;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
+import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -28,8 +32,8 @@ import org.junit.jupiter.api.Test;
 class CableCodecsTest {
 	private static final int ORANGE = 0xFF8800;
 	private static final Device PLAYER = Device.player(Facing4.SOUTH, true);
-	private static final Device TOP = Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.WEST);
-	private static final Device SUB = Device.speaker(SpeakerKind.MOLDED_SUB, Facing4.NORTH);
+	private static final Device SHELF = Device.speaker(SpeakerKind.BOOKSHELF, Facing4.WEST);
+	private static final Device SUB = Device.speaker(SpeakerKind.HOME_SUB, Facing4.NORTH);
 
 	private static DevicePos at(int x) {
 		return new DevicePos(x, -60, 7);
@@ -39,11 +43,11 @@ class CableCodecsTest {
 		return new CableEnd(new SocketRef(at(x), socket), device);
 	}
 
-	/** Player at 0, top at 2, sub at 4. */
+	/** Player at 0, bookshelf at 2, home sub at 4. */
 	private static CableGraph chain() {
 		CableGraph graph = new CableGraph();
-		graph.connect(end(0, 0, PLAYER), end(2, 0, TOP), ORANGE, CableLimits.DEFAULT);
-		graph.connect(end(2, 1, TOP), end(4, 0, SUB), Segment.NO_COLOR, CableLimits.DEFAULT);
+		graph.connect(end(0, 0, PLAYER), end(2, 0, SHELF), ORANGE, CableLimits.DEFAULT);
+		graph.connect(end(2, 1, SHELF), end(4, 0, SUB), Segment.NO_COLOR, CableLimits.DEFAULT);
 		return graph;
 	}
 
@@ -66,6 +70,33 @@ class CableCodecsTest {
 	}
 
 	@Test
+	void anAmplifierSurvivesARoundTrip() {
+		AmpSettings settings = new AmpSettings(false, AmpMode.PARALLEL, -6, AmpSettings.GAIN_OFF);
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.EAST, settings);
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 1, amp), ORANGE, CableLimits.DEFAULT);
+		graph.connect(end(2, 3, amp), end(4, 0, SHELF), Segment.NO_COLOR, CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(Optional.of(amp), read.device(at(2)));
+		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+	}
+
+	@Test
+	void anOldWorldGoesQuiet() {
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.WEST)), ORANGE,
+				CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(Mute.NO_AMP, read.systems().flow(at(0)).mute(at(2)));
+	}
+
+	@Test
+	void ampSettingsReadTheirDefaults() {
+		JsonObject empty = new JsonObject();
+		assertEquals(AmpSettings.DEFAULT, CableCodecs.AMP_SETTINGS.parse(JsonOps.INSTANCE, empty).getOrThrow());
+	}
+
+	@Test
 	void savedDevicesKeepTheirFormat() {
 		JsonObject json = encoded(chain()).getAsJsonObject();
 		for (JsonElement device : json.getAsJsonArray("devices")) {
@@ -74,7 +105,7 @@ class CableCodecsTest {
 		}
 		CableGraph read = decoded(json);
 		assertEquals(Optional.of(Device.player(Facing4.SOUTH, true)), read.device(at(0)));
-		assertEquals(Optional.of(Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.WEST)), read.device(at(2)));
+		assertEquals(Optional.of(Device.speaker(SpeakerKind.BOOKSHELF, Facing4.WEST)), read.device(at(2)));
 	}
 
 	@Test
@@ -88,7 +119,7 @@ class CableCodecsTest {
 		JsonObject json = encoded(chain()).getAsJsonObject();
 		for (JsonElement device : json.getAsJsonArray("devices")) {
 			JsonObject fields = device.getAsJsonObject();
-			if (fields.has("kind") && "molded_sub".equals(fields.get("kind").getAsString())) {
+			if (fields.has("kind") && "home_sub".equals(fields.get("kind").getAsString())) {
 				fields.addProperty("kind", "gone");
 			}
 		}
@@ -104,7 +135,7 @@ class CableCodecsTest {
 	@Test
 	void clipsRoundTrip() {
 		CableGraph graph = new CableGraph();
-		graph.connect(end(0, 0, PLAYER), end(2, 0, TOP), ORANGE, CLIPS, CableLimits.DEFAULT);
+		graph.connect(end(0, 0, PLAYER), end(2, 0, SHELF), ORANGE, CLIPS, CableLimits.DEFAULT);
 		CableGraph read = decoded(encoded(graph));
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
 		assertEquals(CLIPS, read.all().iterator().next().clips());
@@ -133,8 +164,8 @@ class CableCodecsTest {
 	@Test
 	void aFullGraphSurvivesARoundTrip() {
 		CableGraph graph = new CableGraph();
-		graph.connect(end(0, 0, PLAYER), end(2, 0, TOP), ORANGE, CLIPS, CableLimits.DEFAULT);
-		graph.loose().leave(end(2, 1, TOP), Segment.NO_COLOR, CLIPS, CableLimits.DEFAULT);
+		graph.connect(end(0, 0, PLAYER), end(2, 0, SHELF), ORANGE, CLIPS, CableLimits.DEFAULT);
+		graph.loose().leave(end(2, 1, SHELF), Segment.NO_COLOR, CLIPS, CableLimits.DEFAULT);
 		CableGraph read = decoded(encoded(graph));
 		assertEquals(graph.devices(), read.devices());
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));

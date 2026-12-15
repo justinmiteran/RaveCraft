@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -20,6 +21,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * its layout: its outputs are colour-marked left and right in stereo only.
  */
 public class MediaPlayerBlock extends AudioSourceBlock {
+	/** Whether the player plays a track: its screen's level bars move only then. Memory only, reset when it stops. */
+	public static final BooleanProperty PLAYING = BooleanProperty.create("playing");
 
 	/**
 	 * A media player, off and facing north by default.
@@ -28,13 +31,13 @@ public class MediaPlayerBlock extends AudioSourceBlock {
 	 */
 	public MediaPlayerBlock(BlockBehaviour.Properties properties) {
 		super(properties, Block.box(0, 0, 1.5, 16, 6, 15));
-		registerDefaultState(defaultBlockState().setValue(STEREO, false));
+		registerDefaultState(defaultBlockState().setValue(STEREO, false).setValue(PLAYING, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder);
-		builder.add(STEREO);
+		builder.add(STEREO, PLAYING);
 	}
 
 	/** An empty hand unplugs the cable it clicks, instead of opening the screen. */

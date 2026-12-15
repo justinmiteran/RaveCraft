@@ -18,6 +18,7 @@ import net.minecraft.util.Util;
  */
 final class PlayingSpeakers {
 	private final Map<UUID, Playing> playingBySpeaker = new HashMap<>();
+	private final PlayingLights lights = new PlayingLights();
 
 	/** The session a speaker plays, the entry it plays and where it is in it. */
 	private static final class Playing {
@@ -67,12 +68,14 @@ final class PlayingSpeakers {
 	}
 
 	/** {@code speaker} starts playing {@code entryId} in {@code sessionId}, from {@code startMs}, at {@code tick}. */
-	void put(UUID speaker, int sessionId, UUID entryId, long startMs, int tick, ChannelLayout layout) {
-		playingBySpeaker.put(speaker, new Playing(sessionId, entryId, new PlaybackClock(startMs, Util.getMillis()), tick, layout));
+	void put(SpeakerHandle speaker, int sessionId, UUID entryId, long startMs, int tick, ChannelLayout layout) {
+		lights.started(speaker);
+		playingBySpeaker.put(speaker.id(), new Playing(sessionId, entryId, new PlaybackClock(startMs, Util.getMillis()), tick, layout));
 	}
 
 	/** Forgets that {@code speaker} plays; returns whether it did. */
 	boolean remove(UUID speaker) {
+		lights.stopped(speaker);
 		return playingBySpeaker.remove(speaker) != null;
 	}
 

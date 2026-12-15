@@ -116,6 +116,7 @@ public final class ModBlocks {
 		return List.of(PORTABLE_SPEAKER, PARTY_SPEAKER, MEDIA_PLAYER);
 	}
 
+
 	/**
 	 * The tops then the subs, then the home speakers: the blocks the linked speaker block entity type covers.
 	 *

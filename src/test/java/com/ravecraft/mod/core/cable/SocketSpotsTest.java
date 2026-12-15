@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,20 @@ class SocketSpotsTest {
 	@Test
 	void playerFacingNorth() {
 		check(Device.player(Facing4.NORTH, false), 11.5, 4.5, 2.5, 15);
+	}
+
+	@ParameterizedTest
+	@CsvSource({"0, 1.5", "1, 5.5", "2, 10.5", "3, 14.5"})
+	void ampSocketsFacingNorth(int socket, double x) {
+		Device amp = Device.amplifier(AmpModel.TOURING, Facing4.NORTH, AmpSettings.DEFAULT);
+		assertEquals(new Vec(10 + Pixels.of(x), 64 + Pixels.of(3.5), -3 + Pixels.of(15)), SocketSpots.of(amp, POS, socket));
+	}
+
+	@Test
+	void aimsAtAnyOfTheFourAmpSockets() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		Vec socket = SocketSpots.of(amp, POS, 3);
+		assertEquals(OptionalInt.of(3), SocketSpots.aimed(amp, POS, socket));
 	}
 
 	private static void check(Device device, double x0, double x1, double y, double z) {

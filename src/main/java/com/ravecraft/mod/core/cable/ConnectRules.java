@@ -57,7 +57,8 @@ final class ConnectRules {
 		if (players > 1) {
 			return ConnectResult.TWO_PLAYERS;
 		}
-		boolean tooMany = players == 1 && joined.size() - players > maxSpeakers;
+		long speakers = joined.values().stream().filter(device -> device.kind().isPresent()).count();
+		boolean tooMany = players == 1 && speakers > maxSpeakers;
 		return tooMany ? ConnectResult.TOO_MANY : ConnectResult.CONNECTED;
 	}
 

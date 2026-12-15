@@ -4,10 +4,13 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.CableDrop;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.ClipLoss;
+import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Removal;
 import com.ravecraft.mod.core.cable.Segment;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -19,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class CableDevices {
 	private final CableNetwork network;
+	private final Set<DevicePos> playing = new HashSet<>();
 
 	CableDevices(CableNetwork network) {
 		this.network = network;
@@ -66,6 +70,7 @@ public final class CableDevices {
 
 	/** Takes the device at {@code pos} out of the graph: its cables with clips stay loose, the others drop. */
 	void removed(DevicePos pos) {
+		playing.remove(pos);
 		CableGraph graph = network.graph();
 		List<Segment> held = graph.segments(pos);
 		Removal removal = graph.moves().remove(pos);
@@ -117,6 +122,39 @@ public final class CableDevices {
 	 */
 	public void powered(BlockPos pos, boolean on) {
 		powered(CableDevice.pos(pos), on);
+	}
+
+	/**
+	 * Remembers what a device now is, such as an amplifier with new settings.
+	 *
+	 * @param pos the device
+	 * @param device what it is now
+	 */
+	public void updated(BlockPos pos, Device device) {
+		DevicePos at = CableDevice.pos(pos);
+		if (network.graph().update(at, device)) {
+			network.setDirty();
+			network.changes().mark(at);
+		}
+	}
+
+	/**
+	 * Remembers whether the media player at {@code pos} plays a track, which lights the signal of its amplifiers. Memory
+	 * only: a loaded player is always paused.
+	 *
+	 * @param pos the media player
+	 * @param on whether it plays
+	 */
+	public void playing(BlockPos pos, boolean on) {
+		DevicePos at = CableDevice.pos(pos);
+		if (on ? playing.add(at) : playing.remove(at)) {
+			network.changes().mark(at);
+		}
+	}
+
+	/** Whether the media player at {@code pos} plays a track. */
+	boolean isPlaying(DevicePos pos) {
+		return playing.contains(pos);
 	}
 
 	/** Remembers whether the media player at {@code pos} is on. */

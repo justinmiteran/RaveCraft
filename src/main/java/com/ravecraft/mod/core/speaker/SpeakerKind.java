@@ -49,6 +49,15 @@ public enum SpeakerKind {
 	}
 
 	/**
+	 * Whether this speaker has no amplifier inside and must be fed by an amplifier's output.
+	 *
+	 * @return true for the party tops and subs
+	 */
+	public boolean passive() {
+		return this == RUBBER_TOP || this == RUBBER_SUB || this == MOLDED_TOP || this == MOLDED_SUB;
+	}
+
+	/**
 	 * How far above its block's centre the speaker's cabinet centre is, where its sound comes from.
 	 *
 	 * @return the lift, in blocks

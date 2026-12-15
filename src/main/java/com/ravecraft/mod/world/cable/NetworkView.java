@@ -1,6 +1,7 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.core.cable.ChainPlace;
+import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -21,8 +22,11 @@ public record NetworkView(List<Entry> devices, List<NetworkSnapshot.Wire> wires,
 	 * @param rank its rank in its chain
 	 * @param player whether it is a media player
 	 * @param place where it sits on the outputs of the media player
+	 * @param amp whether it is an amplifier
+	 * @param mute why a speaker is silent, {@link Mute#NONE} if it sounds or is not a speaker
 	 */
-	public record Entry(BlockPos pos, String nameKey, int rank, boolean player, ChainPlace place) {
+	public record Entry(BlockPos pos, String nameKey, int rank, boolean player, ChainPlace place, boolean amp,
+			Mute mute) {
 		/**
 		 * Keeps an immutable copy of the position.
 		 *
@@ -31,6 +35,8 @@ public record NetworkView(List<Entry> devices, List<NetworkSnapshot.Wire> wires,
 		 * @param rank its rank in its chain
 		 * @param player whether it is a media player
 		 * @param place where it sits on the outputs of the media player
+		 * @param amp whether it is an amplifier
+		 * @param mute why a speaker is silent, {@link Mute#NONE} if it sounds or is not a speaker
 		 */
 		public Entry {
 			pos = pos.immutable();

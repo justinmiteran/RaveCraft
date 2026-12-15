@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.acoustics.radiation;
 
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -90,6 +91,15 @@ public final class SpeakerGroups {
 		 */
 		public SpeakerPlace anchor() {
 			return members.get(0);
+		}
+
+		/**
+		 * The paths through mixer tables its members play, the same for all of them.
+		 *
+		 * @return the paths, empty when no table is crossed
+		 */
+		public List<RoutedPath> paths() {
+			return anchor().paths();
 		}
 
 		/**

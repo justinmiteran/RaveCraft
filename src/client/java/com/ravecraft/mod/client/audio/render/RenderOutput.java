@@ -102,6 +102,8 @@ final class RenderOutput {
 	final OcclusionRamp occlusionRamp = new OcclusionRamp(OCCLUSION_RAMP_MS);
 	/** The channel of the stereo stream it plays, told by the server; both mixed for a single speaker. */
 	volatile OutputChannel channel = OutputChannel.BOTH;
+	/** The ways the stream reaches it through mixer tables; none: it plays its channel. */
+	final OutputPaths paths = new OutputPaths();
 	/** The number of the next block of the session's ring this output queues. */
 	long nextBlock;
 	/** Its fade-in, from 0 to 1. */

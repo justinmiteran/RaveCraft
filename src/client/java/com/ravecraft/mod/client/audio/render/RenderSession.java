@@ -177,7 +177,7 @@ final class RenderSession {
 
 	/**
 	 * Keeps the output of {@code group}, or puts a new one in place of none (or, should a number ever be reused, of
-	 * one still fading out), and sets it to the group's channel.
+	 * one still fading out), and sets it to the group's channel and paths.
 	 */
 	private void keep(Numbered group) {
 		RenderOutput output = outputs.get(group.output());
@@ -189,6 +189,7 @@ final class RenderSession {
 			output.fadeInMs = RenderOutput.CROSSFADE_MS;
 		}
 		output.channel = group.group().channel();
+		output.paths.tell(group.group().paths());
 	}
 
 	/**

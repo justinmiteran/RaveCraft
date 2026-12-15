@@ -21,8 +21,9 @@ final class MixWiring {
 	 *
 	 * @param mix the mix
 	 * @param pool where a voice changes hands
+	 * @param now the time, in milliseconds
 	 */
-	static void wire(RenderMix mix, SourcePool pool) {
+	static void wire(RenderMix mix, SourcePool pool, long now) {
 		List<RenderOutput> outputs = new ArrayList<>();
 		Map<OutputKey, RenderSession> sessions = new HashMap<>();
 		Map<OutputKey, RenderOutput> onTable = new HashMap<>();
@@ -35,7 +36,7 @@ final class MixWiring {
 				}
 			}
 		}
-		onTable.values().forEach(output -> takeOver(output, onTable, pool));
+		onTable.values().forEach(output -> takeOver(output, onTable, pool, now));
 		for (RenderOutput output : outputs) {
 			output.mix = mix;
 			output.carrier = null;
@@ -57,7 +58,8 @@ final class MixWiring {
 	}
 
 	/** {@code twin} takes the voice of its carrier when the carrier went away, or fades out without it. */
-	private static void takeOver(RenderOutput twin, Map<OutputKey, RenderOutput> onTable, SourcePool pool) {
+	private static void takeOver(RenderOutput twin, Map<OutputKey, RenderOutput> onTable, SourcePool pool,
+			long now) {
 		RenderOutput carrier = twin.carrier;
 		if (carrier == null || carrier.voice.source == null) {
 			return;
@@ -66,7 +68,7 @@ final class MixWiring {
 		if (OutputTwins.takesOver(twin.leaving, stays, carrier.leaving, carrier.gone)) {
 			// A twin that fades out too goes on from where the carrier was.
 			twin.leave = twin.leaving ? carrier.leave : 1;
-			pool.hand(carrier, twin);
+			pool.hand(carrier, twin, now);
 		}
 	}
 }

@@ -54,7 +54,7 @@ final class MixRoster {
 		// Every mix is asked: a change is only seen when it is.
 		if (!mixes.stream().filter(mix -> mix.sessions.changed()).toList().isEmpty()) {
 			merge();
-			mixes.stream().filter(mix -> mix.sessions.changed()).forEach(mix -> MixWiring.wire(mix, pool));
+			mixes.stream().filter(mix -> mix.sessions.changed()).forEach(mix -> MixWiring.wire(mix, pool, now));
 		}
 	}
 

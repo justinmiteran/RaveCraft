@@ -125,9 +125,11 @@ final class SourcePool {
 	 * Moves the voice of {@code from} to {@code to}, the same speakers in another session: what plays goes on.
 	 *
 	 * @param from the output that carried the voice
-	 * @param to the output that carries it now, without a source of its own
+	 * @param to the output that carries it now; it still holds its own source when the game paused before it was released
+	 * @param now the time, in milliseconds
 	 */
-	void hand(RenderOutput from, RenderOutput to) {
+	void hand(RenderOutput from, RenderOutput to, long now) {
+		release(to, now);
 		held.remove(from.key, from);
 		OutputVoice voice = from.voice;
 		from.voice = to.voice;

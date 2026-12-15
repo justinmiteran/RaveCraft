@@ -318,6 +318,21 @@ class TableMixTest {
 	}
 
 	@Test
+	void aGroupThatReplacesAnotherTakesOverItsBlocks() {
+		List<Feed> feeds = List.of(feed(1, master(T1, 0)), feed(2, master(T1, 1)));
+		rig.mix.wire(Map.of(ROOM, feeds));
+		rig.feedStreams(1, 2);
+		float[] heard = rig.play(0);
+		rig.mix.wire(Map.of(ROOM, feeds, "bigger", feeds, "other", List.of(feed(1, master(T1, 0)))));
+		float[] bigger = new float[N];
+		rig.mix.take("bigger", 0, bigger);
+		assertArrayEquals(heard, bigger);
+		float[] other = new float[N];
+		rig.mix.take("other", 0, other);
+		assertArrayEquals(new float[N], other);
+	}
+
+	@Test
 	void theMasterMeterReadsTheSum() {
 		rig.unit = 0.5;
 		twoConstantsOnTheMaster(0.25f);

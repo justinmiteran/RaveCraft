@@ -59,6 +59,22 @@ final class SinkRender {
 		wired = true;
 	}
 
+	/** Whether it plays these signals, and nothing that leaves. */
+	boolean plays(List<SignalRender> signals) {
+		return entries.stream().noneMatch(entry -> entry.leaving)
+				&& entries.stream().map(entry -> entry.signal).toList().equals(signals);
+	}
+
+	/** Takes the blocks another group already rendered, so that replacing it leaves no gap. */
+	void copyBlocks(SinkRender other) {
+		for (int i = 0; i < blocks.length; i++) {
+			System.arraycopy(other.blocks[i], 0, blocks[i], 0, blocks[i].length);
+		}
+		System.arraycopy(other.numbers, 0, numbers, 0, numbers.length);
+		System.arraycopy(other.levels, 0, levels, 0, levels.length);
+		level = other.level;
+	}
+
 	private Entry add(SignalRender signal) {
 		Entry entry = new Entry(signal, wired ? new GainRamp() : GainRamp.full());
 		entries.add(entry);

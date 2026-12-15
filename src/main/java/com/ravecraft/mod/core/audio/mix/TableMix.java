@@ -116,14 +116,22 @@ public final class TableMix<K> {
 				.map(crossing -> new BusRender.Entry(crossing.hop(), renderOf(crossing.from(), renders))).toList()));
 		Map<K, SinkRender> next = new HashMap<>();
 		signals.forEach((key, reaching) -> {
-			SinkRender sink = sinks.containsKey(key) ? sinks.get(key) : new SinkRender(blockSamples);
-			sink.wire(reaching.stream().map(signal -> renderOf(signal, renders)).toList(),
+			List<SignalRender> playing = reaching.stream().map(signal -> renderOf(signal, renders)).toList();
+			SinkRender sink = sinks.containsKey(key) ? sinks.get(key) : newSink(playing);
+			sink.wire(playing,
 					feeds.get(key).stream().mapToInt(Feed::session).distinct().toArray());
 			next.put(key, sink);
 		});
 		buses = List.copyOf(renders.values());
 		sinks = next;
 		order = List.copyOf(next.values());
+	}
+
+	/** A new group; when another plays the same signals, it starts with its blocks, as it may be there to replace it. */
+	private SinkRender newSink(List<SignalRender> signals) {
+		SinkRender sink = new SinkRender(blockSamples);
+		sinks.values().stream().filter(other -> other.plays(signals)).findFirst().ifPresent(sink::copyBlocks);
+		return sink;
 	}
 
 	/** Every bus {@code signal} is made of, itself included. */

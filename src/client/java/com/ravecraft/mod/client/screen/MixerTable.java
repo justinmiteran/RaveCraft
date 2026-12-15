@@ -1,10 +1,8 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.block.MixerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.cable.MixerModel;
-import com.ravecraft.mod.core.cable.MixerTables;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
@@ -15,23 +13,36 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The table a mixer block belongs to, as the client sees it: its blocks left to right seen from the front, and the
- * settings of each, which the screen edits. Voies and Aux are numbered across the table, left to right; each change
- * goes to the server with its block's whole settings.
+ * settings of each, which the screen edits. Voies and Aux are numbered across the table, left to right.
+ * Changes go to the server a few times a second with their block's whole settings, within the server's packet budget;
+ * a block left alone for a second takes back what the server holds, so another player's changes show.
  */
 final class MixerTable {
+	/** Ticks between two sends: four a second, under the eight the server allows. */
+	private static final int SEND_TICKS = 5;
+	/** Ticks a block must be left alone before it reads the server's settings again. */
+	private static final int SETTLE_TICKS = 20;
+
 	private final List<BlockPos> blocks;
 	private final MixerModel model;
 	private final MixerSettings[] settings;
+	private final boolean[] unsent;
+	private final int[] quiet;
+	private int ticks;
 
 	private MixerTable(List<BlockPos> blocks, MixerModel model, Level level) {
 		this.blocks = blocks;
 		this.model = model;
-		this.settings = blocks.stream().map(pos -> level.getBlockEntity(pos) instanceof MixerBlockEntity mixer
-				? mixer.settings() : MixerSettings.DEFAULT).toArray(MixerSettings[]::new);
+		this.settings = blocks.stream().map(pos -> read(level, pos)).toArray(MixerSettings[]::new);
+		this.unsent = new boolean[blocks.size()];
+		this.quiet = new int[blocks.size()];
+	}
+
+	private static MixerSettings read(Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof MixerBlockEntity mixer ? mixer.settings() : MixerSettings.DEFAULT;
 	}
 
 	/**
@@ -42,14 +53,10 @@ final class MixerTable {
 	 * @return its table; just that block when it is no longer a mixer
 	 */
 	static MixerTable of(Level level, BlockPos pos) {
-		BlockState state = level.getBlockState(pos);
-		if (!(state.getBlock() instanceof MixerBlock mixer)) {
-			return new MixerTable(List.of(pos), MixerModel.ANALOG, level);
-		}
-		MixerTables.Table table = MixerTables.tableOf(CableDevice.pos(pos),
-				CableDevice.facing(state.getValue(MixerBlock.FACING)),
-				at -> MixerRows.fuses(state, level.getBlockState(CableDevice.blockPos(at))));
-		return new MixerTable(table.blocks().stream().map(CableDevice::blockPos).toList(), mixer.model(), level);
+		List<BlockPos> blocks = MixerRows.tableBlocks(level, pos);
+		MixerModel model = level.getBlockState(pos).getBlock() instanceof MixerBlock mixer ? mixer.model()
+				: MixerModel.ANALOG;
+		return new MixerTable(blocks.isEmpty() ? List.of(pos) : blocks, model, level);
 	}
 
 	/** The blocks, left to right. */
@@ -57,9 +64,9 @@ final class MixerTable {
 		return blocks;
 	}
 
-	/** The voies of the whole table. */
+	/** The voies of the whole table: the Master block's right voie is the Master section. */
 	int voies() {
-		return blocks.size() * model.voies();
+		return model.tableVoies(blocks.size());
 	}
 
 	/** The Aux of the whole table. */
@@ -121,6 +128,38 @@ final class MixerTable {
 
 	private void send(int block, MixerSettings value) {
 		settings[block] = value;
-		ClientPlayNetworking.send(new MixerSettingsPayload(blocks.get(block), value));
+		unsent[block] = true;
+		quiet[block] = 0;
+	}
+
+	/**
+	 * Once a tick: sends the changes due, and reads back the blocks left alone.
+	 *
+	 * @param level the client's level
+	 * @return whether a block's settings changed from the server's side, so the controls must be rebuilt
+	 */
+	boolean tick(Level level) {
+		if (++ticks % SEND_TICKS == 0) {
+			flush();
+		}
+		boolean changed = false;
+		for (int block = 0; block < blocks.size(); block++) {
+			if (!unsent[block] && ++quiet[block] > SETTLE_TICKS) {
+				MixerSettings held = read(level, blocks.get(block));
+				changed |= !held.equals(settings[block]);
+				settings[block] = held;
+			}
+		}
+		return changed;
+	}
+
+	/** Sends every change not sent yet: on each send tick, and when the screen closes. */
+	void flush() {
+		for (int block = 0; block < blocks.size(); block++) {
+			if (unsent[block]) {
+				unsent[block] = false;
+				ClientPlayNetworking.send(new MixerSettingsPayload(blocks.get(block), settings[block]));
+			}
+		}
 	}
 }

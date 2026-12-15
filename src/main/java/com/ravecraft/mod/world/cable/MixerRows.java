@@ -8,9 +8,11 @@ import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.MixerTables;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
@@ -92,6 +94,23 @@ public final class MixerRows {
 			}
 		}
 		return Optional.empty();
+	}
+
+	/**
+	 * The blocks of the table the mixer block at {@code pos} belongs to, left to right seen from the front.
+	 *
+	 * @param level the level
+	 * @param pos a block
+	 * @return its table's blocks; none when the block is no mixer
+	 */
+	public static List<BlockPos> tableBlocks(BlockGetter level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof MixerBlock)) {
+			return List.of();
+		}
+		return MixerTables.tableOf(CableDevice.pos(pos), CableDevice.facing(state.getValue(MixerBlock.FACING)),
+				at -> fuses(state, level.getBlockState(CableDevice.blockPos(at))))
+				.blocks().stream().map(CableDevice::blockPos).toList();
 	}
 
 	/**

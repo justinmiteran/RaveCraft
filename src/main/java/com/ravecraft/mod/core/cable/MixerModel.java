@@ -29,6 +29,16 @@ public enum MixerModel {
 	}
 
 	/**
+	 * How many voies a table of {@code blocks} blocks has: every block's, less the one the Master section takes.
+	 *
+	 * @param blocks the blocks of the table
+	 * @return the count
+	 */
+	public int tableVoies(int blocks) {
+		return blocks * voies - 1;
+	}
+
+	/**
 	 * How many Aux outputs a block has.
 	 *
 	 * @return the count

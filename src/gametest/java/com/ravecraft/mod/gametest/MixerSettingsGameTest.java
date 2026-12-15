@@ -137,6 +137,23 @@ public class MixerSettingsGameTest {
 	}
 
 	@GameTest
+	public void playerReachingTheTableSetsItsFarEnd(GameTestHelper h) {
+		mixer(h, LEFT);
+		mixer(h, MIDDLE);
+		mixer(h, RIGHT);
+		ServerPlayer player = Clicks.player(h);
+		BlockPos right = h.absolutePos(RIGHT);
+		player.setPos(right.getX() - 3.5, right.getY(), right.getZ() + 0.5);
+		BlockPos left = h.absolutePos(LEFT);
+		h.assertFalse(player.isWithinBlockInteractionRange(left, 1.0), "the far end is out of reach");
+		MixerNetwork.receive(player, left, MixerSettings.DEFAULT.withVoie(0, VoieSettings.DEFAULT.withFader(-20)));
+		h.assertValueEqual(entity(h, LEFT).settings().voies().getFirst().faderDb(), -20,
+				"a player at the table sets any of its blocks");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
 	public void settingsPacketIsClamped(GameTestHelper h) {
 		mixer(h, MIDDLE);
 		ServerPlayer player = Clicks.player(h);

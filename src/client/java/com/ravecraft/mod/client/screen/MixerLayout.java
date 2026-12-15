@@ -2,11 +2,13 @@ package com.ravecraft.mod.client.screen;
 
 /**
  * Where things sit in the mixer screen, in pixels: the window's margins, the strips' widths, and the rows of a voie
- * strip from its top. A voie's Aux sends are a grid two wide, so the strip grows with the table's Aux.
+ * strip from its top. A voie's Aux sends are a grid two wide, so the strip grows with the table's Aux; the faders
+ * shorten to keep the window inside the screen.
  *
  * @param auxRows the rows of Aux sends
+ * @param faderH a voie fader's height
  */
-record MixerLayout(int auxRows) {
+record MixerLayout(int auxRows, int faderH) {
 	/** A voie or Aux strip's width. */
 	static final int STRIP_W = 32;
 	/** From one strip to the next. */
@@ -15,14 +17,16 @@ record MixerLayout(int auxRows) {
 	static final int MASTER_W = 44;
 	/** From one knob row to the next. */
 	static final int KNOB_PITCH = 14;
-	/** A voie fader's height. */
+	/** A voie fader's height when the screen has room. */
 	static final int FADER_H = 60;
+	/** The shortest a voie fader gets on a small screen. */
+	static final int FADER_MIN = 16;
 	/** The window's frame around the strips. */
 	static final int SIDE = 6;
 	/** The strips' top, under the title. */
 	static final int TOP = 20;
 	/** The band under the strips, which holds the scrollbar. */
-	static final int BOTTOM = 20;
+	static final int BOTTOM = 10;
 	/** The gap between the voies and the Aux, and before the Master. */
 	static final int GAP = 4;
 	/** The voie strip's first rows. */
@@ -34,13 +38,17 @@ record MixerLayout(int auxRows) {
 	private static final int HEAD = 9;
 
 	/**
-	 * The layout of a table with {@code auxes} Aux.
+	 * The layout of a table with {@code auxes} Aux on a screen {@code screenH} high, its faders as tall as fits.
 	 *
 	 * @param auxes the table's Aux
+	 * @param screenH the screen's height
 	 * @return its layout
 	 */
-	static MixerLayout of(int auxes) {
-		return new MixerLayout((auxes + 1) / 2);
+	static MixerLayout of(int auxes, int screenH) {
+		MixerLayout tall = new MixerLayout((auxes + 1) / 2, FADER_H);
+		int over = TOP + tall.height() + BOTTOM - screenH;
+		// shortcut: from 7 blocks on a 270 px screen the window still overflows a little, the dB readouts cut off
+		return over <= 0 ? tall : new MixerLayout(tall.auxRows, Math.max(FADER_MIN, FADER_H - over));
 	}
 
 	int auxHead() {
@@ -69,7 +77,7 @@ record MixerLayout(int auxRows) {
 	}
 
 	int db() {
-		return fader() + FADER_H + 2;
+		return fader() + faderH + 2;
 	}
 
 	/** A strip's height. */

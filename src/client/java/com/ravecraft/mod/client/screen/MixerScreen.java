@@ -9,6 +9,7 @@ import static com.ravecraft.mod.client.screen.MixerLayout.TOP;
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.controls.Wheel;
+import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -74,8 +75,10 @@ public class MixerScreen extends PopupScreen {
 		if (minecraft.level == null) {
 			return;
 		}
-		table = MixerTable.of(minecraft.level, pos);
-		layout = MixerLayout.of(table.auxes());
+		if (table == null || !MixerRows.tableBlocks(minecraft.level, pos).equals(table.blocks())) {
+			table = MixerTable.of(minecraft.level, pos);
+		}
+		layout = MixerLayout.of(table.auxes(), height);
 		int room = (width - 2 * SIDE - MASTER_W - 2 * GAP) / PITCH;
 		shown = Math.max(1, Math.min(columns(), room));
 		scroll = Math.clamp(scroll, 0, columns() - shown);
@@ -128,7 +131,16 @@ public class MixerScreen extends PopupScreen {
 		if (minecraft.level == null || table == null) {
 			return;
 		}
-		if (!MixerTable.of(minecraft.level, pos).blocks().equals(table.blocks())) {
+		List<BlockPos> blocks = MixerRows.tableBlocks(minecraft.level, pos);
+		if (blocks.isEmpty()) {
+			onClose();
+			return;
+		}
+		boolean moved = !blocks.equals(table.blocks());
+		if (moved) {
+			table.flush();
+		}
+		if (table.tick(minecraft.level) || moved) {
 			rebuildWidgets();
 			return;
 		}
@@ -137,6 +149,14 @@ public class MixerScreen extends PopupScreen {
 				meters.tap(block, slot).fall(DECAY);
 			}
 		}
+	}
+
+	@Override
+	public void removed() {
+		if (table != null) {
+			table.flush();
+		}
+		super.removed();
 	}
 
 	/** The wheel turns the control under the mouse, or scrolls the table a column at a time. */

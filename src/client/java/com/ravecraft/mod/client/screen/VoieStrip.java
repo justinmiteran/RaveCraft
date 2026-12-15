@@ -93,7 +93,7 @@ final class VoieStrip {
 				on -> MixerText.tip("mute", new Object[] {MixerText.onOff(on)}, n));
 		sink.accept(new MixerToggle(x + 2, y + layout.mute(), MUTE_W, mute, now.mute(),
 				on -> table.setVoie(voie, table.voie(voie).withMute(on))));
-		sink.accept(new AmpFader(x + FADER_X, y + layout.fader(), MixerLayout.FADER_H, now.faderDb(),
+		sink.accept(new AmpFader(x + FADER_X, y + layout.fader(), layout.faderH(), now.faderDb(),
 				db -> MixerText.lines("fader", new Object[] {n, MixerText.db(db)}, n),
 				db -> table.setVoie(voie, table.voie(voie).withFader(db))).scaled(AmpFader.Scale.DB).tipped());
 	}
@@ -145,8 +145,8 @@ final class VoieStrip {
 		centred(graphics, font, "Aux", x, y + layout.auxHead(), GREEN);
 		graphics.text(font, MixerText.text("l"), x + 3, y + layout.balance() + 3, COPPER, false);
 		graphics.text(font, MixerText.text("r"), x + STRIP_W - 8, y + layout.balance() + 3, BLUE, false);
-		int segments = MixerLayout.FADER_H / 3;
-		AmpPanel.meter(graphics, x + METER_X, y + layout.fader() + MixerLayout.FADER_H, segments,
+		int segments = layout.faderH() / 3;
+		AmpPanel.meter(graphics, x + METER_X, y + layout.fader() + layout.faderH(), segments,
 				MeterScale.lit(tap.peak(), segments));
 		centred(graphics, font, MixerText.shortDb(table.voie(voie).faderDb()), x, y + layout.db(), TEXT);
 	}

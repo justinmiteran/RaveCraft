@@ -234,7 +234,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		Identifier model = ModelLocationUtils.getModelLocation(truss);
 		generators.blockStateOutput.accept(
 				BlockModelGenerators.createSimpleBlock(truss, BlockModelGenerators.plainVariant(model)));
-		stand(truss.asItem(), model, generators);
+		handAndIcon(truss.asItem(), model, generators);
 	}
 
 	/** The tripod: one hand-written model per part, and a flat icon in the inventory. */
@@ -244,7 +244,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 				.with(PropertyDispatch.initial(TripodBlock.HEIGHT, TripodBlock.PART)
 						.generate((height, part) -> BlockModelGenerators.plainVariant(
 								ModelLocationUtils.getModelLocation(tripod, tripodPart(height, part))))));
-		stand(tripod.asItem(), ModelLocationUtils.getModelLocation(tripod, tripodPart(1, 0)), generators);
+		handAndIcon(tripod.asItem(), ModelLocationUtils.getModelLocation(tripod, tripodPart(1, 0)), generators);
 	}
 
 	/** The model of a part. A part above the plate never exists; it gets any model. */
@@ -258,7 +258,8 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		return part == 1 ? "_mid_top" : "_top";
 	}
 
-	private static void stand(Item item, Identifier model, BlockModelGenerators generators) {
+	/** The item model of {@code item}: the block model in hand, its flat icon in the inventory. */
+	static void handAndIcon(Item item, Identifier model, BlockModelGenerators generators) {
 		Identifier icon = plainIcon(item, "", generators);
 		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
 				ItemModelUtils.plainModel(model),

@@ -54,7 +54,7 @@ class DeviceMovesTest {
 		DevicePos up = new DevicePos(2, 1, 0);
 		assertTrue(graph.moves().canMove(at(2), up, LIMITS));
 		graph.moves().move(at(2), up);
-		assertEquals(List.of(up, at(4)), graph.systems().output(at(0), 0));
+		assertEquals(List.of(up, at(4)), graph.systems().flow(at(0)).output(0));
 	}
 
 	@Test

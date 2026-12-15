@@ -169,7 +169,7 @@ public class CableGestureGameTest {
 		BlockPos far = SUB.above(TOO_FAR);
 		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, far);
 		Clicks.click(h, player, SUB, stack, false);
-		for (BlockPos refused : new BlockPos[] {far, TOP, SUB, PLAYER, OTHER_PLAYER}) {
+		for (BlockPos refused : new BlockPos[] {far, TOP, SUB, OTHER_PLAYER}) {
 			InteractionResult result = Clicks.click(h, player, refused, stack, false);
 			h.assertTrue(result.consumesAction(), "the click stops there");
 			pending(h, player, true, "after a refusal at " + refused);

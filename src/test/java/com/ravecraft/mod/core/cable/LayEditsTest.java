@@ -14,7 +14,7 @@ class LayEditsTest {
 	private final CableGraph graph = new CableGraph();
 
 	private static Device top() {
-		return new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
 	private static SocketRef socket(int x) {

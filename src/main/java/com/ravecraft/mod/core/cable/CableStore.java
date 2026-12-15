@@ -162,7 +162,11 @@ final class CableStore {
 	 * @param pos the device
 	 */
 	void forgetAlone(DevicePos pos) {
-		for (int socket = 0; socket < 2; socket++) {
+		Device device = devices.get(pos);
+		if (device == null) {
+			return;
+		}
+		for (int socket = 0; socket < device.sockets(); socket++) {
 			if (taken(new SocketRef(pos, socket))) {
 				return;
 			}

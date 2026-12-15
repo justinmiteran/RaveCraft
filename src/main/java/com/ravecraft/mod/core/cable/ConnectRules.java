@@ -7,7 +7,7 @@ import java.util.TreeMap;
 
 /**
  * Whether a cable may be laid between two sockets: its spans must fit, both sockets must be free, and the two
- * systems must be able to become one (not already linked, one media player at most, and no more speakers than the
+ * systems must be able to become one (not the same device, one media player at most, and no more speakers than the
  * limit).
  */
 final class ConnectRules {
@@ -48,17 +48,16 @@ final class ConnectRules {
 
 	/** Whether the systems of {@code a} and {@code b} may become one. */
 	private ConnectResult checkSystems(CableEnd a, CableEnd b, int maxSpeakers) {
-		Map<DevicePos, Device> first = devicesWith(a);
-		Map<DevicePos, Device> second = devicesWith(b);
-		if (first.containsKey(b.socket().pos())) {
-			return ConnectResult.ALREADY_LINKED;
+		if (a.socket().pos().equals(b.socket().pos())) {
+			return ConnectResult.SAME_DEVICE;
 		}
-		long players = first.values().stream().filter(Device::isPlayer).count()
-				+ second.values().stream().filter(Device::isPlayer).count();
+		Map<DevicePos, Device> joined = devicesWith(a);
+		joined.putAll(devicesWith(b));
+		long players = joined.values().stream().filter(Device::isPlayer).count();
 		if (players > 1) {
 			return ConnectResult.TWO_PLAYERS;
 		}
-		boolean tooMany = players == 1 && first.size() + second.size() - 1 > maxSpeakers;
+		boolean tooMany = players == 1 && joined.size() - players > maxSpeakers;
 		return tooMany ? ConnectResult.TOO_MANY : ConnectResult.CONNECTED;
 	}
 

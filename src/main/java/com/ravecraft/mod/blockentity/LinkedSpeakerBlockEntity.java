@@ -112,8 +112,8 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 
 	@Override
 	public Optional<Device> device() {
-		return Optional.of(new Device(Optional.of(kind()),
-				CableDevice.facing(getBlockState().getValue(LinkedSpeakerBlock.FACING)), false));
+		return Optional.of(Device.speaker(kind(),
+				CableDevice.facing(getBlockState().getValue(LinkedSpeakerBlock.FACING))));
 	}
 
 	@Override

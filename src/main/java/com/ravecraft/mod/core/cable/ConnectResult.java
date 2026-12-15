@@ -8,8 +8,8 @@ public enum ConnectResult {
 	TOO_FAR,
 	/** One of the sockets already holds a cable. */
 	NO_FREE_SOCKET,
-	/** Both ends already belong to the same system. */
-	ALREADY_LINKED,
+	/** Both ends are on the same device. */
+	SAME_DEVICE,
 	/** Both ends already have their own media player. */
 	TWO_PLAYERS,
 	/** The media player would drive too many speakers. */
@@ -25,7 +25,7 @@ public enum ConnectResult {
 	public String refusalKey() {
 		return switch (this) {
 			case TOO_FAR -> "too_far";
-			case ALREADY_LINKED -> "already_linked";
+			case SAME_DEVICE -> "same_device";
 			case TWO_PLAYERS -> "two_players";
 			case TOO_MANY -> "too_many";
 			case TOO_MANY_CLIPS -> "too_many_clips";

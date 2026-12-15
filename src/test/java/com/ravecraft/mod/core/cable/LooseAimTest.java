@@ -53,7 +53,7 @@ class LooseAimTest {
 	@Test
 	void theNearestLooseEndOfTheGraphIsFound() {
 		CableGraph graph = new CableGraph();
-		Device top = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		Device top = Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 		Clip near = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1 + Pixels.ONE, 1.5));
 		Clip far = new Clip(new DevicePos(2, 0, 4), ClipFace.UP, new Vec(2.5, 1 + Pixels.ONE, 4.5));
 		graph.loose().leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top), 0, List.of(near), LIMITS);
@@ -66,7 +66,7 @@ class LooseAimTest {
 	/** A loose cable at the socket (0,0,0) 0, through one clip on top of the block (2, 0, 1). */
 	private static CableGraph oneLooseEnd() {
 		CableGraph graph = new CableGraph();
-		Device top = new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		Device top = Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 		Clip clip = new Clip(new DevicePos(2, 0, 1), ClipFace.UP, new Vec(2.5, 1 + Pixels.ONE, 1.5));
 		graph.loose().leave(new CableEnd(new SocketRef(new DevicePos(0, 0, 0), 0), top), 0, List.of(clip), LIMITS);
 		return graph;

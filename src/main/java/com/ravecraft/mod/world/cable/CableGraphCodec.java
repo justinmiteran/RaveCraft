@@ -25,7 +25,8 @@ public final class CableGraphCodec {
 			CableCodecs.KIND.optionalFieldOf("kind").forGetter(p -> p.device.kind()),
 			CableCodecs.FACING.fieldOf("facing").forGetter(p -> p.device.facing()),
 			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()))
-			.apply(i, (pos, kind, facing, powered) -> new Placed(pos, new Device(kind, facing, powered))));
+			.apply(i, (pos, kind, facing, powered) -> new Placed(pos,
+					kind.map(model -> Device.speaker(model, facing)).orElseGet(() -> Device.player(facing, powered)))));
 
 	/** The cables of a level and the devices they link. */
 	public static final Codec<CableGraph> GRAPH = RecordCodecBuilder.create(i -> i.group(

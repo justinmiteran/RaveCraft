@@ -185,7 +185,7 @@
   "tooltip.ravecraft.mold": "Pour l'extrudeuse",
   "message.ravecraft.cable.too_far": "Câble trop court",
   "message.ravecraft.cable.no_free_socket": "Plus de prise libre",
-  "message.ravecraft.cable.already_linked": "Ces appareils sont déjà reliés",
+  "message.ravecraft.cable.same_device": "Un câble ne relie pas un appareil à lui-même",
   "message.ravecraft.cable.two_players": "Un seul lecteur par système",
   "message.ravecraft.cable.too_many": "Trop d'enceintes reliées",
   "message.ravecraft.cable.start_taken": "La prise de départ a été prise",

@@ -17,11 +17,11 @@ class CableGraphTest {
 	final CableGraph graph = new CableGraph();
 
 	static Device top() {
-		return new Device(Optional.of(SpeakerKind.RUBBER_TOP), Facing4.NORTH, false);
+		return Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 	}
 
 	static Device player() {
-		return new Device(Optional.empty(), Facing4.NORTH, true);
+		return Device.player(Facing4.NORTH, true);
 	}
 
 	static DevicePos at(int x) {
@@ -130,16 +130,23 @@ class CableGraphTest {
 	@Test
 	void ordersTheSpeakersOfAnOutput() {
 		chain();
-		assertEquals(List.of(at(2), at(4)), graph.systems().output(at(0), 0));
-		assertEquals(List.of(), graph.systems().output(at(0), 1));
+		assertEquals(List.of(at(2), at(4)), graph.systems().flow(at(0)).output(0));
+		assertEquals(List.of(), graph.systems().flow(at(0)).output(1));
 		assertEquals(Optional.of(at(0)), graph.systems().playerOf(at(4)));
+	}
+
+	@Test
+	void aSystemIsEveryLinkedDeviceWhateverTheWay() {
+		chain();
+		link(4, 1, top(), 6, 1, top());
+		assertEquals(Set.of(at(0), at(2), at(4), at(6)), graph.systems().system(at(6)));
 	}
 
 	@Test
 	void aChainBuiltBackwardsReadsFromThePlayer() {
 		link(4, 1, top(), 2, 0, top());
 		link(2, 1, top(), 0, 1, player());
-		assertEquals(List.of(at(2), at(4)), graph.systems().output(at(0), 1));
+		assertEquals(List.of(at(2), at(4)), graph.systems().flow(at(0)).output(1));
 	}
 
 	@Test
@@ -155,10 +162,22 @@ class CableGraphTest {
 	}
 
 	@Test
-	void loopsAreRefused() {
+	void aLoopIsAllowed() {
 		chain();
-		assertEquals(ConnectResult.ALREADY_LINKED, link(4, 1, top(), 0, 1, player()));
-		assertEquals(ConnectResult.ALREADY_LINKED, link(4, 1, top(), 4, 1, top()));
+		assertEquals(ConnectResult.CONNECTED, link(4, 1, top(), 0, 1, player()));
+	}
+
+	@Test
+	void aCableToItselfIsRefused() {
+		assertEquals(ConnectResult.SAME_DEVICE, link(6, 0, top(), 6, 1, top()));
+	}
+
+	@Test
+	void closingALoopCountsTheSystemOnce() {
+		chain();
+		CableLimits twoSpeakers = new CableLimits(LIMITS.maxLength(), 2, LIMITS.maxClips());
+		assertEquals(ConnectResult.CONNECTED,
+				graph.connect(end(4, 1, top()), end(0, 1, player()), Segment.NO_COLOR, twoSpeakers));
 	}
 
 	@Test

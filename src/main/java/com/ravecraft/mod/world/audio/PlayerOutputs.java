@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import com.ravecraft.mod.world.cable.SocketSpeaker;
+import com.ravecraft.mod.core.cable.RoutedPath;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -61,7 +62,7 @@ final class PlayerOutputs {
 		List<SpeakerPlace> places = new ArrayList<>();
 		for (SpeakerOutput output : outputs) {
 			output.block().ifPresent(block -> places.add(new SpeakerPlace(CableDevice.pos(block), output.kind(), output.channel(),
-					output.gainDb(), output.drive())));
+					output.gainDb(), output.drive(), output.paths())));
 		}
 		List<Integer> grouped = SpeakerGroups.sizes(places);
 		List<Integer> sizes = new ArrayList<>();
@@ -73,14 +74,16 @@ final class PlayerOutputs {
 		return List.copyOf(sizes);
 	}
 
+	/** The audible speakers of player {@code pos}, each with its paths through mixer tables routed to its channel. */
 	private List<SpeakerOutput> load(ServerLevel level, BlockPos pos, ChannelLayout layout) {
 		List<SpeakerOutput> outputs = new ArrayList<>();
 		for (SocketSpeaker placed : CableNetwork.get(level).loadedSpeakers(pos)) {
 			boolean audible = placed.gainDb() != Double.NEGATIVE_INFINITY;
 			if (audible && level.getBlockEntity(placed.pos()) instanceof LinkedSpeakerBlockEntity linked) {
 				OutputChannel channel = OutputChannel.of(layout, placed.socket(), linked.kind());
+				List<RoutedPath> paths = placed.paths().stream().map(path -> path.route(layout, linked.kind())).toList();
 				outputs.add(new SpeakerOutput(centre(linked), Optional.of(placed.pos()), linked.kind(), channel,
-						placed.gainDb(), placed.drive()));
+						placed.gainDb(), placed.drive(), paths));
 			}
 		}
 		return List.copyOf(outputs);

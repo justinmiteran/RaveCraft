@@ -7,8 +7,12 @@ import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
+import com.ravecraft.mod.network.MixerNetwork;
+import com.ravecraft.mod.network.payload.MixerSettingsPayload;
 import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -28,6 +32,9 @@ public class MixerSettingsGameTest {
 	private static final BlockPos LEFT = new BlockPos(3, 2, 1);
 	private static final BlockPos MIDDLE = new BlockPos(2, 2, 1);
 	private static final BlockPos RIGHT = new BlockPos(1, 2, 1);
+	private static final int FAR = 20;
+	private static final int FORGED_GAIN = 99;
+	private static final int GAIN_BYTE = 9;
 	private static final MixerSettings FADED = MixerSettings.DEFAULT.withVoie(0, VoieSettings.DEFAULT.withFader(-5));
 
 	static void mixer(GameTestHelper h, BlockPos pos) {
@@ -115,5 +122,42 @@ public class MixerSettingsGameTest {
 		h.assertValueEqual(masterLevel(h, LEFT), 0, "the cut-off piece starts from the defaults");
 		h.assertValueEqual(masterLevel(h, RIGHT), -7, "the old Master keeps its settings");
 		h.succeed();
+	}
+
+	@GameTest
+	public void farPlayerCannotSetTheMixer(GameTestHelper h) {
+		mixer(h, MIDDLE);
+		ServerPlayer player = Clicks.player(h);
+		BlockPos at = h.absolutePos(MIDDLE);
+		player.setPos(at.getX() + FAR, at.getY(), at.getZ());
+		MixerNetwork.receive(player, at, MixerSettings.DEFAULT.withVoie(0, VoieSettings.DEFAULT.withFader(-20)));
+		h.assertValueEqual(entity(h, MIDDLE).settings(), MixerSettings.DEFAULT, "too far: unchanged");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void settingsPacketIsClamped(GameTestHelper h) {
+		mixer(h, MIDDLE);
+		ServerPlayer player = Clicks.player(h);
+		BlockPos at = h.absolutePos(MIDDLE);
+		player.setPos(at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+		MixerSettingsPayload forged = forgedGain(at);
+		MixerNetwork.receive(player, forged.pos(), forged.settings());
+		h.assertValueEqual(entity(h, MIDDLE).settings().voies().getFirst().gainDb(), VoieSettings.MAX_GAIN,
+				"a forged gain is clamped");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	/**
+	 * A packet whose first voie claims a gain of 99 dB, decoded as the server reads it: the position takes 8 bytes, the
+	 * voie count 1, then comes the first voie's gain, one byte for any value below 128.
+	 */
+	private static MixerSettingsPayload forgedGain(BlockPos at) {
+		ByteBuf buf = Unpooled.buffer();
+		MixerSettingsPayload.CODEC.encode(buf, new MixerSettingsPayload(at, MixerSettings.DEFAULT));
+		buf.setByte(GAIN_BYTE, FORGED_GAIN);
+		return MixerSettingsPayload.CODEC.decode(buf);
 	}
 }

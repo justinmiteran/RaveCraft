@@ -219,9 +219,13 @@ public final class SpeakerGroups {
 		return usable ? found : null;
 	}
 
-	/** Whether two speakers play the same model, channel, gain and drive, so they may join. */
+	/** Whether two speakers play the same model, channel, gain, drive and paths, so they may join. */
 	private static boolean playsLike(SpeakerPlace a, SpeakerPlace b) {
-		return a.kind() == b.kind() && a.channel() == b.channel() && Double.compare(a.gainDb(), b.gainDb()) == 0
-			&& Double.compare(a.drive(), b.drive()) == 0;
+		return a.kind() == b.kind() && a.channel() == b.channel() && sameLevel(a, b) && a.paths().equals(b.paths());
+	}
+
+	/** Whether two speakers get the same amplifier gain and drive. */
+	private static boolean sameLevel(SpeakerPlace a, SpeakerPlace b) {
+		return Double.compare(a.gainDb(), b.gainDb()) == 0 && Double.compare(a.drive(), b.drive()) == 0;
 	}
 }

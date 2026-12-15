@@ -48,6 +48,9 @@ public final class SpeakerSprites {
 	public static final Identifier USB = sprite("usb");
 	public static final Identifier STREAM = sprite("stream");
 	public static final Identifier LOCK = sprite("lock");
+	/** The sockets button, and the warning triangle of a socket. */
+	public static final Identifier SOCKETS = sprite("sockets");
+	public static final Identifier ALERT = sprite("warning");
 
 	/** Size of the square icons. */
 	public static final int ICON = 9;
@@ -71,6 +74,16 @@ public final class SpeakerSprites {
 	public static final String KEY = "screen.ravecraft.speaker.";
 
 	private SpeakerSprites() {
+	}
+
+	/**
+	 * The icon of a device at the far end of a cable.
+	 *
+	 * @param kind the device's {@code PeerKind} id
+	 * @return its sprite
+	 */
+	public static Identifier peer(String kind) {
+		return sprite("peer_" + kind);
 	}
 
 	private static Identifier sprite(String name) {

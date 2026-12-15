@@ -77,7 +77,7 @@ public final class OpenSpeakerKey {
 	private static void open(Minecraft minecraft, ItemStack stack) {
 		SpeakerData data = stack.get(ModDataComponents.SPEAKER);
 		SessionParts.current(minecraft).ifPresent(session -> minecraft.gui.setScreen(
-				new SpeakerScreen(session, ClientParts.of(minecraft), data.id(), stack.getHoverName())));
+				new SpeakerScreen(session, ClientParts.of(minecraft), data.id(), stack.getHoverName(), null)));
 	}
 
 	/** Core numbers the back 38 and the offhand 40; the inventory has its own constants for them. */

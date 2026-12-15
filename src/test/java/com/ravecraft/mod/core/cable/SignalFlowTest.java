@@ -7,6 +7,7 @@ import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -257,5 +258,16 @@ class SignalFlowTest {
 	void muteIdsAreSnakeCase() {
 		assertEquals("no_amp", Mute.NO_AMP.id());
 		assertEquals("fed_twice", Mute.FED_TWICE.id());
+	}
+
+	@Test
+	void ampInputKeepsThePlayerOutputThatFeedsIt() {
+		player(0);
+		amp(2, AmpSettings.DEFAULT);
+		cable(0, 0, 2, 0);
+		cable(0, 1, 2, 1);
+		assertEquals(OptionalInt.of(0), flow().playerOutput(new SocketRef(at(2), 0)));
+		assertEquals(OptionalInt.of(1), flow().playerOutput(new SocketRef(at(2), 1)));
+		assertEquals(OptionalInt.empty(), flow().playerOutput(new SocketRef(at(2), 2)));
 	}
 }

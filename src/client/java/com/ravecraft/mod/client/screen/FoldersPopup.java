@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * open. Every change is saved and reported through {@code onChanged}.
  * The screen routes all input here while the popup is open.
  */
-public final class FoldersPopup extends AbstractContainerEventHandler {
+public final class FoldersPopup extends AbstractContainerEventHandler implements Popup {
 	public static final int WIDTH = 236;
 	public static final int HEIGHT = 200;
 	private static final int INNER_W = WIDTH - 14;
@@ -66,13 +66,13 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 	private boolean warning;
 
 	/**
-	 * A popup over {@code parent}; {@code onChanged} runs when the folders change.
+	 * A popup that closes through {@code onDone}; {@code onChanged} runs when the folders change.
 	 *
-	 * @param parent the screen the popup opens over
+	 * @param onDone closes the popup
 	 * @param library the library whose folders it edits
 	 * @param onChanged runs when the folders change
 	 */
-	public FoldersPopup(SpeakerScreen parent, Library library, Runnable onChanged) {
+	public FoldersPopup(Runnable onDone, Library library, Runnable onChanged) {
 		this.library = library;
 		this.onChanged = onChanged;
 		library.folderPicker().warmUp();
@@ -97,7 +97,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 		browser.setCovered(folder -> library.folders().get().covers(folder));
 		addButton = Button.builder(text("add"), b -> pickWithDialog()).size(ACTION_W, BUTTON_H).build();
 		cancelButton = Button.builder(text("cancel"), b -> cancelPick()).size(ACTION_W / 2, BUTTON_H).build();
-		doneButton = Button.builder(text("done"), b -> parent.closeFolders()).size(DONE_W, BUTTON_H).build();
+		doneButton = Button.builder(text("done"), b -> onDone.run()).size(DONE_W, BUTTON_H).build();
 		tree.setFolders(library.folders().get());
 		dialog = new FolderDialog(library, new FolderDialog.Listener() {
 			@Override
@@ -123,12 +123,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 		return Component.translatable(SpeakerSprites.KEY + "folders." + key, args);
 	}
 
-	/**
-	 * Centres the popup on the screen and places its widgets (on opening and on every resize).
-	 *
-	 * @param screenWidth the screen's width
-	 * @param screenHeight the screen's height
-	 */
+	@Override
 	public void layout(int screenWidth, int screenHeight) {
 		this.screenWidth = screenWidth;
 		this.screenHeight = screenHeight;
@@ -143,6 +138,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 	}
 
 	/** Stops applying late results (dialog, disk listings) once the popup is gone. */
+	@Override
 	public void close() {
 		dialog.close();
 		tree.close();
@@ -247,14 +243,7 @@ public final class FoldersPopup extends AbstractContainerEventHandler {
 
 	// --- Drawing ----------------------------------------------------------------------------------------------
 
-	/**
-	 * Draws the popup above everything the screen drew, with the screen darkened behind it.
-	 *
-	 * @param graphics where to draw
-	 * @param mouseX the mouse's x
-	 * @param mouseY the mouse's y
-	 * @param a the partial tick
-	 */
+	@Override
 	public void extract(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		Font font = Minecraft.getInstance().font;
 		graphics.nextStratum();

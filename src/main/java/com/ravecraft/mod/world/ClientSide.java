@@ -15,7 +15,7 @@ public interface ClientSide {
 	ClientSide NONE = new ClientSide() {
 		@Override
 		public SpeakerScreens speakerScreens() {
-			return (speakerId, title) -> {
+			return (speakerId, title, placed) -> {
 			};
 		}
 

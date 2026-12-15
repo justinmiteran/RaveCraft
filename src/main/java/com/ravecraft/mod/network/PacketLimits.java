@@ -18,6 +18,7 @@ public final class PacketLimits {
 		COMMAND(SpeakerNetwork.COMMANDS_PER_SECOND, SpeakerNetwork.COMMANDS_PER_SECOND),
 		VOLUME(SpeakerNetwork.VOLUMES_PER_SECOND, SpeakerNetwork.VOLUMES_PER_SECOND),
 		START(SpeakerNetwork.STARTS_PER_SECOND, SpeakerNetwork.STARTS_PER_SECOND),
+		SOCKETS(SocketsNetwork.REQUESTS_PER_SECOND, SocketsNetwork.REQUESTS_PER_SECOND),
 		AUDIO_BYTES(StreamFormat.RATE_BYTES_PER_SECOND, StreamFormat.RATE_BURST_BYTES);
 
 		private final long perSecond;

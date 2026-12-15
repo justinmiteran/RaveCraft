@@ -34,7 +34,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	public static final int NO_RANK = 0;
 
 	/** The flow of a system without a media player: nothing sounds, every speaker lacks a player. */
-	private static final Flow NO_FLOW = new Flow(List.of(), Map.of(), Set.of());
+	private static final Flow NO_FLOW = new Flow(List.of(), Map.of(), Map.of());
 	private static final int PLAYER_GROUP = 0;
 	private static final int RANKED_GROUP = 1;
 	private static final int OTHER_GROUP = 2;

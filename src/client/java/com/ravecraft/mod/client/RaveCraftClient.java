@@ -11,9 +11,11 @@ import com.ravecraft.mod.client.render.BackSpeakerRenderer;
 import com.ravecraft.mod.client.render.CableRenderer;
 import com.ravecraft.mod.client.render.NetworkViewRenderer;
 import com.ravecraft.mod.client.render.PendingCableRenderer;
+import com.ravecraft.mod.client.screen.PopupScreen;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.client.screen.machine.MachineScreen;
 import com.ravecraft.mod.compat.trinkets.TrinketsClientCompat;
+import com.ravecraft.mod.network.payload.SocketsPayload;
 import com.ravecraft.mod.network.payload.SpeakerClosedPayload;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModBlocks;
@@ -50,6 +52,11 @@ public class RaveCraftClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(SpeakerClosedPayload.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof SpeakerScreen screen && screen.speakerId().equals(payload.speakerId())) {
 				screen.onClose();
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(SocketsPayload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof PopupScreen screen) {
+				screen.sockets(payload.pos(), payload.report());
 			}
 		});
 		BlockColorRegistry.register(List.of(new SpeakerFabricTint()),

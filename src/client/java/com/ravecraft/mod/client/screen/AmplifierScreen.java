@@ -13,7 +13,6 @@ import com.ravecraft.mod.network.payload.AmplifierSettingsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -24,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * An amplifier's screen, drawn like the player's: a fader and a level meter per channel in a recessed panel, and
  * on the right the routing of the current mode above a three-position switch. Each change goes to the server at once.
  */
-public class AmplifierScreen extends Screen {
+public class AmplifierScreen extends PopupScreen {
 	private static final String KEY = "screen.ravecraft.amplifier.";
 	private static final int WIDTH = 176;
 	private static final int HEIGHT = 124;
@@ -33,6 +32,7 @@ public class AmplifierScreen extends Screen {
 	private static final int POWER_X = 156;
 	private static final int POWER_Y = 3;
 	private static final int POWER_SIZE = 15;
+	private static final int SOCKETS_X = POWER_X - POWER_SIZE - 2;
 	private static final int STRIPS_X = 7;
 	private static final int STRIPS_Y = 19;
 	private static final int STRIPS_W = 92;
@@ -73,6 +73,8 @@ public class AmplifierScreen extends Screen {
 		top = (height - HEIGHT) / 2;
 		addRenderableWidget(new IconButton(left + POWER_X, top + POWER_Y, POWER_SIZE, powerIcon(), text(power()),
 				this::togglePower));
+		addRenderableWidget(SocketsPopup.button(left + SOCKETS_X, top + POWER_Y, POWER_SIZE,
+				() -> openPopup(new SocketsPopup(this, pos, title, true))));
 		for (int channel = 0; channel < 2; channel++) {
 			int ch = channel;
 			int gain = ch == 0 ? settings.gainA() : settings.gainB();
@@ -115,11 +117,6 @@ public class AmplifierScreen extends Screen {
 	}
 
 	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.WINDOW, left, top, WIDTH, HEIGHT);
@@ -130,7 +127,7 @@ public class AmplifierScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		graphics.text(font, SpeakerSprites.fit(font, title.getString(), POWER_X - TITLE_X - 2), left + TITLE_X,
+		graphics.text(font, SpeakerSprites.fit(font, title.getString(), SOCKETS_X - TITLE_X - 2), left + TITLE_X,
 				top + TITLE_Y, SpeakerSprites.LABEL, false);
 		graphics.text(font, text("mode"), left + COLUMN_X + 1, top + MODE_LABEL_Y, SpeakerSprites.LABEL, false);
 		for (int channel = 0; channel < 2; channel++) {

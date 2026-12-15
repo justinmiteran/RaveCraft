@@ -27,7 +27,7 @@ final class SignalFlow {
 	private final Map<DevicePos, SocketRef> firstEntry = new HashMap<>();
 	private final Map<DevicePos, Fed> fed = new LinkedHashMap<>();
 	private final Map<DevicePos, Mute> muted = new HashMap<>();
-	private final Set<SocketRef> ampInputs = new HashSet<>();
+	private final Map<SocketRef, Integer> ampInputs = new HashMap<>();
 	private final Queue<Arrival> pending = new ArrayDeque<>();
 
 	private SignalFlow(CableStore store) {
@@ -118,7 +118,7 @@ final class SignalFlow {
 		if (input >= AMP_OUTPUT_A || signal.level() != Level.LINE) {
 			return;
 		}
-		ampInputs.add(arrival.socket());
+		ampInputs.putIfAbsent(arrival.socket(), signal.output());
 		AmpSettings settings = amp.settings();
 		Level level = settings.on() ? Level.POWER : Level.OFF;
 		for (int channel : channels(settings.mode(), input)) {

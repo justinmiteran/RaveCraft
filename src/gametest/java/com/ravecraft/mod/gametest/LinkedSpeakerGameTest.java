@@ -6,6 +6,7 @@ import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
+import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModCreativeTabs;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -133,7 +134,7 @@ public class LinkedSpeakerGameTest {
 				h.getLevel().registryAccess()));
 		List<Item> items = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
 		List<ItemLike> expected = new ArrayList<>(List.of(ModBlocks.PORTABLE_SPEAKER, ModBlocks.PARTY_SPEAKER,
-				ModBlocks.MEDIA_PLAYER, AmpBlocks.COMPACT, AmpBlocks.TOURING));
+				ModBlocks.MEDIA_PLAYER, AmpBlocks.COMPACT, AmpBlocks.TOURING, MixerBlocks.ANALOG));
 		expected.addAll(HomeSpeakerBlocks.all());
 		expected.addAll(List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
 				ModBlocks.MOLDED_SUB, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS, ModItems.AUDIO_CABLE,

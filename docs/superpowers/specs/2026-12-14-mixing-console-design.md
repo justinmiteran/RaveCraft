@@ -154,7 +154,16 @@ Aujourd'hui, chaque lecteur est une session de rendu, avec une source sonore par
 - une **sortie d'ampli** applique le gain et la saturation de l'ampli sur la somme qu'elle reçoit ;
 - chaque **groupe d'enceintes** reçoit **une seule source**, alimentée par le signal de sa sortie (canal G, D ou somme selon le mode, comme aujourd'hui).
 
-**Amendement (plans) :** tous les traitements de la table analogique sont linéaires (gain, filtres, égaliseur, balance, faders, départs, réverbération). Pour eux, traiter chaque flux à part puis additionner dans l'air donne exactement le même son que tout additionner d'abord. La table analogique se rend donc flux par flux, sans bus partagé. Le vrai mélange en bus de plusieurs flux n'est nécessaire que pour les traitements non linéaires de la console numérique : limiteurs de sortie, compresseur sur une somme. Il arrive avec elle. La saturation d'un ampli vient de sa charge en watts (spec de la limite de puissance), pas du niveau du son : deux lecteurs ne la font pas monter.
+**Amendement (plans, vrai jusqu'à `feat/mixer-effects`) :** tous les traitements de la table analogique sont linéaires (gain, filtres, égaliseur, balance, faders, départs, réverbération). Pour eux, traiter chaque flux à part puis additionner dans l'air donne exactement le même son que tout additionner d'abord. La table analogique se rend donc flux par flux, sans bus partagé. Le vrai mélange en bus de plusieurs flux n'est nécessaire que pour les traitements non linéaires de la console numérique : limiteurs de sortie, compresseur sur une somme. Il arrive avec elle. La saturation d'un ampli vient de sa charge en watts (spec de la limite de puissance), pas du niveau du son : deux lecteurs ne la font pas monter.
+
+**Depuis `refactor/table-bus`**, les bus sont partagés : les flux qui arrivent sur une même sortie de table sont additionnés sur le fil audio, et chaque groupe d'enceintes branché sur une table joue une seule source, quel que soit le nombre de lecteurs. Un lecteur seul sur une table garde le même son, sauf le point 3 pendant un branchement. Petites différences acceptées :
+
+1. Un morceau qui démarre alors qu'un autre joue déjà sur la table s'entend jusqu'à 0,4 s plus tard (la profondeur de la file de son).
+2. Brancher un câble qui réunit deux systèmes déjà en lecture relance l'un des deux, avec un fondu de 20 ms.
+3. Un groupe d'enceintes branché sur une table déjà en lecture s'entend jusqu'à 0,4 s plus tard.
+4. Un ampli en surcharge sature la somme, et non plus chaque morceau à part.
+5. Deux lecteurs à des volumes différents sur les mêmes enceintes : le plus faible garde la portée du plus fort, et un changement de volume met jusqu'à 0,4 s à s'entendre.
+6. Les vumètres de la table montrent la vraie somme, volume du lecteur compris, même pour un lecteur seul : un lecteur à 50 % se lit 6 dB plus bas qu'avant. Le PFL garde son niveau.
 
 Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette PR ne change rien à ce qu'on entend, et ses tests le vérifient. Elle rend exacts ce qui agit sur une somme (limiteurs, saturation d'ampli, effets), réduit le nombre de sources sonores (une par groupe d'enceintes et non plus une par lecteur et par groupe), et donne le vrai signal aux vumètres.
 
@@ -192,7 +201,7 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 | `feat/mixer-block` | Bloc analogique, fusion, rôle Master, prises, trajet du signal à l'unité (plusieurs lecteurs par table), boucles, popup « Prises », modèle et recette |
 | `feat/mixer-settings` | Réglages et écran : gain, coupe-bas, égaliseur, balance, mute, fader, départs Aux avant et après fader, Master, vumètres, sauvegarde et envoi des réglages, rendu flux par flux |
 | `feat/mixer-effects` | Réverbération intégrée et PFL dans le casque. Charte commune des prises (3.6) sur le lecteur, les amplis, la table analogique et la popup « Prises » |
-| `refactor/table-bus` | Les flux d'une table additionnés sur le fil audio avant les traitements d'une somme. Aucun changement audible |
+| ✅ `refactor/table-bus` | Les flux d'une table additionnés sur le fil audio avant les traitements d'une somme. Aucun changement audible, sauf les petites différences du §5.1 |
 | `feat/digital-block` | Bloc de la console numérique : modèle, fusion, Master, prises, recette |
 | `feat/digital-channel` | Une voie numérique : coupe-bas réglable, porte de bruit, compresseur, égaliseur paramétrique, et l'écran |
 | `feat/digital-outputs` | Égaliseur et limiteur du Master et des Aux, Matrices, 2 effets par bloc dont le délai à tempo tapé |

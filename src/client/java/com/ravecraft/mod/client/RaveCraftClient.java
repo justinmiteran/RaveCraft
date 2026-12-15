@@ -67,6 +67,7 @@ public class RaveCraftClient implements ClientModInitializer {
 		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.LINKED_SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.AMPLIFIER, context -> new CableRenderer<>());
+		BlockEntityRenderers.register(ModBlockEntities.MIXER, context -> new CableRenderer<>());
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {
 			initTrinkets();
 		}

@@ -1,4 +1,4 @@
-"""The analog mixer: block texture sheet and, with `python tools/textures/mixers.py`, the block models of a plain block and
+"""The analog mixer: block texture sheet, inventory icon and, with `python tools/textures/mixers.py`, the block models of a plain block and
 of the Master block, and their Blockbench source. All original; the user picked the design from rendered proposals
 (a panel tilted at 22.5 degrees on a back box, plain cutout sides with a little grain).
 
@@ -133,6 +133,37 @@ def sheet():
     return pack([block(False), block(True)], rubber)
 
 
+CAP_GREY, CAP_RED = (STEEL[4], STEEL[3], STEEL[1]), ((255, 98, 84), RED, (150, 36, 30))  # light, face, shade
+
+
+def icon_fader(i, x, at, color):
+    """A fader of the icon: its slot, and its cap at row {@code at}."""
+    for y in range(5, 13):
+        put(i, x, y, HOLE)
+    light, face, shade = color
+    for dx in (-1, 0, 1):
+        put(i, x + dx, at, light if dx < 0 else face)
+        put(i, x + dx, at + 1, shade)
+
+
+def icon():
+    """The flat inventory icon: two voies and the Master in red, a light above each."""
+    i = img(16, 16)
+    for y in range(1, 15):
+        for x in range(1, 15):
+            c = RUBBER[2] if x == 1 or (x * 7 + y * 5) % 11 == 0 else RUBBER[1]
+            c = RUBBER[0] if x == 14 or y == 14 else RUBBER[3] if y == 1 else c
+            put(i, x, y, c)
+    for x, at, color in ((3, 9, CAP_GREY), (7, 6, CAP_GREY), (12, 8, CAP_RED)):
+        icon_fader(i, x, at, color)
+    put(i, 3, 3, CAP_RED[0])
+    put(i, 7, 3, CAP_RED[0])
+    put(i, 11, 3, ORANGE)
+    put(i, 12, 3, BLUE)
+    return i
+
+
+ITEMS = {NAME: icon}
 BLOCKS = {NAME: lambda: sheet()[0]}
 
 

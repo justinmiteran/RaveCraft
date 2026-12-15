@@ -84,7 +84,7 @@ final class SessionMixer {
 		}
 		switch (SessionSync.next(states)) {
 			case START -> startAll(ring, ring.next(), mix);
-			case RESTART -> startAll(ring, SessionSync.restartBlock(states, ring), mix);
+			case RESTART -> startAll(ring, SessionSync.restartBlock(states, ring.oldest(), ring.next()), mix);
 			case KEEP -> keep(ring, mix);
 		}
 	}

@@ -28,6 +28,7 @@ class LogStepsTest {
 		assertOnAStep(LogSteps.CUT, VoieProcessing.DEFAULT.cutHz());
 		assertOnAStep(LogSteps.RATIO, Compressor.DEFAULT.ratioTenths());
 		assertOnAStep(LogSteps.RELEASE, Compressor.DEFAULT.releaseMs());
+		assertOnAStep(LogSteps.RELEASE, Limiter.DEFAULT.releaseMs());
 		for (EqBand band : VoieProcessing.DEFAULT.bands()) {
 			assertOnAStep(LogSteps.HZ, band.hz());
 			assertOnAStep(LogSteps.Q, band.qHundredths());

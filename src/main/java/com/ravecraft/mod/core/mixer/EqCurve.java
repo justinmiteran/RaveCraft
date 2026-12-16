@@ -5,7 +5,7 @@ import java.util.stream.IntStream;
 
 import com.ravecraft.mod.core.acoustics.Biquad;
 
-/** What the equalizer and the low cut of a digital voie do to each frequency, to draw them. */
+/** What the equalizer and the low cut of a digital mixer do to each frequency, to draw them. */
 public final class EqCurve {
 	/** The Q of the two filters in a row that make the low cut: 24 dB per octave, 6 dB down at its frequency. */
 	public static final double CUT_Q = Math.sqrt(0.5);
@@ -25,14 +25,26 @@ public final class EqCurve {
 	 * @param voie its settings
 	 */
 	public EqCurve(VoieSettings voie) {
-		List<EqBand> settings = voie.processing().bands();
+		this(voie.processing().bands(), voie.lowCut(), voie.processing().cutHz());
+	}
+
+	/**
+	 * The curve of an output: it has no low cut.
+	 *
+	 * @param bands its equalizer's bands
+	 */
+	public EqCurve(List<EqBand> bands) {
+		this(bands, false, VoieProcessing.FRESH_CUT);
+	}
+
+	private EqCurve(List<EqBand> settings, boolean lowCut, int cutHz) {
 		bands = IntStream.range(0, settings.size()).filter(i -> settings.get(i).gainDb() != 0).mapToObj(i -> {
 			Biquad filter = new Biquad(SAMPLE_RATE);
 			aim(filter, i, settings.get(i), 1);
 			return filter;
 		}).toList();
-		cutOn = voie.lowCut();
-		cut.aim(Biquad.Shape.LOW_CUT, voie.processing().cutHz(), 0, CUT_Q, 1);
+		cutOn = lowCut;
+		cut.aim(Biquad.Shape.LOW_CUT, cutHz, 0, CUT_Q, 1);
 	}
 
 	/**

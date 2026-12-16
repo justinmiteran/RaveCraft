@@ -24,7 +24,7 @@ public record LogSteps(int min, int max, int count, List<Integer> marks) {
 	/** A compressor's ratio, in tenths. */
 	public static final LogSteps RATIO = new LogSteps(Compressor.MIN_RATIO, Compressor.MAX_RATIO, 30,
 			List.of(Compressor.DEFAULT.ratioTenths()));
-	/** A compressor's release, in milliseconds. */
+	/** A compressor's or a limiter's release, in milliseconds. */
 	public static final LogSteps RELEASE = new LogSteps(Compressor.MIN_RELEASE, Compressor.MAX_RELEASE, 48,
 			List.of(Compressor.DEFAULT.releaseMs()));
 

@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.MixerSettingsPayload;
@@ -88,16 +89,39 @@ final class MixerTable {
 		return blocks.get(voie / model.voies());
 	}
 
+	/** How many strips of a kind a block holds. */
+	private int perBlock(TableStrip.Kind kind) {
+		return switch (kind) {
+			case VOIE -> model.voies();
+			case AUX -> model.auxes();
+			case MATRIX -> model.matrices();
+			case MASTER -> 1;
+		};
+	}
+
+	/** The block of a strip. */
+	BlockPos block(TableStrip strip) {
+		return strip.kind() == TableStrip.Kind.MASTER ? masterBlock()
+				: blocks.get(strip.index() / perBlock(strip.kind()));
+	}
+
+	/** A strip's index inside its block. */
+	int slot(TableStrip strip) {
+		return strip.index() % perBlock(strip.kind());
+	}
+
 	/**
-	 * Where a voie stands now that the table may have changed.
+	 * Where a strip stands now that the table may have changed.
 	 *
 	 * @param block its block, null when none was chosen
-	 * @param voie where it stood
-	 * @return its index, or the nearest one when its block is gone
+	 * @param strip where it stood
+	 * @return the same strip, or the nearest one when its block is gone
 	 */
-	int voieAt(@Nullable BlockPos block, int voie) {
+	TableStrip follow(@Nullable BlockPos block, TableStrip strip) {
 		int at = block == null ? -1 : blocks.indexOf(block);
-		return at < 0 ? Math.min(voie, voies() - 1) : Math.min(at * model.voies() + voieSlot(voie), voies() - 1);
+		int perBlock = perBlock(strip.kind());
+		int count = strip.kind() == TableStrip.Kind.VOIE ? voies() : blocks.size() * perBlock;
+		return strip.follow(at, perBlock, count);
 	}
 
 	/** A voie's index inside its block. */
@@ -111,16 +135,6 @@ final class MixerTable {
 		return new PflEntries.Voie(new DevicePos(block.getX(), block.getY(), block.getZ()), voieSlot(voie));
 	}
 
-	/** The block of an Aux of the table. */
-	BlockPos auxBlock(int aux) {
-		return blocks.get(aux / model.auxes());
-	}
-
-	/** An Aux's index inside its block. */
-	int auxSlot(int aux) {
-		return aux % model.auxes();
-	}
-
 	/** The Master block: the last one. */
 	BlockPos masterBlock() {
 		return blocks.getLast();
@@ -131,7 +145,7 @@ final class MixerTable {
 	}
 
 	AuxSettings aux(int aux) {
-		return settings[aux / model.auxes()].auxes().get(auxSlot(aux));
+		return settings[aux / model.auxes()].auxes().get(aux % model.auxes());
 	}
 
 	MasterSettings master() {
@@ -145,7 +159,7 @@ final class MixerTable {
 
 	void setAux(int aux, AuxSettings value) {
 		int block = aux / model.auxes();
-		send(block, settings[block].withAux(auxSlot(aux), value));
+		send(block, settings[block].withAux(aux % model.auxes(), value));
 	}
 
 	void setMaster(MasterSettings value) {

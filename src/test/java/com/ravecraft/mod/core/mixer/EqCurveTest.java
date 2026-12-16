@@ -30,6 +30,13 @@ class EqCurveTest {
 	}
 
 	@Test
+	void anOutputHasNoLowCut() {
+		EqCurve curve = new EqCurve(band(1, -12).processing().bands());
+		assertEquals(0, curve.db(20), 0.1);
+		assertEquals(-12, curve.db(400), 0.1);
+	}
+
+	@Test
 	void theStrongestPointKeepsItsSign() {
 		EqCurve curve = new EqCurve(band(1, -12));
 		assertTrue(curve.strongest(200, 2_000) < -10);

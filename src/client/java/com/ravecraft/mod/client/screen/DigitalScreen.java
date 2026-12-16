@@ -9,13 +9,15 @@ import static com.ravecraft.mod.client.screen.DigitalLayout.PAGE_X;
 import static com.ravecraft.mod.client.screen.DigitalLayout.PAGE_Y;
 import static com.ravecraft.mod.client.screen.DigitalLayout.WINDOW_H;
 import static com.ravecraft.mod.client.screen.DigitalLayout.WINDOW_W;
+import static com.ravecraft.mod.client.screen.MixerLayout.MASTER_W;
+import static com.ravecraft.mod.client.screen.MixerLayout.STRIP_W;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.audio.render.PflSelection;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.HorizontalBar;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
-import java.util.Locale;
+import com.ravecraft.mod.core.mixer.TableStrip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
@@ -23,27 +25,14 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A digital mixer table's screen. At the top, one treatment of the chosen voie, or the table's effects; at the bottom, the
- * strips of a layer, voies or Aux, and the Master. Pressing a voie's strip chooses it.
+ * A digital mixer table's screen. At the top, one treatment of the chosen strip, or the table's effects; at the bottom, the
+ * strips of a layer, voies or Aux, and the Master. Pressing a strip chooses it.
  */
 public class DigitalScreen extends TableScreen {
 	private static final int TITLE = 0xFFFFFFFF;
 
-	private Layer layer = Layer.VOIES;
-	private VoiePage page = VoiePage.INPUT;
-	private int selected;
-	/** The chosen voie's block: its index moves when a block joins the table on its left. */
-	private @Nullable BlockPos chosen;
+	private final StripSelection selection = new StripSelection();
 	private @Nullable DigitalPage panel;
-
-	/** What the left buttons at the bottom choose. */
-	private enum Layer {
-		VOIES, BUS, EFFECTS;
-
-		Component text() {
-			return MixerText.text("layer." + name().toLowerCase(Locale.ROOT));
-		}
-	}
 
 	/**
 	 * The screen of the table the digital mixer block at {@code pos} belongs to.
@@ -69,18 +58,12 @@ public class DigitalScreen extends TableScreen {
 
 	@Override
 	Frame place() {
-		choose(table().voieAt(chosen, selected));
+		selection.settle(table());
 		return new Frame(Math.max(0, (width - WINDOW_W) / 2), Math.max(0, (height - WINDOW_H) / 2), WINDOW_W, WINDOW_H);
 	}
 
-	private void choose(int voie) {
-		selected = voie;
-		chosen = table().voieBlock(voie);
-	}
-
-	/** The strips of the layer: the effects keep the voies under them. */
 	private int strips() {
-		return layer == Layer.BUS ? table().auxes() : table().voies();
+		return selection.strips(table());
 	}
 
 	private int shown() {
@@ -103,33 +86,41 @@ public class DigitalScreen extends TableScreen {
 	@Override
 	void addControls() {
 		addTabs();
-		panel = layer == Layer.EFFECTS ? new EffectsPage(table()) : page.of(table(), meters(), selected);
+		panel = selection.effects() ? new EffectsPage(table())
+				: selection.page().make(table(), meters(), selection.strip());
 		panel.add(this::addRenderableWidget, frame().x() + PAGE_X, frame().y() + PAGE_Y);
 		for (int i = 0; i < shown(); i++) {
-			if (layer == Layer.BUS) {
-				BusStrip.addAux(this::addRenderableWidget, table(), scroll() + i, strip(i));
-			} else {
-				BankStrip.add(this::addRenderableWidget, table(), pfl(), scroll() + i, strip(i));
-			}
+			addStrip(selection.at(table(), scroll() + i), strip(i));
 		}
 		BusStrip.addMaster(this::addRenderableWidget, table(), master());
 	}
 
-	/** Adds the buttons on the left: the pages, unless the effects show, then the layers. */
+	private void addStrip(TableStrip strip, Place at) {
+		if (strip.kind() == TableStrip.Kind.VOIE) {
+			BankStrip.add(this::addRenderableWidget, table(), pfl(), strip.index(), at);
+		} else {
+			BusStrip.addAux(this::addRenderableWidget, table(), strip.index(), at);
+		}
+	}
+
+	/** Adds the buttons on the left: the chosen strip's pages, unless the effects show, then the layers. */
 	private void addTabs() {
-		if (layer != Layer.EFFECTS) {
-			for (VoiePage each : VoiePage.values()) {
-				int y = PAGE_Y + each.ordinal() * DigitalLayout.PAGE_TAB_PITCH;
-				tab(each.text(), y, each == page, () -> page = each);
+		if (!selection.effects()) {
+			int y = PAGE_Y;
+			for (StripPage each : StripPage.of(selection.strip().kind())) {
+				tab(each.text(), y, each == selection.page(), () -> selection.show(each));
+				y += DigitalLayout.PAGE_TAB_PITCH;
 			}
 		}
-		for (Layer each : Layer.values()) {
+		for (StripSelection.Layer each : StripSelection.Layer.values()) {
 			int y = BANK_Y + each.ordinal() * DigitalLayout.LAYER_TAB_PITCH;
-			tab(each.text(), y, each == layer, () -> {
-				layer = each;
-				scrollTo(each == Layer.BUS ? 0 : selected - BANK_SHOWN / 2);
-			});
+			tab(each.text(), y, selection.lit(each), () -> open(each));
 		}
+	}
+
+	private void open(StripSelection.Layer layer) {
+		selection.open(layer);
+		scrollTo(selection.strip().place(table().auxes()) - BANK_SHOWN / 2);
 	}
 
 	/** Adds a button on the left that chooses what is shown. */
@@ -144,28 +135,34 @@ public class DigitalScreen extends TableScreen {
 		addRenderableWidget(tab);
 	}
 
-	/** Pressing a voie's strip chooses it; the control under the mouse works on the same press. */
+	/** Pressing a strip chooses it; the control under the mouse works on the same press. */
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (!popupOpen() && table() != null && layer != Layer.BUS) {
-			int voie = voieAt(event.x(), event.y());
-			if (voie != selected) {
-				choose(voie);
+		if (!popupOpen() && table() != null) {
+			TableStrip pressed = stripAt(event.x(), event.y());
+			if (!pressed.equals(selection.strip())) {
+				selection.choose(table(), pressed);
 				rebuildWidgets();
 			}
 		}
 		return super.mouseClicked(event, doubleClick);
 	}
 
-	/** The voie whose strip is there, or the chosen one when none is. */
-	private int voieAt(double x, double y) {
+	/** The strip there, or the chosen one when none is. */
+	private TableStrip stripAt(double x, double y) {
+		if (inside(master(), MASTER_W, x, y)) {
+			return TableStrip.MASTER;
+		}
 		for (int i = 0; i < shown(); i++) {
-			Place at = strip(i);
-			if (x >= at.x() && x < at.x() + MixerLayout.STRIP_W && y >= at.y() && y < at.y() + at.h()) {
-				return scroll() + i;
+			if (inside(strip(i), STRIP_W, x, y)) {
+				return selection.at(table(), scroll() + i);
 			}
 		}
-		return selected;
+		return selection.strip();
+	}
+
+	private static boolean inside(Place at, int w, double x, double y) {
+		return x >= at.x() && x < at.x() + w && y >= at.y() && y < at.y() + at.h();
 	}
 
 	@Override
@@ -176,35 +173,42 @@ public class DigitalScreen extends TableScreen {
 
 	@Override
 	void front(GuiGraphicsExtractor graphics) {
-		if (layer != Layer.EFFECTS) {
+		if (!selection.effects()) {
 			pageTitle(graphics);
 		}
 		panel.draw(graphics, font, frame().x() + PAGE_X, frame().y() + PAGE_Y);
 		for (int i = 0; i < shown(); i++) {
-			drawStrip(graphics, scroll() + i, strip(i));
+			drawStrip(graphics, selection.at(table(), scroll() + i), strip(i));
 		}
 		BusStrip.masterPanel(graphics, master());
 		BusStrip.master(graphics, font, table(), meters(), master());
+		frame(graphics, TableStrip.MASTER, master(), MASTER_W);
 		HorizontalBar.draw(graphics, frame().x() + BANK_X, frame().y() + DigitalLayout.BAR_Y, DigitalLayout.BANK_W,
 				new HorizontalBar.Columns(strips(), shown(), scroll()));
 	}
 
-	private void drawStrip(GuiGraphicsExtractor graphics, int index, Place at) {
-		if (layer == Layer.BUS) {
-			BusStrip.aux(graphics, font, table(), meters(), index, at);
-			return;
+	private void drawStrip(GuiGraphicsExtractor graphics, TableStrip strip, Place at) {
+		if (strip.kind() == TableStrip.Kind.VOIE) {
+			BankStrip.draw(graphics, font, table(), meters(), strip.index(), at);
+		} else {
+			BusStrip.aux(graphics, font, table(), meters(), strip.index(), at);
 		}
-		BankStrip.draw(graphics, font, table(), meters(), index, at);
-		if (layer == Layer.VOIES && index == selected) {
-			BankStrip.frame(graphics, at);
+		frame(graphics, strip, at, STRIP_W);
+	}
+
+	/** Frames a strip when it is the one whose page shows. */
+	private void frame(GuiGraphicsExtractor graphics, TableStrip strip, Place at, int w) {
+		if (!selection.effects() && strip.equals(selection.strip())) {
+			BankStrip.frame(graphics, at, w);
 		}
 	}
 
 	private void pageTitle(GuiGraphicsExtractor graphics) {
 		int x = frame().x() + PAGE_X + PAGE_TITLE;
 		int y = frame().y() + PAGE_Y + PAGE_TITLE;
-		Component voie = MixerText.text("voie", selected + 1);
-		graphics.text(font, voie, x, y, VoieStrip.COPPER, false);
-		graphics.text(font, page.text(), x + font.width(voie) + PAGE_TITLE + 2, y, TITLE, false);
+		TableStrip strip = selection.strip();
+		Component name = MixerText.title(strip);
+		graphics.text(font, name, x, y, MixerText.color(strip.kind()), false);
+		graphics.text(font, selection.page().text(), x + font.width(name) + PAGE_TITLE + 2, y, TITLE, false);
 	}
 }

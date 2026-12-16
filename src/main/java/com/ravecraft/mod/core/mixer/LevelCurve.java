@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.mixer;
 
-/** The level that leaves a gate or a compressor for each level that enters, to draw them. */
+/** The level that leaves a gate, a compressor or a limiter for each level that enters, to draw them. */
 public final class LevelCurve {
 	private LevelCurve() {
 	}
@@ -25,5 +25,16 @@ public final class LevelCurve {
 	 */
 	public static double comp(Compressor comp, double inDb) {
 		return comp.on() ? inDb - comp.reductionDb(inDb) + comp.makeupDb() : inDb;
+	}
+
+	/**
+	 * What a limiter lets out.
+	 *
+	 * @param limiter the limiter
+	 * @param inDb the level in, in decibels
+	 * @return the level out, in decibels
+	 */
+	public static double limiter(Limiter limiter, double inDb) {
+		return limiter.on() ? Math.min(inDb, limiter.thresholdDb()) : inDb;
 	}
 }

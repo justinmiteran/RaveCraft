@@ -12,6 +12,7 @@ import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.core.mixer.ReverbType;
+import com.ravecraft.mod.core.mixer.TableStrip;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -138,7 +139,8 @@ final class BusStrip {
 		AmpPanel.recessed(graphics, x, y, STRIP_W, at.h());
 		VoieStrip.centred(graphics, font, "Aux " + (aux + 1), x, y + 3, VoieStrip.GREEN);
 		int fader = at.h() - AUX_FADER_LESS;
-		float peak = meters.peak(table.auxBlock(aux), MixerMeters.aux(table.auxSlot(aux)));
+		TableStrip strip = new TableStrip(TableStrip.Kind.AUX, aux);
+		float peak = meters.peak(table.block(strip), MixerMeters.aux(table.slot(strip)));
 		AmpPanel.meter(graphics, x + METER_X, y + AUX_FADER_Y + fader, fader / PITCH,
 				MeterScale.lit(peak, fader / PITCH));
 		VoieStrip.centred(graphics, font, MixerText.shortDb(table.aux(aux).levelDb()), x, y + at.h() - 11, TEXT);

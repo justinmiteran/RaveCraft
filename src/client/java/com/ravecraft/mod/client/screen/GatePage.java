@@ -5,6 +5,7 @@ import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.mixer.Gate;
 import com.ravecraft.mod.core.mixer.LevelCurve;
+import com.ravecraft.mod.core.mixer.VoieProcessing;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,16 +24,17 @@ final class GatePage implements DigitalPage {
 	private static final int KNOBS_Y = 42;
 	private static final int CELL = 66;
 	private static final int CLOSED = 0xFF96969E;
-	private static final PageKnobs.Control THRESHOLD = new PageKnobs.Control("gate_threshold", VoieStrip.COPPER,
-			AmpFader.Scale.linear(Gate.MIN_THRESHOLD, 0), step -> new Object[] {MixerText.decibels(step)},
+	private static final PageKnobs.Control<VoieProcessing> THRESHOLD = new PageKnobs.Control<>("gate_threshold",
+			VoieStrip.COPPER, AmpFader.Scale.linear(Gate.MIN_THRESHOLD, 0), step -> new Object[] {MixerText.decibels(step)},
 			voie -> voie.gate().thresholdDb(), (voie, step) -> voie.withGate(voie.gate().withThreshold(step)));
-	private static final PageKnobs.Control DEPTH = new PageKnobs.Control("gate_depth", VoieStrip.COPPER,
+	private static final PageKnobs.Control<VoieProcessing> DEPTH = new PageKnobs.Control<>("gate_depth", VoieStrip.COPPER,
 			AmpFader.Scale.linear(0, Gate.MAX_DEPTH), step -> new Object[] {MixerText.decibels(-step)},
 			voie -> voie.gate().depthDb(), (voie, step) -> voie.withGate(voie.gate().withDepth(step)));
 
 	private final MixerTable table;
 	private final MixerMeters meters;
 	private final int voie;
+	private final PageTarget<VoieProcessing> target;
 	private final PageKnobs knobs = new PageKnobs();
 
 	/** The page of a voie of the table. */
@@ -40,19 +42,20 @@ final class GatePage implements DigitalPage {
 		this.table = table;
 		this.meters = meters;
 		this.voie = voie;
-		knobs.put("threshold", PageKnobs.of(table, voie, THRESHOLD), KNOBS_X, KNOBS_Y, CELL)
-				.put("depth", PageKnobs.of(table, voie, DEPTH), KNOBS_X + CELL, KNOBS_Y, CELL);
+		this.target = PageTarget.voie(table, voie);
+		knobs.put("threshold", PageKnobs.of(target, THRESHOLD), KNOBS_X, KNOBS_Y, CELL)
+				.put("depth", PageKnobs.of(target, DEPTH), KNOBS_X + CELL, KNOBS_Y, CELL);
 	}
 
 	private Gate gate() {
-		return table.voie(voie).processing().gate();
+		return target.now().gate();
 	}
 
 	@Override
 	public void add(Consumer<AbstractWidget> sink, int x, int y) {
 		sink.accept(new MixerToggle(x + TOGGLE_X, y + ROW_Y, TOGGLE_W,
-				PageKnobs.toggle("gate", "gate", VoieStrip.COPPER, voie), gate().on(),
-				on -> PageKnobs.change(table, voie, now -> now.withGate(now.gate().withOn(on)))));
+				PageKnobs.toggle("gate", "gate", VoieStrip.COPPER, target.name()), gate().on(),
+				on -> target.change(now -> now.withGate(now.gate().withOn(on)))));
 		knobs.add(sink, x, y);
 	}
 

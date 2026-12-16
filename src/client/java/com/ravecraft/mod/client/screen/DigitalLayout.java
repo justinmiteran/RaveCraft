@@ -4,7 +4,7 @@ package com.ravecraft.mod.client.screen;
 final class DigitalLayout {
 	static final int WINDOW_W = 360;
 	static final int WINDOW_H = 255;
-	/** The buttons on the left: the pages of a voie, then the layers. */
+	/** The buttons on the left: the pages of a strip, then the layers. */
 	static final int TAB_X = 7;
 	static final int TAB_W = 48;
 	static final int TAB_H = 13;

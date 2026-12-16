@@ -22,4 +22,12 @@ class LevelCurveTest {
 		assertEquals(-27, LevelCurve.comp(comp, -30), CLOSE);
 		assertEquals(0, LevelCurve.comp(comp.withOn(false), 0), CLOSE);
 	}
+
+	@Test
+	void theLimiterIsAFlatTop() {
+		Limiter limiter = new Limiter(true, -12, 150);
+		assertEquals(-12, LevelCurve.limiter(limiter, 0), CLOSE);
+		assertEquals(-20, LevelCurve.limiter(limiter, -20), CLOSE);
+		assertEquals(0, LevelCurve.limiter(limiter.withOn(false), 0), CLOSE);
+	}
 }

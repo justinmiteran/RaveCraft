@@ -71,8 +71,33 @@ public final class MixerRows {
 					handOver(level, table, handing.orElse(null), at.equals(fresh));
 				}
 			}
+			gatherScenes(level, table);
 			reseat(level, table);
 		}
+	}
+
+	/**
+	 * Brings the scenes left on another block to a Master that has none. Two tables joined by the block between them keep
+	 * the Master of the right one, so no role changes hands, while the scenes may be on the left one.
+	 */
+	private static void gatherScenes(ServerLevel level, MixerTables.Table table) {
+		if (!(level.getBlockEntity(CableDevice.blockPos(table.master())) instanceof MixerBlockEntity master)
+				|| !master.scenes().none()) {
+			return;
+		}
+		for (DevicePos block : table.blocks()) {
+			if (level.getBlockEntity(CableDevice.blockPos(block)) instanceof MixerBlockEntity from
+					&& !from.scenes().none()) {
+				master.setScenes(from.scenes().pushed(distance(table, block)));
+				from.setScenes(Scenes.EMPTY);
+				return;
+			}
+		}
+	}
+
+	/** How many blocks stand between a block and the Master, the Master included. */
+	private static int distance(MixerTables.Table table, DevicePos block) {
+		return table.blocks().size() - 1 - table.indexOf(block);
 	}
 
 	/** Renumbers the sends of the table's blocks when their places changed, so that each stays on its Aux. */
@@ -111,8 +136,8 @@ public final class MixerRows {
 			entity.takeMaster(MasterSettings.DEFAULT, Scenes.EMPTY);
 			return;
 		}
-		int distance = table.blocks().size() - 1 - table.indexOf(CableDevice.pos(from.getBlockPos()));
-		entity.takeMaster(from.settings().master(), from.scenes().pushed(distance));
+		entity.takeMaster(from.settings().master(),
+				from.scenes().pushed(distance(table, CableDevice.pos(from.getBlockPos()))));
 		from.setScenes(Scenes.EMPTY);
 	}
 

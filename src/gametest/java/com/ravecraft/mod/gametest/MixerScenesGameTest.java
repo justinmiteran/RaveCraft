@@ -27,6 +27,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -190,6 +191,38 @@ public class MixerScenesGameTest {
 		flatten(h, THIRD);
 		recall(h, THIRD);
 		h.assertValueEqual(fader(h, THIRD), -3, "its own settings come back");
+		h.succeed();
+	}
+
+	@GameTest
+	public void scenesReachAMasterThatWasAlreadyOne(GameTestHelper h) {
+		digital(h, FIRST);
+		digital(h, SECOND);
+		entity(h, FIRST).apply(faded(-1));
+		entity(h, SECOND).apply(faded(-2));
+		MixerScenes.save(h.getLevel(), h.absolutePos(FIRST), MEMORY);
+		digital(h, FOURTH);
+		digital(h, THIRD);
+		h.assertTrue(entity(h, SECOND).scenes().none(), "the old Master no longer holds them");
+		flatten(h, FIRST, SECOND, THIRD, FOURTH);
+		h.assertTrue(recall(h, FOURTH), "the joined table has the scenes");
+		h.assertValueEqual(faders(h, FIRST, SECOND), List.of(-1, -2), "each block its own");
+		h.succeed();
+	}
+
+	@GameTest
+	public void breakingInCreativeDropsTheScenes(GameTestHelper h) {
+		savedTable(h);
+		ServerPlayer player = Clicks.player(h);
+		player.setGameMode(GameType.CREATIVE);
+		player.gameMode.destroyBlock(h.absolutePos(FIRST));
+		h.assertValueEqual(h.getEntities(EntityTypes.ITEM, FIRST, 2).size(), 0, "nothing for a block without scenes");
+		Scenes scenes = entity(h, THIRD).scenes();
+		player.gameMode.destroyBlock(h.absolutePos(THIRD));
+		List<ItemEntity> drops = h.getEntities(EntityTypes.ITEM, THIRD, 2);
+		h.assertValueEqual(drops.size(), 1, "one drop");
+		h.assertValueEqual(drops.getFirst().getItem().get(ModDataComponents.MIXER_SCENES), scenes, "with the scenes");
+		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
 

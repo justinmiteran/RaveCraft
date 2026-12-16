@@ -111,6 +111,18 @@ public class MixerBlock extends StandingSpeakerBlock {
 		}
 	}
 
+	/** In creative, a block that holds scenes still drops its item, as a filled shulker box does: they exist nowhere else. */
+	@Override
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		if (!level.isClientSide() && player.preventsBlockDrops()
+				&& level.getBlockEntity(pos) instanceof MixerBlockEntity mixer && !mixer.scenes().none()) {
+			ItemStack kept = new ItemStack(this);
+			kept.applyComponents(mixer.collectComponents());
+			popResource(level, pos, kept);
+		}
+		return super.playerWillDestroy(level, pos, state, player);
+	}
+
 	@Override
 	public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new MixerBlockEntity(pos, state);

@@ -156,7 +156,12 @@ public class DigitalScreen extends TableScreen {
 				rebuildWidgets();
 			}
 		}
-		return super.mouseClicked(event, doubleClick);
+		boolean used = super.mouseClicked(event, doubleClick);
+		// the press of a button that made the controls again leaves the focus on that button, now gone: give it to the name
+		if (panel != null && panel.focus() != null && getFocused() != null && !children().contains(getFocused())) {
+			setFocused(panel.focus());
+		}
+		return used;
 	}
 
 	/** The strip there, or the chosen one when none is. */

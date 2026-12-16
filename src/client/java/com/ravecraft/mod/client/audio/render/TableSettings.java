@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.audio.render;
 
+import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.audio.mix.EffectReturn;
 import com.ravecraft.mod.core.audio.mix.EffectReturns;
@@ -14,6 +15,7 @@ import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
+import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -103,7 +105,10 @@ final class TableSettings {
 		return read(level, hop, hop.table());
 	}
 
-	/** As {@link #read(ClientLevel, Hop)}, for a crossing told without its table, whose blocks are {@code table}. */
+	/**
+	 * As {@link #read(ClientLevel, Hop)}, for a crossing told without its table, whose blocks are {@code table}. When
+	 * nobody knows them, as in the headphones, the Master is looked for beside the voie.
+	 */
 	private static HopSettings read(ClientLevel level, Hop hop, List<DevicePos> table) {
 		MixerSettings voieBlock = settingsAt(level, hop.voieBlock());
 		MixerSettings outBlock = settingsAt(level, hop.outBlock());
@@ -113,9 +118,16 @@ final class TableSettings {
 		if (voieBlock.effects().isEmpty()) {
 			return new HopSettings(voie, aux, outBlock.master());
 		}
-		List<Integer> dcas = table.isEmpty() ? List.of() : settingsAt(level, table.getLast()).master().dcaDb();
+		List<Integer> dcas = settingsAt(level, table.isEmpty() ? master(level, hop.voieBlock()) : table.getLast()).master()
+				.dcaDb();
 		return new HopSettings(voie, aux, outBlock.master(), voie.effectDb(),
 				Dca.amplitude(voie.processing().dcas(), dcas));
+	}
+
+	/** The Master of the table {@code block} belongs to; the block itself when it is not loaded. */
+	private static DevicePos master(ClientLevel level, DevicePos block) {
+		List<BlockPos> table = MixerRows.tableBlocks(level, CableDevice.blockPos(block));
+		return table.isEmpty() ? block : CableDevice.pos(table.getLast());
 	}
 
 	private static MixerSettings settingsAt(ClientLevel level, DevicePos pos) {

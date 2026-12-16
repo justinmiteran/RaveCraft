@@ -186,7 +186,8 @@ Scènes de la console numérique :
 - Nom de 16 caractères au plus ; sans nom, la fenêtre montre « Scène 5 ». Enregistrer de nouveau dans une mémoire garde son nom.
 - Enregistrer dans une mémoire pleine demande un second appui (« Remplacer ? »). Rappeler agit tout de suite, comme sur une vraie console.
 - Les blocs d'une scène se comptent depuis le Master, à droite : après l'ajout ou le retrait d'un bloc, chacun retrouve ses réglages, et ses départs leurs Aux et leurs effets. Un bloc que la scène ne connaît pas garde les siens.
-- Les scènes suivent le rôle Master. Une table coupée en deux les garde du côté de l'ancien bloc Master. Un bloc posé qui prend le rôle apporte celles de son objet seulement si la table n'en a aucune.
+- Les scènes suivent le rôle Master. Une table coupée en deux les garde du côté de l'ancien bloc Master. Un bloc posé qui prend le rôle apporte celles de son objet seulement si la table n'en a aucune. Deux tables réunies gardent les scènes du Master de droite ; s'il n'en a pas, il prend celles de l'autre.
+- En créatif, casser un bloc qui garde des scènes fait tomber son objet, comme une boîte de Shulker pleine.
 - Pas de passage en fondu d'une scène à l'autre, ni de voies protégées d'un rappel, ni de copie vers une autre table.
 
 ### 4.3 La pré-écoute (PFL)

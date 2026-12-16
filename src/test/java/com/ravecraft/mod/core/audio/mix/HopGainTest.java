@@ -16,7 +16,7 @@ import com.ravecraft.mod.core.mixer.VoieSettings;
 class HopGainTest {
 	private static final DevicePos AT = new DevicePos(0, 0, 0);
 	private static final AuxSettings PRE = AuxSettings.DEFAULT;
-	private static final AuxSettings POST = new AuxSettings(0, false);
+	private static final AuxSettings POST = AuxSettings.DEFAULT.withPreFader(false);
 	private static final VoieSettings SENDING = VoieSettings.DEFAULT.withSend(0, 0);
 
 	private static Hop hop(int side, boolean mono, HopOut out) {

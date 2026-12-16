@@ -5,12 +5,14 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.ravecraft.mod.core.mixer.Compressor;
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.Gate;
+import com.ravecraft.mod.core.mixer.Limiter;
+import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
-/** How a digital voie's treatments are saved and sent. Every missing field reads as a fresh one; the records clamp. */
+/** How the treatments of a digital mixer's voies and outputs are saved and sent. Every missing field reads as a fresh one; the records clamp. */
 final class ProcessingCodecs {
 	private static final EqBand BAND0 = EqBand.fresh(0);
 
@@ -55,6 +57,17 @@ final class ProcessingCodecs {
 			ByteBufCodecs.BOOL, EqBand::shelf,
 			EqBand::new);
 
+	private static final Codec<Limiter> LIMITER = RecordCodecBuilder.create(i -> i.group(
+			Codec.BOOL.optionalFieldOf("on", Limiter.DEFAULT.on()).forGetter(Limiter::on),
+			Codec.INT.optionalFieldOf("threshold", Limiter.DEFAULT.thresholdDb()).forGetter(Limiter::thresholdDb),
+			Codec.INT.optionalFieldOf("release", Limiter.DEFAULT.releaseMs()).forGetter(Limiter::releaseMs))
+			.apply(i, Limiter::new));
+	private static final StreamCodec<ByteBuf, Limiter> LIMITER_STREAM = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Limiter::on,
+			ByteBufCodecs.VAR_INT, Limiter::thresholdDb,
+			ByteBufCodecs.VAR_INT, Limiter::releaseMs,
+			Limiter::new);
+
 	/** The treatments, as saved with their voie. */
 	static final Codec<VoieProcessing> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("cut", VoieProcessing.DEFAULT.cutHz()).forGetter(VoieProcessing::cutHz),
@@ -69,6 +82,17 @@ final class ProcessingCodecs {
 			COMP_STREAM, VoieProcessing::comp,
 			BAND_STREAM.apply(ByteBufCodecs.list(VoieProcessing.BANDS)), VoieProcessing::bands,
 			VoieProcessing::new);
+
+	/** The treatments of an output, as saved with it. */
+	static final Codec<OutputProcessing> OUTPUT = RecordCodecBuilder.create(i -> i.group(
+			BAND.listOf().optionalFieldOf("bands", OutputProcessing.DEFAULT.bands()).forGetter(OutputProcessing::bands),
+			LIMITER.optionalFieldOf("limiter", Limiter.DEFAULT).forGetter(OutputProcessing::limiter))
+			.apply(i, OutputProcessing::new));
+	/** The treatments of an output, as sent. */
+	static final StreamCodec<ByteBuf, OutputProcessing> OUTPUT_STREAM = StreamCodec.composite(
+			BAND_STREAM.apply(ByteBufCodecs.list(VoieProcessing.BANDS)), OutputProcessing::bands,
+			LIMITER_STREAM, OutputProcessing::limiter,
+			OutputProcessing::new);
 
 	private ProcessingCodecs() {
 	}

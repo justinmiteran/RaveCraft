@@ -5,7 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.ravecraft.mod.core.mixer.AuxSeats;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.ReverbType;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import io.netty.buffer.ByteBuf;
@@ -14,7 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
 
 /** How the settings of a mixer block are saved and sent. Every missing field reads as a fresh block's; the records clamp. */
 public final class MixerCodecs {
-	/** The most voies or Aux a block's settings may list. */
+	/** The most voies, Aux or Matrices a block's settings may list. */
 	private static final int MAX_LIST = MixerSettings.MAX_ENTRIES;
 	private static final VoieSettings VOIE0 = VoieSettings.DEFAULT;
 
@@ -34,15 +36,25 @@ public final class MixerCodecs {
 
 	private static final Codec<AuxSettings> AUX = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("level", AuxSettings.DEFAULT.levelDb()).forGetter(AuxSettings::levelDb),
-			Codec.BOOL.optionalFieldOf("pre_fader", AuxSettings.DEFAULT.preFader()).forGetter(AuxSettings::preFader))
+			Codec.BOOL.optionalFieldOf("pre_fader", AuxSettings.DEFAULT.preFader()).forGetter(AuxSettings::preFader),
+			ProcessingCodecs.OUTPUT.optionalFieldOf("processing", OutputProcessing.DEFAULT)
+					.forGetter(AuxSettings::processing))
 			.apply(i, AuxSettings::new));
 
 	private static final Codec<MasterSettings> MASTER = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("level", MasterSettings.DEFAULT.levelDb()).forGetter(MasterSettings::levelDb),
 			Codec.STRING.xmap(ReverbType::byId, ReverbType::id)
 					.optionalFieldOf("reverb", MasterSettings.DEFAULT.reverb()).forGetter(MasterSettings::reverb),
-			Codec.INT.optionalFieldOf("return", MasterSettings.DEFAULT.returnDb()).forGetter(MasterSettings::returnDb))
+			Codec.INT.optionalFieldOf("return", MasterSettings.DEFAULT.returnDb()).forGetter(MasterSettings::returnDb),
+			ProcessingCodecs.OUTPUT.optionalFieldOf("processing", OutputProcessing.DEFAULT)
+					.forGetter(MasterSettings::processing))
 			.apply(i, MasterSettings::new));
+
+	private static final Codec<MatrixSettings> MATRIX = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.optionalFieldOf("level", MatrixSettings.DEFAULT.levelDb()).forGetter(MatrixSettings::levelDb),
+			Codec.INT.optionalFieldOf("master", MatrixSettings.DEFAULT.masterDb()).forGetter(MatrixSettings::masterDb),
+			Codec.INT.listOf().optionalFieldOf("auxes", MatrixSettings.DEFAULT.auxDb()).forGetter(MatrixSettings::auxDb))
+			.apply(i, MatrixSettings::new));
 
 	/** Where a mixer block sat when its sends were last numbered. */
 	public static final Codec<AuxSeats.Seat> SEAT = RecordCodecBuilder.create(i -> i.group(
@@ -52,6 +64,7 @@ public final class MixerCodecs {
 	public static final Codec<MixerSettings> SETTINGS = RecordCodecBuilder.create(i -> i.group(
 			VOIE.listOf().optionalFieldOf("voies", MixerSettings.DEFAULT.voies()).forGetter(MixerSettings::voies),
 			AUX.listOf().optionalFieldOf("auxes", MixerSettings.DEFAULT.auxes()).forGetter(MixerSettings::auxes),
+			MATRIX.listOf().optionalFieldOf("matrices", MixerSettings.DEFAULT.matrices()).forGetter(MixerSettings::matrices),
 			MASTER.optionalFieldOf("master", MasterSettings.DEFAULT).forGetter(MixerSettings::master))
 			.apply(i, MixerSettings::new));
 
@@ -73,17 +86,26 @@ public final class MixerCodecs {
 			ByteBufCodecs.VAR_INT, MasterSettings::levelDb,
 			ByteBufCodecs.VAR_INT.map(ReverbType::byIndex, ReverbType::ordinal), MasterSettings::reverb,
 			ByteBufCodecs.VAR_INT, MasterSettings::returnDb,
+			ProcessingCodecs.OUTPUT_STREAM, MasterSettings::processing,
 			MasterSettings::new);
 
 	private static final StreamCodec<ByteBuf, AuxSettings> AUX_STREAM = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, AuxSettings::levelDb,
 			ByteBufCodecs.BOOL, AuxSettings::preFader,
+			ProcessingCodecs.OUTPUT_STREAM, AuxSettings::processing,
 			AuxSettings::new);
+
+	private static final StreamCodec<ByteBuf, MatrixSettings> MATRIX_STREAM = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, MatrixSettings::levelDb,
+			ByteBufCodecs.VAR_INT, MatrixSettings::masterDb,
+			ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(VoieSettings.MAX_SENDS)), MatrixSettings::auxDb,
+			MatrixSettings::new);
 
 	/** The settings of a mixer block, as sent: lists are capped and the records clamp what a forged packet carries. */
 	public static final StreamCodec<ByteBuf, MixerSettings> SETTINGS_STREAM = StreamCodec.composite(
 			VOIE_STREAM.apply(ByteBufCodecs.list(MAX_LIST)), MixerSettings::voies,
 			AUX_STREAM.apply(ByteBufCodecs.list(MAX_LIST)), MixerSettings::auxes,
+			MATRIX_STREAM.apply(ByteBufCodecs.list(MAX_LIST)), MixerSettings::matrices,
 			MASTER_STREAM, MixerSettings::master,
 			MixerSettings::new);
 

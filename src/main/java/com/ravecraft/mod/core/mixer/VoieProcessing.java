@@ -30,7 +30,8 @@ public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand>
 		bands = fitBands(bands);
 	}
 
-	private static List<EqBand> fitBands(List<EqBand> bands) {
+	/** Pads with fresh bands or cuts to {@link #BANDS}; only the first and the last keep their shelf. */
+	static List<EqBand> fitBands(List<EqBand> bands) {
 		List<EqBand> out = new ArrayList<>(BANDS);
 		for (int i = 0; i < BANDS; i++) {
 			EqBand band = i < bands.size() ? bands.get(i) : EqBand.fresh(i);
@@ -57,12 +58,17 @@ public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand>
 	 * @return the new settings
 	 */
 	public VoieProcessing withBand(int index, EqBand value) {
+		return new VoieProcessing(cutHz, gate, comp, replaceBand(bands, index, value));
+	}
+
+	/** The bands with one replaced; as they are when {@code index} is out of range. */
+	static List<EqBand> replaceBand(List<EqBand> bands, int index, EqBand value) {
 		if (index < 0 || index >= BANDS) {
-			return this;
+			return bands;
 		}
 		List<EqBand> next = new ArrayList<>(bands);
 		next.set(index, value);
-		return new VoieProcessing(cutHz, gate, comp, next);
+		return next;
 	}
 
 	/**

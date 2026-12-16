@@ -57,8 +57,8 @@ class TableMixTest {
 	@Test
 	void anAuxSumsLikeTheAir() {
 		VoieSettings sent = FLAT.withSends(List.of(-3)).withFader(-9);
-		rig.settings.put(aux(T1, 0), new HopSettings(sent, new AuxSettings(0, true), MasterSettings.DEFAULT));
-		rig.settings.put(aux(T1, 1), new HopSettings(sent, new AuxSettings(-2, false), MasterSettings.DEFAULT));
+		rig.settings.put(aux(T1, 0), new HopSettings(sent, AuxSettings.DEFAULT, MasterSettings.DEFAULT));
+		rig.settings.put(aux(T1, 1), new HopSettings(sent, AuxSettings.DEFAULT.withLevel(-2).withPreFader(false), MasterSettings.DEFAULT));
 		assertSumsLikeTheAir(List.of(feed(1, aux(T1, 0)), feed(2, aux(T1, 1))));
 	}
 

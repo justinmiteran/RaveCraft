@@ -23,7 +23,7 @@ class MixerSettingsTest {
 		assertEquals(VoieSettings.MAX_SENDS, voie.sends().size());
 		assertEquals(DbStep.OFF, voie.sends().get(1));
 		assertEquals(DbStep.MAX, voie.faderDb());
-		assertEquals(DbStep.OFF, new AuxSettings(-200, true).levelDb());
+		assertEquals(DbStep.OFF, AuxSettings.DEFAULT.withLevel(-200).levelDb());
 		assertEquals(DbStep.MAX, MasterSettings.DEFAULT.withLevel(50).levelDb());
 	}
 
@@ -37,7 +37,7 @@ class MixerSettingsTest {
 	@Test
 	void fitPadsAndCuts() {
 		MixerSettings three = new MixerSettings(List.of(VoieSettings.DEFAULT, VoieSettings.DEFAULT.withFader(-5),
-				VoieSettings.DEFAULT), List.of(), MasterSettings.DEFAULT);
+				VoieSettings.DEFAULT), List.of(), List.of(), MasterSettings.DEFAULT);
 		MixerSettings fitted = three.fit(MixerModel.ANALOG);
 		assertEquals(2, fitted.voies().size());
 		assertEquals(-5, fitted.voies().get(1).faderDb());
@@ -55,9 +55,24 @@ class MixerSettingsTest {
 	}
 
 	@Test
+	void fitKeepsTheOutputsTreatmentsOfADigitalBlock() {
+		OutputProcessing limited = OutputProcessing.DEFAULT.withLimiter(Limiter.DEFAULT.withOn(true));
+		MixerSettings set = MixerSettings.defaults(MixerModel.DIGITAL)
+				.withAux(0, AuxSettings.DEFAULT.withLevel(-4).withProcessing(limited))
+				.withMaster(MasterSettings.DEFAULT.withLevel(-5).withProcessing(limited))
+				.withMatrix(0, MatrixSettings.DEFAULT.withLevel(-6)).withMatrix(1, MatrixSettings.DEFAULT);
+		assertEquals(set, set.fit(MixerModel.DIGITAL));
+		assertEquals(List.of(MatrixSettings.DEFAULT.withLevel(-6)), set.matrices());
+		MixerSettings analog = set.fit(MixerModel.ANALOG);
+		assertEquals(List.of(), analog.matrices());
+		assertEquals(AuxSettings.DEFAULT.withLevel(-4), analog.auxes().getFirst());
+		assertEquals(MasterSettings.DEFAULT.withLevel(-5), analog.master());
+	}
+
+	@Test
 	void withMethodsReplaceOneField() {
 		MixerSettings settings = MixerSettings.DEFAULT.withVoie(1, VoieSettings.DEFAULT.withSend(3, -10).withMute(true))
-				.withAux(0, new AuxSettings(-3, false)).withMaster(MasterSettings.DEFAULT.withLevel(-7));
+				.withAux(0, AuxSettings.DEFAULT.withLevel(-3)).withMaster(MasterSettings.DEFAULT.withLevel(-7));
 		assertEquals(-10, settings.voies().get(1).sends().get(3));
 		assertEquals(true, settings.voies().get(1).mute());
 		assertEquals(VoieSettings.DEFAULT, settings.voies().get(0));
@@ -68,9 +83,11 @@ class MixerSettingsTest {
 	@Test
 	void settingsKeepAtMostEightVoiesAndAux() {
 		MixerSettings big = new MixerSettings(Collections.nCopies(12, VoieSettings.DEFAULT),
-				Collections.nCopies(12, AuxSettings.DEFAULT), MasterSettings.DEFAULT);
+				Collections.nCopies(12, AuxSettings.DEFAULT), Collections.nCopies(12, MatrixSettings.DEFAULT),
+				MasterSettings.DEFAULT);
 		assertEquals(8, big.voies().size());
 		assertEquals(8, big.auxes().size());
+		assertEquals(8, big.matrices().size());
 	}
 
 	@Test

@@ -7,14 +7,17 @@ import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.MixerTables;
 
 /**
- * Everything a mixer block keeps: the settings of its own voies and Aux, and the Master's, used only while it is the Master.
+ * Everything a mixer block keeps: the settings of its own voies, Aux and Matrices, and the Master's, used only
+ * while it is the Master.
  *
  * @param voies one per voie of the block
  * @param auxes one per Aux of the block
+ * @param matrices one per Matrix of the block
  * @param master the Master section
  */
-public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, MasterSettings master) {
-	/** The most voies or Aux a block's settings keep, so that what a forged item carries can always be sent. */
+public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, List<MatrixSettings> matrices,
+		MasterSettings master) {
+	/** The most voies, Aux or Matrices a block's settings keep, so that what a forged item carries can always be sent. */
 	public static final int MAX_ENTRIES = MixerTables.MAX_BLOCKS;
 	/** A fresh analog block. */
 	public static final MixerSettings DEFAULT = defaults(MixerModel.ANALOG);
@@ -23,6 +26,7 @@ public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, M
 	public MixerSettings {
 		voies = List.copyOf(voies.subList(0, Math.min(voies.size(), MAX_ENTRIES)));
 		auxes = List.copyOf(auxes.subList(0, Math.min(auxes.size(), MAX_ENTRIES)));
+		matrices = List.copyOf(matrices.subList(0, Math.min(matrices.size(), MAX_ENTRIES)));
 	}
 
 	/**
@@ -32,19 +36,24 @@ public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, M
 	 * @return its default settings
 	 */
 	public static MixerSettings defaults(MixerModel model) {
-		return new MixerSettings(List.of(), List.of(), MasterSettings.DEFAULT).fit(model);
+		return new MixerSettings(List.of(), List.of(), List.of(), MasterSettings.DEFAULT).fit(model);
 	}
 
 	/**
-	 * These settings padded with defaults or cut to a model's voies and Aux, without the treatments it has no control for.
+	 * These settings padded with defaults or cut to a model's voies, Aux and Matrices, without the treatments it has no control for.
 	 *
 	 * @param model the model
 	 * @return the fitted settings
 	 */
 	public MixerSettings fit(MixerModel model) {
 		List<VoieSettings> fitted = voies.stream().map(voie -> voie.fit(model)).toList();
+		boolean treats = model == MixerModel.DIGITAL;
+		List<AuxSettings> outs = treats ? auxes
+				: auxes.stream().map(aux -> aux.withProcessing(OutputProcessing.DEFAULT)).toList();
 		return new MixerSettings(resize(fitted, model.voies(), VoieSettings.DEFAULT),
-				resize(auxes, model.auxes(), AuxSettings.DEFAULT), master);
+				resize(outs, model.auxes(), AuxSettings.DEFAULT),
+				resize(matrices, model.matrices(), MatrixSettings.DEFAULT),
+				treats ? master : master.withProcessing(OutputProcessing.DEFAULT));
 	}
 
 	private static <T> List<T> resize(List<T> list, int size, T pad) {
@@ -63,7 +72,8 @@ public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, M
 	 * @return the new settings
 	 */
 	public MixerSettings withVoie(int index, VoieSettings value) {
-		return index < 0 || index >= voies.size() ? this : new MixerSettings(replace(voies, index, value), auxes, master);
+		return index < 0 || index >= voies.size() ? this
+				: new MixerSettings(replace(voies, index, value), auxes, matrices, master);
 	}
 
 	/**
@@ -74,7 +84,20 @@ public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, M
 	 * @return the new settings
 	 */
 	public MixerSettings withAux(int index, AuxSettings value) {
-		return index < 0 || index >= auxes.size() ? this : new MixerSettings(voies, replace(auxes, index, value), master);
+		return index < 0 || index >= auxes.size() ? this
+				: new MixerSettings(voies, replace(auxes, index, value), matrices, master);
+	}
+
+	/**
+	 * These settings with one Matrix replaced.
+	 *
+	 * @param index the Matrix, from 0; ignored when out of range
+	 * @param value its settings
+	 * @return the new settings
+	 */
+	public MixerSettings withMatrix(int index, MatrixSettings value) {
+		return index < 0 || index >= matrices.size() ? this
+				: new MixerSettings(voies, auxes, replace(matrices, index, value), master);
 	}
 
 	/**
@@ -84,7 +107,7 @@ public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, M
 	 * @return the new settings
 	 */
 	public MixerSettings withMaster(MasterSettings value) {
-		return new MixerSettings(voies, auxes, value);
+		return new MixerSettings(voies, auxes, matrices, value);
 	}
 
 	private static <T> List<T> replace(List<T> list, int index, T value) {

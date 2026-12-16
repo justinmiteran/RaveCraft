@@ -69,10 +69,10 @@ final class BusStrip {
 		MixerToggle.Look pre = new MixerToggle.Look(MixerText.text("pre"), MixerText.text("post"), VoieStrip.COPPER,
 				on -> MixerText.tip("pre_fader", new Object[] {n, MixerText.text(on ? "pre" : "post")}));
 		sink.accept(new MixerToggle(at.x() + 2, at.y() + TOGGLE_Y, STRIP_W - 4, pre, now.preFader(),
-				on -> table.setAux(aux, new AuxSettings(table.aux(aux).levelDb(), on))));
+				on -> table.setAux(aux, table.aux(aux).withPreFader(on))));
 		sink.accept(new AmpFader(at.x() + FADER_X, at.y() + AUX_FADER_Y, at.h() - AUX_FADER_LESS, now.levelDb(),
 				db -> MixerText.lines("aux", new Object[] {n, MixerText.db(db)}, n),
-				db -> table.setAux(aux, new AuxSettings(db, table.aux(aux).preFader()))).scaled(AmpFader.Scale.DB)
+				db -> table.setAux(aux, table.aux(aux).withLevel(db))).scaled(AmpFader.Scale.DB)
 				.tipped());
 	}
 

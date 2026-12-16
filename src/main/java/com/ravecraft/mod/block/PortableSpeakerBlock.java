@@ -1,7 +1,6 @@
 package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import java.util.Optional;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -19,6 +18,6 @@ public class PortableSpeakerBlock extends SpeakerBlock {
 	 * @param properties the block's properties
 	 */
 	public PortableSpeakerBlock(BlockBehaviour.Properties properties) {
-		super(properties, Optional.of(SpeakerKind.PORTABLE), SHAPE);
+		super(properties, SpeakerKind.PORTABLE, SHAPE);
 	}
 }

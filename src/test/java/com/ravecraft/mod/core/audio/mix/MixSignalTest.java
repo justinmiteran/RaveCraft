@@ -24,7 +24,7 @@ class MixSignalTest {
 	private static final DevicePos T2 = new DevicePos(9, 0, 0);
 
 	private static Hop master(DevicePos table, int voie) {
-		return new Hop(table, voie, 0, false, HopOut.MASTER_L, table, 0, -1);
+		return new Hop(table, voie, 0, false, HopOut.MASTER_L, table, 0, -1, List.of());
 	}
 
 	private static Feed feed(int session, Hop... hops) {
@@ -85,7 +85,7 @@ class MixSignalTest {
 
 	@Test
 	void busesListsEveryTableOutputCrossed() {
-		Hop aux = new Hop(T2, 0, 0, false, HopOut.AUX, T2, 3, 3);
+		Hop aux = new Hop(T2, 0, 0, false, HopOut.AUX, T2, 3, 3, List.of());
 		assertEquals(Set.of(new BusKey(T1, HopOut.MASTER_L, 0), new BusKey(T2, HopOut.AUX, 3)),
 				MixSignal.buses(List.of(new RoutedPath(OutputChannel.LEFT, List.of(master(T1, 0), aux)))));
 	}

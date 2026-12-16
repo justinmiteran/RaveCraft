@@ -49,9 +49,9 @@ class StreamOutputsPayloadTest {
 		assertEquals(outputs.subList(0, StreamOutputsPayload.MAX_OUTPUTS), payload.outputs(), "the first ones");
 	}
 
-	private static final Hop HOP = new Hop(new DevicePos(1, 2, 3), 1, 0, true, HopOut.AUX, new DevicePos(0, 2, 3), 2, 1);
+	private static final Hop HOP = new Hop(new DevicePos(1, 2, 3), 1, 0, true, HopOut.AUX, new DevicePos(0, 2, 3), 2, 1, List.of());
 	private static final RoutedPath PATH = new RoutedPath(OutputChannel.LEFT,
-			List.of(HOP, new Hop(new DevicePos(9, 2, 3), 0, 1, false, HopOut.MASTER_R, new DevicePos(8, 2, 3), 0, 0)));
+			List.of(HOP, new Hop(new DevicePos(9, 2, 3), 0, 1, false, HopOut.MASTER_R, new DevicePos(8, 2, 3), 0, 0, List.of())));
 
 	private static StreamOutputsPayload roundTrip(StreamOutputsPayload payload) {
 		ByteBuf buf = Unpooled.buffer();

@@ -60,8 +60,8 @@ class MixPathsTest {
 		cable(0, 1, 10, 1);
 		cable(10, MASTER_L, 4, 0);
 		cable(10, MASTER_R, 6, 0);
-		Hop left = new Hop(at(10), 0, 0, false, HopOut.MASTER_L, at(10), 0, -1);
-		Hop right = new Hop(at(10), 0, 1, false, HopOut.MASTER_R, at(10), 0, -1);
+		Hop left = new Hop(at(10), 0, 0, false, HopOut.MASTER_L, at(10), 0, -1, List.of());
+		Hop right = new Hop(at(10), 0, 1, false, HopOut.MASTER_R, at(10), 0, -1, List.of());
 		assertEquals(List.of(new MixPath(0, List.of(left))), paths().get(at(4)));
 		assertEquals(List.of(new MixPath(1, List.of(right))), paths().get(at(6)));
 	}

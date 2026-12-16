@@ -26,23 +26,6 @@ public record Hop(DevicePos voieBlock, int voie, int side, boolean monoCopy, Hop
 	}
 
 	/**
-	 * A crossing to the Master or to an Aux.
-	 *
-	 * @param voieBlock the block of the voie
-	 * @param voie the voie inside its block, from 0
-	 * @param side the socket it enters by: 0 for left, 1 for right
-	 * @param monoCopy whether the voie copies its left input to both sides
-	 * @param out the output it leaves by
-	 * @param outBlock the block of that output
-	 * @param outSlot the Aux inside that block, 0 for the Master
-	 * @param send the Aux of the table the voie sends to; -1 for the Master
-	 */
-	public Hop(DevicePos voieBlock, int voie, int side, boolean monoCopy, HopOut out, DevicePos outBlock, int outSlot,
-			int send) {
-		this(voieBlock, voie, side, monoCopy, out, outBlock, outSlot, send, List.of());
-	}
-
-	/**
 	 * The crossings a signal takes inside the table to reach this output: for a Matrix, the ones to the outputs it mixes,
 	 * as a speaker on them has them.
 	 *
@@ -64,6 +47,6 @@ public record Hop(DevicePos voieBlock, int voie, int side, boolean monoCopy, Hop
 	}
 
 	private Hop to(HopOut output, DevicePos block, int slot, int aux) {
-		return new Hop(voieBlock, voie, side, monoCopy, output, block, slot, aux);
+		return new Hop(voieBlock, voie, side, monoCopy, output, block, slot, aux, List.of());
 	}
 }

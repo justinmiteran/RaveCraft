@@ -54,6 +54,7 @@ final class LimiterRender {
 		return idle ? null : gains;
 	}
 
+	/** Computes the gains of a block from the loudest of the buses at each sample. */
 	private void render(long block, TableMix.Input input) {
 		Arrays.fill(peaks, 0f);
 		// Indexed, not an iterator: no allocation on the audio thread.

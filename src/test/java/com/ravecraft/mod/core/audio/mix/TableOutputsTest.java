@@ -62,7 +62,7 @@ class TableOutputsTest {
 
 	@Test
 	void theMasterSidesShareTheirLimiter() {
-		Hop right = new Hop(T1, 0, 1, false, HopOut.MASTER_R, T1, 0, -1);
+		Hop right = new Hop(T1, 0, 1, false, HopOut.MASTER_R, T1, 0, -1, List.of());
 		rig.constant.put(1, 0.5f);
 		rig.constant.put(2, 0.05f);
 		treatMaster(LIMITED, master(T1, 0), right);

@@ -15,11 +15,11 @@ class HopTest {
 	}
 
 	private static Hop master(HopOut out, boolean mono) {
-		return new Hop(LEFT, 1, 0, mono, out, MASTER, 0, -1);
+		return new Hop(LEFT, 1, 0, mono, out, MASTER, 0, -1, List.of());
 	}
 
 	private static Hop aux(int send, boolean mono) {
-		return new Hop(LEFT, 1, 0, mono, HopOut.AUX, TABLE.get(send), 0, send);
+		return new Hop(LEFT, 1, 0, mono, HopOut.AUX, TABLE.get(send), 0, send, List.of());
 	}
 
 	@Test

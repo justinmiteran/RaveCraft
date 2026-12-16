@@ -29,12 +29,13 @@ class TableMixTest {
 	private static final VoieSettings FLAT = VoieSettings.DEFAULT;
 
 	private final MixRig rig = new MixRig();
+	private final AirSum air = new AirSum(rig);
 
 	private void assertSumsLikeTheAir(List<Feed> feeds) {
 		rig.mix.wire(Map.of(ROOM, feeds));
 		for (int block = 0; block < BLOCKS; block++) {
 			rig.feedStreams(1, 2);
-			assertArrayEquals(rig.airSum(feeds), rig.play(block), CLOSE, "block " + block);
+			assertArrayEquals(air.of(feeds), rig.play(block), CLOSE, "block " + block);
 		}
 	}
 
@@ -95,7 +96,7 @@ class TableMixTest {
 			for (int i = 0; i < N; i++) {
 				played[i] *= (float) rig.mix.level(ROOM, block, i);
 			}
-			assertArrayEquals(rig.airSum(feeds), played, CLOSE, "block " + block);
+			assertArrayEquals(air.of(feeds), played, CLOSE, "block " + block);
 		}
 		assertEquals(3, rig.mix.level(ROOM, 2, N - 1), 1e-9);
 		assertEquals(2, rig.mix.streams(ROOM));

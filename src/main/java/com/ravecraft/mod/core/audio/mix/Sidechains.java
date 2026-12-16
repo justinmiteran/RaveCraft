@@ -2,7 +2,6 @@ package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Crossing;
-import com.ravecraft.mod.core.audio.mix.MixSignal.Stream;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
 import java.util.Collection;

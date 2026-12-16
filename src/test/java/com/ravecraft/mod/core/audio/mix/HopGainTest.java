@@ -23,7 +23,7 @@ class HopGainTest {
 	private static final VoieSettings SENDING = VoieSettings.DEFAULT.withSend(0, 0);
 
 	private static Hop hop(int side, boolean mono, HopOut out) {
-		return new Hop(AT, 0, side, mono, out, AT, 0, out == HopOut.AUX ? 0 : -1);
+		return new Hop(AT, 0, side, mono, out, AT, 0, out == HopOut.AUX ? 0 : -1, List.of());
 	}
 
 	private static double gain(VoieSettings voie, Hop hop, AuxSettings aux) {

@@ -146,6 +146,7 @@ def icon():
 
 
 ITEMS = {NAME: icon}
+ENTITY = {"screen_light": lambda: img(16, 16, (255, 255, 255, 255))}  # tinted by MixerRenderer, a quad per lit pixel
 BLOCKS = {NAME: lambda: sheet()[0]}
 
 

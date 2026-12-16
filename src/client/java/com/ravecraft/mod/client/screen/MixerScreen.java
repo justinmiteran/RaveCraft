@@ -13,7 +13,6 @@ import com.ravecraft.mod.client.screen.widget.HorizontalBar;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.ScreenScale;
 import com.ravecraft.mod.core.controls.Wheel;
-import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -159,9 +158,7 @@ public class MixerScreen extends PopupScreen {
 		}
 		if (table.tick(minecraft.level) || moved) {
 			rebuildWidgets();
-			return;
 		}
-		meters.fall(MeterScale.DECAY);
 	}
 
 	@Override

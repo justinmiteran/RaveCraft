@@ -894,7 +894,7 @@ def main():
         if args.only and args.only != name:
             continue
         img = fn(); save_gui(name, img, scaling); tiles.append((name, img))
-    for name, fn in linked_speakers.ENTITY.items():
+    for name, fn in (linked_speakers.ENTITY | digital_mixer.ENTITY).items():
         if args.only and args.only != name:
             continue
         ENTITY_DIR.mkdir(parents=True, exist_ok=True)

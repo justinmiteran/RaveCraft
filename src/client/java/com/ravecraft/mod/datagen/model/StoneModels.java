@@ -1,4 +1,4 @@
-package com.ravecraft.mod.datagen;
+package com.ravecraft.mod.datagen.model;
 
 import com.ravecraft.mod.registry.ModBlockFamilies;
 import com.ravecraft.mod.registry.ModBlocks;

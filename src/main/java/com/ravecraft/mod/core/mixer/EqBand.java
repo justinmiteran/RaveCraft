@@ -1,5 +1,7 @@
 package com.ravecraft.mod.core.mixer;
 
+import java.util.List;
+
 /**
  * A band of a parametric equalizer.
  *
@@ -18,6 +20,7 @@ public record EqBand(int hz, int gainDb, int qHundredths, boolean shelf) {
 	/** The narrowest band, a Q of 10. */
 	public static final int MAX_Q = 1000;
 	private static final int FRESH_Q = 70;
+	private static final List<Integer> FRESH_HZ = List.of(100, 400, 2000, 8000);
 
 	/** Clamps every field. */
 	public EqBand {
@@ -33,12 +36,7 @@ public record EqBand(int hz, int gainDb, int qHundredths, boolean shelf) {
 	 * @return the band
 	 */
 	public static EqBand fresh(int index) {
-		return switch (index) {
-			case 0 -> new EqBand(100, 0, FRESH_Q, true);
-			case 1 -> new EqBand(400, 0, FRESH_Q, false);
-			case 2 -> new EqBand(2000, 0, FRESH_Q, false);
-			default -> new EqBand(8000, 0, FRESH_Q, true);
-		};
+		return new EqBand(FRESH_HZ.get(index), 0, FRESH_Q, VoieProcessing.canShelve(index));
 	}
 
 	/**

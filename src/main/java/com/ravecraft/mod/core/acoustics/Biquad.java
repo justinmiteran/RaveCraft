@@ -10,6 +10,9 @@ public final class Biquad {
 	private static final double MAX_SHARE = 0.45;
 	/** Under this, what rings on is inaudible. */
 	private static final double SILENT = 1e-7;
+	/** Where a1 and a2 are among the coefficients. */
+	private static final int A1 = 3;
+	private static final int A2 = 4;
 	/** How many samples a step of a glide lasts. */
 	private static final int STEP = 32;
 
@@ -68,9 +71,11 @@ public final class Biquad {
 		}
 		boolean first = this.shape == null;
 		boolean reshaped = shape != this.shape;
-		fromHz = reshaped ? hz : at(this.hz, fromHz);
-		fromGainDb = reshaped ? gainDb : blend(fromGainDb, this.gainDb);
-		fromQ = reshaped ? q : at(this.q, fromQ);
+		if (reshaped) {
+			from(hz, gainDb, q);
+		} else {
+			from(at(this.hz, fromHz), blend(fromGainDb, this.gainDb), at(this.q, fromQ));
+		}
 		this.shape = shape;
 		this.hz = hz;
 		this.gainDb = gainDb;
@@ -83,6 +88,12 @@ public final class Biquad {
 		} else {
 			step(reshaped ? glide : STEP);
 		}
+	}
+
+	private void from(double hz, double gainDb, double q) {
+		fromHz = hz;
+		fromGainDb = gainDb;
+		fromQ = q;
 	}
 
 	/** How much of the glide is done, from 0 to 1. */
@@ -114,10 +125,10 @@ public final class Biquad {
 		double alpha = Math.sin(w0) / (2 * q);
 		double a = Decibels.toAmplitude(gainDb / 2);
 		switch (shape) {
-			case BELL -> set(1 + alpha * a, -2 * cos, 1 - alpha * a, 1 + alpha / a, -2 * cos, 1 - alpha / a);
+			case BELL -> set(1 + alpha * a, -(2 * cos), 1 - alpha * a, 1 + alpha / a, -(2 * cos), 1 - alpha / a);
 			case LOW_SHELF -> shelf(a, cos, alpha, 1);
 			case HIGH_SHELF -> shelf(a, cos, alpha, -1);
-			case LOW_CUT -> set((1 + cos) / 2, -(1 + cos), (1 + cos) / 2, 1 + alpha, -2 * cos, 1 - alpha);
+			case LOW_CUT -> set((1 + cos) / 2, -(1 + cos), (1 + cos) / 2, 1 + alpha, -(2 * cos), 1 - alpha);
 		}
 	}
 
@@ -126,15 +137,15 @@ public final class Biquad {
 		double c = side * cos;
 		double tilt = 2 * Math.sqrt(a) * alpha;
 		set(a * (a + 1 - (a - 1) * c + tilt), side * 2 * a * (a - 1 - (a + 1) * c), a * (a + 1 - (a - 1) * c - tilt),
-				a + 1 + (a - 1) * c + tilt, side * -2 * (a - 1 + (a + 1) * c), a + 1 + (a - 1) * c - tilt);
+				a + 1 + (a - 1) * c + tilt, -side * 2 * (a - 1 + (a + 1) * c), a + 1 + (a - 1) * c - tilt);
 	}
 
 	private void set(double b0, double b1, double b2, double a0, double a1, double a2) {
 		next[0] = b0 / a0;
 		next[1] = b1 / a0;
 		next[2] = b2 / a0;
-		next[3] = a1 / a0;
-		next[4] = a2 / a0;
+		next[A1] = a1 / a0;
+		next[A2] = a2 / a0;
 	}
 
 	/**
@@ -143,7 +154,8 @@ public final class Biquad {
 	 * @return true at 0 dB, once it has glided there and rings no more
 	 */
 	public boolean idle() {
-		return shape != Shape.LOW_CUT && gainDb == 0 && left == 0 && stepLeft == 0 && Math.abs(z1) + Math.abs(z2) < SILENT;
+		boolean gliding = left > 0 || stepLeft > 0;
+		return shape != Shape.LOW_CUT && gainDb == 0 && !gliding && Math.abs(z1) + Math.abs(z2) < SILENT;
 	}
 
 	/**
@@ -157,8 +169,8 @@ public final class Biquad {
 			glide();
 		}
 		double y = now[0] * sample + z1;
-		z1 = now[1] * sample - now[3] * y + z2;
-		z2 = now[2] * sample - now[4] * y;
+		z1 = now[1] * sample - now[A1] * y + z2;
+		z2 = now[2] * sample - now[A2] * y;
 		return y;
 	}
 
@@ -180,7 +192,7 @@ public final class Biquad {
 	 */
 	public double responseDb(double hz) {
 		double w = 2 * Math.PI * hz / sampleRate;
-		return 10 * Math.log10(power(next[0], next[1], next[2], w) / power(1, next[3], next[4], w));
+		return Decibels.fromPower(power(next[0], next[1], next[2], w) / power(1, next[A1], next[A2], w));
 	}
 
 	/** The squared size of {@code c0 + c1 z^-1 + c2 z^-2} at the angle {@code w}. */

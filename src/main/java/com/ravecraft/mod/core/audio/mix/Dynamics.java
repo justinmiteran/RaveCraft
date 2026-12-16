@@ -62,7 +62,8 @@ public final class Dynamics {
 	 * @return true when both are off and their gain is back at 0 dB
 	 */
 	public boolean idle(VoieProcessing with) {
-		return !with.gate().on() && !with.comp().on() && -gateDb < UNHEARD_DB && reducedDb < UNHEARD_DB && makeupDb == 0;
+		boolean off = !with.gate().on() && !with.comp().on();
+		return off && -gateDb < UNHEARD_DB && reducedDb < UNHEARD_DB && makeupDb == 0;
 	}
 
 	/**

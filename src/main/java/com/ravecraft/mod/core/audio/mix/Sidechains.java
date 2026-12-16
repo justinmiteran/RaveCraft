@@ -77,7 +77,7 @@ final class Sidechains {
 
 		private static int depth(MixSignal signal) {
 			return switch (signal) {
-				case Stream stream -> 0;
+				case Stream _ -> 0;
 				case Bus bus -> 1 + bus.crossings().stream().mapToInt(crossing -> depth(crossing.from())).max().orElse(0);
 			};
 		}

@@ -80,6 +80,7 @@ final class SidechainRender {
 		return idle ? null : gains;
 	}
 
+	/** Follows the settings of this block, and computes the gains unless both are off. */
 	private void render(long block, TableMix.Input input) {
 		HopSettings now = input.settings(hop);
 		settings = now == null ? settings : now.voie();

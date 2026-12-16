@@ -1,4 +1,4 @@
-package com.ravecraft.mod.datagen;
+package com.ravecraft.mod.datagen.model;
 
 import java.util.ArrayList;
 import java.util.HashSet;

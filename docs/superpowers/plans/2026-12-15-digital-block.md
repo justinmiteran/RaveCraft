@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add the digital mixer block: a second mixer model that fuses, has one Master per table and carries sound like the analog one, with a stereo Matrix output on every block.
+**Goal:** Add the digital mixer block: a second mixer model that fuses, has one Master per table and carries sound like the analog one, with a stereo Matrix output on every block and a screen that shows the table's real levels.
 
-**Architecture:** The game already handles a mixer by its `MixerModel`: fusion, Master role, routes, settings, loot, tags and creative tab all read it. This plan adds `MixerModel.DIGITAL`, teaches the few places that assume seven sockets about the Matrix, then registers the block with its own model, texture and recipe. No new class in the game layer.
+**Architecture:** The game already handles a mixer by its `MixerModel`: fusion, Master role, routes, settings, loot, tags and creative tab all read it. This plan adds `MixerModel.DIGITAL`, teaches the few places that assume seven sockets about the Matrix, registers the block with its own model, texture and recipe, then lights its screen from the meters and settings the mixer's window already reads.
 
 **Tech Stack:** Java 25, Fabric (Minecraft 26.3, Mojang names), JUnit 5, Fabric GameTests, Pillow, Blockbench MCP.
 
@@ -16,6 +16,12 @@
 - `core` stays pure Java. `world`, `block` and `blockentity` never import `network`.
 - Checkstyle, PMD and ArchUnit pass. Done only when `./gradlew build` and `./gradlew codeQuality` are green.
 - Translations in `en_us.json` **and** `fr_fr.json`.
+- The rules of `CLAUDE.md` on `main` (commit `65ecd4e5`) apply, though this branch does not hold that version yet:
+  - **a screen shows real values**, never an invented animation, and stays still without a signal. The mock-up's painted levels and curves are examples, not texture;
+  - sockets follow the shared charter: bare on the block, orange dot left, blue dot right, no dot on an Aux, a line under outputs only (copper Master, green Aux, turquoise Matrix), the two sockets of a pair touching. The popup keeps its plates: steel for inputs, the line's colour around outputs;
+  - every block entity type that takes cables has a renderer that draws them;
+  - a model is looked at from the front, the back, the sides and with two blocks touching;
+  - on `main`, the block models' datagen lives in `datagen/model`. This branch still has `datagen/MixerModels`; it moves when the stack is brought up to date with `main`, not in this plan.
 - The block's look is chosen: do not change its shape or layout. No black outline, light from the top left.
 - Digital block: 2 stereo voies, 1 Aux, 1 stereo Matrix. The Master block has 1 voie, 1 Aux, 1 Matrix and the Master, so a table of n blocks has 2n − 1 voies. At most 8 blocks per table. A digital and an analog block never fuse.
 
@@ -31,7 +37,8 @@
 2. **A digital block placed beside an analog one:** two tables, each with its Master, and no cable unplugged on the analog side. Pinned by `MixerBlockGameTest.digitalAndAnalogBlocksDoNotFuse` (Task 2).
 3. **The Master role moving while a Matrix is cabled:** only the Master and voie 2 cables unplug; the Matrix cable stays on its block. Pinned by `MixerBlockGameTest.matrixCableStaysWhenTheMasterMoves` (Task 2).
 4. **A speaker on a Matrix:** it is silent, and the Matrix of one table cabled into another raises no false loop. Pinned by `SignalFlowMixerTest.matrixCarriesNothing` and `matrixIntoAnotherTableIsNoLoop` (Task 1).
-5. **Clicking a Matrix socket just under the Master's:** each of the nine sockets is aimed where it is drawn, on both roles. Pinned by `SocketSpotsTest.everyDigitalSocketIsAimedWhereItSits` (Task 1).
+5. **A table nobody plays into, or that this client does not hear:** its screen shows dark meters that do not move. Pinned by `ScreenPixelsTest.silenceLightsNoMeter` (Task 3).
+6. **Clicking a Matrix socket just under the Master's:** each of the nine sockets is aimed where it is drawn, on both roles. Pinned by `SocketSpotsTest.everyDigitalSocketIsAimedWhereItSits` (Task 1).
 
 ---
 
@@ -168,10 +175,11 @@ The block cannot be registered without its model: the datagen needs both.
 
   In `creativeTabOrder`, `MixerBlocks.DIGITAL` follows `MixerBlocks.ANALOG`.
 - [ ] **Step 2:** Run `./gradlew runGameTest </dev/null`. Expected: it fails to compile on `MixerBlocks.DIGITAL`.
-- [ ] **Step 3: Write `digital_mixer.py`**, shaped like `mixers.py` (`block(master)`, `sheet()`, `icon()`, `BLOCKS`, `ITEMS`, `main()`), importing `pair`, `cap` and `AUX_GREEN` from it. Its icon is provisional until Task 3. Port the chosen mock-up: `block2`, `deck2`, `top_screen` in `art/proposals/digital-mixer/blocks3.py`, with the helpers they call in `blocks.py`. That folder is in the main checkout and is never committed. Values that are fixed:
+- [ ] **Step 3: Write `digital_mixer.py`**, shaped like `mixers.py` (`block(master)`, `sheet()`, `icon()`, `BLOCKS`, `ITEMS`, `main()`), importing `pair`, `cap` and `AUX_GREEN` from it. Its flat icon is the one the user picked among A, B and C of `art/proposals/digital-mixer/icons.py` (in this worktree, ignored by git). Port the chosen mock-up: `block2`, `deck2`, `top_screen` in `art/proposals/digital-mixer/blocks3.py`, with the helpers they call in `blocks.py`. That folder is in the main checkout and is never committed. Values that are fixed:
   - flat deck 4 px high for z 0 to 8, screen at 45° behind it, rim on top at 12 px;
   - two looks only: the plain block takes the mock-up's `n = 1`, the Master its `n = 0`. Master half: red fader cap, light grey band `(200, 204, 210)`, a meter and no curve;
   - rear, 16×12, from `charter2.py` (bare jacks, no plate): `pair(i, 1, 2, COPPER if master else None)`, `pair(i, 9, 2)`, `pair(i, 1, 8, TURQUOISE)`, `jack(i, 10, 8, out=AUX_GREEN)`, with `TURQUOISE = (70, 190, 190)`;
+  - the texture's screen holds the glass, the bands and every meter segment **dark** (`DIM`). No lit segment and no curve: Task 3 draws them. Meter columns sit at x 9 and 10 (voie 1) and 2 and 3 (voie 2 or Master), rows 3 to 9; the bands at x 9 to 13 and 2 to 6, row 1. Voie 1 is one pixel nearer the middle than in the mock-up, so that its curve has its three points;
   - body from x 0.05 to 15.95 and panels from 0 to 16, as on the analog block, so that fused blocks show no gap.
 - [ ] **Step 4: Register the block.** `MixerBlock` takes its shape's height from `model.height()`. Add `MixerBlocks.DIGITAL`, the names « Digital Mixer » / « Console de mixage numérique » (`block.ravecraft.digital_mixer`), and the recipe in `TableRecipes.amplifiers`:
   - `"fDf"`, `"pBp"`, `"III"`;
@@ -180,21 +188,52 @@ The block cannot be registered without its model: the datagen needs both.
 - [ ] **Step 6: Look at it.** Open `art/textures/preview.png`. Render both models from the front, the back and each side, and three blocks side by side, with the blockbench MCP. Compare with `block2_final.png` and `charter_final.png`. Expected: same shape and layout, no gap between blocks, no slit behind the screen, no stair of pixels past the sloped edge.
 - [ ] **Step 7:** Commit: `Add the digital mixer block`.
 
-### Task 3: Docs, icon choice and full check
+### Task 3: A screen that tells the truth
 
 **Files:**
-- Modify: the spec, `docs/SPEC.md`, `tools/textures/digital_mixer.py` (the chosen icon)
+- Create: `src/main/java/com/ravecraft/mod/core/mixer/ScreenPixels.java`, `src/test/java/com/ravecraft/mod/core/mixer/ScreenPixelsTest.java`
+- Create: `src/client/java/com/ravecraft/mod/client/render/MixerRenderer.java`
+- Modify: `src/client/java/com/ravecraft/mod/client/RaveCraftClient.java` (the `MIXER` renderer), `ClientEvents.java`, `screen/MixerScreen.java`
+
+**Interfaces:**
+- Consumes: `MeterScale.lit(peak, segments)`, `MixerMeters.peak(pos, slot)`, `MixerBlockEntity.settings()`, `CableRenderer`.
+- Produces: `ScreenPixels.of(Half left, Half right)` → `List<Pixel>`, with
+  - `sealed interface Half permits Voie, Master`;
+  - `record Voie(VoieSettings settings, float peak)`;
+  - `record Master(float left, float right)`;
+  - `record Pixel(int x, int y, int color)`, in the screen texture's pixels, row 0 towards the player.
+
+- [ ] **Step 1: Write the failing tests** in `ScreenPixelsTest`. « Left » is voie 1.
+  - `silenceLightsNoMeter`: two default voies at peak 0 → only the two flat curves: x 14, 13, 12 and 7, 6, 5, all on row 6;
+  - `aMeterLightsFromTheBottom`: a voie at peak 1 lights rows 3 to 9 on both its columns: green 3 to 6, yellow 7 and 8, red 9. At a lower peak it lights exactly the first `MeterScale.lit(peak, 7)` rows;
+  - `theCurveFollowsTheEqualizer`: low +15, mid 0, high −15 on voie 1 → (14, 9), (13, 6), (12, 3);
+  - `theMasterShowsItsTwoSides`: `Master(1, 0)` lights column 3 (left) and leaves column 2 (right) dark, and draws no curve.
+- [ ] **Step 2:** Run `./gradlew test --tests '*ScreenPixelsTest' </dev/null`. Expected: it fails to compile on `ScreenPixels`.
+- [ ] **Step 3: Implement `ScreenPixels`.** A curve point sits on row `6 + round(db * 3 / MAX_EQ)`. The bass is on the left for someone facing the table, so at the highest x.
+- [ ] **Step 4:** Run the same command. Expected: PASS.
+- [ ] **Step 5: Draw it.** `MixerRenderer` draws the cables through a `CableRenderer<MixerBlockEntity>` it holds, then, for a `DIGITAL` block only, one full-bright quad per pixel just above the 45° screen plane, turned with the block's facing. It reads voie 2 or the Master according to the block's `MASTER` state. Register it for `ModBlockEntities.MIXER` in place of the plain `CableRenderer`.
+- [ ] **Step 6: Let the meters fall in one place.** `ClientEvents.tick` calls `acoustics.meters().fall(MeterScale.DECAY)` every tick, and `MixerScreen` no longer does: two callers would make them fall twice as fast while the window is open.
+- [ ] **Step 7:** Run `./gradlew test </dev/null`. Expected: BUILD SUCCESSFUL.
+- [ ] **Step 8:** Commit: `Show real levels on the digital mixer's screen`.
+
+### Task 4: Docs and full check
+
+**Files:**
+- Modify: the spec, `docs/SPEC.md`
 
 - [ ] **Step 1: Update the spec.**
   - §3.3: replace « (La console numérique sera décidée avec ses propositions visuelles.) » with: the digital Master block also gives its right voie to the Master section, and keeps its Aux and its Matrix;
   - §3.1: a note that a Matrix is silent until `feat/digital-outputs`;
+  - §9: the block's screen shows the real meters and the real equalizer curve of each voie;
   - §10: the recipes of both blocks are now fixed; remove the line.
 - [ ] **Step 2: Update `docs/SPEC.md`**, item 2d: replace `feat/digital-console` with the four remaining PRs, and add a line for `feat/digital-block` that says what is playable now and what waits.
 - [ ] **Step 3:** Run `./gradlew build codeQuality </dev/null`. Expected: BUILD SUCCESSFUL.
 - [ ] **Step 4:** Commit: `Document the digital mixer block`.
-- [ ] **Step 5: Icon choice (by the user).** The block was chosen from proposals, its inventory icon was not. Render 3 flat icons in the family of the analog one, show them beside it, and apply the pick. Commit: `Use the chosen digital mixer icon`.
-- [ ] **Step 6: In-game check (by the user):**
-  - three blocks side by side look like one console, from the front and the back;
+- [ ] **Step 5: In-game check (by the user):**
+  - three blocks side by side look like one console, from the front, the back and the sides, in each of the four directions;
+  - the block's meters follow the music, go dark when it stops, and agree with the mixer's window; turning a voie's equalizer bends its curve;
+  - cables plugged into the block are visible from both ends;
   - a player into a voie plays through the Master and through an Aux;
   - « Prises » opens on a table of 8 blocks, scrolls, and shows the Matrices in turquoise;
-  - a digital block beside an analog one stays separate.
+  - a digital block beside an analog one stays separate;
+  - the icon reads well in the inventory, next to the analog one.

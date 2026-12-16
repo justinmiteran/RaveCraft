@@ -83,4 +83,21 @@ class MixerSocketsTest {
 		SocketLine masterRight = report(MASTER).lines().get(4);
 		assertTrue(masterRight.warnings().contains(SocketWarning.LOOP));
 	}
+
+	@Test
+	void digitalBlockListsItsMatrix() {
+		table();
+		devices.put(BLOCK, Device.mixer(MixerModel.DIGITAL, Facing4.NORTH));
+		devices.put(at(6), Device.speaker(SpeakerKind.BOOKSHELF, Facing4.NORTH));
+		cable(BLOCK, 5, MASTER, 0);
+		cable(BLOCK, 7, MASTER, 1);
+		cable(BLOCK, 8, at(6), 0);
+		SocketReport report = report(BLOCK);
+		assertEquals(List.of(0, 1, 4, 5, 6, 7, 8), sockets(report));
+		assertTrue(report.lines().get(3).lit());
+		for (SocketLine matrix : report.lines().subList(5, 7)) {
+			assertTrue(matrix.peer() instanceof Peer.Linked);
+			assertFalse(matrix.lit());
+		}
+	}
 }

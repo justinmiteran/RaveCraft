@@ -11,6 +11,8 @@ import com.ravecraft.mod.core.sockets.RearPlan.Kind;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class RearPlanTest {
 	@Test
@@ -36,16 +38,17 @@ class RearPlanTest {
 		assertEquals(List.of(6, 5), master.sockets());
 	}
 
-	@Test
-	void everyBlockShowsTheSocketsItsRoleGivesIt() {
-		RearPlan plan = RearPlan.mixer(MixerModel.ANALOG, 2);
+	@ParameterizedTest
+	@EnumSource(MixerModel.class)
+	void everyBlockShowsTheSocketsItsRoleGivesIt(MixerModel model) {
+		RearPlan plan = RearPlan.mixer(model, 2);
 		for (int block = 0; block < 2; block++) {
 			int at = block;
 			boolean master = block == 1;
 			List<Integer> shown = plan.groups().stream().filter(group -> group.block() == at)
 					.flatMap(group -> group.sockets().stream()).sorted().toList();
-			assertEquals(IntStream.range(0, MixerModel.ANALOG.sockets())
-					.filter(socket -> MixerModel.ANALOG.active(socket, master)).boxed().toList(), shown);
+			assertEquals(IntStream.range(0, model.sockets())
+					.filter(socket -> model.active(socket, master)).boxed().toList(), shown);
 		}
 	}
 
@@ -68,6 +71,20 @@ class RearPlanTest {
 	void aMixerHasNoSettingToShow() {
 		assertTrue(RearPlan.amp().hasSetting());
 		assertFalse(RearPlan.mixer(MixerModel.ANALOG, 1).hasSetting());
+	}
+
+	@Test
+	void everyDigitalBlockHasItsMatrixAtTheLeftOfItsAux() {
+		RearPlan plan = RearPlan.mixer(MixerModel.DIGITAL, 3);
+		assertEquals(List.of(1, 2, 3), numbers(plan, Kind.MATRIX));
+		for (Group matrix : plan.groups().stream().filter(group -> group.kind() == Kind.MATRIX).toList()) {
+			Group aux = plan.groups().stream().filter(group -> group.kind() == Kind.AUX && group.block() == matrix.block())
+					.findFirst().orElseThrow();
+			assertEquals(matrix.block() + 1, matrix.number());
+			assertEquals(1, matrix.row());
+			assertTrue(matrix.x() < aux.x());
+			assertEquals(List.of(8, 7), matrix.sockets());
+		}
 	}
 
 	private static List<Integer> numbers(RearPlan plan, Kind kind) {

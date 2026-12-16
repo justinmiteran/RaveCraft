@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
 
-/** The voies, the Aux and, on the Master block, the Master outputs of a mixer block. */
+/** The voies, the Aux, the Matrix and, on the Master block, the Master outputs of a mixer block. */
 final class MixerSockets {
 	private final SocketContext context;
 	private final MixerModel model;
@@ -54,13 +54,13 @@ final class MixerSockets {
 
 	/** 0 for a left socket, 1 for a right one. */
 	private int side(int socket) {
-		return socket >= model.masterLeft() ? socket - model.masterLeft() : socket % 2;
+		return model.isInput(socket) ? socket % 2 : Math.max(0, socket - model.masterLeft()) % 2;
 	}
 
 	// shortcut: a cabled voie shows lit when its table sounds, even if its own source is silent; record the voie
 	// inputs a signal crosses in Flow if that misleads players.
 	private boolean lit(int socket) {
-		if (socket >= model.masterLeft()) {
+		if (model.isMaster(socket)) {
 			return carries(new SocketRef(context.pos(), socket), new HashSet<>());
 		}
 		return model.isInput(socket) && sounds(master, new HashSet<>());

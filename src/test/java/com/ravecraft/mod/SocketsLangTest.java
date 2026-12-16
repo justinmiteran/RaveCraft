@@ -73,7 +73,7 @@ class SocketsLangTest {
 				"reverb.room", "reverb.hall", "reverb.plate")) {
 			keys.add("screen.ravecraft.mixer." + word);
 		}
-		for (int socket = 0; socket < MixerModel.ANALOG.sockets(); socket++) {
+		for (int socket = 0; socket < MixerModel.DIGITAL.sockets(); socket++) {
 			keys.add(KEY + "socket.mixer." + socket);
 		}
 		for (RearPlan.Kind kind : RearPlan.Kind.values()) {

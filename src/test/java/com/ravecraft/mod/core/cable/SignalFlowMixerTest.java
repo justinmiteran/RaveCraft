@@ -16,6 +16,7 @@ class SignalFlowMixerTest {
 	private static final int MASTER_L = 5;
 	private static final int MASTER_R = 6;
 	private static final int AUX = 4;
+	private static final int MATRIX_L = 7;
 	private final CableStore store = new CableStore();
 
 	private static DevicePos at(int x) {
@@ -28,6 +29,10 @@ class SignalFlowMixerTest {
 
 	private void mixer(int x) {
 		store.putDevice(at(x), Device.mixer(MixerModel.ANALOG, Facing4.NORTH));
+	}
+
+	private void digital(int x) {
+		store.putDevice(at(x), Device.mixer(MixerModel.DIGITAL, Facing4.NORTH));
 	}
 
 	private void bookshelf(int x) {
@@ -150,5 +155,49 @@ class SignalFlowMixerTest {
 		CableSystems systems = new CableSystems(store);
 		assertEquals(List.of(PLAYER, second), systems.players(at(9)).stream().sorted().toList());
 		assertEquals(List.of(at(4), at(6)), systems.systemFlow(at(9)).speakers());
+	}
+
+	@Test
+	void digitalTableFeedsItsMasterAndItsAux() {
+		player();
+		digital(10);
+		bookshelf(4);
+		bookshelf(6);
+		cable(0, 0, 10, 0);
+		cable(10, MASTER_L, 4, 0);
+		cable(10, AUX, 6, 0);
+		assertEquals(List.of(at(4), at(6)), flow().output(0));
+	}
+
+	@Test
+	void matrixCarriesNothing() {
+		player();
+		digital(10);
+		bookshelf(4);
+		cable(0, 0, 10, 0);
+		cable(10, MATRIX_L, 4, 0);
+		assertEquals(List.of(), flow().speakers());
+	}
+
+	@Test
+	void matrixIntoAnotherTableIsNoLoop() {
+		player();
+		digital(10);
+		digital(20);
+		cable(0, 0, 10, 0);
+		cable(10, MASTER_L, 20, 0);
+		cable(20, MATRIX_L, 10, 1);
+		assertFalse(flow().loop());
+	}
+
+	@Test
+	void digitalAndAnalogSideBySideAreTwoTables() {
+		player();
+		mixer(10);
+		digital(9);
+		bookshelf(4);
+		cable(0, 0, 10, 0);
+		cable(9, MASTER_L, 4, 0);
+		assertEquals(List.of(), flow().speakers());
 	}
 }

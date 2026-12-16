@@ -350,6 +350,7 @@
   "screen.ravecraft.sockets.voie": "Voie %s",
   "screen.ravecraft.sockets.master": "Master",
   "screen.ravecraft.sockets.aux": "Aux %s",
+  "screen.ravecraft.sockets.matrix": "Matrix %s",
   "screen.ravecraft.sockets.letter.a": "A",
   "screen.ravecraft.sockets.letter.b": "B",
   "screen.ravecraft.sockets.socket_line": "%s: %s",
@@ -414,6 +415,8 @@
   "screen.ravecraft.sockets.socket.mixer.4": "Aux %s",
   "screen.ravecraft.sockets.socket.mixer.5": "Master L",
   "screen.ravecraft.sockets.socket.mixer.6": "Master R",
+  "screen.ravecraft.sockets.socket.mixer.7": "Matrix %s L",
+  "screen.ravecraft.sockets.socket.mixer.8": "Matrix %s R",
   "screen.ravecraft.mixer.l": "L",
   "screen.ravecraft.mixer.r": "R"
 }

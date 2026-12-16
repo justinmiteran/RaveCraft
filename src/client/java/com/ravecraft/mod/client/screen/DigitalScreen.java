@@ -25,8 +25,8 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A digital mixer table's screen. At the top, one treatment of the chosen strip, or the table's effects; at the bottom, the
- * strips of a layer, voies or Aux and Matrices, and the Master. Pressing a strip chooses it.
+ * A digital mixer table's screen. At the top, a page of the chosen strip, or the table's effects or scenes; at the bottom, the
+ * strips of a layer, voies, Aux and Matrices or DCA, and the Master. Pressing a strip chooses it.
  */
 public class DigitalScreen extends TableScreen {
 	private static final int TITLE = 0xFFFFFFFF;
@@ -94,18 +94,29 @@ public class DigitalScreen extends TableScreen {
 		addStrip(TableStrip.MASTER, master());
 	}
 
+	/** A name being typed keeps the keys when the controls are made again. */
+	@Override
+	protected void setInitialFocus() {
+		if (panel == null || panel.focus() == null) {
+			super.setInitialFocus();
+		} else {
+			setInitialFocus(panel.focus());
+		}
+	}
+
 	private void addStrip(TableStrip strip, Place at) {
 		switch (strip.kind()) {
 			case VOIE -> BankStrip.add(this::addRenderableWidget, table(), pfl(), strip.index(), at);
 			case AUX -> BusStrip.addAux(this::addRenderableWidget, table(), strip.index(), at);
+			case DCA -> BusStrip.addDca(this::addRenderableWidget, table(), strip.index(), at);
 			case MATRIX -> BusStrip.addMatrix(this::addRenderableWidget, table(), strip.index(), at);
 			case MASTER -> BusStrip.addMaster(this::addRenderableWidget, table(), at);
 		}
 	}
 
-	/** Adds the buttons on the left: the chosen strip's pages, unless the effects show, then the layers. */
+	/** Adds the buttons on the left: the chosen strip's pages when it has some, then the layers. */
 	private void addTabs() {
-		if (!selection.effects()) {
+		if (selection.paged()) {
 			int y = PAGE_Y;
 			for (StripPage each : StripPage.of(selection.strip().kind())) {
 				tab(each.text(), y, each == selection.page(), () -> selection.show(each));
@@ -173,7 +184,7 @@ public class DigitalScreen extends TableScreen {
 
 	@Override
 	void front(GuiGraphicsExtractor graphics) {
-		if (!selection.effects()) {
+		if (selection.paged()) {
 			pageTitle(graphics);
 		}
 		panel.draw(graphics, font, frame().x() + PAGE_X, frame().y() + PAGE_Y);
@@ -190,13 +201,14 @@ public class DigitalScreen extends TableScreen {
 		switch (strip.kind()) {
 			case VOIE -> BankStrip.draw(graphics, font, table(), meters(), strip.index(), at);
 			case AUX -> BusStrip.aux(graphics, font, table(), meters(), strip.index(), at);
+			case DCA -> BusStrip.dca(graphics, font, table(), strip.index(), at);
 			case MATRIX -> BusStrip.matrix(graphics, font, table(), meters(), strip.index(), at);
 			case MASTER -> {
 				BusStrip.masterPanel(graphics, at);
 				BusStrip.master(graphics, font, table(), meters(), at);
 			}
 		}
-		if (!selection.effects() && strip.equals(selection.strip())) {
+		if (!selection.wholeTable() && strip.equals(selection.strip())) {
 			BankStrip.frame(graphics, at, strip.equals(TableStrip.MASTER) ? MASTER_W : STRIP_W);
 		}
 	}

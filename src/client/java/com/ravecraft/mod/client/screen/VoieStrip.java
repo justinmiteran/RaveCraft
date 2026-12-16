@@ -36,7 +36,7 @@ final class VoieStrip {
 	static final int VIOLET = 0xFFA064DC;
 	private static final int AMBER = 0xFFE6B43C;
 	static final int STEEL = 0xFFAFAFB6;
-	private static final int RED = 0xFFC83C30;
+	static final int RED = 0xFFC83C30;
 	static final int RULE = 0xFF46464C;
 	private static final int TEXT = 0xFFFFFFFF;
 	private static final int KNOB_X = (STRIP_W - MixerKnob.SIZE) / 2;

@@ -3,7 +3,8 @@ package com.ravecraft.mod.core.acoustics;
 /**
  * One section of a parametric equalizer (RBJ biquad) whose shape, frequency, gain and Q may all change while it plays: the
  * frequency, the gain and the Q glide there, by short steps between which the coefficients move in a straight line, and
- * every filter on the way is stable. Keeps its state between calls. Not thread-safe: one per stream.
+ * every filter on the way is stable. A new shape fades in over the old one: between two shapes, the straight line may pass
+ * by filters that boom. Keeps its state between calls. Not thread-safe: one per stream.
  */
 public final class Biquad {
 	/** The highest frequency a filter sits at, as a share of the sample rate: past half of it, there is no sound. */
@@ -46,6 +47,12 @@ public final class Biquad {
 	private int stepLeft;
 	private double z1;
 	private double z2;
+	/** The shape that fades out: its coefficients and state, over how many samples, and how many are left. */
+	private final double[] old = now.clone();
+	private double oldZ1;
+	private double oldZ2;
+	private int fade;
+	private int fadeLeft;
 
 	/**
 	 * A filter that changes nothing until {@link #aim}.
@@ -57,7 +64,7 @@ public final class Biquad {
 	}
 
 	/**
-	 * Sets what the filter does. The first call takes effect at once, the next ones glide.
+	 * Sets what the filter does. The first call takes effect at once, the next ones glide, or fade to a new shape.
 	 *
 	 * @param shape its shape
 	 * @param hz its frequency, in hertz
@@ -70,24 +77,37 @@ public final class Biquad {
 			return;
 		}
 		boolean first = this.shape == null;
-		boolean reshaped = shape != this.shape;
-		if (reshaped) {
-			from(hz, gainDb, q);
-		} else {
+		boolean same = shape == this.shape;
+		if (same) {
 			from(at(this.hz, fromHz), blend(fromGainDb, this.gainDb), at(this.q, fromQ));
+		} else {
+			from(hz, gainDb, q);
 		}
 		this.shape = shape;
 		this.hz = hz;
 		this.gainDb = gainDb;
 		this.q = q;
-		glide = first ? 0 : Math.max(1, samples);
+		glide = same ? Math.max(1, samples) : 0;
 		left = glide;
-		if (first) {
-			compute(hz, gainDb, q);
-			System.arraycopy(next, 0, now, 0, now.length);
+		if (same) {
+			step(STEP);
 		} else {
-			step(reshaped ? glide : STEP);
+			reshape(first ? 0 : samples);
 		}
+	}
+
+	/** Takes the aimed shape at once, from rest, and lets what was there fade out over {@code samples}. */
+	private void reshape(int samples) {
+		System.arraycopy(now, 0, old, 0, now.length);
+		oldZ1 = z1;
+		oldZ2 = z2;
+		z1 = 0;
+		z2 = 0;
+		fade = samples;
+		fadeLeft = samples;
+		stepLeft = 0;
+		compute(hz, gainDb, q);
+		System.arraycopy(next, 0, now, 0, now.length);
 	}
 
 	private void from(double hz, double gainDb, double q) {
@@ -154,7 +174,7 @@ public final class Biquad {
 	 * @return true at 0 dB, once it has glided there and rings no more
 	 */
 	public boolean idle() {
-		boolean gliding = left > 0 || stepLeft > 0;
+		boolean gliding = left > 0 || stepLeft > 0 || fadeLeft > 0;
 		return shape != Shape.LOW_CUT && gainDb == 0 && !gliding && Math.abs(z1) + Math.abs(z2) < SILENT;
 	}
 
@@ -171,7 +191,16 @@ public final class Biquad {
 		double y = now[0] * sample + z1;
 		z1 = now[1] * sample - now[A1] * y + z2;
 		z2 = now[2] * sample - now[A2] * y;
-		return y;
+		return fadeLeft > 0 ? faded(sample, y) : y;
+	}
+
+	private double faded(double sample, double y) {
+		double was = old[0] * sample + oldZ1;
+		oldZ1 = old[1] * sample - old[A1] * was + oldZ2;
+		oldZ2 = old[2] * sample - old[A2] * was;
+		double share = (double) fadeLeft / fade;
+		fadeLeft--;
+		return y + (was - y) * share;
 	}
 
 	private void glide() {

@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.acoustics.Biquad.Shape;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class BiquadTest {
 	private static final int RATE = 48_000;
@@ -88,5 +89,23 @@ class BiquadTest {
 		largestStep(filter, BLOCK);
 		largestStep(filter, 2 * BLOCK);
 		assertTrue(filter.idle());
+	}
+
+	/** A band of 15 dB that changes its shape and its frequency at once, under a unit sine. */
+	@ParameterizedTest
+	@ValueSource(doubles = {20, 100, 400, 1_000, 2_000, 5_000, 12_000})
+	void aNewShapeElsewhereDoesNotBurst(double tone) {
+		for (double q : new double[] {0.7, 10}) {
+			Biquad filter = aimed(Shape.BELL, 8_000, 15, q);
+			double peak = 0;
+			for (int i = -BLOCK; i < 3 * BLOCK; i++) {
+				if (i == 0) {
+					filter.aim(Shape.LOW_SHELF, 20, 15, 0.7, BLOCK);
+				}
+				peak = Math.max(peak, Math.abs(filter.next(Math.sin(2 * Math.PI * tone * i / RATE))));
+			}
+			double loudest = 1.2 * Decibels.toAmplitude(15);
+			assertTrue(peak <= loudest, peak + " at Q " + q);
+		}
 	}
 }

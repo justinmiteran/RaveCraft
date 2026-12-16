@@ -113,6 +113,12 @@ public final class MixerMeters implements TableMix.Taps {
 				held.fall(decay);
 			}
 		});
+		gauges.values().forEach(ref -> {
+			VoieGauge held = ref.get();
+			if (held != null) {
+				held.age();
+			}
+		});
 	}
 
 	private static <T> @Nullable T held(Map<Key, WeakReference<T>> from, Key key) {

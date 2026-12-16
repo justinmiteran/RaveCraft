@@ -32,6 +32,8 @@ public class DigitalScreen extends TableScreen {
 	private Layer layer = Layer.VOIES;
 	private VoiePage page = VoiePage.INPUT;
 	private int selected;
+	/** The chosen voie's block: its index moves when a block joins the table on its left. */
+	private @Nullable BlockPos chosen;
 	private @Nullable DigitalPage panel;
 
 	/** What the left buttons at the bottom choose. */
@@ -67,8 +69,13 @@ public class DigitalScreen extends TableScreen {
 
 	@Override
 	Frame place() {
-		selected = Math.min(selected, table().voies() - 1);
+		choose(table().voieAt(chosen, selected));
 		return new Frame(Math.max(0, (width - WINDOW_W) / 2), Math.max(0, (height - WINDOW_H) / 2), WINDOW_W, WINDOW_H);
+	}
+
+	private void choose(int voie) {
+		selected = voie;
+		chosen = table().voieBlock(voie);
 	}
 
 	/** The strips of the layer: the effects keep the voies under them. */
@@ -143,7 +150,7 @@ public class DigitalScreen extends TableScreen {
 		if (!popupOpen() && table() != null && layer != Layer.BUS) {
 			int voie = voieAt(event.x(), event.y());
 			if (voie != selected) {
-				selected = voie;
+				choose(voie);
 				rebuildWidgets();
 			}
 		}

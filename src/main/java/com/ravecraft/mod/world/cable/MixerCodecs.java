@@ -28,7 +28,8 @@ public final class MixerCodecs {
 			Codec.INT.listOf().optionalFieldOf("sends", VOIE0.sends()).forGetter(VoieSettings::sends),
 			Codec.BOOL.optionalFieldOf("mute", VOIE0.mute()).forGetter(VoieSettings::mute),
 			Codec.INT.optionalFieldOf("fader", VOIE0.faderDb()).forGetter(VoieSettings::faderDb),
-			Codec.INT.optionalFieldOf("rev", VOIE0.revDb()).forGetter(VoieSettings::revDb))
+			Codec.INT.optionalFieldOf("rev", VOIE0.revDb()).forGetter(VoieSettings::revDb),
+			ProcessingCodecs.CODEC.optionalFieldOf("processing", VOIE0.processing()).forGetter(VoieSettings::processing))
 			.apply(i, VoieSettings::new));
 
 	private static final Codec<AuxSettings> AUX = RecordCodecBuilder.create(i -> i.group(
@@ -65,6 +66,7 @@ public final class MixerCodecs {
 			ByteBufCodecs.BOOL, VoieSettings::mute,
 			ByteBufCodecs.VAR_INT, VoieSettings::faderDb,
 			ByteBufCodecs.VAR_INT, VoieSettings::revDb,
+			ProcessingCodecs.STREAM_CODEC, VoieSettings::processing,
 			VoieSettings::new);
 
 	private static final StreamCodec<ByteBuf, MasterSettings> MASTER_STREAM = StreamCodec.composite(

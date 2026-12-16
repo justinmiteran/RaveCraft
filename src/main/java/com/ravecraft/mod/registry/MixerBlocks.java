@@ -11,6 +11,8 @@ import net.minecraft.world.level.block.Block;
 public final class MixerBlocks {
 	public static final Block ANALOG = BlockRegistrar.register("analog_mixer", p -> new MixerBlock(p, MixerModel.ANALOG),
 			ModBlockProperties.speaker(), BlockItem::new, new Item.Properties());
+	public static final Block DIGITAL = BlockRegistrar.register("digital_mixer", p -> new MixerBlock(p, MixerModel.DIGITAL),
+			ModBlockProperties.speaker(), BlockItem::new, new Item.Properties());
 
 	private MixerBlocks() {
 	}
@@ -21,7 +23,7 @@ public final class MixerBlocks {
 	 * @return the blocks
 	 */
 	public static List<Block> all() {
-		return List.of(ANALOG);
+		return List.of(ANALOG, DIGITAL);
 	}
 
 	/** Forces class loading, hence registration. */

@@ -41,7 +41,7 @@ public class MixerBlock extends StandingSpeakerBlock {
 	 * @param model which mixer it is
 	 */
 	public MixerBlock(BlockBehaviour.Properties properties, MixerModel model) {
-		super(properties, Block.box(0, 0, 0, 16, 9, 16));
+		super(properties, Block.box(0, 0, 0, 16, model.height(), 16));
 		this.model = model;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(MASTER, true)
 				.setValue(WATERLOGGED, false));

@@ -363,6 +363,7 @@
   "screen.ravecraft.sockets.channel_name.right": "right",
   "screen.ravecraft.sockets.channel_name.mono": "mono",
   "block.ravecraft.analog_mixer": "Analog Mixer",
+  "block.ravecraft.digital_mixer": "Digital Mixer",
   "screen.ravecraft.sockets.peer.mixer": "Mixer",
   "screen.ravecraft.mixer.voie": "Voie %s",
   "screen.ravecraft.mixer.on": "on",

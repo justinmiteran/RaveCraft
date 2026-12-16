@@ -139,8 +139,10 @@ Règles de performance : aucun scan de blocs ou de chunks par tick. Les données
 3. Modèle et blockstate : dans `datagen/model`, une ligne dans `RaveCraftModelProvider` pour un bloc simple (`createTrivialCube`, `generateFlatItem`…), sinon dans la classe de sa famille (`SpeakerModels`, `LinkedSpeakerModels`…), avec les outils communs de `Models`, `ItemModels` et `FaceModels`. Pour une géométrie custom : Blockbench (`art/models`), export JSON dans `assets/<modid>/models/block/`.
 4. Loot (`RaveCraftBlockLootProvider`), tags d'outil et tags communs (`RaveCraftBlockTagProvider`, `RaveCraftItemTagProvider`), recette (`RaveCraftRecipeProvider`).
 5. Traductions dans `assets/<modid>/lang/en_us.json` **et** `fr_fr.json`.
-6. Un test : JUnit si la logique est dans `core`, GameTest si elle dépend du monde.
-7. `./gradlew build` (il régénère les JSON), puis vérifier en jeu.
+6. Onglet créatif : ajouter le bloc ou l'objet dans `ModCreativeTabs.displayItems`. Si le modèle 3D rend mal dans l'inventaire, lui donner une icône à plat.
+7. Bloc qui reçoit des câbles : enregistrer un `CableRenderer` pour son type de block entity dans `RaveCraftClient`, sinon certains câbles sont invisibles. Ses prises suivent la charte des prises (plus bas).
+8. Un test : JUnit si la logique est dans `core`, GameTest si elle dépend du monde.
+9. `./gradlew build` (il régénère les JSON), puis vérifier en jeu.
 
 ## Assets : textures et modèles
 
@@ -169,7 +171,24 @@ Conventions :
 - Blockstates, modèles et `assets/<modid>/items/*.json` sont **générés** par le datagen.
 - Référence de style : textures vanilla dans `~/.gradle/caches/fabric-loom/26.3/minecraft-client.jar` (`assets/minecraft/textures/block/` et `item/`). Lecture locale uniquement : **ne jamais copier de texture Mojang dans le mod** (sauf exceptions listées dans `LICENSE-ASSETS.md`). Seules exceptions à ce jour : le fond deepslate des `deepslate_neodymium_ore_*` et le lingot de néodyme, recoloration du lingot de fer, tous deux lus dans le jar par `tools/textures/materials.py`.
 - **Toujours partir d'exemples vanilla** : avant de dessiner une texture, extraire les textures vanilla les plus proches, les mesurer (nombre de tons, couleurs du bord, grain), les afficher à côté des propositions et suivre leur direction artistique. Objets : **pas de contour noir**, le bord prend les tons les plus sombres de la matière (plus sombre en bas à droite, plus clair en haut à gauche), 6 à 8 tons proches, lumière en haut à gauche, du grain plutôt que des aplats. Une forme validée se retexture, elle ne se redessine pas.
-- Vérifier visuellement chaque modèle et chaque texture (rendu `blockbench` ou `runClient`) avant de le considérer fini.
+- Vérifier visuellement chaque modèle et chaque texture (rendu `blockbench` ou `runClient`) avant de le considérer fini. Regarder un modèle de face, **de dos, de côté et avec deux blocs collés**, pour repérer les trous et les écarts.
+- **Un écran affiche de vraies valeurs** (niveaux, vumètres, branchements), jamais une animation inventée. Sans signal, l'indicateur reste immobile.
+
+Charte des prises, la même partout où un câble se branche (lecteur, amplis, consoles) :
+
+| Repère | Sens |
+|---|---|
+| Point orange au-dessus | Gauche, ou canal A |
+| Point bleu au-dessus | Droite, ou canal B |
+| Point gris au-dessus | Canal d'ampli inutilisé (parallèle, bridgé) |
+| Pas de point | Signal sans côté : Aux, lecteur en mono |
+| Trait dessous | Sortie ; sans trait, c'est une entrée |
+| Couleur du trait | Cuivre : sortie principale (lecteur, ampli, Master) ; vert : Aux ; turquoise : Matrice |
+
+- Les prises sont posées à nu sur le bloc, sans plaque. Les deux prises d'une paire stéréo de console se touchent.
+- Exception : les enceintes gardent leur plaque acier et une ligne de cuivre **entre** leurs deux prises, car on branche sur l'une ou l'autre.
+- La popup « Prises » a une base commune pour tous les appareils, montre les prises vues de derrière, placées comme sur le bloc, et garde ses plaques : acier pour les entrées, bord de la couleur du trait pour les sorties.
+- Un nouveau type de sortie prend une nouvelle couleur de trait, ajoutée à ce tableau, sur le bloc comme dans la popup.
 
 ## Façon de travailler
 

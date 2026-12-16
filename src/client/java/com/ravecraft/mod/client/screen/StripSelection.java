@@ -79,7 +79,7 @@ final class StripSelection {
 
 	/** How many strips the layer has, the Master aside. */
 	int strips(MixerTable table) {
-		return bank() == Layer.BUS ? table.auxes() : table.voies();
+		return bank() == Layer.BUS ? table.auxes() + table.matrices() : table.voies();
 	}
 
 	/** The layer's strip at a place. */

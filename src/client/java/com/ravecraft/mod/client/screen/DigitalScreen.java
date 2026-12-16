@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A digital mixer table's screen. At the top, one treatment of the chosen strip, or the table's effects; at the bottom, the
- * strips of a layer, voies or Aux, and the Master. Pressing a strip chooses it.
+ * strips of a layer, voies or Aux and Matrices, and the Master. Pressing a strip chooses it.
  */
 public class DigitalScreen extends TableScreen {
 	private static final int TITLE = 0xFFFFFFFF;
@@ -92,14 +92,15 @@ public class DigitalScreen extends TableScreen {
 		for (int i = 0; i < shown(); i++) {
 			addStrip(selection.at(table(), scroll() + i), strip(i));
 		}
-		BusStrip.addMaster(this::addRenderableWidget, table(), master());
+		addStrip(TableStrip.MASTER, master());
 	}
 
 	private void addStrip(TableStrip strip, Place at) {
-		if (strip.kind() == TableStrip.Kind.VOIE) {
-			BankStrip.add(this::addRenderableWidget, table(), pfl(), strip.index(), at);
-		} else {
-			BusStrip.addAux(this::addRenderableWidget, table(), strip.index(), at);
+		switch (strip.kind()) {
+			case VOIE -> BankStrip.add(this::addRenderableWidget, table(), pfl(), strip.index(), at);
+			case AUX -> BusStrip.addAux(this::addRenderableWidget, table(), strip.index(), at);
+			case MATRIX -> BusStrip.addMatrix(this::addRenderableWidget, table(), strip.index(), at);
+			case MASTER -> BusStrip.addMaster(this::addRenderableWidget, table(), at);
 		}
 	}
 
@@ -180,26 +181,24 @@ public class DigitalScreen extends TableScreen {
 		for (int i = 0; i < shown(); i++) {
 			drawStrip(graphics, selection.at(table(), scroll() + i), strip(i));
 		}
-		BusStrip.masterPanel(graphics, master());
-		BusStrip.master(graphics, font, table(), meters(), master());
-		frame(graphics, TableStrip.MASTER, master(), MASTER_W);
+		drawStrip(graphics, TableStrip.MASTER, master());
 		HorizontalBar.draw(graphics, frame().x() + BANK_X, frame().y() + DigitalLayout.BAR_Y, DigitalLayout.BANK_W,
 				new HorizontalBar.Columns(strips(), shown(), scroll()));
 	}
 
+	/** Draws a strip, framed when it is the one whose page shows. */
 	private void drawStrip(GuiGraphicsExtractor graphics, TableStrip strip, Place at) {
-		if (strip.kind() == TableStrip.Kind.VOIE) {
-			BankStrip.draw(graphics, font, table(), meters(), strip.index(), at);
-		} else {
-			BusStrip.aux(graphics, font, table(), meters(), strip.index(), at);
+		switch (strip.kind()) {
+			case VOIE -> BankStrip.draw(graphics, font, table(), meters(), strip.index(), at);
+			case AUX -> BusStrip.aux(graphics, font, table(), meters(), strip.index(), at);
+			case MATRIX -> BusStrip.matrix(graphics, font, table(), meters(), strip.index(), at);
+			case MASTER -> {
+				BusStrip.masterPanel(graphics, at);
+				BusStrip.master(graphics, font, table(), meters(), at);
+			}
 		}
-		frame(graphics, strip, at, STRIP_W);
-	}
-
-	/** Frames a strip when it is the one whose page shows. */
-	private void frame(GuiGraphicsExtractor graphics, TableStrip strip, Place at, int w) {
 		if (!selection.effects() && strip.equals(selection.strip())) {
-			BankStrip.frame(graphics, at, w);
+			BankStrip.frame(graphics, at, strip.equals(TableStrip.MASTER) ? MASTER_W : STRIP_W);
 		}
 	}
 

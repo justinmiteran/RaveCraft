@@ -30,7 +30,7 @@ final class VoieStrip {
 	static final int TURQUOISE = 0xFF46BEBE;
 	static final int VIOLET = 0xFFA064DC;
 	private static final int AMBER = 0xFFE6B43C;
-	private static final int STEEL = 0xFFAFAFB6;
+	static final int STEEL = 0xFFAFAFB6;
 	private static final int RED = 0xFFC83C30;
 	private static final int RULE = 0xFF46464C;
 	private static final int TEXT = 0xFFFFFFFF;

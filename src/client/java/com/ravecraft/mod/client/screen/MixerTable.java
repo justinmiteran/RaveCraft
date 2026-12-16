@@ -7,6 +7,7 @@ import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieSettings;
@@ -21,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The table a mixer block belongs to, as the client sees it: its blocks left to right seen from the front, and the
- * settings of each, which the screen edits. Voies and Aux are numbered across the table, left to right.
+ * settings of each, which the screen edits. Voies, Aux and Matrices are numbered across the table, left to right.
  * Changes go to the server a few times a second with their block's whole settings, within the server's packet budget;
  * a block left alone for a second takes back what the server holds, so another player's changes show.
  */
@@ -84,6 +85,11 @@ final class MixerTable {
 		return blocks.size() * model.auxes();
 	}
 
+	/** The Matrices of the whole table. */
+	int matrices() {
+		return blocks.size() * model.matrices();
+	}
+
 	/** The block of a voie of the table. */
 	BlockPos voieBlock(int voie) {
 		return blocks.get(voie / model.voies());
@@ -99,9 +105,9 @@ final class MixerTable {
 		};
 	}
 
-	/** The block of a strip. */
+	/** The block of a strip; the Master's is the last one. */
 	BlockPos block(TableStrip strip) {
-		return strip.kind() == TableStrip.Kind.MASTER ? masterBlock()
+		return strip.kind() == TableStrip.Kind.MASTER ? blocks.getLast()
 				: blocks.get(strip.index() / perBlock(strip.kind()));
 	}
 
@@ -135,17 +141,16 @@ final class MixerTable {
 		return new PflEntries.Voie(new DevicePos(block.getX(), block.getY(), block.getZ()), voieSlot(voie));
 	}
 
-	/** The Master block: the last one. */
-	BlockPos masterBlock() {
-		return blocks.getLast();
-	}
-
 	VoieSettings voie(int voie) {
 		return settings[voie / model.voies()].voies().get(voieSlot(voie));
 	}
 
 	AuxSettings aux(int aux) {
 		return settings[aux / model.auxes()].auxes().get(aux % model.auxes());
+	}
+
+	MatrixSettings matrix(int matrix) {
+		return settings[matrix / model.matrices()].matrices().get(matrix % model.matrices());
 	}
 
 	MasterSettings master() {
@@ -160,6 +165,11 @@ final class MixerTable {
 	void setAux(int aux, AuxSettings value) {
 		int block = aux / model.auxes();
 		send(block, settings[block].withAux(aux % model.auxes(), value));
+	}
+
+	void setMatrix(int matrix, MatrixSettings value) {
+		int block = matrix / model.matrices();
+		send(block, settings[block].withMatrix(matrix % model.matrices(), value));
 	}
 
 	void setMaster(MasterSettings value) {

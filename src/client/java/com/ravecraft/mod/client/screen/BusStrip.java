@@ -35,6 +35,7 @@ final class BusStrip {
 	private static final int REV_HEAD_Y = 3;
 	private static final int NOTCH_Y = 14;
 	private static final int NOTCH_X = 6;
+	static final int NOTCH_W = MASTER_W - 2 * NOTCH_X;
 	private static final int TYPE_Y = 25;
 	private static final int RETURN_Y = 36;
 	private static final MixerKnob.Role RETURN = new MixerKnob.Role(VoieStrip.VIOLET, AmpFader.Scale.DB);
@@ -92,7 +93,7 @@ final class BusStrip {
 	static MixerNotch reverbType(MixerTable table, int x, int y) {
 		MixerNotch.Look reverb = new MixerNotch.Look(ReverbType.values().length, VoieStrip.VIOLET,
 				step -> MixerText.tip("reverb", new Object[] {reverbName(ReverbType.byIndex(step))}));
-		return new MixerNotch(x, y, MASTER_W - 2 * NOTCH_X, reverb, table.master().reverb().ordinal(),
+		return new MixerNotch(x, y, NOTCH_W, reverb, table.master().reverb().ordinal(),
 				step -> table.setMaster(table.master().withReverb(ReverbType.byIndex(step))));
 	}
 

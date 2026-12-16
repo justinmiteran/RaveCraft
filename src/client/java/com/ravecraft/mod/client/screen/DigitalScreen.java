@@ -20,6 +20,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A digital mixer table's screen. At the top, one treatment of the chosen voie, or the table's effects; at the bottom, the
@@ -29,8 +30,9 @@ public class DigitalScreen extends TableScreen {
 	private static final int TITLE = 0xFFFFFFFF;
 
 	private Layer layer = Layer.VOIES;
-	private Page page = Page.INPUT;
+	private VoiePage page = VoiePage.INPUT;
 	private int selected;
+	private @Nullable DigitalPage panel;
 
 	/** What the left buttons at the bottom choose. */
 	private enum Layer {
@@ -38,15 +40,6 @@ public class DigitalScreen extends TableScreen {
 
 		Component text() {
 			return MixerText.text("layer." + name().toLowerCase(Locale.ROOT));
-		}
-	}
-
-	/** The treatments of a voie. */
-	private enum Page {
-		INPUT, GATE, COMP, EQ, SENDS;
-
-		Component text() {
-			return MixerText.text("page." + name().toLowerCase(Locale.ROOT));
 		}
 	}
 
@@ -103,6 +96,8 @@ public class DigitalScreen extends TableScreen {
 	@Override
 	void addControls() {
 		addTabs();
+		panel = layer == Layer.EFFECTS ? new EffectsPage(table()) : page.of(table(), meters(), selected);
+		panel.add(this::addRenderableWidget, frame().x() + PAGE_X, frame().y() + PAGE_Y);
 		for (int i = 0; i < shown(); i++) {
 			if (layer == Layer.BUS) {
 				BusStrip.addAux(this::addRenderableWidget, table(), scroll() + i, strip(i));
@@ -116,7 +111,7 @@ public class DigitalScreen extends TableScreen {
 	/** Adds the buttons on the left: the pages, unless the effects show, then the layers. */
 	private void addTabs() {
 		if (layer != Layer.EFFECTS) {
-			for (Page each : Page.values()) {
+			for (VoiePage each : VoiePage.values()) {
 				int y = PAGE_Y + each.ordinal() * DigitalLayout.PAGE_TAB_PITCH;
 				tab(each.text(), y, each == page, () -> page = each);
 			}
@@ -177,6 +172,7 @@ public class DigitalScreen extends TableScreen {
 		if (layer != Layer.EFFECTS) {
 			pageTitle(graphics);
 		}
+		panel.draw(graphics, font, frame().x() + PAGE_X, frame().y() + PAGE_Y);
 		for (int i = 0; i < shown(); i++) {
 			drawStrip(graphics, scroll() + i, strip(i));
 		}

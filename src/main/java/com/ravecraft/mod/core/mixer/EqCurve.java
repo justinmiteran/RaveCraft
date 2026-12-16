@@ -54,6 +54,26 @@ public final class EqCurve {
 	}
 
 	/**
+	 * The frequency at a place across the curve, where each octave is as wide as the others.
+	 *
+	 * @param place from 0, 20 Hz, to 1, 20 kHz
+	 * @return the frequency, in hertz
+	 */
+	public static double hz(double place) {
+		return EqBand.MIN_HZ * Math.pow((double) EqBand.MAX_HZ / EqBand.MIN_HZ, place);
+	}
+
+	/**
+	 * Where a frequency is across the curve: the inverse of {@link #hz}.
+	 *
+	 * @param hz the frequency, in hertz
+	 * @return its place, from 0 to 1
+	 */
+	public static double place(double hz) {
+		return Math.log(hz / EqBand.MIN_HZ) / Math.log((double) EqBand.MAX_HZ / EqBand.MIN_HZ);
+	}
+
+	/**
 	 * The gain of a frequency, the low cut included when it is on.
 	 *
 	 * @param hz the frequency, in hertz

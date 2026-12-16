@@ -81,7 +81,7 @@ final class VoieStrip {
 		MixerLayout layout = view.layout();
 		VoieSettings now = table.voie(voie);
 		int n = voie + 1;
-		sink.accept(knob(table, voie, GAIN, now.gainDb(), x + KNOB_X, y + MixerLayout.GAIN));
+		sink.accept(gain(table, voie, x + KNOB_X, y + MixerLayout.GAIN));
 		MixerToggle.Look lowCut = new MixerToggle.Look(Component.literal("80 Hz"), Component.literal("80 Hz"), COPPER,
 				on -> MixerText.tip("low_cut", new Object[] {MixerText.onOff(on)}, n));
 		sink.accept(new MixerToggle(x + 2, y + MixerLayout.LOW_CUT, STRIP_W - 4, lowCut, now.lowCut(),
@@ -94,8 +94,8 @@ final class VoieStrip {
 			sink.accept(send(table, voie, aux, x + SEND_X + aux % 2 * SEND_PITCH,
 					y + layout.aux() + aux / 2 * MixerLayout.KNOB_PITCH));
 		}
-		sink.accept(knob(table, voie, REV, now.revDb(), x + KNOB_X, y + layout.fx()));
-		sink.accept(knob(table, voie, BALANCE, now.balance(), x + KNOB_X, y + layout.balance()));
+		sink.accept(rev(table, voie, x + KNOB_X, y + layout.fx()));
+		sink.accept(balance(table, voie, x + KNOB_X, y + layout.balance()));
 		buttons(sink, table, voie, x, y + layout.mute(), view.pfl());
 		sink.accept(fader(table, voie, new Place(x, y + layout.fader(), layout.faderH())));
 	}
@@ -122,6 +122,21 @@ final class VoieStrip {
 				on -> pfl.toggle(table.pflVoie(voie))));
 	}
 
+	/** A voie's input gain. */
+	static MixerKnob gain(MixerTable table, int voie, int x, int y) {
+		return knob(table, voie, GAIN, table.voie(voie).gainDb(), x, y);
+	}
+
+	/** A voie's balance. */
+	static MixerKnob balance(MixerTable table, int voie, int x, int y) {
+		return knob(table, voie, BALANCE, table.voie(voie).balance(), x, y);
+	}
+
+	/** A voie's send to the reverb. */
+	static MixerKnob rev(MixerTable table, int voie, int x, int y) {
+		return knob(table, voie, REV, table.voie(voie).revDb(), x, y);
+	}
+
 	private static MixerKnob knob(MixerTable table, int voie, Control control, int value, int x, int y) {
 		int n = voie + 1;
 		return new MixerKnob(x, y, control.role(), value,
@@ -129,7 +144,8 @@ final class VoieStrip {
 				v -> table.setVoie(voie, control.with().apply(table.voie(voie), v)));
 	}
 
-	private static MixerKnob send(MixerTable table, int voie, int aux, int x, int y) {
+	/** A voie's send to an Aux. */
+	static MixerKnob send(MixerTable table, int voie, int aux, int x, int y) {
 		return new MixerKnob(x, y, SEND, table.voie(voie).sends().get(aux),
 				db -> MixerText.tip("send", new Object[] {aux + 1, MixerText.db(db)}, voie + 1, aux + 1),
 				db -> table.setVoie(voie, table.voie(voie).withSend(aux, db)));

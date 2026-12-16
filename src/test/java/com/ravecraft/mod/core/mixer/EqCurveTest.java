@@ -35,4 +35,12 @@ class EqCurveTest {
 		assertTrue(curve.strongest(200, 2_000) < -10);
 		assertEquals(-12, curve.db(400), 0.1);
 	}
+
+	@Test
+	void aFrequencyHasItsPlaceAcrossTheCurve() {
+		assertEquals(20, EqCurve.hz(0), 1e-6);
+		assertEquals(20_000, EqCurve.hz(1), 1e-6);
+		assertEquals(0.5, EqCurve.place(EqCurve.hz(0.5)), 1e-9);
+		assertEquals(1 / 3.0, EqCurve.place(200), 1e-9);
+	}
 }

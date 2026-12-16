@@ -100,7 +100,7 @@ class EffectRackTest {
 	void unreadReturnsKeepTheLast() {
 		play(rack, List.of(ECHO), 0, sine());
 		assertTrue(Peaks.of(play(rack, null, 0, null)) > 0.1);
-		assertEquals(1, rack.size());
+		assertEquals(1, rack.playing().size());
 	}
 
 	@Test
@@ -110,7 +110,7 @@ class EffectRackTest {
 		for (int block = 0; block < 50; block++) {
 			play(rack, room, 0, null);
 		}
-		assertEquals(1, rack.size());
+		assertEquals(1, rack.playing().size());
 		EffectRack fresh = new EffectRack(RATE, N, false);
 		float[] in = sine();
 		for (int block = 0; block < 3; block++) {

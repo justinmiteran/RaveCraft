@@ -1,16 +1,20 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import static com.ravecraft.mod.core.audio.mix.MixFeeds.T1;
+import static com.ravecraft.mod.core.audio.mix.MixFeeds.T2;
 import static com.ravecraft.mod.core.audio.mix.MixFeeds.aux;
 import static com.ravecraft.mod.core.audio.mix.MixFeeds.feed;
 import static com.ravecraft.mod.core.audio.mix.MixFeeds.master;
 import static com.ravecraft.mod.core.audio.mix.MixFeeds.matrix;
 import static com.ravecraft.mod.core.audio.mix.MixRig.N;
 import static com.ravecraft.mod.core.audio.mix.MixRig.ROOM;
+import static com.ravecraft.mod.core.mixer.DbStep.OFF;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.AuxSettings;
@@ -22,6 +26,7 @@ import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** The effects of a table: a delay of two blocks, so that what two blocks send comes back alone in the next two. */
@@ -125,5 +130,64 @@ class TableEffectsTest {
 		assertEquals(IN, next(IN), 1e-5);
 		next(IN);
 		assertEquals(0, next(IN), 1e-5);
+	}
+
+	/** The table as the blocks given, left to right, each with a delay, longer in T2 so that no two errors cancel, and what voie 1 sends to each effect. */
+	private void table(List<DevicePos> blocks, EffectSettings delay, Integer... sends) {
+		Hop hop = master(T1, 0);
+		rig.settings.put(hop, new HopSettings(FLAT, AuxSettings.DEFAULT, MasterSettings.DEFAULT, List.of(sends)));
+		rig.returns.put(BusKey.of(hop), blocks.stream().flatMap(at -> Stream.of(
+				new EffectReturn(at, 0, EffectSettings.fresh(0), 0), new EffectReturn(at, 1, at.equals(T2) ? delay.withTime(delay.timeMs() * 3 / 2) : delay, 0))).toList());
+	}
+
+	/** Plays some blocks of a constant: the widest step between two samples next to each other, and the last sample. */
+	private float[] steady(int blocks) {
+		float widest = 0;
+		float last = Float.NaN;
+		for (int i = 0; i < blocks; i++) {
+			rig.constant.put(1, IN);
+			rig.feedStreams(1);
+			for (float sample : rig.play(block++)) {
+				widest = Float.isNaN(last) ? widest : Math.max(widest, Math.abs(sample - last));
+				last = sample;
+			}
+		}
+		return new float[] {widest, last};
+	}
+
+	private void wired() {
+		rig.mix.wire(Map.of(ROOM, List.of(feed(1, master(T1, 0)))));
+	}
+
+	@Test
+	void aSendFollowsItsEffectWhenTheTableChangesOnItsLeft() {
+		table(List.of(T1), DELAY, OFF, 0);
+		wired();
+		steady(MixRig.BLOCKS);
+		table(List.of(T2, T1), DELAY, OFF, OFF, OFF, 0);
+		assertArrayEquals(new float[] {0, 2 * IN}, steady(MixRig.BLOCKS), 1e-5f, "a block on the left");
+		table(List.of(T1), DELAY, OFF, 0);
+		assertArrayEquals(new float[] {0, 2 * IN}, steady(MixRig.BLOCKS), 1e-5f, "that block broken");
+	}
+
+	@Test
+	void aNewBlockGetsNothingOfAnOldSend() {
+		table(List.of(T2, T1), DELAY, OFF, OFF, OFF, 0);
+		wired();
+		steady(MixRig.BLOCKS);
+		table(List.of(T1), DELAY, OFF, OFF);
+		steady(MixRig.BLOCKS);
+		table(List.of(T2, T1), DELAY, OFF, OFF, OFF, OFF);
+		assertArrayEquals(new float[] {0, IN}, steady(MixRig.BLOCKS), 1e-5f);
+	}
+
+	@Test
+	void anEffectWhoseBlockBreaksFadesWithoutAClick() {
+		EffectSettings shortest = DELAY.withTime(EffectSettings.MIN_TIME);
+		table(List.of(T2, T1), shortest, OFF, 0, OFF, OFF);
+		wired();
+		steady(MixRig.BLOCKS);
+		table(List.of(T1), shortest, OFF, OFF);
+		assertArrayEquals(new float[] {0, IN}, steady(MixRig.BLOCKS), 1e-3f);
 	}
 }

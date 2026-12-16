@@ -57,14 +57,9 @@ final class EffectRack {
 		return one.slot() == other.slot() && one.block().equals(other.block());
 	}
 
-	/** How many effects it plays. */
-	int size() {
-		return playing.size();
-	}
-
-	/** How much of an effect the output plays, a {@link com.ravecraft.mod.core.mixer.DbStep}. */
-	int returnDb(int effect) {
-		return playing.get(effect).plays().returnDb();
+	/** The effects it plays, in order: another list once they change. What is sent to one counts until {@link #addTo}. */
+	List<EffectRender> playing() {
+		return playing;
 	}
 
 	/** Where what is sent to an effect is added, before {@link #addTo}. */

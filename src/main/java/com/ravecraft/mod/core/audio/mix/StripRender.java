@@ -4,7 +4,8 @@ import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.PeakHold;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,8 +17,9 @@ final class StripRender {
 	private final SignalRender from;
 	private final HopChain chain;
 	private final GainRamp dry = new GainRamp();
-	/** Its send to each effect of the table. */
-	private GainRamp[] sent = {};
+	/** The effects it sends to, and its send to each: a send belongs to its effect, whose number may change. */
+	private List<EffectRender> fed = List.of();
+	private List<GainRamp> sent = List.of();
 	private final PeakHold tap;
 	private final float[] samples;
 	/** The settings last read, kept while its block is unloaded. */
@@ -85,20 +87,39 @@ final class StripRender {
 	}
 
 	/** Sends the block to every effect that gets some of it. */
-	// shortcut: when the table grows, its effects change number a tick before or after the sends do, so a send may
-	// feed its neighbour for that tick; number both in one packet if it is ever heard
+	// shortcut: the effects and the sends of a table that changes are read from two maps, so a send may feed its
+	// neighbour for one block, without a click; publish both together if it is ever heard
 	private void send(EffectRack effects) {
-		int known = sent.length;
-		if (known < effects.size()) {
-			sent = Arrays.copyOf(sent, effects.size());
-			Arrays.setAll(sent, i -> i < known ? sent[i] : new GainRamp());
+		if (fed != effects.playing()) {
+			follow(effects.playing());
 		}
-		for (int i = 0; i < effects.size(); i++) {
-			double gain = leaving ? 0 : HopGain.effect(settings, hop, i, effects.returnDb(i));
-			if (gain > 0 || sent[i].value() > 0) {
-				sent[i].addTo(samples, effects.send(i), samples.length, gain);
+		for (int i = 0; i < fed.size(); i++) {
+			EffectRender effect = fed.get(i);
+			double gain = leaving ? 0 : HopGain.effect(settings, hop, i, effect.plays().returnDb());
+			send(effect, sent.get(i), gain);
+		}
+	}
+
+	private void send(EffectRender effect, GainRamp ramp, double gain) {
+		if (gain > 0 || ramp.value() > 0) {
+			ramp.addTo(samples, effect.send(), samples.length, gain);
+		}
+	}
+
+	/** Takes other effects: the send to one already there moves with it, the others fade out over this block. */
+	private void follow(List<EffectRender> next) {
+		List<GainRamp> ramps = new ArrayList<>();
+		for (EffectRender effect : next) {
+			int at = fed.indexOf(effect);
+			ramps.add(at < 0 ? new GainRamp() : sent.get(at));
+		}
+		for (int i = 0; i < fed.size(); i++) {
+			if (!next.contains(fed.get(i))) {
+				send(fed.get(i), sent.get(i), 0);
 			}
 		}
+		fed = next;
+		sent = ramps;
 	}
 
 	/** The treatments of the output it leaves by, as last read. */

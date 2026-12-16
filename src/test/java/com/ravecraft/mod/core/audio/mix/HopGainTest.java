@@ -82,37 +82,51 @@ class HopGainTest {
 		assertEquals(HopGain.fader(voie), HopGain.fader(voie.withBalance(-VoieSettings.MAX_BALANCE)), 1e-9);
 	}
 
+	/** The gain of an analog table's reverb. */
+	private static double reverb(VoieSettings voie, Hop hop, MasterSettings master) {
+		return HopGain.effect(new HopSettings(voie, PRE, master), hop, 0, master.returnDb());
+	}
+
 	private static final VoieSettings REV = VoieSettings.DEFAULT.withRev(0);
 
 	@Test
 	void reverbIsSilentWithSendOff() {
-		assertEquals(0, HopGain.reverb(VoieSettings.DEFAULT, hop(0, false, HopOut.MASTER_L), MasterSettings.DEFAULT));
+		assertEquals(0, reverb(VoieSettings.DEFAULT, hop(0, false, HopOut.MASTER_L), MasterSettings.DEFAULT));
 	}
 
 	@Test
 	void reverbIgnoresTheBalance() {
 		VoieSettings left = REV.withBalance(-VoieSettings.MAX_BALANCE);
-		assertEquals(HopGain.reverb(REV, hop(1, false, HopOut.MASTER_R), MasterSettings.DEFAULT),
-				HopGain.reverb(left, hop(1, false, HopOut.MASTER_R), MasterSettings.DEFAULT), 1e-9);
+		assertEquals(reverb(REV, hop(1, false, HopOut.MASTER_R), MasterSettings.DEFAULT),
+				reverb(left, hop(1, false, HopOut.MASTER_R), MasterSettings.DEFAULT), 1e-9);
 	}
 
 	@Test
 	void reverbIsSilentWhenMuted() {
-		assertEquals(0, HopGain.reverb(REV.withMute(true), hop(0, false, HopOut.MASTER_L), MasterSettings.DEFAULT));
+		assertEquals(0, reverb(REV.withMute(true), hop(0, false, HopOut.MASTER_L), MasterSettings.DEFAULT));
 	}
 
 	@Test
-	void auxHopsSendNoReverb() {
-		assertEquals(0, HopGain.reverb(REV, hop(0, false, HopOut.AUX), MasterSettings.DEFAULT));
+	void anEffectComesBackIntoAnAux() {
+		HopSettings with = new HopSettings(SENDING, AuxSettings.DEFAULT.withLevel(-3), MasterSettings.DEFAULT,
+				List.of(DbStep.OFF, -4));
+		Hop aux = hop(0, false, HopOut.AUX);
+		assertEquals(DbStep.amplitude(-12) / 2, HopGain.effect(with, aux, 1, -5), 1e-9);
+		assertEquals(DbStep.amplitude(-12), HopGain.effect(with, hop(0, true, HopOut.AUX), 1, -5), 1e-9);
+		assertEquals(0, HopGain.effect(with, aux, 1, DbStep.OFF));
+	}
+
+	@Test
+	void anEffectPastTheSendsIsSilent() {
+		HopSettings with = new HopSettings(REV, PRE, MasterSettings.DEFAULT);
+		assertEquals(0, HopGain.effect(with, hop(0, false, HopOut.MASTER_L), 1, 0));
 	}
 
 	@Test
 	void reverbFollowsFaderSendReturnAndMaster() {
 		VoieSettings voie = VoieSettings.DEFAULT.withFader(-6).withRev(-6);
-		assertEquals(DbStep.amplitude(-12), HopGain.reverb(voie, hop(0, false, HopOut.MASTER_L),
-				MasterSettings.DEFAULT), 1e-9);
-		assertEquals(DbStep.amplitude(-18), HopGain.reverb(voie, hop(0, false, HopOut.MASTER_L),
-				MasterSettings.DEFAULT.withReturn(-3).withLevel(-3)), 1e-9);
+		assertEquals(DbStep.amplitude(-12), reverb(voie, hop(0, false, HopOut.MASTER_L), MasterSettings.DEFAULT), 1e-9);
+		assertEquals(DbStep.amplitude(-18), reverb(voie, hop(0, false, HopOut.MASTER_L), MasterSettings.DEFAULT.withReturn(-3).withLevel(-3)), 1e-9);
 	}
 
 	@Test

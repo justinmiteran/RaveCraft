@@ -4,7 +4,7 @@ import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.PeakHold;
-import com.ravecraft.mod.core.mixer.ReverbType;
+import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,7 +16,8 @@ final class StripRender {
 	private final SignalRender from;
 	private final HopChain chain;
 	private final GainRamp dry = new GainRamp();
-	private final GainRamp sent = new GainRamp();
+	/** Its send to each effect of the table. */
+	private GainRamp[] sent = {};
 	private final PeakHold tap;
 	private final float[] samples;
 	/** The settings last read, kept while its block is unloaded. */
@@ -62,10 +63,10 @@ final class StripRender {
 	 * @param block the number of the block
 	 * @param input the streams and settings of this block
 	 * @param bus where its signal is added, after the fader
-	 * @param reverb where its reverb send is added; untouched by a crossing to an Aux
+	 * @param effects the effects of that bus, which it sends to
 	 * @return whether it plays on after this block
 	 */
-	boolean render(long block, TableMix.Input input, float[] bus, float[] reverb) {
+	boolean render(long block, TableMix.Input input, float[] bus, EffectRack effects) {
 		HopSettings read = input.settings(hop);
 		settings = read == null ? settings : read;
 		int count = samples.length;
@@ -79,20 +80,29 @@ final class StripRender {
 		tap.raise((float) (Peaks.of(samples) * HopGain.fader(settings.voie()) * input.unit()));
 		double gain = HopGain.of(settings.voie(), hop, settings.aux(), settings.master());
 		dry.addTo(samples, bus, count, leaving ? 0 : gain);
-		if (hop.out() != HopOut.AUX) {
-			double send = HopGain.reverb(settings.voie(), hop, settings.master());
-			sent.addTo(samples, reverb, count, leaving ? 0 : send);
-		}
+		send(effects);
 		return !leaving;
+	}
+
+	/** Sends the block to every effect that gets some of it. */
+	// shortcut: when the table grows, its effects change number a tick before or after the sends do, so a send may
+	// feed its neighbour for that tick; number both in one packet if it is ever heard
+	private void send(EffectRack effects) {
+		int known = sent.length;
+		if (known < effects.size()) {
+			sent = Arrays.copyOf(sent, effects.size());
+			Arrays.setAll(sent, i -> i < known ? sent[i] : new GainRamp());
+		}
+		for (int i = 0; i < effects.size(); i++) {
+			double gain = leaving ? 0 : HopGain.effect(settings, hop, i, effects.returnDb(i));
+			if (gain > 0 || sent[i].value() > 0) {
+				sent[i].addTo(samples, effects.send(i), samples.length, gain);
+			}
+		}
 	}
 
 	/** The treatments of the output it leaves by, as last read. */
 	OutputProcessing processing() {
 		return hop.out() == HopOut.AUX ? settings.aux().processing() : settings.master().processing();
-	}
-
-	/** The reverb its table is set to, as last read. */
-	ReverbType reverb() {
-		return settings.master().reverb();
 	}
 }

@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.audio.mix.EffectReturn;
 import com.ravecraft.mod.core.audio.mix.HopSettings;
 import com.ravecraft.mod.core.audio.mix.MixBus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
@@ -141,6 +142,11 @@ final class MixSessions implements TableMix.Input {
 	@Override
 	public @Nullable MatrixSettings matrix(BusKey key) {
 		return settings.matrix(key);
+	}
+
+	@Override
+	public @Nullable List<EffectReturn> effects(BusKey key) {
+		return null;
 	}
 
 	/** A session, its block being rendered and its level. */

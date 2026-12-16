@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The mixer tables some streams cross: the streams are summed at each table output, block by block, and every speaker
- * group takes the sum that reaches it. Wiring it again keeps the filters, the reverbs and the blocks of what did not
+ * group takes the sum that reaches it. Wiring it again keeps the filters, the effects and the blocks of what did not
  * change. Rendering never allocates. Not thread-safe: the audio thread wires it and renders it.
  *
  * @param <K> what names a speaker group
@@ -111,6 +111,14 @@ public final class TableMix<K> {
 		 * @return its settings, or null when they are not read now: the last ones stay
 		 */
 		@Nullable MatrixSettings matrix(BusKey key);
+
+		/**
+		 * The effects that the Master or an Aux plays.
+		 *
+		 * @param key the output
+		 * @return the effects of its table in order, or null when they are not read now: the last ones stay
+		 */
+		@Nullable List<EffectReturn> effects(BusKey key);
 	}
 
 	/**

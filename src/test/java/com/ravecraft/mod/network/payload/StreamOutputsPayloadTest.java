@@ -80,4 +80,17 @@ class StreamOutputsPayloadTest {
 				decoded.outputs().stream().mapToInt(output -> output.paths().size()).sum(), "capped in total");
 		assertEquals(40, decoded.outputs().size(), "every output kept");
 	}
+
+	@Test
+	void aMatrixHopKeepsItsTable() {
+		List<DevicePos> table = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			table.add(new DevicePos(i, 2, 3));
+		}
+		RoutedPath path = new RoutedPath(OutputChannel.LEFT, List.of(
+				new Hop(table.getFirst(), 1, 0, true, HopOut.MATRIX_R, table.get(3), 0, -1, table)));
+		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(new StreamOutputsNotice.Output(
+				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0, List.of(path))));
+		assertEquals(payload, roundTrip(payload));
+	}
 }

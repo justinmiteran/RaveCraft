@@ -5,7 +5,9 @@ import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
+import java.util.function.Function;
 
 /**
  * The gain of one crossing of a mixer table, after the voie's filters: mute, fader, balance and send, as a real analog
@@ -19,7 +21,7 @@ public final class HopGain {
 	}
 
 	/**
-	 * The linear gain of a hop.
+	 * The linear gain of a hop to the Master or to an Aux.
 	 *
 	 * @param voie the settings of the voie it enters
 	 * @param hop the hop
@@ -32,7 +34,32 @@ public final class HopGain {
 			case MASTER_L -> master(voie, 0, master);
 			case MASTER_R -> master(voie, 1, master);
 			case AUX -> aux(voie, hop, aux);
+			case MATRIX_L, MATRIX_R -> throw new IllegalArgumentException("a Matrix has the gains of its taps: " + hop);
 		};
+	}
+
+	/**
+	 * The linear gain of any hop, a Matrix's being the sum of the ways through the outputs it takes.
+	 *
+	 * @param hop the hop
+	 * @param settings what each crossing of {@link Hop#taps} reads from its table
+	 * @param matrix the settings of the Matrix it leaves by; ignored for another output
+	 * @return the amplitude, 0 when silent
+	 */
+	public static double through(Hop hop, Function<Hop, HopSettings> settings, MatrixSettings matrix) {
+		double gain = 0;
+		for (Hop tap : hop.taps()) {
+			HopSettings with = settings.apply(tap);
+			double taken = hop.out().isMatrix() ? source(matrix, tap.send()) : 1;
+			gain += taken * of(with.voie(), tap, with.aux(), with.master());
+		}
+		return gain;
+	}
+
+	/** How much of an output of its table a Matrix plays, its own level included; {@code aux} is -1 for the Master. */
+	static double source(MatrixSettings matrix, int aux) {
+		return DbStep.amplitude(matrix.levelDb())
+				* DbStep.amplitude(aux < 0 ? matrix.masterDb() : matrix.auxDb().get(aux));
 	}
 
 	/**

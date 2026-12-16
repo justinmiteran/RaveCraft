@@ -3,8 +3,10 @@ package com.ravecraft.mod.core.audio.mix;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
+import com.ravecraft.mod.core.audio.mix.MixSignal.Source;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Stream;
 import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.VoieGauge;
 import java.util.ArrayList;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -102,6 +105,14 @@ public final class TableMix<K> {
 		 * @return its settings, or null when they are not read now: the last ones stay
 		 */
 		@Nullable HopSettings settings(Hop hop);
+
+		/**
+		 * What a Matrix takes from its table.
+		 *
+		 * @param key the Matrix output
+		 * @return its settings, or null when they are not read now: the last ones stay
+		 */
+		@Nullable MatrixSettings matrix(BusKey key);
 	}
 
 	/**
@@ -134,10 +145,14 @@ public final class TableMix<K> {
 		});
 		Map<Bus, BusRender> renders = claim(wanted);
 		sidechains.wire(renders.keySet(), signal -> renderOf(signal, renders));
-		renders.forEach((bus, render) -> render.wire(bus, bus.crossings().stream()
-				.map(crossing -> new BusRender.Entry(crossing.hop(), renderOf(crossing.from(), renders),
-						sidechains.of(crossing)))
-				.toList()));
+		renders.forEach((bus, render) -> {
+			render.wire(bus, bus.crossings().stream()
+					.map(crossing -> new BusRender.Entry(crossing.hop(), renderOf(crossing.from(), renders),
+							sidechains.of(crossing)))
+					.toList());
+			render.take(bus.sources().stream()
+					.collect(Collectors.toMap(Source::aux, source -> renders.get(source.bus()))));
+		});
 		limiters.wire(renders.values());
 		Map<K, SinkRender> next = new HashMap<>();
 		signals.forEach((key, reaching) -> {
@@ -163,6 +178,7 @@ public final class TableMix<K> {
 	private static void collect(MixSignal signal, Set<Bus> found) {
 		if (signal instanceof Bus bus && found.add(bus)) {
 			bus.crossings().forEach(crossing -> collect(crossing.from(), found));
+			bus.sources().forEach(source -> collect(source.bus(), found));
 		}
 	}
 

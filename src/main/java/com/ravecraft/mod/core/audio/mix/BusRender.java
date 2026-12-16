@@ -4,20 +4,24 @@ import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.ReverbType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
  * An output of a table as it plays: the sum of its crossings, with the table's reverb of what they send when it is a
- * Master side, then its equalizer and its limiter. Each block is rendered once, however many signals read it.
+ * Master side, then its equalizer and its limiter; a Matrix sums
+ * other outputs of its table instead. Each block is rendered once, however many signals read it.
  */
 final class BusRender implements SignalRender {
 	private final List<StripRender> strips = new ArrayList<>();
+	private final List<SourceRender> sources = new ArrayList<>();
 	private final double sampleRate;
 	private final TableMix.Taps taps;
 	private final PeakHold tap;
@@ -29,6 +33,7 @@ final class BusRender implements SignalRender {
 	/** What it sums, as last wired. */
 	private Bus signal;
 	private ReverbType type = ReverbType.ROOM;
+	private MatrixSettings matrix = MatrixSettings.DEFAULT;
 	private OutputProcessing processing = OutputProcessing.DEFAULT;
 	private @Nullable LimiterRender limiter;
 	private long mixed = -1;
@@ -48,7 +53,7 @@ final class BusRender implements SignalRender {
 		this.taps = taps;
 		this.tap = taps.out(signal.key());
 		HopOut out = signal.key().out();
-		this.reverb = out == HopOut.AUX ? null : new MixerReverb(sampleRate, out == HopOut.MASTER_R);
+		this.reverb = out == HopOut.AUX || out.isMatrix() ? null : new MixerReverb(sampleRate, out == HopOut.MASTER_R);
 		this.equalizer = new EqBands(sampleRate);
 		this.sum = new float[blockSamples];
 		this.send = new float[blockSamples];
@@ -91,6 +96,21 @@ final class BusRender implements SignalRender {
 			strip.sidechain(entry.sidechain());
 		}
 		left.forEach(StripRender::leave);
+	}
+
+	/**
+	 * Takes other outputs of its table, for a Matrix: those already there keep playing, the others leave.
+	 *
+	 * @param wanted what it takes now, as they render, by Aux, the Master at -1
+	 */
+	void take(Map<Integer, BusRender> wanted) {
+		List<SourceRender> left = new ArrayList<>(sources);
+		wanted.forEach((aux, bus) -> {
+			if (!left.removeIf(source -> source.plays(aux, bus))) {
+				sources.add(new SourceRender(aux, bus, sum.length));
+			}
+		});
+		left.forEach(SourceRender::leave);
 	}
 
 	private StripRender add(Entry entry) {
@@ -147,10 +167,23 @@ final class BusRender implements SignalRender {
 				strips.remove(i);
 			}
 		}
+		if (!sources.isEmpty()) {
+			addSources(block, input);
+		}
 		if (reverb != null) {
 			addReverb(reverb);
 		}
 		equalizer.apply(sum, sum.length, processing.bands());
+	}
+
+	private void addSources(long block, TableMix.Input input) {
+		MatrixSettings read = input.matrix(signal.key());
+		matrix = read == null ? matrix : read;
+		for (int i = sources.size() - 1; i >= 0; i--) {
+			if (!sources.get(i).render(block, input, matrix, sum)) {
+				sources.remove(i);
+			}
+		}
 	}
 
 	/** Adds the reverb of the sends. It always runs, so that its tail fades out naturally when they close. */

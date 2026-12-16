@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Crossing;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
+import com.ravecraft.mod.core.audio.mix.MixSignal.Source;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Stream;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
@@ -87,5 +88,22 @@ class MixSignalTest {
 		Hop aux = new Hop(T2, 0, 0, false, HopOut.AUX, T2, 3, 3);
 		assertEquals(Set.of(new BusKey(T1, HopOut.MASTER_L, 0), new BusKey(T2, HopOut.AUX, 3)),
 				MixSignal.buses(List.of(new RoutedPath(OutputChannel.LEFT, List.of(master(T1, 0), aux)))));
+	}
+
+	@Test
+	void aMatrixIsMadeOfTheTablesOutputs() {
+		Bus matrix = only(MixSignal.of(List.of(feed(1, MixFeeds.matrix(T1, 0)), feed(2, MixFeeds.matrix(T1, 1)))));
+		Bus speaker = only(MixSignal.of(List.of(feed(1, master(T1, 0)), feed(2, master(T1, 1)))));
+		Bus aux = only(MixSignal.of(List.of(feed(1, MixFeeds.aux(T1, 0)), feed(2, MixFeeds.aux(T1, 1)))));
+		assertEquals(Set.of(), matrix.crossings());
+		assertEquals(Set.of(new Source(-1, speaker), new Source(0, aux)), matrix.sources());
+		assertEquals(1, MixSignal.depth(matrix));
+	}
+
+	@Test
+	void aMatrixMeetsTheStreamsOfItsSources() {
+		assertEquals(Set.of(new BusKey(T1, HopOut.MATRIX_L, 0), new BusKey(T1, HopOut.MASTER_L, 0),
+				new BusKey(T1, HopOut.AUX, 0)),
+				MixSignal.buses(List.of(new RoutedPath(OutputChannel.LEFT, List.of(MixFeeds.matrix(T1, 0))))));
 	}
 }

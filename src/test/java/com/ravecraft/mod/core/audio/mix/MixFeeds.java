@@ -24,6 +24,11 @@ final class MixFeeds {
 		return new Hop(table, voie, 0, false, HopOut.AUX, table, 0, 0);
 	}
 
+	/** A crossing to the left side of the table's own Matrix. */
+	static Hop matrix(DevicePos table, int voie) {
+		return new Hop(table, voie, 0, false, HopOut.MATRIX_L, table, 0, -1, List.of(table));
+	}
+
 	static Feed feed(int session, Hop... hops) {
 		return new Feed(session, new RoutedPath(OutputChannel.LEFT, List.of(hops)));
 	}

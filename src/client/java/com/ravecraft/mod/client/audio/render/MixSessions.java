@@ -3,9 +3,11 @@ package com.ravecraft.mod.client.audio.render;
 import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.mix.HopSettings;
 import com.ravecraft.mod.core.audio.mix.MixBus;
+import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.audio.mix.TableMix;
 import com.ravecraft.mod.core.audio.stream.PcmBlock;
 import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -134,6 +136,11 @@ final class MixSessions implements TableMix.Input {
 	@Override
 	public @Nullable HopSettings settings(Hop hop) {
 		return settings.of(hop);
+	}
+
+	@Override
+	public @Nullable MatrixSettings matrix(BusKey key) {
+		return settings.matrix(key);
 	}
 
 	/** A session, its block being rendered and its level. */

@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.VoieGauge;
 import com.ravecraft.mod.core.mixer.VoieSettings;
@@ -25,6 +26,7 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	final Map<Integer, Float> constant = new HashMap<>();
 	final Map<Integer, Double> levels = new HashMap<>();
 	final Map<Hop, HopSettings> settings = new HashMap<>();
+	final Map<BusKey, MatrixSettings> matrices = new HashMap<>();
 	final Map<BusKey, PeakHold> outs = new HashMap<>();
 	final Map<Integer, VoieGauge> gauges = new HashMap<>();
 	final Map<BusKey, VoieGauge> outGauges = new HashMap<>();
@@ -50,6 +52,11 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	@Override
 	public HopSettings settings(Hop hop) {
 		return settings.get(hop);
+	}
+
+	@Override
+	public MatrixSettings matrix(BusKey key) {
+		return matrices.get(key);
 	}
 
 	@Override

@@ -31,10 +31,10 @@ final class Limiters {
 		this.taps = taps;
 	}
 
-	/** Gives each bus its limiter. An output already there keeps its limiter as it is. */
+	/** Gives each bus its limiter; a Matrix has none. An output already there keeps its limiter as it is. */
 	void wire(Collection<BusRender> buses) {
 		Map<Key, List<BusRender>> held = new HashMap<>();
-		buses.forEach(bus -> held.computeIfAbsent(Key.of(bus.signal()), key -> new ArrayList<>()).add(bus));
+		buses.stream().filter(bus -> !bus.key().out().isMatrix()).forEach(bus -> held.computeIfAbsent(Key.of(bus.signal()), key -> new ArrayList<>()).add(bus));
 		Map<Key, LimiterRender> next = new HashMap<>();
 		held.forEach((key, holds) -> {
 			LimiterRender render = renders.containsKey(key) ? renders.get(key)

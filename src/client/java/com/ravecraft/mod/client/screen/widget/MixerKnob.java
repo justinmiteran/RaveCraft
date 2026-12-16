@@ -136,9 +136,19 @@ public final class MixerKnob extends AbstractWidget {
 	private void set(int next) {
 		if (next != value) {
 			value = next;
-			setTooltip(tip.apply(next));
 			onChange.accept(next);
+			setTooltip(tip.apply(next));
 		}
+	}
+
+	/**
+	 * Turns the knob to a value set elsewhere, without reporting a change.
+	 *
+	 * @param next the value
+	 */
+	public void show(int next) {
+		value = next;
+		setTooltip(tip.apply(next));
 	}
 
 	@Override

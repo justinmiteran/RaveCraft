@@ -24,7 +24,7 @@ class SocketsLangTest {
 	private static final Path EN = Path.of("src/main/resources/assets/ravecraft/lang/en_us.json");
 	/** The digital mixer's layers and pages: what its tabs say. */
 	private static final List<String> TABS = List.of("layer.voies", "layer.bus", "layer.effects", "page.input",
-			"page.gate", "page.comp", "page.eq", "page.sends", "page.limiter", "page.sources");
+			"page.gate", "page.comp", "page.eq", "page.sends", "page.limiter", "page.sources", "page.returns");
 	private static final int TAB_CHARS = 8;
 	private static final String KEY = "screen.ravecraft.sockets.";
 
@@ -71,7 +71,8 @@ class SocketsLangTest {
 		for (String control : List.of("gain", "low_cut", "high", "mid", "low", "send", "balance", "mute", "fader", "aux",
 				"pre_fader", "master", "rev", "pfl", "reverb", "return", "cut", "gate", "gate_threshold", "gate_depth", "comp",
 				"comp_threshold", "ratio", "attack", "release", "makeup", "band_freq", "band_gain", "band_q", "shelf",
-				"limiter", "limiter_threshold", "limiter_release", "matrix", "matrix_master", "matrix_aux")) {
+				"limiter", "limiter_threshold", "limiter_release", "matrix", "matrix_master", "matrix_aux",
+				"effect_send", "effect_return", "effect_aux", "delay_time", "delay_repeats")) {
 			keys.add("screen.ravecraft.mixer." + control);
 			keys.add("screen.ravecraft.mixer." + control + ".hint");
 		}
@@ -80,7 +81,8 @@ class SocketsLangTest {
 				"label.cut", "label.balance", "label.threshold", "label.depth", "label.gate", "label.comp", "label.ratio",
 				"label.attack", "label.release", "label.shelf", "label.freq", "label.q", "label.rev", "label.return",
 				"label.limiter", "strip.voie", "strip.aux", "strip.matrix", "strip.master",
-				"matrix_title")) {
+				"matrix_title", "label.effect", "label.reverb", "label.delay", "label.tap", "label.time", "label.repeats",
+				"effect_reverb.hint", "effect_delay.hint", "tap.hint")) {
 			keys.add("screen.ravecraft.mixer." + word);
 		}
 		for (String word : TABS) {

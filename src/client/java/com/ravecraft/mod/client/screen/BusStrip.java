@@ -107,20 +107,20 @@ final class BusStrip {
 	 * @param y the strip's top
 	 */
 	static void addReverb(Consumer<AbstractWidget> sink, MixerTable table, int x, int y) {
-		sink.accept(reverbType(table, x + NOTCH_X, y + NOTCH_Y));
+		sink.accept(reverbType(x + NOTCH_X, y + NOTCH_Y, table.master().reverb(),
+				type -> table.setMaster(table.master().withReverb(type))));
 		sink.accept(reverbReturn(table, x + (MASTER_W - MixerKnob.SIZE) / 2, y + RETURN_Y));
 	}
 
-	/** The slider of the table's reverb type. */
-	static MixerNotch reverbType(MixerTable table, int x, int y) {
+	/** The slider of a reverb's type. */
+	static MixerNotch reverbType(int x, int y, ReverbType now, Consumer<ReverbType> set) {
 		MixerNotch.Look reverb = new MixerNotch.Look(ReverbType.values().length, VoieStrip.VIOLET,
 				step -> MixerText.tip("reverb", new Object[] {reverbName(ReverbType.byIndex(step))}));
-		return new MixerNotch(x, y, NOTCH_W, reverb, table.master().reverb().ordinal(),
-				step -> table.setMaster(table.master().withReverb(ReverbType.byIndex(step))));
+		return new MixerNotch(x, y, NOTCH_W, reverb, now.ordinal(), step -> set.accept(ReverbType.byIndex(step)));
 	}
 
 	/** The knob of the table's reverb return. */
-	static MixerKnob reverbReturn(MixerTable table, int x, int y) {
+	private static MixerKnob reverbReturn(MixerTable table, int x, int y) {
 		return new MixerKnob(x, y, RETURN, table.master().returnDb(),
 				db -> MixerText.tip("return", new Object[] {MixerText.db(db)}),
 				db -> table.setMaster(table.master().withReturn(db)));

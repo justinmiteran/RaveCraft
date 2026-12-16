@@ -56,7 +56,7 @@ final class BankStrip {
 	static void draw(GuiGraphicsExtractor graphics, Font font, MixerTable table, MixerMeters meters, int voie,
 			Place at) {
 		AmpPanel.recessed(graphics, at.x(), at.y(), STRIP_W, at.h());
-		float peak = meters.peak(table.voieBlock(voie), table.voieSlot(voie));
+		float peak = VoieStrip.peak(table, meters, voie);
 		VoieStrip.head(graphics, font, voie, peak, at.x(), at.y());
 		VoieStrip.meter(graphics, peak, fader(at));
 		VoieStrip.level(graphics, font, table.voie(voie), at.x(), at.y() + at.h() - VALUE_UP);

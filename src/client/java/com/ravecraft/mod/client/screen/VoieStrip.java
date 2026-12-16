@@ -2,13 +2,17 @@ package com.ravecraft.mod.client.screen;
 
 import static com.ravecraft.mod.client.screen.MixerLayout.STRIP_W;
 
+import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.audio.render.PflSelection;
 import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.MixerKnob;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
+import com.ravecraft.mod.core.audio.mix.PflEntries;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.mixer.MeterScale;
+import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -17,6 +21,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -32,7 +37,7 @@ final class VoieStrip {
 	private static final int AMBER = 0xFFE6B43C;
 	static final int STEEL = 0xFFAFAFB6;
 	private static final int RED = 0xFFC83C30;
-	private static final int RULE = 0xFF46464C;
+	static final int RULE = 0xFF46464C;
 	private static final int TEXT = 0xFFFFFFFF;
 	private static final int KNOB_X = (STRIP_W - MixerKnob.SIZE) / 2;
 	private static final int SEND_X = 2;
@@ -118,8 +123,16 @@ final class VoieStrip {
 				on -> table.setVoie(voie, table.voie(voie).withMute(on))));
 		MixerToggle.Look listen = new MixerToggle.Look(Component.literal("P"), Component.literal("P"), AMBER,
 				on -> MixerText.tip("pfl", new Object[] {MixerText.onOff(on)}, n));
-		sink.accept(new MixerToggle(x + 4 + MUTE_W, y, MUTE_W, listen, pfl.has(table.pflVoie(voie)),
-				on -> pfl.toggle(table.pflVoie(voie))));
+		PflEntries.Voie heard = heard(table, voie);
+		sink.accept(new MixerToggle(x + 4 + MUTE_W, y, MUTE_W, listen, pfl.has(heard),
+				on -> pfl.toggle(heard)));
+	}
+
+	/** A voie as the headphones (PFL) know it. */
+	private static PflEntries.Voie heard(MixerTable table, int voie) {
+		TableStrip strip = new TableStrip(TableStrip.Kind.VOIE, voie);
+		BlockPos block = table.block(strip);
+		return new PflEntries.Voie(new DevicePos(block.getX(), block.getY(), block.getZ()), table.slot(strip));
 	}
 
 	/** A voie's input gain. */
@@ -133,7 +146,7 @@ final class VoieStrip {
 	}
 
 	/** A voie's send to the reverb. */
-	static MixerKnob rev(MixerTable table, int voie, int x, int y) {
+	private static MixerKnob rev(MixerTable table, int voie, int x, int y) {
 		return knob(table, voie, REV, table.voie(voie).revDb(), x, y);
 	}
 
@@ -177,7 +190,7 @@ final class VoieStrip {
 	static void front(GuiGraphicsExtractor graphics, Font font, MixerScreen.View view, int voie, int x, int y) {
 		MixerTable table = view.table();
 		MixerLayout layout = view.layout();
-		float peak = view.meters().peak(table.voieBlock(voie), table.voieSlot(voie));
+		float peak = peak(table, view.meters(), voie);
 		head(graphics, font, voie, peak, x, y);
 		centred(graphics, font, "EQ", x, y + MixerLayout.EQ_HEAD, BLUE);
 		centred(graphics, font, "Aux", x, y + layout.auxHead(), GREEN);
@@ -186,6 +199,12 @@ final class VoieStrip {
 		graphics.text(font, MixerText.text("r"), x + STRIP_W - 8, y + layout.balance() + 3, BLUE, false);
 		meter(graphics, peak, new Place(x, y + layout.fader(), layout.faderH()));
 		level(graphics, font, table.voie(voie), x, y + layout.db());
+	}
+
+	/** How loud a voie is now. */
+	static float peak(MixerTable table, MixerMeters meters, int voie) {
+		TableStrip strip = new TableStrip(TableStrip.Kind.VOIE, voie);
+		return meters.peak(table.block(strip), table.slot(strip));
 	}
 
 	/** A voie's number, and its LED lit while it has a signal. */

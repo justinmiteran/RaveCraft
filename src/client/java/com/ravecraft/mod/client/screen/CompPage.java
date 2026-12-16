@@ -6,6 +6,7 @@ import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.mixer.Compressor;
 import com.ravecraft.mod.core.mixer.LevelCurve;
 import com.ravecraft.mod.core.mixer.LogSteps;
+import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
@@ -76,7 +77,8 @@ final class CompPage implements DigitalPage {
 	@Override
 	public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
 		Compressor comp = comp();
-		int reduction = Math.round(meters.reductionDb(table.voieBlock(voie), table.voieSlot(voie)));
+		TableStrip strip = new TableStrip(TableStrip.Kind.VOIE, voie);
+		int reduction = Math.round(meters.reductionDb(table.block(strip), table.slot(strip)));
 		ReductionPane.draw(graphics, x + PANE_X, y + ROW_Y, in -> LevelCurve.comp(comp, in), reduction);
 		if (comp.on()) {
 			graphics.text(font, MixerText.decibels(-reduction), x + DB_X, y + TEXT_Y, VoieStrip.COPPER, false);

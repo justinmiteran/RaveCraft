@@ -2,10 +2,9 @@ package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
-import com.ravecraft.mod.core.audio.mix.PflEntries;
-import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.EffectSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
@@ -91,9 +90,9 @@ final class MixerTable {
 		return blocks.size() * model.matrices();
 	}
 
-	/** The block of a voie of the table. */
-	BlockPos voieBlock(int voie) {
-		return blocks.get(voie / model.voies());
+	/** The effects of the whole table. */
+	int effects() {
+		return blocks.size() * model.effects();
 	}
 
 	/** How many strips of a kind a block holds. */
@@ -131,19 +130,8 @@ final class MixerTable {
 		return strip.follow(at, perBlock, count);
 	}
 
-	/** A voie's index inside its block. */
-	int voieSlot(int voie) {
-		return voie % model.voies();
-	}
-
-	/** A voie as the headphones (PFL) know it. */
-	PflEntries.Voie pflVoie(int voie) {
-		BlockPos block = voieBlock(voie);
-		return new PflEntries.Voie(new DevicePos(block.getX(), block.getY(), block.getZ()), voieSlot(voie));
-	}
-
 	VoieSettings voie(int voie) {
-		return settings[voie / model.voies()].voies().get(voieSlot(voie));
+		return settings[voie / model.voies()].voies().get(voie % model.voies());
 	}
 
 	AuxSettings aux(int aux) {
@@ -154,13 +142,17 @@ final class MixerTable {
 		return settings[matrix / model.matrices()].matrices().get(matrix % model.matrices());
 	}
 
+	EffectSettings effect(int effect) {
+		return settings[effect / model.effects()].effects().get(effect % model.effects());
+	}
+
 	MasterSettings master() {
 		return settings[blocks.size() - 1].master();
 	}
 
 	void setVoie(int voie, VoieSettings value) {
 		int block = voie / model.voies();
-		send(block, settings[block].withVoie(voieSlot(voie), value));
+		send(block, settings[block].withVoie(voie % model.voies(), value));
 	}
 
 	void setAux(int aux, AuxSettings value) {
@@ -171,6 +163,11 @@ final class MixerTable {
 	void setMatrix(int matrix, MatrixSettings value) {
 		int block = matrix / model.matrices();
 		send(block, settings[block].withMatrix(matrix % model.matrices(), value));
+	}
+
+	void setEffect(int effect, EffectSettings value) {
+		int block = effect / model.effects();
+		send(block, settings[block].withEffect(effect % model.effects(), value));
 	}
 
 	void setMaster(MasterSettings value) {

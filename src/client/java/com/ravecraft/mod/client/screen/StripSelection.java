@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.screen;
 
+import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.core.mixer.TableStrip;
 import java.util.EnumMap;
 import java.util.Locale;
@@ -17,6 +18,7 @@ final class StripSelection {
 			Layer.VOIES, new Chosen(new TableStrip(TableStrip.Kind.VOIE, 0), null),
 			Layer.BUS, new Chosen(new TableStrip(TableStrip.Kind.AUX, 0), null)));
 	private final Map<TableStrip.Kind, StripPage> pages = new EnumMap<>(TableStrip.Kind.class);
+	private final EffectsView effects = new EffectsView();
 	private Layer layer = Layer.VOIES;
 	private boolean master;
 
@@ -91,6 +93,11 @@ final class StripSelection {
 	/** The chosen strip's page: the one last shown for its kind, or the first. */
 	StripPage page() {
 		return pages.computeIfAbsent(strip().kind(), kind -> StripPage.of(kind).getFirst());
+	}
+
+	/** What the panel holds; {@code rebuild} makes the screen's controls again. */
+	DigitalPage panel(MixerTable table, MixerMeters meters, Runnable rebuild) {
+		return effects() ? new EffectsPage(table, effects, rebuild) : page().make(table, meters, strip());
 	}
 
 	/** Shows a page of the chosen strip. */

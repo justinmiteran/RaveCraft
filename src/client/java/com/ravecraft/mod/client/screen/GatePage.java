@@ -5,6 +5,7 @@ import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.mixer.Gate;
 import com.ravecraft.mod.core.mixer.LevelCurve;
+import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
@@ -64,7 +65,8 @@ final class GatePage implements DigitalPage {
 		Gate gate = gate();
 		CurvePane.levels(graphics, x + CURVE_X, y + ROW_Y, CURVE, in -> LevelCurve.gate(gate, in));
 		if (gate.on()) {
-			boolean open = meters.open(table.voieBlock(voie), table.voieSlot(voie));
+			TableStrip strip = new TableStrip(TableStrip.Kind.VOIE, voie);
+			boolean open = meters.open(table.block(strip), table.slot(strip));
 			graphics.text(font, MixerText.text(open ? "open" : "closed"), x + STATE_X, y + TEXT_Y,
 					open ? VoieStrip.GREEN : CLOSED, false);
 		}

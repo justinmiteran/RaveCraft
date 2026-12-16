@@ -83,6 +83,16 @@ class SocketsLangTest {
 		assertTranslated(keys);
 	}
 
+	/** The Matrix and the Aux of a block are side by side in the popup: a longer name runs into its neighbour. */
+	@Test
+	void aMatrixNameFitsItsPlate() throws IOException {
+		for (Path file : List.of(EN, FR)) {
+			JsonObject lang = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+			String name = lang.get(KEY + "matrix").getAsString().formatted(1);
+			assertTrue(name.length() <= "Matrix 1".length(), file + ": " + name);
+		}
+	}
+
 	private static void assertTranslated(List<String> keys) throws IOException {
 		for (Path file : List.of(EN, FR)) {
 			JsonObject lang = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();

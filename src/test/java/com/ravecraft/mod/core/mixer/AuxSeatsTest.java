@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.mixer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.MixerModel;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -46,5 +47,16 @@ class AuxSeatsTest {
 	void seatsOfAnotherTableAreIgnored() {
 		Map<AuxSeats.Seat, Integer> index = Map.of(new AuxSeats.Seat(N, 0), 0, new AuxSeats.Seat(M, 0), 1);
 		assertEquals(List.of(OFF, -6, OFF), remap(List.of(-6), new AuxSeats.Seat(M, 0), index));
+	}
+
+	@Test
+	void reseatMovesSendsReturnsAndSources() {
+		MixerSettings block = MixerSettings.defaults(MixerModel.DIGITAL).withMaster(MasterSettings.DEFAULT.withLevel(-9));
+		MixerSettings old = block.withVoie(0, VoieSettings.DEFAULT.withSend(0, -1).withEffect(1, -2))
+				.withAux(0, AuxSettings.DEFAULT.withEffect(0, -3)).withMatrix(0, MatrixSettings.DEFAULT.withAux(0, -4));
+		MixerSettings moved = block.withVoie(0, VoieSettings.DEFAULT.withSend(1, -1).withEffect(3, -2))
+				.withAux(0, AuxSettings.DEFAULT.withEffect(2, -3)).withMatrix(0, MatrixSettings.DEFAULT.withAux(1, -4));
+		Map<AuxSeats.Seat, Integer> index = Map.of(new AuxSeats.Seat(M, 0), 1);
+		assertEquals(moved, AuxSeats.reseat(old, new AuxSeats.Seat(M, 0), index, MixerModel.DIGITAL));
 	}
 }

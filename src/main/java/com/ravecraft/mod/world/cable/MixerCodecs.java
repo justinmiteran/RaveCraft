@@ -48,7 +48,8 @@ public final class MixerCodecs {
 			Codec.INT.listOf().optionalFieldOf("effects", AuxSettings.DEFAULT.effectDb()).forGetter(AuxSettings::effectDb))
 			.apply(i, AuxSettings::new));
 
-	private static final Codec<MasterSettings> MASTER = RecordCodecBuilder.create(i -> i.group(
+	/** The Master section, as saved with its block or in a scene. */
+	static final Codec<MasterSettings> MASTER = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("level", MasterSettings.DEFAULT.levelDb()).forGetter(MasterSettings::levelDb),
 			Codec.STRING.xmap(ReverbType::byId, ReverbType::id)
 					.optionalFieldOf("reverb", MasterSettings.DEFAULT.reverb()).forGetter(MasterSettings::reverb),
@@ -105,7 +106,8 @@ public final class MixerCodecs {
 			EFFECT_LEVELS, VoieSettings::effectDb,
 			VoieSettings::new);
 
-	private static final StreamCodec<ByteBuf, MasterSettings> MASTER_STREAM = StreamCodec.composite(
+	/** The Master section, as sent. */
+	static final StreamCodec<ByteBuf, MasterSettings> MASTER_STREAM = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, MasterSettings::levelDb,
 			ByteBufCodecs.VAR_INT.map(ReverbType::byIndex, ReverbType::ordinal), MasterSettings::reverb,
 			ByteBufCodecs.VAR_INT, MasterSettings::returnDb,

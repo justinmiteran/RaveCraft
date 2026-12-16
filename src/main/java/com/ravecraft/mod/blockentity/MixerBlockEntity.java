@@ -12,7 +12,6 @@ import com.ravecraft.mod.world.cable.MixerCodecs;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentGetter;
@@ -106,14 +105,7 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 			setChanged();
 			return;
 		}
-		UnaryOperator<List<Integer>> auxes = levels -> AuxSeats.remap(levels, old, newIndex, model().auxes());
-		UnaryOperator<List<Integer>> effects = model().effects() == 0 ? levels -> levels
-				: levels -> AuxSeats.remap(levels, old, newIndex, model().effects());
-		apply(new MixerSettings(settings.voies().stream().map(voie -> voie.withSends(auxes.apply(voie.sends()))
-				.withEffects(effects.apply(voie.effectDb()))).toList(),
-				settings.auxes().stream().map(aux -> aux.withEffects(effects.apply(aux.effectDb()))).toList(),
-				settings.matrices().stream().map(matrix -> matrix.withAuxes(auxes.apply(matrix.auxDb()))).toList(),
-				settings.master(), settings.effects()));
+		apply(AuxSeats.reseat(settings, old, newIndex, model()));
 	}
 
 	private MixerModel model() {

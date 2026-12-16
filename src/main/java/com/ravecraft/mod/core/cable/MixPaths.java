@@ -80,7 +80,8 @@ public final class MixPaths {
 		}
 	}
 
-	/** Leaves the table by each Master side the voie feeds and by every Aux, unless the walk crossed it or is too long. */
+	/** Leaves the table by each Master side the voie feeds, every Aux and every Matrix, unless the walk crossed it
+	 * or is too long. A Matrix takes one path, not one per output it mixes: those would fill a speaker's paths. */
 	private void cross(SocketRef in, MixerRoutes.Route route, Walk walk) {
 		if (walk.tables().contains(route.master()) || walk.hops().size() >= MAX_HOPS) {
 			return;
@@ -98,6 +99,12 @@ public final class MixPaths {
 			SocketRef out = route.auxes().get(send);
 			int slot = out.socket() - model.auxSocket(0);
 			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, HopOut.AUX, out.pos(), slot, send));
+		}
+		for (SocketRef out : route.matrices()) {
+			int socket = out.socket() - model.matrixLeft();
+			HopOut hopOut = socket % 2 == 0 ? HopOut.MATRIX_L : HopOut.MATRIX_R;
+			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, hopOut, out.pos(), socket / 2, -1,
+					route.table()));
 		}
 	}
 

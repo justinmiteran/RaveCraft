@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Mixers face north, so seen from the front their right is -x: the block with the lowest x of a row is the Master. */
@@ -162,5 +164,44 @@ class MixPathsTest {
 		Map<DevicePos, List<MixPath>> paths = paths();
 		assertEquals(MixPaths.MAX_PER_SPEAKER, paths.get(at(6)).size());
 		assertEquals(paths.get(at(4)), paths.get(at(6)));
+	}
+
+	private static final int MATRIX_L = 7;
+
+	/** A stereo player into a digital table of two blocks, a speaker on the left side of the first one's Matrix. */
+	private void matrixSpeaker() {
+		player(0);
+		store.putDevice(at(10), Device.mixer(MixerModel.DIGITAL, Facing4.NORTH));
+		store.putDevice(at(9), Device.mixer(MixerModel.DIGITAL, Facing4.NORTH));
+		bookshelf(4);
+		cable(0, 0, 10, 0);
+		cable(0, 1, 10, 1);
+		cable(10, MATRIX_L, 4, 0);
+	}
+
+	@Test
+	void aMatrixTakesOnePathPerInput() {
+		matrixSpeaker();
+		List<DevicePos> table = List.of(at(10), at(9));
+		assertEquals(List.of(
+				new MixPath(0, List.of(new Hop(at(10), 0, 0, false, HopOut.MATRIX_L, at(10), 0, -1, table))),
+				new MixPath(1, List.of(new Hop(at(10), 0, 1, false, HopOut.MATRIX_L, at(10), 0, -1, table)))),
+				paths().get(at(4)));
+	}
+
+	@Test
+	void theTapsAreThePathsOfTheOtherOutputs() {
+		matrixSpeaker();
+		bookshelf(5);
+		bookshelf(6);
+		bookshelf(7);
+		cable(9, MASTER_L, 5, 0);
+		cable(10, AUX, 6, 0);
+		cable(9, AUX, 7, 0);
+		Set<Hop> taps = new HashSet<>();
+		paths().get(at(4)).forEach(path -> taps.addAll(path.hops().getFirst().taps()));
+		Set<Hop> others = new HashSet<>();
+		List.of(5, 6, 7).forEach(x -> paths().get(at(x)).forEach(path -> others.addAll(path.hops())));
+		assertEquals(others, taps);
 	}
 }

@@ -21,7 +21,7 @@
   - sockets follow the shared charter: bare on the block, orange dot left, blue dot right, no dot on an Aux, a line under outputs only (copper Master, green Aux, turquoise Matrix), the two sockets of a pair touching. The popup keeps its plates: steel for inputs, the line's colour around outputs;
   - every block entity type that takes cables has a renderer that draws them;
   - a model is looked at from the front, the back, the sides and with two blocks touching;
-  - on `main`, the block models' datagen lives in `datagen/model`. This branch still has `datagen/MixerModels`; it moves when the stack is brought up to date with `main`, not in this plan.
+  - on `main`, the block models' datagen lives in `datagen/model`. So does `MixerModels` on this branch, since the stack was brought up to date with `main`.
 - The block's look is chosen: do not change its shape or layout. No black outline, light from the top left.
 - Digital block: 2 stereo voies, 1 Aux, 1 stereo Matrix. The Master block has 1 voie, 1 Aux, 1 Matrix and the Master, so a table of n blocks has 2n − 1 voies. At most 8 blocks per table. A digital and an analog block never fuse.
 
@@ -158,7 +158,7 @@ The block cannot be registered without its model: the datagen needs both.
 - Create, written by `gen_textures.py`: the block and item textures `digital_mixer.png`
 - Modify: `tools/textures/gen_textures.py` (import, `BLOCKS`, `ITEMS`)
 - Modify: `src/main/java/com/ravecraft/mod/registry/MixerBlocks.java`, `block/MixerBlock.java`
-- Modify: `src/client/java/com/ravecraft/mod/datagen/TableRecipes.java`, `MixerModels.java` (its Javadoc names the second script)
+- Modify: `src/client/java/com/ravecraft/mod/datagen/TableRecipes.java`, `datagen/model/MixerModels.java` (its Javadoc names the second script)
 - Modify: `en_us.json`, `fr_fr.json`
 - Test: `src/gametest/java/com/ravecraft/mod/gametest/MixerBlockGameTest.java`, `LinkedSpeakerGameTest.java` (`creativeTabOrder`)
 

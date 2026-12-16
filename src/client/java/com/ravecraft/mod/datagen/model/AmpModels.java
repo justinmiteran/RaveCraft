@@ -1,4 +1,9 @@
-package com.ravecraft.mod.datagen;
+package com.ravecraft.mod.datagen.model;
+
+import static com.ravecraft.mod.datagen.model.ItemModels.handAndIcon;
+import static com.ravecraft.mod.datagen.model.ItemModels.plain;
+import static com.ravecraft.mod.datagen.model.ItemModels.powered;
+import static com.ravecraft.mod.datagen.model.Models.ON;
 
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmpRear;
@@ -10,14 +15,11 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.model.ItemModelUtils;
-import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
-import net.minecraft.client.renderer.item.properties.select.DisplayContext;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -28,53 +30,58 @@ import net.minecraft.world.level.block.Block;
  * {@code tools/textures/amplifiers.py}; the other models only retexture them ({@link FaceModels}).
  */
 final class AmpModels {
-	private static final Map<Direction, VariantMutator> TURNS = Map.of(Direction.NORTH, BlockModelGenerators.NOP,
-			Direction.EAST, BlockModelGenerators.Y_ROT_90, Direction.SOUTH, BlockModelGenerators.Y_ROT_180,
-			Direction.WEST, BlockModelGenerators.Y_ROT_270);
+	private final Models models;
 
-	private AmpModels() {
+	AmpModels(Models models) {
+		this.models = models;
 	}
 
 	/**
 	 * Writes the blockstate, the retextured models and the item model of {@code block}.
 	 *
 	 * @param block an amplifier
-	 * @param generators where the models go
 	 */
-	static void amplifier(Block block, BlockModelGenerators generators) {
-		Identifier body = ModelLocationUtils.getModelLocation(block);
-		Identifier back = ModelLocationUtils.getModelLocation(block, "_back");
-		FaceModels frontFaces = new FaceModels(block, body, Map.of(TextureSlot.FRONT, "_front"), generators);
-		FaceModels backFaces = new FaceModels(block, back, Map.of(TextureSlot.BACK, "_back"), generators);
-		MultiVariant off = BlockModelGenerators.plainVariant(body);
+	void amplifier(Block block) {
+		Identifier body = Models.model(block);
+		Identifier back = Models.model(block, "_back");
+		FaceModels frontFaces = models.faces(block, body, Map.of(TextureSlot.FRONT, "_front"));
+		FaceModels backFaces = models.faces(block, back, Map.of(TextureSlot.BACK, "_back"));
+		MultiVariant off = Models.variant(body);
 		Map<String, MultiVariant> fronts = new HashMap<>();
 		for (AmpLed a : AmpLed.values()) {
 			for (AmpLed b : AmpLed.values()) {
-				fronts.put(leds(a, b), BlockModelGenerators.plainVariant(
+				fronts.put(leds(a, b), Models.variant(
 						frontFaces.model(TextureSlot.FRONT, "_front_on" + leds(a, b))));
 			}
 		}
 		Map<AmpRear, MultiVariant> backs = new EnumMap<>(AmpRear.class);
 		for (AmpRear mode : AmpRear.values()) {
-			backs.put(mode, BlockModelGenerators.plainVariant(backFaces.model(TextureSlot.BACK, backTexture(mode))));
+			backs.put(mode, Models.variant(backFaces.model(TextureSlot.BACK, backTexture(mode))));
 		}
 		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
-		TURNS.forEach((facing, turn) -> {
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			VariantMutator turn = turn(facing);
 			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)
 					.term(AmplifierBlock.POWERED, false), off.with(turn));
 			lit(parts, facing, fronts, turn);
 			backs.forEach((mode, model) -> parts.with(BlockModelGenerators.condition()
 					.term(AmplifierBlock.FACING, facing).term(AmplifierBlock.MODE, mode), model.with(turn)));
-		});
-		generators.blockStateOutput.accept(parts);
+		}
+		models.generators().blockStateOutput.accept(parts);
 		Item item = block.asItem();
 		Identifier quiet = frontFaces.model(TextureSlot.FRONT, "_front_on" + leds(AmpLed.OFF, AmpLed.OFF));
-		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(),
-				ItemModelUtils.composite(ItemModelUtils.plainModel(quiet),
-						ItemModelUtils.plainModel(back)),
-				ItemModelUtils.when(ItemDisplayContext.GUI, RaveCraftModelProvider.powered(
-						ItemModelUtils.plainModel(RaveCraftModelProvider.plainIcon(item, "_on", generators)),
-						ItemModelUtils.plainModel(RaveCraftModelProvider.plainIcon(item, "", generators))))));
+		models.item(item, handAndIcon(ItemModelUtils.composite(plain(quiet), plain(back)),
+				powered(plain(models.icon(item, ON)), plain(models.icon(item, "")))));
+	}
+
+	/** The rotation of a model facing north to {@code facing}. */
+	private static VariantMutator turn(Direction facing) {
+		return switch (facing) {
+			case EAST -> BlockModelGenerators.Y_ROT_90;
+			case SOUTH -> BlockModelGenerators.Y_ROT_180;
+			case WEST -> BlockModelGenerators.Y_ROT_270;
+			default -> BlockModelGenerators.NOP;
+		};
 	}
 
 	/** The fronts of a powered amp facing {@code facing}, one per pair of channel LEDs. */

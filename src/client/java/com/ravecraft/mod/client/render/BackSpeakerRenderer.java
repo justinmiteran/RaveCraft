@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.render;
 
+import com.ravecraft.mod.block.AudioSourceBlock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.component.SpeakerData;
@@ -111,7 +112,7 @@ public final class BackSpeakerRenderer implements ArmorRenderer {
 		SpeakerData data = stack.get(ModDataComponents.SPEAKER);
 		return ModBlocks.PARTY_SPEAKER.defaultBlockState()
 				.setValue(SpeakerBlock.FACING, Direction.SOUTH)
-				.setValue(SpeakerBlock.POWERED, data != null && data.settings().powered());
+				.setValue(AudioSourceBlock.POWERED, data != null && data.settings().powered());
 	}
 
 	private static int grilleColor(ItemStack stack) {

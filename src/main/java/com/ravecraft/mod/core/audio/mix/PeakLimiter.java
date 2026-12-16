@@ -50,6 +50,7 @@ public final class PeakLimiter {
 	 * @param out where the gains go
 	 */
 	public void gains(float[] peaks, int count, Limiter with, double unit, float[] out) {
+		// shortcut: the volume steps between blocks, unlike the threshold; glide it if moving it is heard as clicks
 		double release = Math.exp(-1 / (with.releaseMs() / MS * sampleRate));
 		double from = Double.isNaN(thresholdDb) ? with.thresholdDb() : thresholdDb;
 		double step = (with.thresholdDb() - from) / count;

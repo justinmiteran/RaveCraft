@@ -3,7 +3,6 @@ package com.ravecraft.mod.core.audio.mix;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
-import com.ravecraft.mod.core.audio.mix.MixSignal.Source;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Stream;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
@@ -17,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -151,7 +149,7 @@ public final class TableMix<K> {
 							sidechains.of(crossing)))
 					.toList());
 			render.take(bus.sources().stream()
-					.collect(Collectors.toMap(Source::aux, source -> renders.get(source.bus()))));
+					.map(source -> new BusRender.Tapped(source.aux(), renders.get(source.bus()))).toList());
 		});
 		limiters.wire(renders.values());
 		Map<K, SinkRender> next = new HashMap<>();

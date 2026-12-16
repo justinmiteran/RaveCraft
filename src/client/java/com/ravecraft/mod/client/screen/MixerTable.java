@@ -42,13 +42,14 @@ final class MixerTable {
 	private MixerTable(List<BlockPos> blocks, MixerModel model, Level level) {
 		this.blocks = blocks;
 		this.model = model;
-		this.settings = blocks.stream().map(pos -> read(level, pos)).toArray(MixerSettings[]::new);
+		this.settings = blocks.stream().map(pos -> read(level, pos, model)).toArray(MixerSettings[]::new);
 		this.unsent = new boolean[blocks.size()];
 		this.quiet = new int[blocks.size()];
 	}
 
-	private static MixerSettings read(Level level, BlockPos pos) {
-		return level.getBlockEntity(pos) instanceof MixerBlockEntity mixer ? mixer.settings() : MixerSettings.DEFAULT;
+	private static MixerSettings read(Level level, BlockPos pos, MixerModel model) {
+		return level.getBlockEntity(pos) instanceof MixerBlockEntity mixer ? mixer.settings().fit(model)
+				: MixerSettings.defaults(model);
 	}
 
 	/**
@@ -196,7 +197,7 @@ final class MixerTable {
 		boolean changed = false;
 		for (int block = 0; block < blocks.size(); block++) {
 			if (!unsent[block] && ++quiet[block] > SETTLE_TICKS) {
-				MixerSettings held = read(level, blocks.get(block));
+				MixerSettings held = read(level, blocks.get(block), model);
 				changed |= !held.equals(settings[block]);
 				settings[block] = held;
 			}

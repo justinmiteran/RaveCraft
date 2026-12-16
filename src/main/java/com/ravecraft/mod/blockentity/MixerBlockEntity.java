@@ -33,7 +33,8 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 	private static final String SETTINGS_KEY = "settings";
 	private static final String SEAT_KEY = "seat";
 	private List<CableView> cables = List.of();
-	private MixerSettings settings = MixerSettings.DEFAULT;
+	/** Already its model's, as a client reads them before the block's data arrives. */
+	private MixerSettings settings = MixerSettings.defaults(model());
 	/** The Master settings were just handed over as the block was placed: its item's must not replace them. */
 	private boolean masterHanded;
 	/** Where the block sat when its sends were last numbered; none until its table is first worked out. */

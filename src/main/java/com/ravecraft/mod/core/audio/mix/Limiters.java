@@ -47,6 +47,7 @@ final class Limiters {
 	}
 
 	/** An output, the left Master side for both, and how many tables what leaves by it crossed at most. */
+	// shortcut: Master sides that crossed a different number of tables are limited apart; link them if such cabling is used
 	private record Key(BusKey output, int depth) {
 		static Key of(MixSignal.Bus bus) {
 			BusKey key = bus.key();

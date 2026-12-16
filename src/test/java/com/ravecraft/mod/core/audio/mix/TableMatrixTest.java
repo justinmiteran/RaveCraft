@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
+import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.Limiter;
@@ -67,6 +68,13 @@ class TableMatrixTest {
 	@Test
 	void aMatrixIntoAnotherTable() {
 		assertEquals(0.5, settle(feed(1, matrix(T1, 0), master(T2, 0))), 1e-3);
+	}
+
+	@Test
+	void sessionsThatSeeTheTableDifferentlyBothPlay() {
+		Hop old = matrix(T1, 0);
+		Hop grown = new Hop(T1, 1, 0, false, HopOut.MATRIX_L, T1, 0, -1, List.of(T1, T2));
+		assertEquals(1, settle(feed(1, old), feed(2, grown)), 1e-3);
 	}
 
 	@Test

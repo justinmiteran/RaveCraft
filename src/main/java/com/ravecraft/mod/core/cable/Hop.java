@@ -40,6 +40,7 @@ public record Hop(DevicePos voieBlock, int voie, int side, boolean monoCopy, Hop
 		if (monoCopy || side == wanted) {
 			taps.add(to(wanted == 0 ? HopOut.MASTER_L : HopOut.MASTER_R, table.getLast(), 0, -1));
 		}
+		// shortcut: the Aux a Matrix has off are rendered too; skip them if the CPU cost shows
 		for (int aux = 0; aux < table.size() * AUXES; aux++) {
 			taps.add(to(HopOut.AUX, table.get(aux / AUXES), aux % AUXES, aux));
 		}

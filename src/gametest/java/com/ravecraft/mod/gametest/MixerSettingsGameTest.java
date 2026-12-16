@@ -74,6 +74,13 @@ public class MixerSettingsGameTest {
 	}
 
 	@GameTest
+	public void aFreshEntityHasItsModelsSettings(GameTestHelper h) {
+		MixerBlockEntity fresh = new MixerBlockEntity(h.absolutePos(MIDDLE), MixerBlocks.DIGITAL.defaultBlockState());
+		h.assertValueEqual(fresh.settings(), MixerSettings.defaults(MixerModel.DIGITAL), "settings before any data");
+		h.succeed();
+	}
+
+	@GameTest
 	public void digitalProcessingSurvivesSaveAndLoad(GameTestHelper h) {
 		digital(h, MIDDLE);
 		VoieProcessing processing = VoieProcessing.DEFAULT.withGate(Gate.DEFAULT.withOn(true))

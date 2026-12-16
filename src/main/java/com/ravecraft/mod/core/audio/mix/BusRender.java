@@ -11,7 +11,6 @@ import com.ravecraft.mod.core.mixer.ReverbType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -101,15 +100,15 @@ final class BusRender implements SignalRender {
 	/**
 	 * Takes other outputs of its table, for a Matrix: those already there keep playing, the others leave.
 	 *
-	 * @param wanted what it takes now, as they render, by Aux, the Master at -1
+	 * @param wanted what it takes now; two may be the Master while the sessions do not all see the table's last change
 	 */
-	void take(Map<Integer, BusRender> wanted) {
+	void take(List<Tapped> wanted) {
 		List<SourceRender> left = new ArrayList<>(sources);
-		wanted.forEach((aux, bus) -> {
-			if (!left.removeIf(source -> source.plays(aux, bus))) {
-				sources.add(new SourceRender(aux, bus, sum.length));
+		for (Tapped tapped : wanted) {
+			if (!left.removeIf(source -> source.plays(tapped.aux(), tapped.bus()))) {
+				sources.add(new SourceRender(tapped.aux(), tapped.bus(), sum.length));
 			}
-		});
+		}
 		left.forEach(SourceRender::leave);
 	}
 
@@ -193,6 +192,15 @@ final class BusRender implements SignalRender {
 		for (int i = 0; i < sum.length; i++) {
 			sum[i] += wet[i];
 		}
+	}
+
+	/**
+	 * An output a Matrix takes.
+	 *
+	 * @param aux its Aux in the table, -1 for the Master
+	 * @param bus that output, as it renders
+	 */
+	record Tapped(int aux, BusRender bus) {
 	}
 
 	/**

@@ -35,11 +35,20 @@ public final class MixerMeters implements TableMix.Taps {
 
 	@Override
 	public PeakHold out(BusKey bus) {
-		return made(taps, key(bus.block(), switch (bus.out()) {
+		return made(taps, key(bus.block(), slot(bus)), PeakHold::new);
+	}
+
+	private static int slot(BusKey bus) {
+		return switch (bus.out()) {
 			case MASTER_L -> MASTER_L;
 			case MASTER_R -> MASTER_R;
 			case AUX -> aux(bus.slot());
-		}), PeakHold::new);
+		};
+	}
+
+	@Override
+	public VoieGauge gauge(BusKey bus) {
+		return made(gauges, key(bus.block(), slot(bus)), VoieGauge::new);
 	}
 
 	@Override
@@ -78,14 +87,14 @@ public final class MixerMeters implements TableMix.Taps {
 	}
 
 	/**
-	 * How far the compressor of a voie turns it down, 0 when nothing plays there.
+	 * How far the compressor of a voie, or the limiter of an output, turns it down; 0 when nothing plays there.
 	 *
 	 * @param pos the mixer block
-	 * @param voie the voie in its block, from 0
+	 * @param slot its slot; {@link #MASTER_L} for both sides of the Master
 	 * @return the reduction, in decibels, 0 or more
 	 */
-	public float reductionDb(BlockPos pos, int voie) {
-		VoieGauge held = held(gauges, new Key(pos, voie));
+	public float reductionDb(BlockPos pos, int slot) {
+		VoieGauge held = held(gauges, new Key(pos, slot));
 		return held == null ? 0 : held.reductionDb();
 	}
 

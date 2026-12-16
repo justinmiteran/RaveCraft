@@ -29,6 +29,7 @@ public final class TableMix<K> {
 	private final int blockSamples;
 	private final Taps taps;
 	private final Sidechains sidechains;
+	private final Limiters limiters;
 	private List<BusRender> buses = List.of();
 	private Map<K, SinkRender> sinks = Map.of();
 	/** The sinks again: the audio thread walks a list without allocating. */
@@ -59,6 +60,14 @@ public final class TableMix<K> {
 		 * @return its gauge
 		 */
 		VoieGauge gauge(Hop hop);
+
+		/**
+		 * What shows the limiter of a table output.
+		 *
+		 * @param bus the output, the left side for the Master
+		 * @return its gauge
+		 */
+		VoieGauge gauge(BusKey bus);
 	}
 
 	/** What one block is rendered from. */
@@ -107,6 +116,7 @@ public final class TableMix<K> {
 		this.blockSamples = blockSamples;
 		this.taps = taps;
 		this.sidechains = new Sidechains(sampleRate, blockSamples, taps);
+		this.limiters = new Limiters(sampleRate, blockSamples, taps);
 	}
 
 	/**
@@ -128,6 +138,7 @@ public final class TableMix<K> {
 				.map(crossing -> new BusRender.Entry(crossing.hop(), renderOf(crossing.from(), renders),
 						sidechains.of(crossing)))
 				.toList()));
+		limiters.wire(renders.values());
 		Map<K, SinkRender> next = new HashMap<>();
 		signals.forEach((key, reaching) -> {
 			List<SignalRender> playing = reaching.stream().map(signal -> renderOf(signal, renders)).toList();

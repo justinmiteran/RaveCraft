@@ -72,14 +72,7 @@ final class Sidechains {
 	/** A voie, and how many tables what enters it crossed at most. */
 	private record Key(DevicePos block, int voie, int depth) {
 		static Key of(Crossing crossing) {
-			return new Key(crossing.hop().voieBlock(), crossing.hop().voie(), depth(crossing.from()));
-		}
-
-		private static int depth(MixSignal signal) {
-			return switch (signal) {
-				case Stream _ -> 0;
-				case Bus bus -> 1 + bus.crossings().stream().mapToInt(crossing -> depth(crossing.from())).max().orElse(0);
-			};
+			return new Key(crossing.hop().voieBlock(), crossing.hop().voie(), MixSignal.depth(crossing.from()));
 		}
 	}
 }

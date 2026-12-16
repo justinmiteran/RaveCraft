@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.mixer;
 
-/** What the gate and the compressor of a voie do now: written by the audio thread, read by the screen. */
+/** What the gate and the compressor of a voie, or the limiter of an output, do now: written by the audio thread, read by the screen. */
 public final class VoieGauge {
 	/** For how many client ticks a reading holds: a block lasts two, and they come in bursts. */
 	private static final int HOLD = 10;

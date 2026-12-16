@@ -121,6 +121,19 @@ public sealed interface MixSignal {
 	}
 
 	/**
+	 * How many tables a signal crossed, by its longest way.
+	 *
+	 * @param signal the signal
+	 * @return the number of tables, 0 for a stream
+	 */
+	static int depth(MixSignal signal) {
+		return switch (signal) {
+			case Stream _ -> 0;
+			case Bus bus -> 1 + bus.crossings().stream().mapToInt(crossing -> depth(crossing.from())).max().orElse(0);
+		};
+	}
+
+	/**
 	 * The signals of distinct paths. Paths that leave by the same crossing share the signal that enters it. Each call
 	 * removes a hop, and a path has at most {@code MixPaths.MAX_HOPS}.
 	 */

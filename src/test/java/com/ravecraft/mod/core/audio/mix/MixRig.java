@@ -27,6 +27,7 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	final Map<Hop, HopSettings> settings = new HashMap<>();
 	final Map<BusKey, PeakHold> outs = new HashMap<>();
 	final Map<Integer, VoieGauge> gauges = new HashMap<>();
+	final Map<BusKey, VoieGauge> outGauges = new HashMap<>();
 	final TableMix<String> mix = new TableMix<>(RATE, N, this);
 	double unit = 1;
 	private final Map<Integer, List<AirHop>> air = new HashMap<>();
@@ -64,6 +65,11 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	@Override
 	public VoieGauge gauge(Hop hop) {
 		return gauges.computeIfAbsent(hop.voie(), key -> new VoieGauge());
+	}
+
+	@Override
+	public VoieGauge gauge(BusKey bus) {
+		return outGauges.computeIfAbsent(bus, key -> new VoieGauge());
 	}
 
 	/** Sets the voie a hop enters by; the Aux and the Master stay fresh. */

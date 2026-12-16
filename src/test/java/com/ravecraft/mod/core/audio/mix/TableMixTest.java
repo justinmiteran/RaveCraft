@@ -11,9 +11,12 @@ import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.Compressor;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.PeakHold;
+import com.ravecraft.mod.core.mixer.VoieGauge;
+import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import java.util.ArrayList;
@@ -32,6 +35,8 @@ class TableMixTest {
 	private static final DevicePos T1 = new DevicePos(0, 0, 0);
 	private static final DevicePos T2 = new DevicePos(9, 0, 0);
 	private static final VoieSettings FLAT = VoieSettings.DEFAULT;
+	private static final VoieSettings COMPRESSED = FLAT
+			.withProcessing(VoieProcessing.DEFAULT.withComp(Compressor.DEFAULT.withOn(true)));
 
 	private final Rig rig = new Rig();
 
@@ -55,6 +60,7 @@ class TableMixTest {
 		final Map<Integer, Double> levels = new HashMap<>();
 		final Map<Hop, HopSettings> settings = new HashMap<>();
 		final Map<BusKey, PeakHold> outs = new HashMap<>();
+		final Map<Integer, VoieGauge> gauges = new HashMap<>();
 		final TableMix<String> mix = new TableMix<>(RATE, N, this);
 		double unit = 1;
 		private final Map<Integer, List<AirHop>> air = new HashMap<>();
@@ -87,6 +93,11 @@ class TableMixTest {
 		@Override
 		public PeakHold out(BusKey bus) {
 			return outs.computeIfAbsent(bus, key -> new PeakHold());
+		}
+
+		@Override
+		public VoieGauge gauge(Hop hop) {
+			return gauges.computeIfAbsent(hop.voie(), key -> new VoieGauge());
 		}
 
 		/** The next block of some sessions: their constant, else noise, at their level. */
@@ -381,5 +392,65 @@ class TableMixTest {
 		assertArrayEquals(new float[N], out);
 		rig.mix.take(ROOM, 2, out);
 		assertArrayEquals(played.get(2), out);
+	}
+
+	/** Plays blocks until the compressor is steady, and gives the last one. */
+	private float[] settle(int... sessions) {
+		rig.feedStreams(sessions);
+		for (int block = 0; block < 2 * BLOCKS; block++) {
+			rig.play(block);
+		}
+		return rig.play(2 * BLOCKS);
+	}
+
+	@Test
+	void twoStreamsOnAVoieCompressAsTheirSum() {
+		rig.constant.put(1, 0.25f);
+		rig.constant.put(2, 0.25f);
+		set(master(T1, 0), COMPRESSED);
+		rig.mix.wire(Map.of(ROOM, List.of(feed(1, master(T1, 0)), feed(2, master(T1, 0)))));
+		assertEquals(0.1495, settle(1, 2)[N - 1], 0.002);
+		assertEquals(10.5, rig.gauges.get(0).reductionDb(), 0.1, "the gauge reads the reduction");
+	}
+
+	@Test
+	void aLoudLeftSideTurnsTheRightDownToo() {
+		Hop right = new Hop(T1, 0, 1, false, HopOut.MASTER_R, T1, 0, -1);
+		rig.constant.put(1, 0.5f);
+		rig.constant.put(2, 0.05f);
+		set(master(T1, 0), COMPRESSED);
+		set(right, COMPRESSED);
+		rig.mix.wire(Map.of(ROOM, List.of(feed(1, master(T1, 0))), "right", List.of(feed(2, right))));
+		float left = settle(1, 2)[N - 1];
+		float[] other = new float[N];
+		rig.mix.take("right", 2 * BLOCKS, other);
+		assertEquals(0.1495, left, 0.002);
+		assertEquals(left / 10, other[N - 1], left / 1000);
+	}
+
+	@Test
+	void theCompressorSurvivesARewire() {
+		rig.constant.put(1, 0.5f);
+		rig.constant.put(2, 0f);
+		set(master(T1, 0), COMPRESSED);
+		rig.mix.wire(Map.of(ROOM, List.of(feed(1, master(T1, 0)))));
+		float before = settle(1, 2)[N - 1];
+		rig.mix.wire(Map.of(ROOM, List.of(feed(1, master(T1, 0)), feed(2, master(T1, 1)))));
+		float[] after = rig.play(2 * BLOCKS + 1);
+		assertEquals(before, after[0], 1e-3);
+		assertEquals(before, after[N - 1], 1e-3);
+	}
+
+	@Test
+	void aCompressedLoopKeepsEverySound() {
+		rig.constant.put(1, 0.05f);
+		rig.constant.put(2, 0.05f);
+		List<Feed> feeds = List.of(feed(1, master(T1, 0)), feed(2, master(T2, 0), master(T1, 1)),
+				feed(2, master(T2, 0)), feed(1, master(T1, 0), master(T2, 1)));
+		for (Hop hop : List.of(master(T1, 0), master(T1, 1), master(T2, 0), master(T2, 1))) {
+			set(hop, COMPRESSED);
+		}
+		rig.mix.wire(Map.of(ROOM, feeds));
+		assertEquals(0.2, settle(1, 2)[N - 1], 1e-3, "under the threshold, nothing is turned down nor lost");
 	}
 }

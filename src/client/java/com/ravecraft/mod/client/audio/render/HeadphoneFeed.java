@@ -126,21 +126,21 @@ final class HeadphoneFeed {
 			if (block != null) {
 				bus.add(block.pcm(), block.channels(), 1);
 			}
-			mix(now, bus.frames());
+			mix(now, bus.frames(), session.level);
 			interleave();
 			own.queue(pcm);
 		}
 	}
 
-	/** Sums each signal into its ear. */
-	private void mix(List<PflRender> now, int frames) {
+	/** Sums each signal into its ear; its player plays at {@code level}. */
+	private void mix(List<PflRender> now, int frames, double level) {
 		Arrays.fill(left, 0f);
 		Arrays.fill(right, 0f);
 		// Indexed, not an iterator: no allocation on the audio thread.
 		for (int r = 0; r < now.size(); r++) {
 			PflRender render = now.get(r);
 			bus.take(render.entry.start(), channel);
-			render.process(channel, frames);
+			render.process(channel, frames, level);
 			PflEntries.Ear ear = render.entry.ear();
 			for (int i = 0; i < frames; i++) {
 				left[i] += ear == PflEntries.Ear.RIGHT ? 0 : channel[i];

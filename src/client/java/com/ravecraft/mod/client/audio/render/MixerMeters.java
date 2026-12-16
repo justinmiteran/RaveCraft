@@ -5,9 +5,11 @@ import com.ravecraft.mod.core.audio.mix.TableMix;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.mixer.PeakHold;
+import com.ravecraft.mod.core.mixer.VoieGauge;
 import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
 
@@ -24,32 +26,41 @@ public final class MixerMeters implements TableMix.Taps {
 	private static final int FIRST_AUX = -3;
 
 	private final Map<Key, WeakReference<PeakHold>> taps = new ConcurrentHashMap<>();
+	private final Map<Key, WeakReference<VoieGauge>> gauges = new ConcurrentHashMap<>();
 
 	@Override
 	public PeakHold voie(Hop hop) {
-		return tap(hop.voieBlock(), hop.voie());
+		return made(taps, key(hop.voieBlock(), hop.voie()), PeakHold::new);
 	}
 
 	@Override
 	public PeakHold out(BusKey bus) {
-		return tap(bus.block(), switch (bus.out()) {
+		return made(taps, key(bus.block(), switch (bus.out()) {
 			case MASTER_L -> MASTER_L;
 			case MASTER_R -> MASTER_R;
 			case AUX -> aux(bus.slot());
-		});
+		}), PeakHold::new);
+	}
+
+	@Override
+	public VoieGauge gauge(Hop hop) {
+		return made(gauges, key(hop.voieBlock(), hop.voie()), VoieGauge::new);
+	}
+
+	private static Key key(DevicePos at, int slot) {
+		return new Key(new BlockPos(at.x(), at.y(), at.z()), slot);
 	}
 
 	/**
-	 * The tap of a slot, made the first time a table asks for it; the caller holds it for as long as it feeds it.
+	 * What shows a slot, made the first time a table asks for it; the caller holds it for as long as it feeds it.
 	 * Only the audio thread makes taps; the client thread reads them.
 	 */
-	private PeakHold tap(DevicePos at, int slot) {
-		taps.values().removeIf(ref -> ref.get() == null);
-		Key key = new Key(new BlockPos(at.x(), at.y(), at.z()), slot);
-		PeakHold held = held(key);
+	private static <T> T made(Map<Key, WeakReference<T>> from, Key key, Supplier<T> fresh) {
+		from.values().removeIf(ref -> ref.get() == null);
+		T held = held(from, key);
 		if (held == null) {
-			held = new PeakHold();
-			taps.put(key, new WeakReference<>(held));
+			held = fresh.get();
+			from.put(key, new WeakReference<>(held));
 		}
 		return held;
 	}
@@ -62,8 +73,32 @@ public final class MixerMeters implements TableMix.Taps {
 	 * @return the peak amplitude
 	 */
 	public float peak(BlockPos pos, int slot) {
-		PeakHold held = held(new Key(pos, slot));
+		PeakHold held = held(taps, new Key(pos, slot));
 		return held == null ? 0 : held.peak();
+	}
+
+	/**
+	 * How far the compressor of a voie turns it down, 0 when nothing plays there.
+	 *
+	 * @param pos the mixer block
+	 * @param voie the voie in its block, from 0
+	 * @return the reduction, in decibels, 0 or more
+	 */
+	public float reductionDb(BlockPos pos, int voie) {
+		VoieGauge held = held(gauges, new Key(pos, voie));
+		return held == null ? 0 : held.reductionDb();
+	}
+
+	/**
+	 * Whether the gate of a voie lets it through, false when nothing plays there.
+	 *
+	 * @param pos the mixer block
+	 * @param voie the voie in its block, from 0
+	 * @return true while it is open
+	 */
+	public boolean open(BlockPos pos, int voie) {
+		VoieGauge held = held(gauges, new Key(pos, voie));
+		return held != null && held.open();
 	}
 
 	/**
@@ -80,8 +115,8 @@ public final class MixerMeters implements TableMix.Taps {
 		});
 	}
 
-	private @Nullable PeakHold held(Key key) {
-		WeakReference<PeakHold> ref = taps.get(key);
+	private static <T> @Nullable T held(Map<Key, WeakReference<T>> from, Key key) {
+		WeakReference<T> ref = from.get(key);
 		return ref == null ? null : ref.get();
 	}
 

@@ -6,6 +6,7 @@ import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Stream;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.mixer.PeakHold;
+import com.ravecraft.mod.core.mixer.VoieGauge;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -27,6 +28,7 @@ public final class TableMix<K> {
 	private final double sampleRate;
 	private final int blockSamples;
 	private final Taps taps;
+	private final Sidechains sidechains;
 	private List<BusRender> buses = List.of();
 	private Map<K, SinkRender> sinks = Map.of();
 	/** The sinks again: the audio thread walks a list without allocating. */
@@ -49,6 +51,14 @@ public final class TableMix<K> {
 		 * @return its meter
 		 */
 		PeakHold out(BusKey bus);
+
+		/**
+		 * What shows the gate and the compressor of the voie a crossing enters.
+		 *
+		 * @param hop the crossing
+		 * @return its gauge
+		 */
+		VoieGauge gauge(Hop hop);
 	}
 
 	/** What one block is rendered from. */
@@ -96,6 +106,7 @@ public final class TableMix<K> {
 		this.sampleRate = sampleRate;
 		this.blockSamples = blockSamples;
 		this.taps = taps;
+		this.sidechains = new Sidechains(sampleRate, blockSamples, taps);
 	}
 
 	/**
@@ -112,8 +123,11 @@ public final class TableMix<K> {
 			reaching.forEach(signal -> collect(signal, wanted));
 		});
 		Map<Bus, BusRender> renders = claim(wanted);
+		sidechains.wire(renders.keySet(), signal -> renderOf(signal, renders));
 		renders.forEach((bus, render) -> render.wire(bus, bus.crossings().stream()
-				.map(crossing -> new BusRender.Entry(crossing.hop(), renderOf(crossing.from(), renders))).toList()));
+				.map(crossing -> new BusRender.Entry(crossing.hop(), renderOf(crossing.from(), renders),
+						sidechains.of(crossing)))
+				.toList()));
 		Map<K, SinkRender> next = new HashMap<>();
 		signals.forEach((key, reaching) -> {
 			List<SignalRender> playing = reaching.stream().map(signal -> renderOf(signal, renders)).toList();

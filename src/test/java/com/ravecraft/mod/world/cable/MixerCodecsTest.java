@@ -9,6 +9,8 @@ import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.Compressor;
 import com.ravecraft.mod.core.mixer.DbStep;
+import com.ravecraft.mod.core.mixer.EffectKind;
+import com.ravecraft.mod.core.mixer.EffectSettings;
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.Gate;
 import com.ravecraft.mod.core.mixer.Limiter;
@@ -54,7 +56,7 @@ class MixerCodecsTest {
 	@Test
 	void anOversizedItemStillEncodes() {
 		MixerSettings big = new MixerSettings(Collections.nCopies(12, VoieSettings.DEFAULT),
-				Collections.nCopies(12, AuxSettings.DEFAULT), List.of(), MasterSettings.DEFAULT);
+				Collections.nCopies(12, AuxSettings.DEFAULT), List.of(), MasterSettings.DEFAULT, List.of());
 		ByteBuf buf = Unpooled.buffer();
 		MixerCodecs.SETTINGS_STREAM.encode(buf, big);
 		assertEquals(8, MixerCodecs.SETTINGS_STREAM.decode(buf).voies().size());
@@ -88,7 +90,7 @@ class MixerCodecsTest {
 				new EqBand(3000, 2, 400, false), new EqBand(12_000, -7, 50, false)), new Limiter(true, -12, 400));
 		OutputProcessing master = aux.withLimiter(new Limiter(true, -30, 60));
 		MixerSettings set = MixerSettings.defaults(MixerModel.DIGITAL)
-				.withAux(0, new AuxSettings(-3, false, aux))
+				.withAux(0, new AuxSettings(-3, false, aux, List.of()))
 				.withMatrix(0, new MatrixSettings(-1, -2, List.of(-3, -4, -5, -6, -7, -8, -9, -10)))
 				.withMaster(new MasterSettings(-2, ReverbType.PLATE, -5, master));
 		var saved = MixerCodecs.SETTINGS.encodeStart(JsonOps.INSTANCE, set).getOrThrow();
@@ -96,6 +98,26 @@ class MixerCodecsTest {
 		ByteBuf buf = Unpooled.buffer();
 		MixerCodecs.SETTINGS_STREAM.encode(buf, set);
 		assertEquals(set, MixerCodecs.SETTINGS_STREAM.decode(buf));
+	}
+
+	@Test
+	void effectsRoundTrip() {
+		MixerSettings set = MixerSettings.defaults(MixerModel.DIGITAL)
+				.withVoie(0, VoieSettings.DEFAULT.withEffect(15, -7))
+				.withAux(0, AuxSettings.DEFAULT.withEffect(14, -8))
+				.withEffect(0, new EffectSettings(EffectKind.DELAY, ReverbType.PLATE, 512, 63, -9));
+		var saved = MixerCodecs.SETTINGS.encodeStart(JsonOps.INSTANCE, set).getOrThrow();
+		assertEquals(set, MixerCodecs.SETTINGS.parse(JsonOps.INSTANCE, saved).getOrThrow());
+		ByteBuf buf = Unpooled.buffer();
+		MixerCodecs.SETTINGS_STREAM.encode(buf, set);
+		assertEquals(set, MixerCodecs.SETTINGS_STREAM.decode(buf));
+	}
+
+	@Test
+	void anOldSaveReadsWithFreshEffects() {
+		MixerSettings read = MixerCodecs.SETTINGS.parse(JsonOps.INSTANCE, oldSave(null)).getOrThrow().fit(MixerModel.DIGITAL);
+		assertEquals(List.of(EffectSettings.fresh(0), EffectSettings.fresh(1)), read.effects());
+		assertEquals(VoieSettings.DEFAULT.effectDb(), read.voies().getFirst().effectDb());
 	}
 
 	@Test

@@ -230,6 +230,3 @@ Bloc numérique choisi : faders à plat devant, écran relevé à 45° derrière
 L'écran du bloc montre de **vraies valeurs** : le niveau de chaque voie et des deux côtés du Master, tel que le joueur l'entend, et la courbe du vrai égaliseur de chaque voie (grave, médium, aigu). Sans signal, les vumètres restent éteints. L'icône d'inventaire est à plat.
 
 Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA.
-
-## 10. Questions ouvertes pour les plans
-

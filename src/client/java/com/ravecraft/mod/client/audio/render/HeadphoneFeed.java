@@ -47,7 +47,7 @@ final class HeadphoneFeed {
 	private final ByteBuffer pcm = BufferUtils.createByteBuffer(BLOCK_SAMPLES * 4);
 
 	/**
-	 * Client thread, each tick: rebuilds the signals when the session's paths or the selection changed, then
+	 * Client thread, each tick: rebuilds the signals when the paths or the selection give others, then
 	 * publishes the settings of the tables they cross.
 	 *
 	 * @param level the client's level
@@ -59,7 +59,10 @@ final class HeadphoneFeed {
 		outputs.forEach(output -> union.addAll(output.paths()));
 		List<RoutedPath> paths = List.copyOf(union);
 		if (!paths.equals(builtPaths) || !selected.equals(builtFor)) {
-			renders = PflEntries.of(paths, selected).stream().map(PflRender::new).toList();
+			List<PflEntries.Entry> entries = PflEntries.of(paths, selected);
+			if (!entries.equals(renders.stream().map(render -> render.entry).toList())) {
+				renders = entries.stream().map(PflRender::new).toList();
+			}
 			builtPaths = paths;
 			builtFor = selected;
 		}

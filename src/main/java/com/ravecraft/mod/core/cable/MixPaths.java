@@ -94,13 +94,13 @@ public final class MixPaths {
 		for (SocketRef out : route.masterOuts()) {
 			HopOut hopOut = out.socket() == model.masterLeft() ? HopOut.MASTER_L : HopOut.MASTER_R;
 			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, hopOut, out.pos(), 0, -1,
-					List.of()));
+					route.table()));
 		}
 		for (int send = 0; send < route.auxes().size(); send++) {
 			SocketRef out = route.auxes().get(send);
 			int slot = out.socket() - model.auxSocket(0);
 			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, HopOut.AUX, out.pos(), slot,
-					send, List.of()));
+					send, route.table()));
 		}
 		for (SocketRef out : route.matrices()) {
 			int socket = out.socket() - model.matrixLeft();

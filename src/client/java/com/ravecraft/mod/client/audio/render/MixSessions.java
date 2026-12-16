@@ -146,7 +146,7 @@ final class MixSessions implements TableMix.Input {
 
 	@Override
 	public @Nullable List<EffectReturn> effects(BusKey key) {
-		return null;
+		return settings.effects(key);
 	}
 
 	/** A session, its block being rendered and its level. */

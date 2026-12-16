@@ -66,4 +66,14 @@ class PflEntriesTest {
 		assertEquals(List.of(new PflEntries.Entry(OutputChannel.LEFT, List.of(first), second, PflEntries.Ear.LEFT)),
 				entries);
 	}
+
+	@Test
+	void aLargerTableIsTheSameEntry() {
+		Set<PflEntries.Voie> both = Set.of(A0, new PflEntries.Voie(B, 0));
+		Hop one = new Hop(A, 0, 0, false, HopOut.MASTER_L, A, 0, -1, List.of(A));
+		Hop two = new Hop(A, 0, 0, false, HopOut.MASTER_L, A, 0, -1, List.of(B, A));
+		Hop last = hop(B, 0, false, HopOut.MASTER_L);
+		assertEquals(PflEntries.of(List.of(path(OutputChannel.LEFT, one, last)), both),
+				PflEntries.of(List.of(path(OutputChannel.LEFT, two, last)), both));
+	}
 }

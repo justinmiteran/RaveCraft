@@ -94,6 +94,16 @@ public sealed interface MixSignal {
 	 * @param path the path
 	 */
 	record Feed(int session, RoutedPath path) {
+		/**
+		 * Makes the path {@linkplain RoutedPath#bare() bare}, so that a table that grows changes no signal.
+		 *
+		 * @param session the stream's session
+		 * @param path the path
+		 */
+		public Feed {
+			path = path.bare();
+		}
+
 		private Hop last() {
 			return path.hops().getLast();
 		}

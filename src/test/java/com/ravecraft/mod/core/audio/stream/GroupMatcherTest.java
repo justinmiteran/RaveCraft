@@ -9,6 +9,9 @@ import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Result;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -86,5 +89,26 @@ class GroupMatcherTest {
 		List<Group> now = groups(at(0, 0, 0), at(1, 0, 0));
 		Result result = GroupMatcher.match(List.of(new Numbered(4, before.get(0), false)), now, 2);
 		assertEquals(5, result.now().get(0).output());
+	}
+
+	/** Two speakers side by side on the Master of a table. */
+	private static Group onTable(DevicePos... table) {
+		DevicePos master = table[table.length - 1];
+		RoutedPath path = new RoutedPath(OutputChannel.LEFT, List.of(
+				new Hop(master, 0, 0, true, HopOut.MASTER_L, master, 0, -1, List.of(table))));
+		return groups(with(at(0, 0, 0), path), with(at(1, 0, 0), path)).getFirst();
+	}
+
+	private static SpeakerPlace with(SpeakerPlace place, RoutedPath path) {
+		return new SpeakerPlace(place.pos(), place.kind(), place.channel(), 0, 0, List.of(path));
+	}
+
+	@Test
+	void aLargerTableKeepsTheNumber() {
+		DevicePos master = new DevicePos(9, 0, 0);
+		Group before = onTable(master);
+		Group now = onTable(new DevicePos(10, 0, 0), master);
+		Result result = GroupMatcher.match(List.of(new Numbered(3, before, false)), List.of(now));
+		assertEquals(List.of(new Numbered(3, now, false)), result.now());
 	}
 }

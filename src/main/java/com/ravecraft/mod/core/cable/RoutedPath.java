@@ -14,4 +14,13 @@ public record RoutedPath(OutputChannel start, List<Hop> hops) {
 	public RoutedPath {
 		hops = List.copyOf(hops);
 	}
+
+	/**
+	 * This path with its hops {@linkplain Hop#bare() bare}: two equal ones sound the same.
+	 *
+	 * @return the path, without the tables it does not need
+	 */
+	public RoutedPath bare() {
+		return new RoutedPath(start, hops.stream().map(Hop::bare).toList());
+	}
 }

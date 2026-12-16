@@ -1,6 +1,8 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
+import com.ravecraft.mod.core.audio.mix.EffectReturn;
+import com.ravecraft.mod.core.audio.mix.EffectReturns;
 import com.ravecraft.mod.core.audio.mix.HopGain;
 import com.ravecraft.mod.core.audio.mix.HopSettings;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
@@ -28,6 +30,7 @@ final class TableSettings {
 	private final MixerMeters meters;
 	private volatile Map<Hop, HopSettings> settings = Map.of();
 	private volatile Map<BusKey, MatrixSettings> matrices = Map.of();
+	private volatile Map<BusKey, List<EffectReturn>> effects = Map.of();
 
 	/** No crossing yet; the tables feed {@code meters}. */
 	TableSettings(MixerMeters meters) {
@@ -53,14 +56,20 @@ final class TableSettings {
 		}
 		Map<Hop, HopSettings> now = new HashMap<>();
 		Map<BusKey, MatrixSettings> mixes = new HashMap<>();
+		Map<BusKey, List<EffectReturn>> returns = new HashMap<>();
 		for (Hop hop : hops) {
-			hop.taps().forEach(tap -> now.computeIfAbsent(tap, each -> read(level, each)));
+			for (Hop tap : hop.taps()) {
+				now.computeIfAbsent(tap, each -> read(level, each));
+				returns.computeIfAbsent(BusKey.of(tap),
+						key -> EffectReturns.of(tap, hop.table(), pos -> settingsAt(level, pos)));
+			}
 			if (hop.out().isMatrix()) {
 				mixes.computeIfAbsent(BusKey.of(hop), key -> readMatrix(level, hop));
 			}
 		}
 		settings = Map.copyOf(now);
 		matrices = Map.copyOf(mixes);
+		effects = Map.copyOf(returns);
 	}
 
 	/** Any thread: the settings of a crossing, or null when no stream crosses it as last read. */
@@ -71,6 +80,11 @@ final class TableSettings {
 	/** Any thread: the settings of a Matrix, or null when no stream reaches it as last read. */
 	@Nullable MatrixSettings matrix(BusKey key) {
 		return matrices.get(key);
+	}
+
+	/** Any thread: the effects of the Master or an Aux, or null when no stream reaches it as last read. */
+	@Nullable List<EffectReturn> effects(BusKey key) {
+		return effects.get(key);
 	}
 
 	/** Client thread: the whole gain of {@code hop}, as the tables of {@code level} are set. */
@@ -90,7 +104,8 @@ final class TableSettings {
 		VoieSettings voie = hop.voie() < voieBlock.voies().size() ? voieBlock.voies().get(hop.voie()) : VoieSettings.DEFAULT;
 		AuxSettings aux = hop.outSlot() >= 0 && hop.outSlot() < outBlock.auxes().size()
 				? outBlock.auxes().get(hop.outSlot()) : AuxSettings.DEFAULT;
-		return new HopSettings(voie, aux, outBlock.master());
+		return voieBlock.effects().isEmpty() ? new HopSettings(voie, aux, outBlock.master())
+				: new HopSettings(voie, aux, outBlock.master(), voie.effectDb());
 	}
 
 	private static MixerSettings settingsAt(ClientLevel level, DevicePos pos) {

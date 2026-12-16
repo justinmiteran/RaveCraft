@@ -14,7 +14,7 @@ import java.util.List;
  * @param outBlock the block of that output
  * @param outSlot the Aux or the Matrix inside that block, 0 for the Master
  * @param send the Aux of the table the voie sends to, numbered left to right; -1 for the Master and a Matrix
- * @param table the blocks of the table, left to right, the Master last, for a Matrix; empty otherwise
+ * @param table the blocks of the table, left to right, the Master last; may be empty but for a Matrix
  */
 public record Hop(DevicePos voieBlock, int voie, int side, boolean monoCopy, HopOut out, DevicePos outBlock, int outSlot,
 		int send, List<DevicePos> table) {
@@ -26,14 +26,24 @@ public record Hop(DevicePos voieBlock, int voie, int side, boolean monoCopy, Hop
 	}
 
 	/**
+	 * This crossing without its table, unless it needs it to be heard: two equal ones sound the same, whatever blocks
+	 * the table has.
+	 *
+	 * @return the crossing, with its table for a Matrix only
+	 */
+	public Hop bare() {
+		return out.isMatrix() || table.isEmpty() ? this : to(out, outBlock, outSlot, send);
+	}
+
+	/**
 	 * The crossings a signal takes inside the table to reach this output: for a Matrix, the ones to the outputs it mixes,
 	 * as a speaker on them has them.
 	 *
-	 * @return the crossings to the Master side it carries, if the voie feeds it, and to every Aux; else this one alone
+	 * @return the crossings to the Master side it carries, if the voie feeds it, and to every Aux; else this one alone; all {@link #bare}
 	 */
 	public List<Hop> taps() {
 		if (!out.isMatrix()) {
-			return List.of(this);
+			return List.of(bare());
 		}
 		List<Hop> taps = new ArrayList<>();
 		int wanted = out == HopOut.MATRIX_L ? 0 : 1;

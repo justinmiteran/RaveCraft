@@ -60,8 +60,8 @@ class MixPathsTest {
 		cable(0, 1, 10, 1);
 		cable(10, MASTER_L, 4, 0);
 		cable(10, MASTER_R, 6, 0);
-		Hop left = new Hop(at(10), 0, 0, false, HopOut.MASTER_L, at(10), 0, -1, List.of());
-		Hop right = new Hop(at(10), 0, 1, false, HopOut.MASTER_R, at(10), 0, -1, List.of());
+		Hop left = new Hop(at(10), 0, 0, false, HopOut.MASTER_L, at(10), 0, -1, List.of(at(10)));
+		Hop right = new Hop(at(10), 0, 1, false, HopOut.MASTER_R, at(10), 0, -1, List.of(at(10)));
 		assertEquals(List.of(new MixPath(0, List.of(left))), paths().get(at(4)));
 		assertEquals(List.of(new MixPath(1, List.of(right))), paths().get(at(6)));
 	}
@@ -201,7 +201,19 @@ class MixPathsTest {
 		Set<Hop> taps = new HashSet<>();
 		paths().get(at(4)).forEach(path -> taps.addAll(path.hops().getFirst().taps()));
 		Set<Hop> others = new HashSet<>();
-		List.of(5, 6, 7).forEach(x -> paths().get(at(x)).forEach(path -> others.addAll(path.hops())));
+		List.of(5, 6, 7).forEach(x -> paths().get(at(x)).forEach(path -> others.add(path.hops().getFirst().bare())));
 		assertEquals(others, taps);
+	}
+
+	@Test
+	void everyOutputKnowsItsTable() {
+		matrixSpeaker();
+		bookshelf(5);
+		bookshelf(6);
+		cable(9, MASTER_L, 5, 0);
+		cable(10, AUX, 6, 0);
+		for (int x : List.of(4, 5, 6)) {
+			assertEquals(List.of(at(10), at(9)), paths().get(at(x)).getFirst().hops().getFirst().table());
+		}
 	}
 }

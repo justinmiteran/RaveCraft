@@ -57,7 +57,7 @@ public final class PflEntries {
 	public static List<Entry> of(List<RoutedPath> paths, Set<Voie> selected) {
 		Map<Key, Entry> entries = new LinkedHashMap<>();
 		for (RoutedPath path : paths) {
-			List<Hop> hops = path.hops();
+			List<Hop> hops = path.bare().hops();
 			for (int i = 0; i < hops.size(); i++) {
 				Hop hop = hops.get(i);
 				if (selected.contains(new Voie(hop.voieBlock(), hop.voie()))) {

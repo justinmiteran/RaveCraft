@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.speaker;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,12 @@ class HomeSpeakerWoodTest {
 		assertEquals(0xF38BAA, HomeSpeakerWood.CHERRY.grilleColor());
 		assertEquals(0x169C9C, HomeSpeakerWood.WARPED.grilleColor());
 		assertEquals(0x6E4280, HomeSpeakerWood.CRIMSON.grilleColor(), "a muted violet, the purple dye is too loud");
+	}
+
+	@Test
+	void onlyTheWarpedSpeakersGlow() {
+		assertEquals(List.of(HomeSpeakerWood.WARPED),
+				Arrays.stream(HomeSpeakerWood.values()).filter(HomeSpeakerWood::glows).toList());
 	}
 
 	@Test

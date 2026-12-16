@@ -3,7 +3,7 @@ package com.ravecraft.mod.gametest;
 import static com.ravecraft.mod.gametest.SharedQueueGameTest.leave;
 import static com.ravecraft.mod.gametest.SharedQueueGameTest.online;
 
-import com.ravecraft.mod.block.MediaPlayerBlock;
+import com.ravecraft.mod.block.AudioSourceBlock;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.cable.Device;
@@ -69,11 +69,11 @@ public class MediaPlayerGameTest {
 	@GameTest
 	public void rearMarksTheOutputsOnlyInStereo(GameTestHelper h) {
 		powered(h);
-		h.assertBlockProperty(POS, MediaPlayerBlock.STEREO, false);
+		h.assertBlockProperty(POS, AudioSourceBlock.STEREO, false);
 		player(h).setLayout(ChannelLayout.STEREO);
-		h.assertBlockProperty(POS, MediaPlayerBlock.STEREO, true);
+		h.assertBlockProperty(POS, AudioSourceBlock.STEREO, true);
 		player(h).setLayout(ChannelLayout.MONO);
-		h.assertBlockProperty(POS, MediaPlayerBlock.STEREO, false);
+		h.assertBlockProperty(POS, AudioSourceBlock.STEREO, false);
 		h.succeed();
 	}
 

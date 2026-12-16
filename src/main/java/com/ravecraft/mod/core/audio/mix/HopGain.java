@@ -4,15 +4,14 @@ import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.DbStep;
-import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.function.Function;
 
 /**
  * The gain of one crossing of a mixer table, after the voie's filters: mute, fader, balance and send, as a real analog
- * table orders them. Pre-fader sends ignore the mute and the fader; an Aux is mono, so a stereo voie sends half of each
- * side to it.
+ * table orders them. The DCA act with the fader. Pre-fader sends ignore the mute and the fader; an Aux is mono, so a
+ * stereo voie sends half of each side to it.
  */
 public final class HopGain {
 	private static final double HALF = 0.5;
@@ -23,17 +22,15 @@ public final class HopGain {
 	/**
 	 * The linear gain of a hop to the Master or to an Aux.
 	 *
-	 * @param voie the settings of the voie it enters
+	 * @param with the settings the hop reads
 	 * @param hop the hop
-	 * @param aux the settings of the Aux it leaves by; ignored for the Master
-	 * @param master the Master settings of its table; ignored for an Aux
 	 * @return the amplitude, 0 when silent
 	 */
-	public static double of(VoieSettings voie, Hop hop, AuxSettings aux, MasterSettings master) {
+	public static double of(HopSettings with, Hop hop) {
 		return switch (hop.out()) {
-			case MASTER_L -> master(voie, 0, master);
-			case MASTER_R -> master(voie, 1, master);
-			case AUX -> aux(voie, hop, aux);
+			case MASTER_L -> master(with, 0);
+			case MASTER_R -> master(with, 1);
+			case AUX -> aux(with, hop);
 			case MATRIX_L, MATRIX_R -> throw new IllegalArgumentException("a Matrix has the gains of its taps: " + hop);
 		};
 	}
@@ -49,9 +46,8 @@ public final class HopGain {
 	public static double through(Hop hop, Function<Hop, HopSettings> settings, MatrixSettings matrix) {
 		double gain = 0;
 		for (Hop tap : hop.taps()) {
-			HopSettings with = settings.apply(tap);
 			double taken = hop.out().isMatrix() ? source(matrix, tap.send()) : 1;
-			gain += taken * of(with.voie(), tap, with.aux(), with.master());
+			gain += taken * of(settings.apply(tap), tap);
 		}
 		return gain;
 	}
@@ -63,13 +59,13 @@ public final class HopGain {
 	}
 
 	/**
-	 * The voie's fader alone, as its meter reads it: silent when muted, the balance aside.
+	 * The voie's fader and its DCA, as its meter reads them: silent when muted, the balance aside.
 	 *
-	 * @param voie the voie
+	 * @param with the settings of the voie's table
 	 * @return the amplitude
 	 */
-	public static double fader(VoieSettings voie) {
-		return voie.mute() ? 0 : DbStep.amplitude(voie.faderDb());
+	public static double fader(HopSettings with) {
+		return with.voie().mute() ? 0 : DbStep.amplitude(with.voie().faderDb()) * with.dca();
 	}
 
 	/**
@@ -89,28 +85,24 @@ public final class HopGain {
 		}
 		boolean aux = hop.out() == HopOut.AUX;
 		double side = aux && !hop.monoCopy() ? HALF : 1;
-		return side * fader(with.voie()) * DbStep.amplitude(with.effectDb().get(effect)) * DbStep.amplitude(returnDb)
+		return side * fader(with) * DbStep.amplitude(with.effectDb().get(effect)) * DbStep.amplitude(returnDb)
 				* DbStep.amplitude(aux ? with.aux().levelDb() : with.master().levelDb());
 	}
 
-	private static double master(VoieSettings voie, int side, MasterSettings master) {
-		if (voie.mute()) {
-			return 0;
-		}
-		return DbStep.amplitude(voie.faderDb()) * balance(voie, side) * DbStep.amplitude(master.levelDb());
+	private static double master(HopSettings with, int side) {
+		return fader(with) * balance(with.voie(), side) * DbStep.amplitude(with.master().levelDb());
 	}
 
-	private static double aux(VoieSettings voie, Hop hop, AuxSettings aux) {
+	private static double aux(HopSettings with, Hop hop) {
+		VoieSettings voie = with.voie();
+		AuxSettings aux = with.aux();
 		int send = hop.send() < 0 || hop.send() >= voie.sends().size() ? DbStep.OFF : voie.sends().get(hop.send());
 		double level = DbStep.amplitude(send) * DbStep.amplitude(aux.levelDb());
 		if (aux.preFader()) {
 			return level * (hop.monoCopy() ? 1 : HALF);
 		}
-		if (voie.mute()) {
-			return 0;
-		}
 		double pan = hop.monoCopy() ? (balance(voie, 0) + balance(voie, 1)) / 2 : balance(voie, hop.side()) * HALF;
-		return level * DbStep.amplitude(voie.faderDb()) * pan;
+		return level * fader(with) * pan;
 	}
 
 	/**

@@ -1,9 +1,11 @@
 package com.ravecraft.mod.core.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -133,5 +135,33 @@ class MixerSettingsTest {
 		assertEquals(ReverbType.HALL, ReverbType.byId("hall"));
 		assertEquals(ReverbType.ROOM, ReverbType.byId("cave"));
 		assertEquals(ReverbType.PLATE, ReverbType.byIndex(99));
+	}
+
+	@Test
+	void aVoieJoinsSeveralDca() {
+		VoieProcessing both = VoieProcessing.DEFAULT.withDca(0, true).withDca(3, true);
+		assertEquals(List.of(true, false, false, true), IntStream.range(0, Dca.COUNT).mapToObj(both::inDca).toList());
+		assertEquals(VoieProcessing.DEFAULT, both.withDca(0, false).withDca(3, false));
+		assertEquals(both, both.withCutHz(100).withCutHz(both.cutHz()));
+	}
+
+	@Test
+	void aDcaOutOfRangeChangesNothing() {
+		VoieProcessing all = new VoieProcessing(VoieProcessing.FRESH_CUT, Gate.DEFAULT, Compressor.DEFAULT, List.of(), -1);
+		assertEquals(Dca.ALL, all.dcas());
+		assertEquals(VoieProcessing.DEFAULT, VoieProcessing.DEFAULT.withDca(4, true).withDca(-1, true));
+		assertFalse(all.inDca(4) || all.inDca(-1));
+		assertEquals(MasterSettings.DEFAULT, MasterSettings.DEFAULT.withDca(4, -6).withDca(-1, -6));
+	}
+
+	@Test
+	void dcaLevelsAreAlwaysFour() {
+		assertEquals(List.of(0, 0, 0, 0), withDcas(List.of()).dcaDb());
+		assertEquals(List.of(DbStep.MAX, DbStep.OFF, -1, -2), withDcas(List.of(99, -99, -1, -2, -3, -4)).dcaDb());
+		assertEquals(List.of(0, 0, -6, 0), MasterSettings.DEFAULT.withDca(2, -6).withLevel(-3).dcaDb());
+	}
+
+	private static MasterSettings withDcas(List<Integer> levels) {
+		return new MasterSettings(0, ReverbType.ROOM, 0, OutputProcessing.DEFAULT, levels);
 	}
 }

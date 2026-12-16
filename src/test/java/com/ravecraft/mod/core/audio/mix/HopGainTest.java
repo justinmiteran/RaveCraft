@@ -12,6 +12,7 @@ import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.DbStep;
+import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
@@ -27,7 +28,7 @@ class HopGainTest {
 	}
 
 	private static double gain(VoieSettings voie, Hop hop, AuxSettings aux) {
-		return HopGain.of(voie, hop, aux, MasterSettings.DEFAULT);
+		return HopGain.of(new HopSettings(voie, aux, MasterSettings.DEFAULT), hop);
 	}
 
 	@Test
@@ -70,16 +71,20 @@ class HopGainTest {
 		assertEquals(0, gain(VoieSettings.DEFAULT, hop(0, false, HopOut.AUX), PRE));
 	}
 
+	private static double fader(VoieSettings voie) {
+		return HopGain.fader(new HopSettings(voie, PRE, MasterSettings.DEFAULT));
+	}
+
 	@Test
 	void faderIsSilentWhenMuted() {
-		assertEquals(0, HopGain.fader(VoieSettings.DEFAULT.withMute(true)));
+		assertEquals(0, fader(VoieSettings.DEFAULT.withMute(true)));
 	}
 
 	@Test
 	void faderFollowsTheFaderAlone() {
 		VoieSettings voie = VoieSettings.DEFAULT.withFader(-6);
-		assertEquals(DbStep.amplitude(-6), HopGain.fader(voie), 1e-9);
-		assertEquals(HopGain.fader(voie), HopGain.fader(voie.withBalance(-VoieSettings.MAX_BALANCE)), 1e-9);
+		assertEquals(DbStep.amplitude(-6), fader(voie), 1e-9);
+		assertEquals(fader(voie), fader(voie.withBalance(-VoieSettings.MAX_BALANCE)), 1e-9);
 	}
 
 	/** The gain of an analog table's reverb. */
@@ -137,5 +142,36 @@ class HopGainTest {
 		assertEquals(0.1 + 0.5, HopGain.through(matrix, hop -> sent, mix), 1e-9);
 		assertEquals(0.5, HopGain.through(hop(0, false, HopOut.AUX), hop -> sent, mix), 1e-9);
 		assertThrows(IllegalArgumentException.class, () -> gain(SENDING, matrix, PRE));
+	}
+
+	/** A voie sent to the first Aux and the first effect, under a DCA at -6 dB when {@code dca}. */
+	private static HopSettings commanded(AuxSettings aux, boolean dca) {
+		double level = dca ? Dca.amplitude(1, List.of(-6, 0, 0, 0)) : 1;
+		return new HopSettings(SENDING.withFader(-3), aux, MasterSettings.DEFAULT, List.of(0), level);
+	}
+
+	@Test
+	void aDcaLowersTheMasterAndPostFaderAuxes() {
+		for (HopOut out : List.of(HopOut.MASTER_L, HopOut.AUX)) {
+			Hop hop = hop(0, false, out);
+			assertEquals(HopGain.of(commanded(POST, false), hop) * DbStep.amplitude(-6),
+					HopGain.of(commanded(POST, true), hop), 1e-9);
+		}
+	}
+
+	@Test
+	void aPreFaderAuxIgnoresTheDca() {
+		Hop aux = hop(0, false, HopOut.AUX);
+		assertEquals(0.5, HopGain.of(commanded(PRE, true), aux), 1e-9);
+	}
+
+	@Test
+	void aDcaLowersTheEffectSends() {
+		assertEquals(DbStep.amplitude(-9), HopGain.effect(commanded(PRE, true), hop(0, false, HopOut.MASTER_L), 0, 0), 1e-9);
+	}
+
+	@Test
+	void theMeterFollowsTheDca() {
+		assertEquals(DbStep.amplitude(-9), HopGain.fader(commanded(PRE, true)), 1e-9);
 	}
 }

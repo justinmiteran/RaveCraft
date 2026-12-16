@@ -73,7 +73,8 @@ final class ProcessingCodecs {
 			Codec.INT.optionalFieldOf("cut", VoieProcessing.DEFAULT.cutHz()).forGetter(VoieProcessing::cutHz),
 			GATE.optionalFieldOf("gate", Gate.DEFAULT).forGetter(VoieProcessing::gate),
 			COMP.optionalFieldOf("comp", Compressor.DEFAULT).forGetter(VoieProcessing::comp),
-			BAND.listOf().optionalFieldOf("bands", VoieProcessing.DEFAULT.bands()).forGetter(VoieProcessing::bands))
+			BAND.listOf().optionalFieldOf("bands", VoieProcessing.DEFAULT.bands()).forGetter(VoieProcessing::bands),
+			Codec.INT.optionalFieldOf("dcas", VoieProcessing.DEFAULT.dcas()).forGetter(VoieProcessing::dcas))
 			.apply(i, VoieProcessing::new));
 	/** The treatments, as sent. */
 	static final StreamCodec<ByteBuf, VoieProcessing> STREAM_CODEC = StreamCodec.composite(
@@ -81,6 +82,7 @@ final class ProcessingCodecs {
 			GATE_STREAM, VoieProcessing::gate,
 			COMP_STREAM, VoieProcessing::comp,
 			BAND_STREAM.apply(ByteBufCodecs.list(VoieProcessing.BANDS)), VoieProcessing::bands,
+			ByteBufCodecs.VAR_INT, VoieProcessing::dcas,
 			VoieProcessing::new);
 
 	/** The treatments of an output, as saved with it. */

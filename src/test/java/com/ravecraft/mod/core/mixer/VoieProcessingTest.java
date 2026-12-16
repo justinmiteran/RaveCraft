@@ -16,7 +16,7 @@ class VoieProcessingTest {
 	private static VoieProcessing all(int value) {
 		return new VoieProcessing(value, new Gate(true, value, value),
 				new Compressor(true, value, value, value, value, value),
-				Collections.nCopies(VoieProcessing.BANDS, new EqBand(value, value, value, true)));
+				Collections.nCopies(VoieProcessing.BANDS, new EqBand(value, value, value, true)), 0);
 	}
 
 	@Test
@@ -35,11 +35,11 @@ class VoieProcessingTest {
 
 	@Test
 	void alwaysFourBands() {
-		VoieProcessing none = new VoieProcessing(80, Gate.DEFAULT, Compressor.DEFAULT, List.of());
+		VoieProcessing none = new VoieProcessing(80, Gate.DEFAULT, Compressor.DEFAULT, List.of(), 0);
 		assertEquals(VoieProcessing.DEFAULT, none);
 		assertEquals(List.of(100, 400, 2000, 8000), none.bands().stream().map(EqBand::hz).toList());
 		VoieProcessing six = new VoieProcessing(80, Gate.DEFAULT, Compressor.DEFAULT,
-				Collections.nCopies(6, EqBand.fresh(0)));
+				Collections.nCopies(6, EqBand.fresh(0)), 0);
 		assertEquals(List.of(true, false, false, true), six.bands().stream().map(EqBand::shelf).toList());
 	}
 
@@ -56,7 +56,7 @@ class VoieProcessingTest {
 		VoieProcessing set = VoieProcessing.DEFAULT.withCutHz(120).withGate(Gate.DEFAULT.withOn(true))
 				.withComp(Compressor.DEFAULT.withOn(true)).withBand(1, band).withBand(9, band);
 		assertEquals(new VoieProcessing(120, new Gate(true, -40, 40), new Compressor(true, -20, 40, 10, 150, 0),
-				List.of(EqBand.fresh(0), new EqBand(500, 3, 200, false), EqBand.fresh(2), EqBand.fresh(3))), set);
+				List.of(EqBand.fresh(0), new EqBand(500, 3, 200, false), EqBand.fresh(2), EqBand.fresh(3)), 0), set);
 	}
 
 	@Test

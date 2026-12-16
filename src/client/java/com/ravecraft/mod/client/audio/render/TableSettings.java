@@ -10,6 +10,7 @@ import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
@@ -59,7 +60,7 @@ final class TableSettings {
 		Map<BusKey, List<EffectReturn>> returns = new HashMap<>();
 		for (Hop hop : hops) {
 			for (Hop tap : hop.taps()) {
-				now.computeIfAbsent(tap, each -> read(level, each));
+				now.computeIfAbsent(tap, each -> read(level, each, hop.table()));
 				returns.computeIfAbsent(BusKey.of(tap),
 						key -> EffectReturns.of(tap, hop.table(), pos -> settingsAt(level, pos)));
 			}
@@ -89,7 +90,7 @@ final class TableSettings {
 
 	/** Client thread: the whole gain of {@code hop}, as the tables of {@code level} are set. */
 	static double gain(ClientLevel level, Hop hop) {
-		return HopGain.through(hop, tap -> read(level, tap), readMatrix(level, hop));
+		return HopGain.through(hop, tap -> read(level, tap, hop.table()), readMatrix(level, hop));
 	}
 
 	private static MatrixSettings readMatrix(ClientLevel level, Hop hop) {
@@ -99,13 +100,22 @@ final class TableSettings {
 
 	/** Client thread: what {@code hop} reads from its tables in {@code level}; a block not loaded reads as fresh. */
 	static HopSettings read(ClientLevel level, Hop hop) {
+		return read(level, hop, hop.table());
+	}
+
+	/** As {@link #read(ClientLevel, Hop)}, for a crossing told without its table, whose blocks are {@code table}. */
+	private static HopSettings read(ClientLevel level, Hop hop, List<DevicePos> table) {
 		MixerSettings voieBlock = settingsAt(level, hop.voieBlock());
 		MixerSettings outBlock = settingsAt(level, hop.outBlock());
 		VoieSettings voie = hop.voie() < voieBlock.voies().size() ? voieBlock.voies().get(hop.voie()) : VoieSettings.DEFAULT;
 		AuxSettings aux = hop.outSlot() >= 0 && hop.outSlot() < outBlock.auxes().size()
 				? outBlock.auxes().get(hop.outSlot()) : AuxSettings.DEFAULT;
-		return voieBlock.effects().isEmpty() ? new HopSettings(voie, aux, outBlock.master())
-				: new HopSettings(voie, aux, outBlock.master(), voie.effectDb());
+		if (voieBlock.effects().isEmpty()) {
+			return new HopSettings(voie, aux, outBlock.master());
+		}
+		List<Integer> dcas = table.isEmpty() ? List.of() : settingsAt(level, table.getLast()).master().dcaDb();
+		return new HopSettings(voie, aux, outBlock.master(), voie.effectDb(),
+				Dca.amplitude(voie.processing().dcas(), dcas));
 	}
 
 	private static MixerSettings settingsAt(ClientLevel level, DevicePos pos) {

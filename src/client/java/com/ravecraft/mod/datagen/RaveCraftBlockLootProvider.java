@@ -48,7 +48,7 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 		ModBlocks.sources().forEach(block -> speaker(block, ModDataComponents.SPEAKER));
 		ModBlocks.linkedSpeakers().forEach(block -> speaker(block, ModDataComponents.GRILLE));
 		AmpBlocks.all().forEach(block -> speaker(block, ModDataComponents.AMP_SETTINGS));
-		MixerBlocks.all().forEach(block -> speaker(block, ModDataComponents.MIXER_SETTINGS));
+		MixerBlocks.all().forEach(block -> speaker(block, ModDataComponents.MIXER_SETTINGS, ModDataComponents.MIXER_SCENES));
 		dropSelf(ModBlocks.SPEAKER_TRUSS);
 		add(ModBlocks.SPEAKER_TRIPOD, tripod(ModBlocks.SPEAKER_TRIPOD));
 		add(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, createOreDrop(ModBlocks.DEEPSLATE_NEODYMIUM_ORE, ModItems.RAW_NEODYMIUM));
@@ -79,13 +79,14 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 						StatePropertiesPredicate.Builder.properties().hasProperty(TripodBlock.PART, 0))))));
 	}
 
-	/** Like vanilla shulker boxes: the dropped item keeps the speaker's own component, dye colour and name. */
-	private void speaker(Block block, DataComponentType<?> component) {
-		UniformContainerBase.Builder<?> item = LootItem.lootTableItem(block)
-				.apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
-						.include(component)
-						.include(DataComponents.DYED_COLOR)
-						.include(DataComponents.CUSTOM_NAME));
+	/** Like vanilla shulker boxes: the dropped item keeps the block's own components, dye colour and name. */
+	private void speaker(Block block, DataComponentType<?>... components) {
+		CopyComponentsFunction.Builder kept = CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
+				.include(DataComponents.DYED_COLOR).include(DataComponents.CUSTOM_NAME);
+		for (DataComponentType<?> component : components) {
+			kept.include(component);
+		}
+		UniformContainerBase.Builder<?> item = LootItem.lootTableItem(block).apply(kept);
 		if (block instanceof TowerSpeakerBlock) {
 			// Like vanilla doors: only the lower half drops the tower.
 			item.when(MatchBlock.blockMatches(blocks, block, StatePropertiesPredicate.Builder.properties()

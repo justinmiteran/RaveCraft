@@ -3,6 +3,8 @@ package com.ravecraft.mod.core.cable;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.Map;
@@ -128,6 +130,35 @@ class MixPathsTest {
 		cable(10, AUX, 20, 0);
 		cable(20, MASTER_L, 4, 0);
 		assertEquals(2, paths().get(at(4)).getFirst().hops().size());
+	}
+
+	/** An amplifier on the player's right output, its output A plugged into {@code socket} of a device. */
+	private void amplifiedRightInto(int x, int socket) {
+		store.putDevice(at(2), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT));
+		cable(0, 1, 2, 0);
+		cable(2, 2, x, socket);
+	}
+
+	@Test
+	void anAmplifiedSignalStopsAtATable() {
+		player(0);
+		mixer(10);
+		mixer(9);
+		bookshelf(4);
+		cable(0, 0, 10, 0);
+		amplifiedRightInto(9, 0);
+		cable(9, MASTER_L, 4, 0);
+		assertEquals(List.of(0), paths().get(at(4)).stream().map(MixPath::output).toList());
+	}
+
+	@Test
+	void anAmplifiedSignalStopsAtAnotherAmplifier() {
+		player(0);
+		store.putDevice(at(6), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT));
+		store.putDevice(at(4), Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH));
+		amplifiedRightInto(6, 0);
+		cable(6, 2, 4, 0);
+		assertEquals(Map.of(), paths());
 	}
 
 	/** Four two-block tables in a row, each output of one feeding a voie of the next: 27 paths reach {@code speaker}. */

@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
-import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
+import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.LogSteps;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
@@ -53,7 +53,7 @@ final class EqPage implements DigitalPage {
 
 	private static PageKnobs.Control gain(int i) {
 		return new PageKnobs.Control("band_gain", VoieStrip.BLUE,
-				AmpFader.Scale.linear(-VoieSettings.MAX_EQ, VoieSettings.MAX_EQ),
+				SliderScale.steps(-VoieSettings.MAX_EQ, VoieSettings.MAX_EQ),
 				step -> new Object[] {i + 1, MixerText.decibels(step)}, voie -> voie.bands().get(i).gainDb(),
 				(voie, step) -> voie.withBand(i, voie.bands().get(i).withGain(step)));
 	}

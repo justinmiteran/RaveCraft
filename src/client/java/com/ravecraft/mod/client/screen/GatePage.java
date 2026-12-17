@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
-import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
+import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.Gate;
 import com.ravecraft.mod.core.mixer.LevelCurve;
 import java.util.function.Consumer;
@@ -24,10 +24,10 @@ final class GatePage implements DigitalPage {
 	private static final int CELL = 66;
 	private static final int CLOSED = 0xFF96969E;
 	private static final PageKnobs.Control THRESHOLD = new PageKnobs.Control("gate_threshold", VoieStrip.COPPER,
-			AmpFader.Scale.linear(Gate.MIN_THRESHOLD, 0), step -> new Object[] {MixerText.decibels(step)},
+			SliderScale.steps(Gate.MIN_THRESHOLD, 0), step -> new Object[] {MixerText.decibels(step)},
 			voie -> voie.gate().thresholdDb(), (voie, step) -> voie.withGate(voie.gate().withThreshold(step)));
 	private static final PageKnobs.Control DEPTH = new PageKnobs.Control("gate_depth", VoieStrip.COPPER,
-			AmpFader.Scale.linear(0, Gate.MAX_DEPTH), step -> new Object[] {MixerText.decibels(-step)},
+			SliderScale.steps(0, Gate.MAX_DEPTH), step -> new Object[] {MixerText.decibels(-step)},
 			voie -> voie.gate().depthDb(), (voie, step) -> voie.withGate(voie.gate().withDepth(step)));
 
 	private final MixerTable table;

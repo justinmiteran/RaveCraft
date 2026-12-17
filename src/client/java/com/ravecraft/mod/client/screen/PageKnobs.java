@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.screen;
 
-import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.MixerKnob;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
+import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.LogSteps;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import java.util.ArrayList;
@@ -44,13 +44,13 @@ final class PageKnobs {
 	 * @param get its step
 	 * @param with the settings with another step
 	 */
-	record Control(String key, int color, AmpFader.Scale scale, IntFunction<Object[]> line,
+	record Control(String key, int color, SliderScale scale, IntFunction<Object[]> line,
 			ToIntFunction<VoieProcessing> get, BiFunction<VoieProcessing, Integer, VoieProcessing> with) {
 	}
 
 	/** The scale of a control that the ear hears in ratios. */
-	static AmpFader.Scale log(LogSteps steps) {
-		return AmpFader.Scale.linear(0, steps.count());
+	static SliderScale log(LogSteps steps) {
+		return SliderScale.steps(0, steps.count());
 	}
 
 	/** The maker of a control's knob, for a voie. */

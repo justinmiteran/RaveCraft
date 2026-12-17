@@ -86,8 +86,9 @@ public final class SpeakerScreen extends PopupScreen {
 		layout = SpeakerLayout.of(width, height);
 		left = (width - layout.width()) / 2;
 		top = (height - layout.height()) / 2;
-		addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId,
+		PlayerBand band = addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId,
 				session.speakerStates(), fabric::colour));
+		addRenderableWidget(band.seekBar());
 		controls = new ControlRow(left, top + CONTROLS_Y, layout.controlsWidth(), speakerId, this::addRenderableWidget);
 		if (placed != null) {
 			addRenderableWidget(SocketsPopup.button(left + layout.width() - SOCKETS_DX, top + SOCKETS_Y, SOCKETS_SIZE,

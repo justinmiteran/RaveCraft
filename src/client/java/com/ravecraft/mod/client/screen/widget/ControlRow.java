@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -60,7 +61,7 @@ public final class ControlRow {
 		repeat = new IconButton(left + 7 + 4 * STEP, top, BUTTON, SpeakerSprites.REPEAT_ALL, label("repeat.all"), this::cycleRepeat);
 		// The speaker icon sits in the slider's left margin; the track fills the rest up to the power button.
 		volumeWidth = width - 7 - BUTTON - 4 - VOLUME_X;
-		volume = new VolumeSlider(left + VOLUME_X, smallY, volumeWidth, SMALL, speakerId);
+		volume = new VolumeSlider(new ScreenRectangle(left + VOLUME_X, smallY, volumeWidth, SMALL), speakerId);
 		layout = new IconButton(left + width - 7 - BUTTON - STEP, top, BUTTON, SpeakerSprites.LAYOUT_MONO, label("layout.mono"), this::cycleLayout);
 		power = new IconButton(left + width - 7 - BUTTON, top, BUTTON, SpeakerSprites.POWER_OFF, label("power.on"), this::togglePower);
 		for (AbstractWidget widget : new AbstractWidget[] {shuffle, previous, play, next, repeat, volume, layout, power}) {

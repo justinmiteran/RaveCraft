@@ -1,0 +1,181 @@
+# Table de mixage — design
+
+Sous-projet « Gamme d'enceintes et amplification », tranche 2, branche d ([SPEC](../../SPEC.md)). Elle suit l'ampli ([2026-12-09-amplifier-design.md](2026-12-09-amplifier-design.md)) et sa limite de puissance ([2026-12-10-amp-power-limit-design.md](2026-12-10-amp-power-limit-design.md)).
+
+Il s'agit de la **table de mixage de sonorisation**, l'outil de l'ingé son. La **console DJ** (crossfader, pré-écoute de platines, sortie Booth) n'est pas concernée : elle reste dans le matériel DJ (SPEC §3.2), pour plus tard.
+
+## 1. But
+
+Aujourd'hui, un lecteur envoie un seul mélange stéréo à toutes ses enceintes. Après cette branche, une table de mixage se place entre les sources et les amplis, et fait ce que fait une vraie table :
+
+- **plusieurs sources en même temps** : plusieurs lecteurs (et plus tard des consoles DJ ou des platines), chacun sur sa voie ;
+- **les retours** : un mélange pour la salle (Master) et d'autres mélanges pour la scène (Aux), avec des volumes indépendants ;
+- **les zones** : des mélanges différents pour plusieurs endroits, par exemple la piste plus forte que le bar (Aux, Matrices) ;
+- **le réglage du son** : égaliseur, filtres, porte de bruit, compresseur, limiteur et effets (réverbération, délai).
+
+Critères de réussite :
+
+- deux lecteurs sur deux voies d'une table, Master vers un ampli : on entend les deux morceaux mélangés, chacun à son fader ;
+- un Aux réglé *avant fader* vers un autre ampli : baisser le fader d'une voie ne change pas ce qu'elle envoie dans cet Aux ;
+- deux lecteurs forts qui ne saturent pas l'ampli chacun seul le saturent ensemble ;
+- le limiteur du Master tient la somme sous son seuil ;
+- les vumètres suivent le vrai son ;
+- le joueur qui a l'écran ouvert entend une voie en PFL dans son casque, et les autres joueurs n'entendent rien de différent ;
+- trois blocs analogiques côte à côte donnent une table de 6 voies avec un seul Master, sur le bloc de droite.
+
+## 2. Décisions
+
+| # | Question | Choix |
+|---|---|---|
+| M1 | Quelle console | La table de mixage de sonorisation (B). La console DJ reste dans le matériel DJ, pour plus tard |
+| M2 | Usages | Les quatre usages d'une vraie table : retours, zones, plusieurs sources, réglage du son |
+| M3 | Modèles | Deux : **table analogique** et **console numérique** (A) |
+| M4 | Taille | Des **modules** : chaque bloc est une tranche de voies, et les blocs du même modèle côte à côte, dans le même sens, **fusionnent automatiquement** (A). Pas de câble de liaison |
+| M5 | Master | Un seul Master G/D par table, sur le **bloc de droite vu de face**, recalculé dynamiquement |
+| M6 | Câble d'un Master qui disparaît | Il se débranche et pend en bout libre (B) |
+| M7 | Réglage | Un **écran** (clic droit), qui défile horizontalement (A). Pas de commandes sur le bloc |
+| M8 | Voies | **Stéréo** uniquement : prises G et D. La prise G sert d'entrée mono quand elle est seule (A) |
+| M9 | Où se fait le mélange | **Chez chaque joueur** : le serveur n'envoie que les réglages et le schéma de mélange (A) |
+| M10 | Comment le moteur mélange | **Un vrai mélange en bus** : les flux sont additionnés avant les traitements de bus et l'ampli, et chaque groupe d'enceintes reçoit une seule source (A). Le refactor du moteur se fait dans sa propre PR |
+
+Non retenus :
+
+- **sortie directe par voie** (direct out) : elle sert surtout à l'enregistrement multipiste, qu'on ne fait pas. Pour envoyer une source seule ailleurs, un Aux où seule cette voie est montée fait la même chose, sans ajouter une prise par voie ;
+- **commandes sur le bloc** (viser un fader et le tourner à la molette) : peu pratiques avec beaucoup de voies, et beaucoup de travail ;
+- **voies mono** : elles servent aux micros et aux instruments, absents du mod. À ajouter avec un futur micro ;
+- **délai d'alignement des enceintes** : le son direct n'a pas de temps de trajet dans le moteur (voir SPEC, étape 3).
+
+## 3. Les blocs
+
+### 3.1 Modèles et tranches
+
+| | Table analogique | Console numérique |
+|---|---|---|
+| Voies stéréo par bloc | 2 | 4 |
+| Aux par bloc (sortie mono, 1 prise) | 1 | 2 |
+| Matrices par bloc (sortie stéréo, 2 prises) | — | 1 |
+| Effets intégrés par bloc | 1 | 2 |
+| Prises à l'arrière d'un bloc | 4 entrées + 1 Aux (+ 2 Master) | 8 entrées + 2 Aux + 2 Matrice (+ 2 Master) |
+
+Exemples : une table de 6 voies = 3 blocs analogiques ; une console de 16 voies = 4 blocs numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
+
+### 3.2 Fusion
+
+- Des blocs du **même modèle**, voisins par une face latérale et **tournés dans le même sens**, forment une seule table. Un bloc d'un autre modèle ou tourné autrement coupe la table.
+- Les voies sont numérotées **de gauche à droite vu de face**, bloc par bloc. Les Aux, les Matrices et les effets aussi.
+- La table fusionnée est recalculée sur événement seulement : pose, casse ou rotation d'un bloc de table. Aucun scan par tick.
+- Taille maximale : 8 blocs (16 voies analogiques, 32 voies numériques). Un 9e bloc commence une nouvelle table.
+
+### 3.3 Le Master
+
+- Seul le **bloc de droite vu de face** porte la section Master et ses 2 prises Master G/D. Une table d'un seul bloc est à la fois tranche et Master.
+- Le rôle est dans l'état du bloc (`master`, comme `stereo` sur le lecteur). La texture arrière ne montre les prises Master que sur ce bloc.
+- Poser un bloc à droite déplace le Master sur lui. Casser le bloc de droite le remet sur le bloc qui est désormais à droite. Casser un bloc au milieu coupe la table en deux, et chaque morceau a son Master.
+- Quand un bloc perd le rôle Master, les câbles de ses prises Master **se débranchent et pendent en bout libre**, comme quand on casse un appareil (les règles des bouts libres s'appliquent : aucun câble ne disparaît).
+- Les **réglages du Master** (Master, DCA, scènes) suivent le rôle : ils passent au nouveau bloc Master. Quand une table se coupe en deux, le morceau qui garde l'ancien bloc Master garde ses réglages, et l'autre repart des réglages par défaut.
+
+### 3.4 Voies stéréo
+
+- Chaque voie a une prise **G** et une prise **D**.
+- Si seule la prise G est branchée, la voie copie G des deux côtés : c'est l'entrée mono, comme sur une vraie table.
+- Un lecteur en mono envoie le même signal sur ses deux sorties : branché en G et D, il donne du mono centré, que la balance déplace.
+
+## 4. Les réglages
+
+Tous les traitements sont de vrais calculs sur le son, faits par le jeu de chaque joueur (§5). Ils vivent dans `core`, en Java pur, testés en JUnit.
+
+### 4.1 Une voie
+
+| Réglage | Table analogique | Console numérique |
+|---|---|---|
+| Gain d'entrée | −20 à +20 dB | −20 à +20 dB |
+| Coupe-bas | Bouton, 80 Hz | Réglable de 20 à 400 Hz |
+| Porte de bruit | — | Seuil et profondeur |
+| Compresseur | — | Seuil, ratio, attaque, relâchement, gain de rattrapage, indicateur de réduction |
+| Égaliseur | 3 bandes fixes : 80 Hz, 2,5 kHz, 12 kHz, ±15 dB | 4 bandes paramétriques : fréquence, gain ±15 dB, largeur (Q). Les bandes extrêmes peuvent aussi être en plateau |
+| Balance | ✓ | ✓ |
+| Départs Aux | Un bouton par Aux | Un bouton par Aux |
+| Départs effets | 1 | 2 |
+| Mute | ✓ | ✓ |
+| PFL | ✓ | ✓ |
+| Fader | −∞ à +10 dB | −∞ à +10 dB |
+| Vumètre | ✓ | ✓ |
+
+Ordre de traitement dans une voie : gain → coupe-bas → porte de bruit → compresseur → égaliseur → mute → fader → balance. Les départs *avant fader* partent après l'égaliseur et avant le mute et le fader ; les départs *après fader* partent après la balance.
+
+### 4.2 Les sorties et la section Master
+
+| Élément | Table analogique | Console numérique |
+|---|---|---|
+| Master G/D | Fader et vumètre | Fader, égaliseur, limiteur, vumètre |
+| Aux (mono) | Niveau ; départ avant ou après fader | Pareil, avec égaliseur et limiteur |
+| Matrice (stéréo) | — | Mélange du Master et des Aux, un niveau par source |
+| Effets | 1 réverbération (salle, hall, plaque), retour réglable | 2 effets au choix : réverbération, ou délai avec tempo tapé à la main |
+| DCA | — | 4 groupes : un fader commande plusieurs voies |
+| Scènes | — | 8 mémoires de tous les réglages de la table |
+
+Le retour d'un effet entre dans le Master (et dans les Aux selon leur réglage), comme une voie stéréo sans prise.
+
+### 4.3 La pré-écoute (PFL)
+
+Seul le joueur qui a **l'écran de la table ouvert** entend les voies en PFL, dans son casque : sans spatialisation, par-dessus le son de la salle, prises avant le fader. Les autres joueurs n'entendent rien de différent. Fermer l'écran coupe le PFL. Le PFL n'est pas sauvegardé.
+
+## 5. Le moteur de son
+
+### 5.1 Mélange en bus (PR `refactor/bus-render`)
+
+Aujourd'hui, chaque lecteur est une session de rendu, avec une source sonore par groupe d'enceintes. Le moteur passe au rendu par **bus** :
+
+- un **flux** (le morceau d'un lecteur, décodé) alimente des **nœuds** de traitement ;
+- un **bus** additionne les signaux qui y arrivent, puis applique son traitement ;
+- une **sortie d'ampli** applique le gain et la saturation de l'ampli sur la somme qu'elle reçoit ;
+- chaque **groupe d'enceintes** reçoit **une seule source**, alimentée par le signal de sa sortie (canal G, D ou somme selon le mode, comme aujourd'hui).
+
+Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette PR ne change rien à ce qu'on entend, et ses tests le vérifient. Elle rend exacts ce qui agit sur une somme (limiteurs, saturation d'ampli, effets), réduit le nombre de sources sonores (une par groupe d'enceintes et non plus une par lecteur et par groupe), et donne le vrai signal aux vumètres.
+
+### 5.2 Réseau
+
+- Le serveur envoie le **schéma de mélange** : quel flux arrive sur quelle voie de quelle table, et quelle sortie de table alimente quelles entrées d'amplis, puis quelles enceintes. Il l'envoie sur événement (câble, bloc, mode, marche), comme les sorties d'un lecteur aujourd'hui.
+- Il envoie les **réglages** d'une table quand ils changent, avec un débit limité comme pour l'ampli, aux joueurs à portée.
+- Chaque joueur ne mélange que les tables qu'il peut entendre.
+- Le débit audio ne change pas : les flux des lecteurs restent les mêmes.
+
+### 5.3 Trajet du signal
+
+- Nouvel appareil **table de mixage** dans le graphe de câbles (modèle, orientation, rôle Master).
+- Le trajet suit : lecteur → entrée de voie → sortie de table (Master, Aux, Matrice) → ampli → enceintes.
+- On peut **chaîner des tables** : l'Aux d'une table vers une voie d'une autre.
+- Une **boucle** (une sortie qui revient, directement ou non, vers une entrée de la même chaîne) est coupée : toute la chaîne se tait, et la popup « Prises » et le testeur affichent « Boucle ».
+- Une table éteinte, ou sans source, ne transporte rien.
+
+### 5.4 Puissance
+
+Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lecteur. La charge d'un canal d'ampli se calcule toujours d'après ses enceintes et son gain (spec de la limite de puissance). La saturation s'applique désormais à la somme de ce que reçoit le canal.
+
+## 6. Sauvegarde
+
+- Chaque bloc garde les réglages de **ses** voies, Aux, Matrices et effets. Le bloc Master garde le Master, les DCA et les scènes.
+- Un bloc cassé garde ses réglages dans l'objet, comme l'enceinte.
+
+## 7. Découpage
+
+| PR | Contenu |
+|---|---|
+| `refactor/bus-render` | Rendu par bus (§5.1). Aucun changement audible |
+| `feat/analog-mixer` | Table analogique complète : bloc, fusion, rôle Master, prises, trajet du signal, écran, traitements de voie, Aux, réverbération, PFL, vumètres, recette |
+| `feat/digital-console` | Console numérique : porte de bruit, compresseur, égaliseur paramétrique, Matrices, délai, DCA, scènes, égaliseur et limiteur des sorties, recette |
+
+## 8. Tests
+
+- **JUnit (`core`)** : chaque traitement (coupe-bas, égaliseurs, porte de bruit, compresseur, limiteur, réverbération, délai), l'ordre des traitements d'une voie, les départs avant et après fader, la somme des bus, la répartition d'une table fusionnée (voies, Aux, rôle Master), le trajet du signal, la détection des boucles.
+- **GameTests** : fusion et séparation des blocs ; le Master qui se déplace et ses câbles qui se débranchent en bouts libres ; sauvegarde des réglages dans le bloc et dans l'objet.
+- **Rendu** (`refactor/bus-render`) : à réglages égaux, un lecteur sans table donne le même signal qu'avant.
+
+## 9. Visuel
+
+Avant de dessiner : 3 ou 4 propositions rendues pour chaque bloc (façade et arrière) et pour l'écran, dans le style vanilla, et l'utilisateur choisit.
+
+## 10. Questions ouvertes pour les plans
+
+- Les recettes des deux modèles, à partir des composants existants (circuits, puces) : à fixer dans le plan de chaque PR.
+- La disposition exacte des prises à l'arrière d'un bloc numérique (8 entrées + 4 sorties, + 2 Master) : à valider avec les propositions visuelles.

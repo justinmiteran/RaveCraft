@@ -1,11 +1,11 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
-import com.ravecraft.mod.core.audio.ChannelSplit;
 import com.ravecraft.mod.core.audio.stream.BlockRing;
 import com.ravecraft.mod.core.audio.stream.PcmBlock;
 import com.ravecraft.mod.core.audio.stream.SessionSync;
 import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.audio.mix.MixBus;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,6 +27,8 @@ final class SessionMixer {
 
 	private final float[] scratch = new float[BLOCK_SAMPLES];
 	private final ByteBuffer pcm = BufferUtils.createByteBuffer(BLOCK_SAMPLES * 2);
+	/** Where each block is summed before an output takes its channel. */
+	private final MixBus bus = new MixBus(BLOCK_SAMPLES);
 	private final EffectSlots slots;
 	/** This session's outputs with a source, by key, and the state of each source. */
 	private final List<RenderOutput> sounding = new ArrayList<>();
@@ -138,20 +140,30 @@ final class SessionMixer {
 		AlSource source = Objects.requireNonNull(output.source);
 		double highLossDb = mix.filter() ? output.highLossDb + mix.headHighLossDb() : 0;
 		while (source.wantsBlock()) {
-			output.block(blockFor(ring, output), scratch, pcm, highLossDb, mix.chorus());
+			int count = blockFor(ring, output);
+			output.block(scratch, count, pcm, highLossDb, mix.chorus());
 			source.queue(pcm);
 		}
 	}
 
-	/** The output's next block; one that left the ring skips to the oldest block kept. */
-	private static byte[] blockFor(BlockRing ring, RenderOutput output) {
+	/**
+	 * Writes the output's channel of its next block into {@code scratch}, through the bus; a block that left the
+	 * ring skips to the oldest block kept.
+	 *
+	 * @return the samples written
+	 */
+	// shortcut: re-sums the block for each output; sum once per mix when a mix has several streams (feat/analog-mixer)
+	private int blockFor(BlockRing ring, RenderOutput output) {
 		PcmBlock block = ring.block(output.nextBlock);
 		if (block == null) {
 			output.nextBlock = ring.oldest();
 			block = Objects.requireNonNull(ring.block(output.nextBlock));
 		}
 		output.nextBlock++;
-		return ChannelSplit.take(block.pcm(), block.channels(), output.channel);
+		bus.clear();
+		bus.add(block.pcm(), block.channels(), 1);
+		bus.take(output.channel, scratch);
+		return bus.frames();
 	}
 
 	/**

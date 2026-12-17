@@ -222,22 +222,18 @@ final class RenderOutput {
 	}
 
 	/**
-	 * Audio thread: one block of the session through the equalizer, the filter of the listener's direction and the
-	 * occlusion low-pass at {@code highLoss}, then the underwater {@code fluid} chorus when given. Written as 16-bit
-	 * PCM into {@code out}, cleared and flipped.
+	 * Audio thread: one block of this output's channel, taken from the bus, through the equalizer, the soft clip of
+	 * its amplifier, the filter of the listener's direction and the occlusion low-pass at {@code highLoss}, then the
+	 * underwater {@code fluid} chorus when given. Processed in place, then written as 16-bit PCM into {@code out},
+	 * cleared and flipped.
 	 *
-	 * @param pcm the block, 16-bit little-endian mono
-	 * @param scratch room for the block's samples
+	 * @param scratch the block's samples, processed in place
+	 * @param samples how many samples the block has
 	 * @param out where the filtered block goes
 	 * @param highLoss the treble loss, in dB
 	 * @param fluid the chorus, or null
 	 */
-	void block(byte[] pcm, float[] scratch, ByteBuffer out, double highLoss, @Nullable FluidReverb fluid) {
-		int samples = pcm.length / 2;
-		for (int i = 0; i < samples; i++) {
-			short s = (short) ((pcm[2 * i] & 0xFF) | (pcm[2 * i + 1] << 8));
-			scratch[i] = s / 32768f;
-		}
+	void block(float[] scratch, int samples, ByteBuffer out, double highLoss, @Nullable FluidReverb fluid) {
 		if (eq != null) {
 			eq.process(scratch, samples);
 		}

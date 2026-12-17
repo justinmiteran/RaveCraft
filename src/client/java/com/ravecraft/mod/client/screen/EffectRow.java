@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.screen;
 
-import com.ravecraft.mod.client.screen.widget.AmpFader;
+import com.ravecraft.mod.core.mixer.DbStep;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -40,7 +40,7 @@ record EffectRow(int pitch, int one, int first, int second) {
 	 */
 	static <T> PageKnobs.Control<T> level(String key, int effect, Function<T, List<Integer>> levels,
 			BiFunction<T, Integer, T> with) {
-		return new PageKnobs.Control<>(key, VoieStrip.VIOLET, AmpFader.Scale.DB,
+		return new PageKnobs.Control<>(key, VoieStrip.VIOLET, DbStep.SCALE,
 				db -> new Object[] {effect + 1, MixerText.db(db)}, strip -> levels.apply(strip).get(effect), with);
 	}
 

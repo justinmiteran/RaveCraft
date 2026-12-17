@@ -1,8 +1,9 @@
 package com.ravecraft.mod.client.screen;
 
-import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.MixerKnob;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
+import com.ravecraft.mod.core.controls.SliderScale;
+import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.EffectKind;
 import com.ravecraft.mod.core.mixer.EffectSettings;
 import com.ravecraft.mod.core.mixer.LogSteps;
@@ -73,13 +74,13 @@ final class EffectsPage implements DigitalPage {
 
 	private PageKnobs.Maker returned(int side) {
 		int n = effect(side) + 1;
-		return PageKnobs.of(target(side), new PageKnobs.Control<>("effect_return", VoieStrip.VIOLET, AmpFader.Scale.DB,
+		return PageKnobs.of(target(side), new PageKnobs.Control<>("effect_return", VoieStrip.VIOLET, DbStep.SCALE,
 				db -> new Object[] {n, MixerText.db(db)}, EffectSettings::returnDb, EffectSettings::withReturn));
 	}
 
 	private static PageKnobs.Control<EffectSettings> repeats() {
 		return new PageKnobs.Control<>("delay_repeats", VoieStrip.VIOLET,
-				AmpFader.Scale.linear(0, EffectSettings.MAX_REPEATS), step -> new Object[] {step},
+				SliderScale.steps(0, EffectSettings.MAX_REPEATS), step -> new Object[] {step},
 				EffectSettings::repeats, EffectSettings::withRepeats);
 	}
 

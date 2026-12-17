@@ -1,5 +1,7 @@
 package com.ravecraft.mod.core.mixer;
 
+import com.ravecraft.mod.core.controls.SliderScale;
+
 /** A level on a mixer, in whole decibel steps, with one step below the range that means silent. */
 public final class DbStep {
 	/** The lowest audible level, in decibels. */
@@ -8,6 +10,8 @@ public final class DbStep {
 	public static final int OFF = MIN - 1;
 	/** The highest level, in decibels. */
 	public static final int MAX = 10;
+	/** The levels of a fader or a knob, one even step per decibel, {@link #OFF} at the start. */
+	public static final SliderScale SCALE = SliderScale.steps(OFF, MAX);
 	private static final double DB_PER_DECADE = 20.0;
 	private static final double TEN = 10.0;
 
@@ -32,25 +36,5 @@ public final class DbStep {
 	 */
 	public static double amplitude(int db) {
 		return db <= OFF ? 0 : Math.pow(TEN, db / DB_PER_DECADE);
-	}
-
-	/**
-	 * Where a level sits on a fader, one even step per decibel.
-	 *
-	 * @param db the level
-	 * @return 0 for {@link #OFF} at the bottom, 1 for {@link #MAX} at the top
-	 */
-	public static double fraction(int db) {
-		return (double) (clamp(db) - OFF) / (MAX - OFF);
-	}
-
-	/**
-	 * The level at a place on a fader.
-	 *
-	 * @param fraction 0 at the bottom, 1 at the top; clamped
-	 * @return the nearest level
-	 */
-	public static int at(double fraction) {
-		return clamp(OFF + (int) Math.round(fraction * (MAX - OFF)));
 	}
 }

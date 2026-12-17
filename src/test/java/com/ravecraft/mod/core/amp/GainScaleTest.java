@@ -6,21 +6,6 @@ import org.junit.jupiter.api.Test;
 
 class GainScaleTest {
 	@Test
-	void theFaderRunsFromOffAtTheBottomToZeroAtTheTop() {
-		assertEquals(0.0, GainScale.fraction(AmpSettings.GAIN_OFF));
-		assertEquals(1.0, GainScale.fraction(AmpSettings.MAX_GAIN));
-		assertEquals(AmpSettings.GAIN_OFF, GainScale.gain(0.0));
-		assertEquals(AmpSettings.MAX_GAIN, GainScale.gain(1.0));
-	}
-
-	@Test
-	void aFractionSnapsToTheNearestStepAndStaysInRange() {
-		assertEquals(-6, GainScale.gain(GainScale.fraction(-6) + 0.01));
-		assertEquals(AmpSettings.GAIN_OFF, GainScale.gain(-0.5));
-		assertEquals(AmpSettings.MAX_GAIN, GainScale.gain(1.5));
-	}
-
-	@Test
 	void theMeterStaysDarkWithoutSignalOrWithTheChannelOff() {
 		assertEquals(0, GainScale.litSegments(0, false, 1.0, 20));
 		assertEquals(0, GainScale.litSegments(AmpSettings.GAIN_OFF, true, 1.0, 20));

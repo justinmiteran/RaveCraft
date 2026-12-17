@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
-import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
+import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.LevelCurve;
 import com.ravecraft.mod.core.mixer.Limiter;
 import com.ravecraft.mod.core.mixer.LogSteps;
@@ -25,7 +25,7 @@ final class LimiterPage implements DigitalPage {
 	private static final int KNOBS_Y = 42;
 	private static final int CELL = 62;
 	private static final PageKnobs.Control<OutputProcessing> THRESHOLD = new PageKnobs.Control<>("limiter_threshold",
-			VoieStrip.COPPER, AmpFader.Scale.linear(Limiter.MIN_THRESHOLD, 0),
+			VoieStrip.COPPER, SliderScale.steps(Limiter.MIN_THRESHOLD, 0),
 			step -> new Object[] {MixerText.decibels(step)}, output -> output.limiter().thresholdDb(),
 			(output, step) -> output.withLimiter(output.limiter().withThreshold(step)));
 	private static final PageKnobs.Control<OutputProcessing> RELEASE = new PageKnobs.Control<>("limiter_release",

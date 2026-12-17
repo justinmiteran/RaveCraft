@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.screen;
 
-import com.ravecraft.mod.client.screen.widget.AmpFader;
+import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.TableStrip;
 import java.util.function.Consumer;
@@ -20,7 +20,7 @@ final class SourcesPage implements DigitalPage {
 	private static final int CLOSE_MASTER_W = 44;
 	private static final int CLOSE_CELL = 31;
 	private static final PageKnobs.Control<MatrixSettings> MASTER = new PageKnobs.Control<>("matrix_master",
-			VoieStrip.STEEL, AmpFader.Scale.DB, step -> new Object[] {MixerText.db(step)}, MatrixSettings::masterDb,
+			VoieStrip.STEEL, DbStep.SCALE, step -> new Object[] {MixerText.db(step)}, MatrixSettings::masterDb,
 			MatrixSettings::withMaster);
 
 	private final PageKnobs knobs = new PageKnobs();
@@ -42,7 +42,7 @@ final class SourcesPage implements DigitalPage {
 	}
 
 	private static PageKnobs.Control<MatrixSettings> aux(int aux) {
-		return new PageKnobs.Control<>("matrix_aux", VoieStrip.GREEN, AmpFader.Scale.DB,
+		return new PageKnobs.Control<>("matrix_aux", VoieStrip.GREEN, DbStep.SCALE,
 				step -> new Object[] {aux + 1, MixerText.db(step)}, now -> now.auxDb().get(aux),
 				(now, step) -> now.withAux(aux, step));
 	}

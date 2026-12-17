@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
-import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
+import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.Compressor;
 import com.ravecraft.mod.core.mixer.LevelCurve;
 import com.ravecraft.mod.core.mixer.LogSteps;
@@ -25,17 +25,17 @@ final class CompPage implements DigitalPage {
 	private static final int TIMES_Y = 66;
 	private static final int CELL = 62;
 	private static final PageKnobs.Control<VoieProcessing> THRESHOLD = new PageKnobs.Control<>("comp_threshold",
-			VoieStrip.COPPER, AmpFader.Scale.linear(Compressor.MIN_THRESHOLD, 0), step -> new Object[] {MixerText.decibels(step)},
+			VoieStrip.COPPER, SliderScale.steps(Compressor.MIN_THRESHOLD, 0), step -> new Object[] {MixerText.decibels(step)},
 			voie -> voie.comp().thresholdDb(), (voie, step) -> voie.withComp(voie.comp().withThreshold(step)));
 	private static final PageKnobs.Control<VoieProcessing> RATIO = new PageKnobs.Control<>("ratio", VoieStrip.COPPER,
 			PageKnobs.log(LogSteps.RATIO), step -> new Object[] {MixerText.ratio(LogSteps.RATIO.value(step))},
 			voie -> LogSteps.RATIO.step(voie.comp().ratioTenths()),
 			(voie, step) -> voie.withComp(voie.comp().withRatio(LogSteps.RATIO.value(step))));
 	private static final PageKnobs.Control<VoieProcessing> MAKEUP = new PageKnobs.Control<>("makeup", VoieStrip.COPPER,
-			AmpFader.Scale.linear(0, Compressor.MAX_MAKEUP), step -> new Object[] {MixerText.decibels(step)},
+			SliderScale.steps(0, Compressor.MAX_MAKEUP), step -> new Object[] {MixerText.decibels(step)},
 			voie -> voie.comp().makeupDb(), (voie, step) -> voie.withComp(voie.comp().withMakeup(step)));
 	private static final PageKnobs.Control<VoieProcessing> ATTACK = new PageKnobs.Control<>("attack", VoieStrip.COPPER,
-			AmpFader.Scale.linear(1, Compressor.MAX_ATTACK), step -> new Object[] {MixerText.ms(step)},
+			SliderScale.steps(1, Compressor.MAX_ATTACK), step -> new Object[] {MixerText.ms(step)},
 			voie -> voie.comp().attackMs(), (voie, step) -> voie.withComp(voie.comp().withAttack(step)));
 	private static final PageKnobs.Control<VoieProcessing> RELEASE = new PageKnobs.Control<>("release", VoieStrip.COPPER,
 			PageKnobs.log(LogSteps.RELEASE), step -> new Object[] {MixerText.ms(LogSteps.RELEASE.value(step))},

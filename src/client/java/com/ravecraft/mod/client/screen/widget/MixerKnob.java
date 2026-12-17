@@ -1,26 +1,24 @@
 package com.ravecraft.mod.client.screen.widget;
 
-import com.ravecraft.mod.core.controls.Wheel;
+import com.ravecraft.mod.core.controls.SliderScale;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
  * A mixer's rotary knob: a light grey body with a dark pointer, ringed by nine dots lit in its role's colour up to its
- * value. Dragging up or down turns it, as do the wheel and the up and down keys; each new step goes out at once, and the
- * last one again on release. Its tooltip names it, gives its value and says what it does.
+ * value. Dragging up or down turns it. Its tooltip names it, gives its value and says what it does.
  */
-public final class MixerKnob extends AbstractWidget {
+public final class MixerKnob extends Slider {
 	/** The knob's cell, square. */
 	public static final int SIZE = 13;
 	/** The pixels a drag runs to turn the knob from end to end. */
 	private static final double DRAG_PX = 80;
+	private static final Track CELL = new Track(true, 0, 0, 0);
 	private static final int[][] DOTS = {{1, 10}, {0, 7}, {1, 3}, {3, 1}, {6, 0}, {9, 1}, {11, 3}, {12, 7}, {11, 10}};
 	/** Where the pointer ends inside the body, for each dot. */
 	private static final int[][] TIPS = {{1, 7}, {0, 4}, {1, 1}, {2, 0}, {4, 0}, {6, 0}, {7, 1}, {8, 4}, {7, 7}};
@@ -36,11 +34,8 @@ public final class MixerKnob extends AbstractWidget {
 
 	private final Role role;
 	private final IntFunction<Tooltip> tip;
-	private final IntConsumer onChange;
-	private int value;
 	private double dragFrom;
 	private double dragFraction;
-	private boolean dragging;
 
 	/**
 	 * What a knob sets: the colour of its dots and the steps it runs through.
@@ -48,7 +43,7 @@ public final class MixerKnob extends AbstractWidget {
 	 * @param color the dots' colour
 	 * @param scale the steps
 	 */
-	public record Role(int color, AmpFader.Scale scale) {
+	public record Role(int color, SliderScale scale) {
 	}
 
 	/**
@@ -62,12 +57,10 @@ public final class MixerKnob extends AbstractWidget {
 	 * @param onChange gets each new value
 	 */
 	public MixerKnob(int x, int y, Role role, int value, IntFunction<Tooltip> tip, IntConsumer onChange) {
-		super(x, y, SIZE, SIZE, Component.empty());
+		super(new ScreenRectangle(x, y, SIZE, SIZE), new Kind(role.scale(), CELL, Send.EACH_STEP), value, onChange);
 		this.role = role;
 		this.tip = tip;
-		this.onChange = onChange;
-		this.value = value;
-		setTooltip(tip.apply(value));
+		refresh();
 	}
 
 	/**
@@ -94,58 +87,27 @@ public final class MixerKnob extends AbstractWidget {
 
 	@Override
 	public void onClick(MouseButtonEvent event, boolean doubleClick) {
-		dragging = true;
 		dragFrom = event.y();
-		dragFraction = role.scale().fraction().applyAsDouble(value);
+		dragFraction = fraction();
+		super.onClick(event, doubleClick);
+	}
+
+	/** Dragging turns the knob from where it was, wherever the mouse caught it. */
+	@Override
+	protected int valueAt(double mouseX, double mouseY) {
+		return at(dragFraction + (dragFrom - mouseY) / DRAG_PX);
 	}
 
 	@Override
-	protected void onDrag(MouseButtonEvent event, double dx, double dy) {
-		if (dragging) {
-			set(role.scale().at().applyAsInt(dragFraction + (dragFrom - event.y()) / DRAG_PX));
-		}
-	}
-
-	@Override
-	public void onRelease(MouseButtonEvent event) {
-		if (dragging) {
-			dragging = false;
-			onChange.accept(value);
-		}
-	}
-
-	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (event.isUp() || event.isDown()) {
-			set(role.scale().step(value, event.isUp() ? 1 : -1));
-			return true;
-		}
-		return false;
-	}
-
-	/** The wheel turns the knob one step per notch, up to raise it. */
-	@Override
-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		if (scrollY == 0) {
-			return false;
-		}
-		set(role.scale().step(value, Wheel.step(scrollY)));
-		return true;
-	}
-
-	private void set(int next) {
-		if (next != value) {
-			value = next;
-			setTooltip(tip.apply(next));
-			onChange.accept(next);
-		}
+	protected void refresh() {
+		setTooltip(tip.apply(value()));
 	}
 
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		int x = getX();
 		int y = getY();
-		int lit = (int) Math.round(role.scale().fraction().applyAsDouble(value) * (DOTS.length - 1));
+		int lit = (int) Math.round(fraction() * (DOTS.length - 1));
 		for (int i = 0; i < DOTS.length; i++) {
 			dot(graphics, x + DOTS[i][0], y + DOTS[i][1], i <= lit ? role.color() : dim(role.color()));
 		}
@@ -191,10 +153,5 @@ public final class MixerKnob extends AbstractWidget {
 		int g = (int) ((color >> 8 & 0xFF) * DIM);
 		int b = (int) ((color & 0xFF) * DIM);
 		return 0xFF000000 | r << 16 | g << 8 | b;
-	}
-
-	@Override
-	protected void updateWidgetNarration(NarrationElementOutput output) {
-		defaultButtonNarrationText(output);
 	}
 }

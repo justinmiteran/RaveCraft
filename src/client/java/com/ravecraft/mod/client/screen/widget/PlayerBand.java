@@ -1,13 +1,10 @@
 package com.ravecraft.mod.client.screen.widget;
 
-import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.client.screen.SpeakerStates;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.world.audio.SpeakerState.Entry;
-import java.util.List;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
@@ -15,20 +12,16 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The band at the top of the speaker screen, on the speaker's fabric tinted with its colour: the copper equaliser
  * logo, the current title and who added it, the elapsed time, the progress bar and the duration, and the power LED.
- * Dragging the knob only moves it here; one {@code SEEK} goes out on release. The knob is disabled when the
- * duration is unknown (-1) or the speaker is off.
+ * The progress bar is a {@link SeekBar} of its own.
  */
 public final class PlayerBand extends AbstractWidget {
 	public static final int HEIGHT = 44;
@@ -46,8 +39,7 @@ public final class PlayerBand extends AbstractWidget {
 	private final SpeakerStates states;
 	/** The speaker's fabric colour (opaque RGB), read each frame so a new dye shows at once. */
 	private final IntSupplier fabricColour;
-	private boolean seeking;
-	private long seekMs;
+	private final SeekBar seekBar;
 
 	/**
 	 * The band of speaker {@code speakerId}.
@@ -64,6 +56,8 @@ public final class PlayerBand extends AbstractWidget {
 		this.speakerId = speakerId;
 		this.states = states;
 		this.fabricColour = fabricColour;
+		this.seekBar = new SeekBar(trackX(), trackY(), trackWidth(),
+				ms -> SpeakerStates.send(speakerId, Command.SEEK, ms));
 	}
 
 	// --- Layout -----------------------------------------------------------------------------------------------
@@ -78,11 +72,6 @@ public final class PlayerBand extends AbstractWidget {
 
 	private int trackY() {
 		return getY() + 32;
-	}
-
-	private boolean overTrack(double mouseX, double mouseY) {
-		return mouseX >= trackX() - 2 && mouseX < trackX() + trackWidth() + 2
-				&& mouseY >= trackY() - 3 && mouseY < trackY() + SpeakerSprites.BAR_H + 3;
 	}
 
 	// --- State ------------------------------------------------------------------------------------------------
@@ -104,59 +93,19 @@ public final class PlayerBand extends AbstractWidget {
 		return state().flatMap(PlayerBand::current).map(Entry::durationMs).orElse(-1L);
 	}
 
-	private boolean seekable() {
-		return duration() > 0 && state().map(SpeakerStatePayload::powered).orElse(false);
+	/**
+	 * The progress bar, to add to the screen after the band.
+	 *
+	 * @return the bar
+	 */
+	public SeekBar seekBar() {
+		return seekBar;
 	}
 
-	private long msAt(double mouseX) {
-		double t = (mouseX - trackX()) / trackWidth();
-		return Math.round(Mth.clamp(t, 0, 1) * duration());
-	}
-
-	// --- Input ------------------------------------------------------------------------------------------------
-
+	/** Never: the mouse goes to the progress bar lying on the band, and a screen asks only the first widget under it. */
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		// Only the progress bar reacts, and only when the track has a known duration.
-		return seekable() && overTrack(event.x(), event.y()) && super.mouseClicked(event, doubleClick);
-	}
-
-	@Override
-	public void onClick(MouseButtonEvent event, boolean doubleClick) {
-		seeking = true;
-		seekMs = msAt(event.x());
-	}
-
-	@Override
-	protected void onDrag(MouseButtonEvent event, double dx, double dy) {
-		if (seeking) {
-			seekMs = msAt(event.x());
-		}
-	}
-
-	@Override
-	public void onRelease(MouseButtonEvent event) {
-		if (seeking) {
-			seeking = false;
-			if (seekable()) {
-				SpeakerStates.send(speakerId, Command.SEEK, msAt(event.x()));
-			}
-		}
-	}
-
-	/** Over the progress bar of a powered player, the wheel seeks a few seconds per notch, up to go forward. */
-	@Override
-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		if (!overTrack(x, y) || !seekable()) {
-			return false;
-		}
-		OptionalLong target = Wheel.seek(states.positionMs(speakerId), duration(), scrollY);
-		target.ifPresent(ms -> SpeakerStates.send(speakerId, Command.SEEK, ms));
-		return target.isPresent();
-	}
-
-	@Override
-	public void playDownSound(SoundManager soundManager) {
+	public boolean isMouseOver(double mouseX, double mouseY) {
+		return false;
 	}
 
 	// --- Drawing ----------------------------------------------------------------------------------------------
@@ -178,13 +127,7 @@ public final class PlayerBand extends AbstractWidget {
 
 		Optional<Entry> current = state.flatMap(PlayerBand::current);
 		drawLines(graphics, font, state.isPresent() && !powered, current.orElse(null));
-		drawProgress(graphics, font, current.isPresent());
-		if (duration() > 0 && (seeking || overTrack(mouseX, mouseY))) {
-			long ms = seeking ? seekMs : msAt(mouseX);
-			graphics.setTooltipForNextFrame(font,
-					List.of(Component.translatable(SpeakerSprites.KEY + "time_of", time(ms), time(duration()))),
-					Optional.empty(), mouseX, mouseY);
-		}
+		drawTimes(graphics, font, current.isPresent(), powered);
 	}
 
 	/** The title of {@code current}, then who added it, or that the speaker is {@code off}. */
@@ -242,21 +185,18 @@ public final class PlayerBand extends AbstractWidget {
 		}
 	}
 
-	/** Draws the progress bar and the times, the bar filled while {@code hasCurrent}. */
-	private void drawProgress(GuiGraphicsExtractor graphics, Font font, boolean hasCurrent) {
+	/** Draws the times while {@code hasCurrent}, and brings the progress bar up to date. */
+	private void drawTimes(GuiGraphicsExtractor graphics, Font font, boolean hasCurrent, boolean powered) {
 		long duration = duration();
-		long position = seeking ? seekMs : states.positionMs(speakerId);
+		long position = states.positionMs(speakerId);
+		seekBar.follow(position, duration, hasCurrent, powered);
 		int textY = trackY() - 2;
 		if (hasCurrent) {
-			graphics.text(font, time(position), getX() + TEXT_X, textY, SpeakerSprites.COPPER_LIGHT);
+			graphics.text(font, time(seekBar.shown(position)), getX() + TEXT_X, textY, SpeakerSprites.COPPER_LIGHT);
 			if (duration >= 0) {
 				graphics.text(font, time(duration), trackX() + trackWidth() + 4, textY, SpeakerSprites.MUTED);
 			}
 		}
-		boolean known = duration > 0;
-		float fraction = known ? Mth.clamp(position / (float) duration, 0, 1) : 0;
-		SpeakerSprites.copperBar(graphics, trackX(), trackY(), trackWidth(),
-				new SpeakerSprites.Bar(fraction, known, hasCurrent ? (seekable() ? 1.0F : 0.4F) : 0));
 	}
 
 	/** {@code m:ss}, through the translation so a language may write it its own way. */

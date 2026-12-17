@@ -108,6 +108,46 @@ class SignalFlowMixerTest {
 		assertEquals(List.of(), flow().speakers());
 	}
 
+	/** Tables of one block in a row, the first at 10, each Master left into the next; the last one feeds {@code at(4)}. */
+	private void tablesInARow(int count) {
+		bookshelf(4);
+		for (int table = 1; table <= count; table++) {
+			mixer(table * 10);
+			if (table > 1) {
+				cable((table - 1) * 10, MASTER_L, table * 10, 0);
+			}
+		}
+		cable(count * 10, MASTER_L, 4, 0);
+	}
+
+	@Test
+	void theMostTablesAPathCrossesStillSound() {
+		player();
+		tablesInARow(MixPaths.MAX_HOPS);
+		cable(0, 0, 10, 0);
+		assertEquals(Mute.NONE, flow().mute(at(4)));
+	}
+
+	@Test
+	void oneTableTooManySilencesTheSpeaker() {
+		player();
+		tablesInARow(MixPaths.MAX_HOPS + 1);
+		cable(0, 0, 10, 0);
+		assertEquals(Mute.TOO_MANY_TABLES, flow().mute(at(4)));
+		assertEquals(List.of(), flow().speakers());
+	}
+
+	@Test
+	void aShorterWayKeepsTheSpeakerSounding() {
+		player();
+		tablesInARow(MixPaths.MAX_HOPS + 1);
+		mixer(51);
+		cable(0, 0, 10, 0);
+		cable(0, 1, 51, 0);
+		assertEquals(Mute.NONE, flow().mute(at(4)));
+		assertEquals(List.of(1), MixPaths.of(store, PLAYER).get(at(4)).stream().map(MixPath::output).toList());
+	}
+
 	@Test
 	void tableLoopSilencesTheChain() {
 		player();

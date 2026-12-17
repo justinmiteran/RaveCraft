@@ -14,7 +14,8 @@ import java.util.Set;
  * Walks the signal of a media player through its cables, breadth-first, output 0 then output 1. Each socket is
  * entered once, so a loop ends. The player sends a line signal; an amplifier turns the line signal on its inputs
  * into power on its outputs. A mixer passes a line signal on a voie input out of its table's Master and its Aux outputs;
- * a signal that comes back into a table it crossed is a loop, and silences the whole chain. An
+ * a signal that comes back into a table it crossed is a loop, and silences the whole chain. A speaker only reached
+ * through more than {@link MixPaths#MAX_HOPS} tables stays silent. An
  * active speaker sounds on a line signal, a passive one on power; a speaker reached through both its sockets stays
  * silent. Every speaker passes on what it receives.
  */
@@ -27,6 +28,8 @@ final class SignalFlow {
 	private final Map<SocketRef, Integer> ampInputs = new HashMap<>();
 	private final Queue<Arrival> pending = new ArrayDeque<>();
 	private boolean loop;
+	/** Whether a signal crossed more tables in a row than {@link MixPaths} follows. */
+	private boolean tooManyTables;
 
 	private SignalFlow(CableStore store) {
 		this.store = store;
@@ -49,7 +52,24 @@ final class SignalFlow {
 				walk.drain();
 			}
 		}
+		if (walk.tooManyTables) {
+			walk.silenceWithoutPath(player);
+		}
 		return walk.flow();
+	}
+
+	/**
+	 * Silences the speakers no path reaches: clients render what they hear from its paths. Another way, through fewer
+	 * tables, may still reach a speaker, so {@link MixPaths} decides.
+	 */
+	private void silenceWithoutPath(DevicePos player) {
+		Set<DevicePos> reached = MixPaths.of(store, player).keySet();
+		for (DevicePos pos : List.copyOf(fed.keySet())) {
+			if (!reached.contains(pos)) {
+				fed.remove(pos);
+				muted.put(pos, Mute.TOO_MANY_TABLES);
+			}
+		}
 	}
 
 	/** What the walk found; after a loop, every speaker it reached is silent. */
@@ -151,6 +171,7 @@ final class SignalFlow {
 		}
 		Set<DevicePos> tables = new HashSet<>(signal.tables());
 		tables.add(master);
+		tooManyTables |= tables.size() > MixPaths.MAX_HOPS;
 		for (SocketRef out : outputs) {
 			leave(out, new Signal(signal.level(), signal.output(), signal.step(), signal.gainDb(), out, Set.copyOf(tables)));
 		}

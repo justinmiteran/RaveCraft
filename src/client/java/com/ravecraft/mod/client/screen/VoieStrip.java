@@ -7,6 +7,8 @@ import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.MixerKnob;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
+import com.ravecraft.mod.core.controls.SliderScale;
+import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.function.BiFunction;
@@ -41,17 +43,17 @@ final class VoieStrip {
 	private static final float SIGNAL = 0.001f;
 
 	private static final Control GAIN = new Control("gain",
-			new MixerKnob.Role(COPPER, AmpFader.Scale.linear(-VoieSettings.MAX_GAIN, VoieSettings.MAX_GAIN)),
+			new MixerKnob.Role(COPPER, SliderScale.steps(-VoieSettings.MAX_GAIN, VoieSettings.MAX_GAIN)),
 			MixerText::db, VoieSettings::withGain);
 	private static final MixerKnob.Role EQ_ROLE = new MixerKnob.Role(BLUE,
-			AmpFader.Scale.linear(-VoieSettings.MAX_EQ, VoieSettings.MAX_EQ));
+			SliderScale.steps(-VoieSettings.MAX_EQ, VoieSettings.MAX_EQ));
 	private static final Control HIGH = new Control("high", EQ_ROLE, MixerText::db, VoieSettings::withHigh);
 	private static final Control MID = new Control("mid", EQ_ROLE, MixerText::db, VoieSettings::withMid);
 	private static final Control LOW = new Control("low", EQ_ROLE, MixerText::db, VoieSettings::withLow);
 	private static final Control BALANCE = new Control("balance",
-			new MixerKnob.Role(STEEL, AmpFader.Scale.linear(-VoieSettings.MAX_BALANCE, VoieSettings.MAX_BALANCE)),
+			new MixerKnob.Role(STEEL, SliderScale.steps(-VoieSettings.MAX_BALANCE, VoieSettings.MAX_BALANCE)),
 			MixerText::balance, VoieSettings::withBalance);
-	private static final MixerKnob.Role SEND = new MixerKnob.Role(GREEN, AmpFader.Scale.DB);
+	private static final MixerKnob.Role SEND = new MixerKnob.Role(GREEN, DbStep.SCALE);
 
 	private VoieStrip() {
 	}
@@ -94,7 +96,7 @@ final class VoieStrip {
 				on -> table.setVoie(voie, table.voie(voie).withMute(on))));
 		sink.accept(new AmpFader(x + FADER_X, y + layout.fader(), layout.faderH(), now.faderDb(),
 				db -> MixerText.lines("fader", new Object[] {n, MixerText.db(db)}, n),
-				db -> table.setVoie(voie, table.voie(voie).withFader(db))).scaled(AmpFader.Scale.DB).tipped());
+				db -> table.setVoie(voie, table.voie(voie).withFader(db))).scaled(DbStep.SCALE).tipped());
 	}
 
 	private static MixerKnob knob(MixerTable table, int voie, Control control, int value, int x, int y) {

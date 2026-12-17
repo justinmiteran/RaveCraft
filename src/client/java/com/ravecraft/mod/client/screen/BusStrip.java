@@ -8,6 +8,7 @@ import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import java.util.function.Consumer;
@@ -62,7 +63,7 @@ final class BusStrip {
 				on -> table.setAux(aux, new AuxSettings(table.aux(aux).levelDb(), on))));
 		sink.accept(new AmpFader(x + FADER_X, y + AUX_FADER_Y, layout.half() - AUX_FADER_LESS, now.levelDb(),
 				db -> MixerText.lines("aux", new Object[] {n, MixerText.db(db)}, n),
-				db -> table.setAux(aux, new AuxSettings(db, table.aux(aux).preFader()))).scaled(AmpFader.Scale.DB)
+				db -> table.setAux(aux, new AuxSettings(db, table.aux(aux).preFader()))).scaled(DbStep.SCALE)
 				.tipped());
 	}
 
@@ -78,7 +79,7 @@ final class BusStrip {
 	static void addMaster(Consumer<AbstractWidget> sink, MixerTable table, MixerLayout layout, int x, int y) {
 		sink.accept(new AmpFader(x + MASTER_FADER_X, y + MASTER_FADER_Y, layout.height() - MASTER_FADER_LESS,
 				table.master().levelDb(), db -> MixerText.lines("master", new Object[] {MixerText.db(db)}),
-				db -> table.setMaster(new MasterSettings(db))).scaled(AmpFader.Scale.DB).tipped());
+				db -> table.setMaster(new MasterSettings(db))).scaled(DbStep.SCALE).tipped());
 	}
 
 	/**

@@ -10,9 +10,9 @@ Date : 2026-12-17. Branches : `refactor/signal-path`, puis `refactor/cable-packa
 2. **Type d'appareil testé à la main.** Une dizaine de classes testent `isPlayer()`, `isAmplifier()`, `isMixer()` ou `instanceof`. Dans les deux parcours et dans `SocketSpots`, ce qui n'est pas reconnu suit le cas de l'enceinte. Un nouvel appareil compilerait donc sans être traité.
 3. **Cycle entre le graphe et le signal.** `CableSystems` appelle `SignalFlow` et `MixPaths`, qui lisent `CableStore`, l'intérieur du graphe. C'est le seul cycle qui empêche le découpage.
 
-## Deux bugs déjà présents
+## Deux bugs corrigés avant le refactor
 
-Les deux parcours se contredisent dans deux cas, vérifiés sur le code de la PR 53 avec des graphes d'essai :
+Corrigés le 2026-12-17 dans `feat/mixer-settings` (PR 45), puis reportés jusqu'à la PR 53. Les deux parcours se contredisaient dans deux cas, vérifiés sur le code de la PR 53 avec des graphes d'essai :
 
 | Cas | `SignalFlow` | `MixPaths` |
 |---|---|---|
@@ -27,7 +27,7 @@ Conséquences, lues dans le code et non vérifiées en jeu :
 Ces bugs changent ce que l'on entend, donc ils ne se corrigent pas dans un refactor. `MixPaths` est né dans la PR 45 (`feat/mixer-settings`) : la correction va là, avec ses tests, puis remonte la pile. Elle passe **avant** ce refactor.
 
 - **Premier cas :** `MixPaths` retient que le signal sort d'un ampli, et s'arrête à l'entrée d'une table ou d'un autre ampli, comme `SignalFlow`.
-- **Second cas :** l'enceinte est muette, et le testeur réseau dit pourquoi. C'est une nouvelle valeur de `Mute`, avec ses traductions.
+- **Second cas :** l'enceinte est muette, et le testeur réseau dit pourquoi. C'est une nouvelle valeur de `Mute` (`TOO_MANY_TABLES`), avec ses traductions. `SignalFlow` demande à `MixPaths` quelles enceintes ont un chemin, seulement quand un signal a traversé plus de `MAX_HOPS` tables : un chemin plus court peut encore atteindre l'enceinte.
 
 ## Décisions
 
@@ -102,6 +102,6 @@ Un package peut aussi sauter des niveaux (`signal` utilise `device`). Ce découp
 
 ## Ordre
 
-1. Correction des deux bugs dans `feat/mixer-settings` (PR 45), remontée jusqu'à la PR 53.
+1. Correction des deux bugs dans `feat/mixer-settings` (PR 45), remontée jusqu'à la PR 53 : fait.
 2. `refactor/signal-path`.
 3. `refactor/cable-packages`.

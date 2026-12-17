@@ -1,7 +1,5 @@
 package com.ravecraft.mod.core.cable;
 
-import com.ravecraft.mod.core.amp.AmpMode;
-import com.ravecraft.mod.core.amp.AmpSettings;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,13 +13,12 @@ import java.util.Set;
 /**
  * Walks the signal of a media player through its cables, breadth-first, output 0 then output 1. Each socket is
  * entered once, so a loop ends. The player sends a line signal; an amplifier turns the line signal on its inputs
- * into power on its outputs. An active speaker sounds on a line signal, a passive one on power; a speaker reached
- * through both its sockets stays silent. Every speaker passes on what it receives.
+ * into power on its outputs. A mixer passes a line signal on a voie input out of its table's Master, and sends silence
+ * out of its Aux outputs; a signal that comes back into a table it crossed is a loop, and silences the whole chain. An
+ * active speaker sounds on a line signal, a passive one on power; a speaker reached through both its sockets stays
+ * silent. Every speaker passes on what it receives.
  */
 final class SignalFlow {
-	/** The first output socket of an amplifier: output A; output B follows. */
-	private static final int AMP_OUTPUT_A = 2;
-
 	private final CableStore store;
 	private final Set<SocketRef> entered = new HashSet<>();
 	private final Map<DevicePos, SocketRef> firstEntry = new HashMap<>();
@@ -29,6 +26,7 @@ final class SignalFlow {
 	private final Map<DevicePos, Mute> muted = new HashMap<>();
 	private final Map<SocketRef, Integer> ampInputs = new HashMap<>();
 	private final Queue<Arrival> pending = new ArrayDeque<>();
+	private boolean loop;
 
 	private SignalFlow(CableStore store) {
 		this.store = store;
@@ -46,11 +44,23 @@ final class SignalFlow {
 		Device device = store.device(player);
 		if (device != null && device.isPlayer() && device.powered()) {
 			for (int output = 0; output < device.sockets(); output++) {
-				walk.leave(new SocketRef(player, output), new Signal(Level.LINE, output, 1, 0, new SocketRef(player, output)));
+				SocketRef socket = new SocketRef(player, output);
+				walk.leave(socket, new Signal(Level.LINE, output, 1, 0, socket, Set.of()));
 				walk.drain();
 			}
 		}
-		return new Flow(new ArrayList<>(walk.fed.values()), walk.muted, walk.ampInputs);
+		return walk.flow();
+	}
+
+	/** What the walk found; after a loop, every speaker it reached is silent. */
+	private Flow flow() {
+		if (!loop) {
+			return new Flow(new ArrayList<>(fed.values()), muted, ampInputs);
+		}
+		Map<DevicePos, Mute> silenced = new HashMap<>();
+		fed.keySet().forEach(pos -> silenced.put(pos, Mute.LOOP));
+		muted.keySet().forEach(pos -> silenced.put(pos, Mute.LOOP));
+		return new Flow(List.of(), silenced, Map.of(), true);
 	}
 
 	/** Sends {@code signal} out of {@code socket}, to whatever its cable plugs into. */
@@ -72,8 +82,10 @@ final class SignalFlow {
 
 	private void enter(Arrival arrival) {
 		Device device = store.device(arrival.socket().pos());
-		if (device instanceof Device.Amplifier amp) {
-			amplify(arrival, amp);
+		if (device != null && device.isAmplifier()) {
+			amplify(arrival);
+		} else if (device != null && device.isMixer()) {
+			mix(arrival);
 		} else if (device == null || !device.isPlayer()) {
 			sound(arrival, device);
 		}
@@ -95,17 +107,14 @@ final class SignalFlow {
 			fed.remove(pos);
 			muted.put(pos, Mute.FED_TWICE);
 		}
-		Signal next = new Signal(signal.level(), signal.output(), signal.step() + 1, signal.gainDb(), signal.source());
+		Signal next = new Signal(signal.level(), signal.output(), signal.step() + 1, signal.gainDb(), signal.source(), signal.tables());
 		leave(new SocketRef(pos, 1 - arrival.socket().socket()), next);
 	}
 
 	/** Whether a speaker sounds on a signal of {@code level}. */
 	private static Mute verdict(Device device, Level level) {
-		if (level == Level.OFF) {
-			return Mute.AMP_OFF;
-		}
-		if (level == Level.PROTECTED) {
-			return Mute.PROTECTED;
+		if (level.stops != Mute.NONE) {
+			return level.stops;
 		}
 		boolean passive = device != null && device.kind().map(kind -> kind.passive()).orElse(false);
 		if (passive == (level == Level.POWER)) {
@@ -114,36 +123,65 @@ final class SignalFlow {
 		return passive ? Mute.NO_AMP : Mute.ON_AMP;
 	}
 
-	/** A line signal on an input goes out of the outputs its mode routes it to; anything else stops here. */
-	private void amplify(Arrival arrival, Device.Amplifier amp) {
-		int input = arrival.socket().socket();
+	/** A line signal (or silence) on an input goes out of the outputs its mode routes it to; anything else stops here. */
+	private void amplify(Arrival arrival) {
 		Signal signal = arrival.signal();
-		if (input >= AMP_OUTPUT_A || signal.level() != Level.LINE) {
+		if (arrival.socket().socket() >= AmpRoutes.OUTPUT_A || !signal.line()) {
 			return;
 		}
-		ampInputs.putIfAbsent(arrival.socket(), signal.output());
-		AmpSettings settings = amp.settings();
-		for (int channel : channels(settings.mode(), input)) {
-			Level level = !settings.on() ? Level.OFF : amp.trips().channel(channel) ? Level.PROTECTED : Level.POWER;
-			int gain = channel == 0 ? settings.gainA() : settings.gainB();
-			double gainDb = signal.gainDb() + AmpSettings.decibels(gain);
-			SocketRef output = new SocketRef(arrival.socket().pos(), AMP_OUTPUT_A + channel);
-			leave(output, new Signal(level, signal.output(), signal.step(), gainDb, output));
+		if (signal.level() == Level.LINE) {
+			ampInputs.putIfAbsent(arrival.socket(), signal.output());
+		}
+		AmpRoutes.of(store, arrival.socket()).forEach(channel -> leave(channel.output(), new Signal(
+				signal.level() == Level.SILENT ? Level.SILENT : Level.after(channel.stops()), signal.output(), signal.step(),
+				signal.gainDb() + channel.gainDb(), channel.output(), signal.tables())));
+	}
+
+	/** A line signal (or silence) on an active voie input crosses the table; anything else stops here. */
+	private void mix(Arrival arrival) {
+		Signal signal = arrival.signal();
+		if (signal.line()) {
+			MixerRoutes.of(store, arrival.socket()).ifPresent(route -> cross(route.master(), route.masterOuts(), route.auxes(), signal));
 		}
 	}
 
-	/** The output channels (0 = A, 1 = B) an input feeds in a mode. */
-	private static List<Integer> channels(AmpMode mode, int input) {
-		return switch (mode) {
-			case STEREO -> List.of(input);
-			case PARALLEL -> input == 0 ? List.of(0, 1) : List.of();
-			case BRIDGED -> input == 0 ? List.of(0) : List.of();
-		};
+	/** Leaves by the Master and sends silence out of every Aux, unless the signal already crossed this table. */
+	private void cross(DevicePos master, List<SocketRef> masterOuts, List<SocketRef> auxes, Signal signal) {
+		if (signal.tables().contains(master)) {
+			loop = true;
+			return;
+		}
+		Set<DevicePos> tables = new HashSet<>(signal.tables());
+		tables.add(master);
+		for (SocketRef out : masterOuts) {
+			leave(out, new Signal(signal.level(), signal.output(), signal.step(), signal.gainDb(), out, Set.copyOf(tables)));
+		}
+		for (SocketRef out : auxes) {
+			leave(out, new Signal(Level.SILENT, signal.output(), signal.step(), signal.gainDb(), out, Set.copyOf(tables)));
+		}
 	}
 
-	/** What travels along a cable: a line signal from a player, power from an amplifier, nothing from one off, or nothing from a tripped channel. */
+	/**
+	 * What travels along a cable: a line signal from a player, power from an amplifier, nothing from one off, nothing from
+	 * a tripped channel, or the silence of a mixer output nothing is sent to.
+	 */
 	private enum Level {
-		LINE, POWER, OFF, PROTECTED
+		LINE(Mute.NONE), POWER(Mute.NONE), OFF(Mute.AMP_OFF), PROTECTED(Mute.PROTECTED), SILENT(Mute.NO_SEND);
+
+		/** Why every speaker it reaches stays silent, or {@link Mute#NONE} when it may sound. */
+		private final Mute stops;
+
+		Level(Mute stops) {
+			this.stops = stops;
+		}
+
+		/** What an amplifier channel sends out on a line signal, given why it would stop. */
+		static Level after(Mute stops) {
+			if (stops == Mute.NONE) {
+				return POWER;
+			}
+			return stops == Mute.AMP_OFF ? OFF : PROTECTED;
+		}
 	}
 
 	/**
@@ -154,8 +192,13 @@ final class SignalFlow {
 	 * @param step the rank the next speaker takes on that output
 	 * @param gainDb the gain of the amplifiers on its way
 	 * @param source the output socket it last left
+	 * @param tables the Masters of the mixer tables it crossed
 	 */
-	private record Signal(Level level, int output, int step, double gainDb, SocketRef source) {
+	private record Signal(Level level, int output, int step, double gainDb, SocketRef source, Set<DevicePos> tables) {
+		/** Whether it is a line-level signal, or the silence a mixer sends in its place. */
+		boolean line() {
+			return level == Level.LINE || level == Level.SILENT;
+		}
 	}
 
 	/**

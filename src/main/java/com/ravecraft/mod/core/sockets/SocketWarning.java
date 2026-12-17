@@ -23,7 +23,9 @@ public enum SocketWarning {
 	/** An amp output asked for more power than it can deliver: the sound clips. */
 	OVERLOAD,
 	/** An amp output whose protection tripped: it is silent. */
-	PROTECTED;
+	PROTECTED,
+	/** The signal comes back into a mixer table it already crossed, so the whole chain is silent. */
+	LOOP;
 
 	/**
 	 * The name used in translation keys.

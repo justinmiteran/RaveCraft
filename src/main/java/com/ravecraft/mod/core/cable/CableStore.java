@@ -157,13 +157,13 @@ final class CableStore {
 	}
 
 	/**
-	 * Forgets a device no cable holds any more.
+	 * Forgets a device no cable holds any more. A mixer stays: its table needs every block of the row.
 	 *
 	 * @param pos the device
 	 */
 	void forgetAlone(DevicePos pos) {
 		Device device = devices.get(pos);
-		if (device == null) {
+		if (device == null || device.isMixer()) {
 			return;
 		}
 		for (int socket = 0; socket < device.sockets(); socket++) {

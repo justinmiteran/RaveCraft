@@ -85,6 +85,7 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo,
 				case NO_AMP -> warnings.add(SocketWarning.PASSIVE_ON_PLAYER);
 				case FED_TWICE -> warnings.add(SocketWarning.FED_TWICE);
 				case PROTECTED -> warnings.add(SocketWarning.PROTECTED);
+				case LOOP -> warnings.add(SocketWarning.LOOP);
 				default -> {
 				}
 			}

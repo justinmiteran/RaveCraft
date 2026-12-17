@@ -4,6 +4,7 @@ import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.MachineBlockEntity;
+import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import java.util.Set;
 import net.minecraft.core.Registry;
@@ -26,6 +27,11 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<AmplifierBlockEntity> AMPLIFIER = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("amplifier"),
 			new BlockEntityType<>(AmplifierBlockEntity::new, Set.copyOf(AmpBlocks.all())));
+
+	/** Every mixer block. */
+	public static final BlockEntityType<MixerBlockEntity> MIXER = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("mixer"),
+			new BlockEntityType<>(MixerBlockEntity::new, Set.copyOf(MixerBlocks.all())));
 
 	/** Every machine block, whatever its kind. */
 	public static final BlockEntityType<MachineBlockEntity> MACHINE = Registry.register(

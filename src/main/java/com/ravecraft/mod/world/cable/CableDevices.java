@@ -8,8 +8,10 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Removal;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.SocketRef;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -79,6 +81,38 @@ public final class CableDevices {
 		}
 		network.touched(pos);
 		held.forEach(network::touchedEnds);
+		removal.left().forEach(cable -> network.touched(cable.socket().pos()));
+	}
+
+	/**
+	 * Adds a device the graph keeps even without cables: a mixer block, as it is placed.
+	 *
+	 * @param pos its block
+	 * @param device the device
+	 */
+	public void placed(BlockPos pos, Device device) {
+		DevicePos at = CableDevice.pos(pos);
+		network.graph().place(at, device);
+		network.touched(at);
+	}
+
+	/**
+	 * Unplugs the cable of one socket of a device that stays: a clipped cable hangs from its far side, and an
+	 * unclipped one falls as an item.
+	 *
+	 * @param pos the device
+	 * @param socket the socket
+	 */
+	public void release(BlockPos pos, int socket) {
+		DevicePos at = CableDevice.pos(pos);
+		SocketRef near = new SocketRef(at, socket);
+		Optional<Segment> held = network.graph().at(near);
+		Removal removal = network.graph().moves().release(near);
+		for (CableDrop drop : removal.drops()) {
+			network.changes().drop(at, drop.color(), drop.count());
+		}
+		network.touched(at);
+		held.ifPresent(network::touchedEnds);
 		removal.left().forEach(cable -> network.touched(cable.socket().pos()));
 	}
 

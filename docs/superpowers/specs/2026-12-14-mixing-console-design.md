@@ -17,11 +17,10 @@ Critères de réussite :
 
 - deux lecteurs sur deux voies d'une table, Master vers un ampli : on entend les deux morceaux mélangés, chacun à son fader ;
 - un Aux réglé *avant fader* vers un autre ampli : baisser le fader d'une voie ne change pas ce qu'elle envoie dans cet Aux ;
-- deux lecteurs forts qui ne saturent pas l'ampli chacun seul le saturent ensemble ;
 - le limiteur du Master tient la somme sous son seuil ;
 - les vumètres suivent le vrai son ;
 - le joueur qui a l'écran ouvert entend une voie en PFL dans son casque, et les autres joueurs n'entendent rien de différent ;
-- trois blocs analogiques côte à côte donnent une table de 6 voies avec un seul Master, sur le bloc de droite.
+- trois blocs analogiques côte à côte donnent une table de 5 voies avec un seul Master, sur le bloc de droite.
 
 ## 2. Décisions
 
@@ -55,26 +54,35 @@ Non retenus :
 | Aux par bloc (sortie mono, 1 prise) | 1 | 2 |
 | Matrices par bloc (sortie stéréo, 2 prises) | — | 1 |
 | Effets intégrés par bloc | 1 | 2 |
-| Prises à l'arrière d'un bloc | 4 entrées + 1 Aux (+ 2 Master) | 8 entrées + 2 Aux + 2 Matrice (+ 2 Master) |
+| Prises à l'arrière d'un bloc | 4 entrées + 1 Aux ; bloc Master : 2 entrées + 1 Aux + 2 Master | 8 entrées + 2 Aux + 2 Matrice (+ 2 Master) |
 
-Exemples : une table de 6 voies = 3 blocs analogiques ; une console de 16 voies = 4 blocs numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
+Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une voie, voir 3.3) ; une console de 16 voies = 4 blocs numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
 
 ### 3.2 Fusion
 
 - Des blocs du **même modèle**, voisins par une face latérale et **tournés dans le même sens**, forment une seule table. Un bloc d'un autre modèle ou tourné autrement coupe la table.
 - Les voies sont numérotées **de gauche à droite vu de face**, bloc par bloc. Les Aux, les Matrices et les effets aussi.
 - La table fusionnée est recalculée sur événement seulement : pose, casse ou rotation d'un bloc de table. Aucun scan par tick.
-- Taille maximale : 8 blocs (16 voies analogiques, 32 voies numériques). Un 9e bloc commence une nouvelle table.
+- Taille maximale : 8 blocs (15 voies analogiques, 32 voies numériques). Un 9e bloc commence une nouvelle table.
 
 ### 3.3 Le Master
 
 - Seul le **bloc de droite vu de face** porte la section Master et ses 2 prises Master G/D. Une table d'un seul bloc est à la fois tranche et Master.
 - Le rôle est dans l'état du bloc (`master`, comme `stereo` sur le lecteur). La texture arrière ne montre les prises Master que sur ce bloc.
 - Poser un bloc à droite déplace le Master sur lui. Casser le bloc de droite le remet sur le bloc qui est désormais à droite. Casser un bloc au milieu coupe la table en deux, et chaque morceau a son Master.
-- Quand un bloc perd le rôle Master, les câbles de ses prises Master **se débranchent et pendent en bout libre**, comme quand on casse un appareil (les règles des bouts libres s'appliquent : aucun câble ne disparaît).
+- Sur la table **analogique**, la section Master prend la place de la voie de droite du bloc Master : ce bloc n'a qu'une voie (la voie de gauche), plus le fader Master et son vumètre. Une table de n blocs a donc 2n − 1 voies. (La console numérique sera décidée avec ses propositions visuelles.)
+- Quand un bloc perd le rôle Master, les câbles de ses prises Master **se débranchent et pendent en bout libre**, comme quand on casse un appareil (les règles des bouts libres s'appliquent : aucun câble ne disparaît). Quand un bloc analogique gagne le rôle, les câbles de sa voie de droite se débranchent de la même façon.
 - Les **réglages du Master** (Master, DCA, scènes) suivent le rôle : ils passent au nouveau bloc Master. Quand une table se coupe en deux, le morceau qui garde l'ancien bloc Master garde ses réglages, et l'autre repart des réglages par défaut.
 
-### 3.4 Voies stéréo
+### 3.4 Apparence du bloc analogique (choisie sur propositions)
+
+- Pupitre incliné en caoutchouc noir, comme l'ampli compact : un bord avant de 2 px, un plan incliné à 22,5°, un mur arrière de 9 px. Sur le plan : par voie un fader et deux boutons en relief ; sur le bloc Master, à droite, un fader Master à capuchon rouge et un vumètre G/D (orange et bleu).
+- Les côtés sont unis avec un grain léger. Chaque côté est **une seule face** dont les pixels au-dessus de la pente sont transparents (le jeu passe seul la face en rendu découpé) ; ses pixels montent un peu sous le plan incliné, dont le bord lisse cache l'escalier de pixels.
+- Au plus **8 cubes par bloc** (6 pour le Master) : corps, dessus du mur arrière, plan incliné, faders et boutons.
+- À l'arrière, même code que l'ampli : plaques acier pour les entrées, plaques cuivre pour les sorties, point orange pour G et bleu pour D. Bloc normal : voie de droite et voie de gauche (vu de face) en haut, petite sortie Aux en cuivre en bas. Bloc Master : sortie Master G/D sur cuivre à la place de la voie de droite.
+- Source de la maquette : `art/proposals/mixer/` (script de maquette du concept retenu, non livré).
+
+### 3.5 Voies stéréo
 
 - Chaque voie a une prise **G** et une prise **D**.
 - Si seule la prise G est branchée, la voie copie G des deux côtés : c'est l'entrée mono, comme sur une vraie table.
@@ -131,6 +139,8 @@ Aujourd'hui, chaque lecteur est une session de rendu, avec une source sonore par
 - une **sortie d'ampli** applique le gain et la saturation de l'ampli sur la somme qu'elle reçoit ;
 - chaque **groupe d'enceintes** reçoit **une seule source**, alimentée par le signal de sa sortie (canal G, D ou somme selon le mode, comme aujourd'hui).
 
+**Amendement (plans) :** tous les traitements de la table analogique sont linéaires (gain, filtres, égaliseur, balance, faders, départs, réverbération). Pour eux, traiter chaque flux à part puis additionner dans l'air donne exactement le même son que tout additionner d'abord. La table analogique se rend donc flux par flux, sans bus partagé. Le vrai mélange en bus de plusieurs flux n'est nécessaire que pour les traitements non linéaires de la console numérique : limiteurs de sortie, compresseur sur une somme. Il arrive avec elle. La saturation d'un ampli vient de sa charge en watts (spec de la limite de puissance), pas du niveau du son : deux lecteurs ne la font pas monter.
+
 Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette PR ne change rien à ce qu'on entend, et ses tests le vérifient. Elle rend exacts ce qui agit sur une somme (limiteurs, saturation d'ampli, effets), réduit le nombre de sources sonores (une par groupe d'enceintes et non plus une par lecteur et par groupe), et donne le vrai signal aux vumètres.
 
 ### 5.2 Réseau
@@ -146,11 +156,13 @@ Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette P
 - Le trajet suit : lecteur → entrée de voie → sortie de table (Master, Aux, Matrice) → ampli → enceintes.
 - On peut **chaîner des tables** : l'Aux d'une table vers une voie d'une autre.
 - Une **boucle** (une sortie qui revient, directement ou non, vers une entrée de la même chaîne) est coupée : toute la chaîne se tait, et la popup « Prises » et le testeur affichent « Boucle ».
-- Une table éteinte, ou sans source, ne transporte rien.
+- Une table n'a pas d'interrupteur : elle est toujours en marche. Sans source, elle ne transporte rien.
 
 ### 5.4 Puissance
 
 Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lecteur. La charge d'un canal d'ampli se calcule toujours d'après ses enceintes et son gain (spec de la limite de puissance). La saturation s'applique désormais à la somme de ce que reçoit le canal.
+
+**Note pour la console numérique :** aujourd'hui, la saturation dépend seulement de la charge en watts, comme si le morceau était toujours au maximum. Avec le mélange en bus, elle pourra suivre le vrai niveau du son, calculé chez chaque joueur sur la somme que reçoit le canal : les passages calmes restent propres, les coups forts grésillent, et deux lecteurs saturent ensemble. La protection (compte à rebours, coupure, sauvegarde) reste décidée par le serveur d'après les watts.
 
 ## 6. Sauvegarde
 
@@ -162,7 +174,9 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 | PR | Contenu |
 |---|---|
 | `refactor/bus-render` | Rendu par bus (§5.1). Aucun changement audible |
-| `feat/analog-mixer` | Table analogique complète : bloc, fusion, rôle Master, prises, trajet du signal, écran, traitements de voie, Aux, réverbération, PFL, vumètres, recette |
+| `feat/mixer-block` | Bloc analogique, fusion, rôle Master, prises, trajet du signal à l'unité (plusieurs lecteurs par table), boucles, popup « Prises », modèle et recette |
+| `feat/mixer-settings` | Réglages et écran : gain, coupe-bas, égaliseur, balance, mute, fader, départs Aux avant et après fader, Master, vumètres, sauvegarde et envoi des réglages, rendu flux par flux |
+| `feat/mixer-effects` | Réverbération intégrée et PFL dans le casque |
 | `feat/digital-console` | Console numérique : porte de bruit, compresseur, égaliseur paramétrique, Matrices, délai, DCA, scènes, égaliseur et limiteur des sorties, recette |
 
 ## 8. Tests

@@ -1,11 +1,9 @@
 package com.ravecraft.mod.core.cable;
 
 import com.ravecraft.mod.core.acoustics.Vec;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,8 +31,6 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	/** The rank of a device that is not a speaker behind a media player. */
 	public static final int NO_RANK = 0;
 
-	/** The flow of a system without a media player: nothing sounds, every speaker lacks a player. */
-	private static final Flow NO_FLOW = new Flow(List.of(), Map.of(), Map.of());
 	private static final int PLAYER_GROUP = 0;
 	private static final int RANKED_GROUP = 1;
 	private static final int OTHER_GROUP = 2;
@@ -133,8 +129,8 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 		if (graph.device(anchor).isEmpty() || !hasCable(graph, anchor)) {
 			return Optional.empty();
 		}
-		Set<DevicePos> members = walk(graph, anchor);
-		Flow flow = playerOf(graph, members).map(graph.systems()::flow).orElse(NO_FLOW);
+		Set<DevicePos> members = graph.systems().system(anchor);
+		Flow flow = graph.systems().systemFlow(anchor);
 		Map<DevicePos, ChainPlace> places = places(flow);
 		List<Node> nodes = nodes(graph, members, places, flow);
 		List<Wire> all = wires(graph, members, places);
@@ -147,24 +143,6 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 
 	private static boolean hasCable(CableGraph graph, DevicePos pos) {
 		return !graph.segments(pos).isEmpty() || !looseOf(graph, pos).isEmpty();
-	}
-
-	/** Every device linked to {@code anchor}, breadth first, in the order they are reached. */
-	private static Set<DevicePos> walk(CableGraph graph, DevicePos anchor) {
-		Set<DevicePos> visited = new LinkedHashSet<>();
-		Deque<DevicePos> queue = new ArrayDeque<>();
-		visited.add(anchor);
-		queue.add(anchor);
-		while (!queue.isEmpty()) {
-			DevicePos pos = queue.poll();
-			for (Segment segment : graph.segments(pos)) {
-				DevicePos next = segment.a().pos().equals(pos) ? segment.b().pos() : segment.a().pos();
-				if (visited.add(next)) {
-					queue.add(next);
-				}
-			}
-		}
-		return visited;
 	}
 
 	/** The members as nodes with their rank, in display order. */
@@ -182,7 +160,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 		return nodes;
 	}
 
-	/** The rank of each speaker that sounds behind the first media player found, in the order the sound reaches them. */
+	/** The rank of each speaker that sounds behind the media players, in the order the sound reaches them. */
 	private static Map<DevicePos, Integer> ranks(Flow flow) {
 		Map<DevicePos, Integer> ranks = new HashMap<>();
 		for (DevicePos speaker : flow.speakers()) {
@@ -191,11 +169,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 		return ranks;
 	}
 
-	private static Optional<DevicePos> playerOf(CableGraph graph, Set<DevicePos> members) {
-		return members.stream().filter(pos -> graph.device(pos).filter(Device::isPlayer).isPresent()).findFirst();
-	}
-
-	/** The output and step of each speaker that sounds behind the first media player found. */
+	/** The output and step of each speaker that sounds behind the media players. */
 	private static Map<DevicePos, ChainPlace> places(Flow flow) {
 		Map<DevicePos, ChainPlace> places = new HashMap<>();
 		for (Fed fed : flow.fed()) {

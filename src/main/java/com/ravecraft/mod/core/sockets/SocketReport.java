@@ -10,7 +10,7 @@ import java.util.List;
  */
 public record SocketReport(Setting setting, List<SocketLine> lines) {
 	/** The most sockets a block has. */
-	public static final int MAX_LINES = 4;
+	public static final int MAX_LINES = 5;
 
 	/**
 	 * Copies the lines.

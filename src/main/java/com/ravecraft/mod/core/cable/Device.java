@@ -7,14 +7,16 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Optional;
 
 /**
- * A device a cable plugs into: a media player, an amplifier or a speaker. The graph remembers it, so a chain still holds while
+ * A device a cable plugs into: a media player, an amplifier, a mixer or a speaker. The graph remembers it, so a chain still holds while
  * some of its chunks are unloaded. Each kind of device says how many sockets it has.
  */
-public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Device.Speaker {
+public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Device.Mixer, Device.Speaker {
 	/** The sockets of a media player (left and right outputs) and of a speaker (two linked sockets). */
 	int TWO_SOCKETS = 2;
 	/** The sockets of an amplifier: inputs A and B, then outputs A and B. */
 	int FOUR_SOCKETS = 4;
+	/** The most sockets any device has: those of a mixer block. */
+	int MAX_SOCKETS = 7;
 
 	/**
 	 * A media player.
@@ -53,6 +55,17 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	}
 
 	/**
+	 * A mixer block.
+	 *
+	 * @param model its model
+	 * @param facing where its front looks
+	 * @return the device
+	 */
+	static Device mixer(MixerModel model, Facing4 facing) {
+		return new Mixer(model, facing);
+	}
+
+	/**
 	 * A speaker.
 	 *
 	 * @param model its kind
@@ -66,7 +79,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	/**
 	 * The kind of speaker.
 	 *
-	 * @return it, empty for a media player or an amplifier
+	 * @return it, empty for anything but a speaker
 	 */
 	Optional<SpeakerKind> kind();
 
@@ -80,7 +93,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	/**
 	 * Whether this device is on.
 	 *
-	 * @return true for a media player or an amplifier that is on; always false for a speaker
+	 * @return true for a media player or an amplifier that is on, always true for a mixer, always false for a speaker
 	 */
 	boolean powered();
 
@@ -115,6 +128,15 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 */
 	default boolean isAmplifier() {
 		return this instanceof Amplifier;
+	}
+
+	/**
+	 * Whether this device is a mixer block.
+	 *
+	 * @return true for a mixer
+	 */
+	default boolean isMixer() {
+		return this instanceof Mixer;
 	}
 
 	/**
@@ -167,6 +189,44 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 		@Override
 		public Device withPowered(boolean on) {
 			return new Amplifier(model, facing, settings.withOn(on), trips);
+		}
+	}
+
+	/**
+	 * A mixer block, one module of a table: its sockets are numbered by {@link MixerModel}. It has no switch and is always on.
+	 *
+	 * @param model its model
+	 * @param facing where its front looks
+	 */
+	record Mixer(MixerModel model, Facing4 facing) implements Device {
+		@Override
+		public Optional<SpeakerKind> kind() {
+			return Optional.empty();
+		}
+
+		@Override
+		public boolean powered() {
+			return true;
+		}
+
+		@Override
+		public int sockets() {
+			return model.sockets();
+		}
+
+		@Override
+		public Device withPowered(boolean on) {
+			return this;
+		}
+
+		/**
+		 * Whether a device beside this block fuses with it into one table: a mixer of the same model facing the same way.
+		 *
+		 * @param other the device, or null for none
+		 * @return true when they fuse
+		 */
+		public boolean joins(Device other) {
+			return other instanceof Mixer mixer && mixer.model == model && mixer.facing == facing;
 		}
 	}
 

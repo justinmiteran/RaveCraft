@@ -11,6 +11,7 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.LooseCable;
+import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.SavedCables;
 import com.ravecraft.mod.core.cable.Segment;
 import java.util.List;
@@ -34,10 +35,12 @@ public final class CableGraphCodec {
 			CableCodecs.POS.fieldOf("pos").forGetter(Placed::pos),
 			CableCodecs.KIND.optionalFieldOf("kind").forGetter(p -> p.device.kind()),
 			AMP.optionalFieldOf("amplifier").forGetter(Placed::amplifier),
+			CableCodecs.MIXER_MODEL.optionalFieldOf("mixer").forGetter(Placed::mixer),
 			CableCodecs.FACING.fieldOf("facing").forGetter(p -> p.device.facing()),
 			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()))
-			.apply(i, (pos, kind, amp, facing, powered) -> new Placed(pos,
+			.apply(i, (pos, kind, amp, mixer, facing, powered) -> new Placed(pos,
 					amp.<Device>map(a -> Device.amplifier(a.model(), facing, a.settings().withOn(powered)))
+							.or(() -> mixer.map(model -> Device.mixer(model, facing)))
 							.or(() -> kind.map(model -> Device.speaker(model, facing)))
 							.orElseGet(() -> Device.player(facing, powered)))));
 
@@ -57,6 +60,10 @@ public final class CableGraphCodec {
 		/** The amplifier part saved for an amplifier, empty for any other device. */
 		Optional<Device.Amplifier> amplifier() {
 			return device instanceof Device.Amplifier amp ? Optional.of(amp) : Optional.empty();
+		}
+
+		Optional<MixerModel> mixer() {
+			return device instanceof Device.Mixer mixer ? Optional.of(mixer.model()) : Optional.empty();
 		}
 	}
 

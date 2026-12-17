@@ -21,8 +21,9 @@ public final class SocketSpots {
 	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
 	private static final Spots HOME_SUB = new Spots(10.5, 5.5, 4.5, 14.5);
-	// Both amps: inputs A and B, then outputs A and B, from west to east on the rear of an amp facing north.
-	private static final double[] AMP_X = {1.5, 5.5, 10.5, 14.5};
+	// Both amps: inputs A, B, then outputs A, B. Each B sits west of its A, so that seen from the front A is on the left
+	// like the left output of the player, and cables from a player do not cross.
+	private static final double[] AMP_X = {5.5, 1.5, 14.5, 10.5};
 	private static final double AMP_Y = 3.5;
 	private static final double AMP_Z = 15;
 
@@ -59,6 +60,37 @@ public final class SocketSpots {
 		Spots spots = device.kind().map(SocketSpots::speaker).orElse(PLAYER);
 		double x = socket == 0 ? spots.x0 : spots.x1;
 		return turned(device.facing(), pos, x, spots.y, spots.z);
+	}
+
+	/**
+	 * Where an amplifier socket sits among the four, counted from the left seen from behind, as on its rear.
+	 *
+	 * @param socket the socket number
+	 * @return its rank, 0 for the leftmost
+	 */
+	public static int ampRearRank(int socket) {
+		return rank(AMP_X, socket);
+	}
+
+	/**
+	 * Where a media player output sits among the two, counted from the left seen from behind.
+	 *
+	 * @param socket the socket number
+	 * @return its rank, 0 for the leftmost
+	 */
+	public static int playerRearRank(int socket) {
+		return rank(new double[] {PLAYER.x0, PLAYER.x1}, socket);
+	}
+
+	/** Seen from behind a device facing north, west is on the left: the rank is the number of sockets west of it. */
+	private static int rank(double[] xs, int socket) {
+		int rank = 0;
+		for (double x : xs) {
+			if (x < xs[socket]) {
+				rank++;
+			}
+		}
+		return rank;
 	}
 
 	/** The point {@code x} pixels along the back of a device looking towards {@code facing}, {@code y} pixels up. */

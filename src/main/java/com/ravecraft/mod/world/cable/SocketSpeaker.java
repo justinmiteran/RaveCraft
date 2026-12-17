@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
  * @param pos the speaker
  * @param socket the output socket of the media player, 0 or 1
  * @param gainDb the gain of the amplifiers feeding it, in decibels
+ * @param drive the load of its amplifier channel over what it can deliver; 0 without amplifier
  */
-public record SocketSpeaker(BlockPos pos, int socket, double gainDb) {
+public record SocketSpeaker(BlockPos pos, int socket, double gainDb, double drive) {
 }

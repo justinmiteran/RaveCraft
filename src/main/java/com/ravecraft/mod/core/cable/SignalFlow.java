@@ -46,7 +46,7 @@ final class SignalFlow {
 		Device device = store.device(player);
 		if (device != null && device.isPlayer() && device.powered()) {
 			for (int output = 0; output < device.sockets(); output++) {
-				walk.leave(new SocketRef(player, output), new Signal(Level.LINE, output, 1, 0));
+				walk.leave(new SocketRef(player, output), new Signal(Level.LINE, output, 1, 0, new SocketRef(player, output)));
 				walk.drain();
 			}
 		}
@@ -87,7 +87,7 @@ final class SignalFlow {
 		if (first == null) {
 			Mute mute = verdict(device, signal.level());
 			if (mute == Mute.NONE) {
-				fed.put(pos, new Fed(pos, signal.output(), signal.step(), signal.gainDb()));
+				fed.put(pos, new Fed(pos, signal.output(), signal.step(), signal.gainDb(), signal.source()));
 			} else {
 				muted.put(pos, mute);
 			}
@@ -95,7 +95,7 @@ final class SignalFlow {
 			fed.remove(pos);
 			muted.put(pos, Mute.FED_TWICE);
 		}
-		Signal next = new Signal(signal.level(), signal.output(), signal.step() + 1, signal.gainDb());
+		Signal next = new Signal(signal.level(), signal.output(), signal.step() + 1, signal.gainDb(), signal.source());
 		leave(new SocketRef(pos, 1 - arrival.socket().socket()), next);
 	}
 
@@ -103,6 +103,9 @@ final class SignalFlow {
 	private static Mute verdict(Device device, Level level) {
 		if (level == Level.OFF) {
 			return Mute.AMP_OFF;
+		}
+		if (level == Level.PROTECTED) {
+			return Mute.PROTECTED;
 		}
 		boolean passive = device != null && device.kind().map(kind -> kind.passive()).orElse(false);
 		if (passive == (level == Level.POWER)) {
@@ -120,12 +123,12 @@ final class SignalFlow {
 		}
 		ampInputs.putIfAbsent(arrival.socket(), signal.output());
 		AmpSettings settings = amp.settings();
-		Level level = settings.on() ? Level.POWER : Level.OFF;
 		for (int channel : channels(settings.mode(), input)) {
+			Level level = !settings.on() ? Level.OFF : amp.trips().channel(channel) ? Level.PROTECTED : Level.POWER;
 			int gain = channel == 0 ? settings.gainA() : settings.gainB();
 			double gainDb = signal.gainDb() + AmpSettings.decibels(gain);
-			Signal out = new Signal(level, signal.output(), signal.step(), gainDb);
-			leave(new SocketRef(arrival.socket().pos(), AMP_OUTPUT_A + channel), out);
+			SocketRef output = new SocketRef(arrival.socket().pos(), AMP_OUTPUT_A + channel);
+			leave(output, new Signal(level, signal.output(), signal.step(), gainDb, output));
 		}
 	}
 
@@ -138,9 +141,9 @@ final class SignalFlow {
 		};
 	}
 
-	/** What travels along a cable: a line signal from a player, power from an amplifier, or nothing from one off. */
+	/** What travels along a cable: a line signal from a player, power from an amplifier, nothing from one off, or nothing from a tripped channel. */
 	private enum Level {
-		LINE, POWER, OFF
+		LINE, POWER, OFF, PROTECTED
 	}
 
 	/**
@@ -150,8 +153,9 @@ final class SignalFlow {
 	 * @param output the player's output it comes from
 	 * @param step the rank the next speaker takes on that output
 	 * @param gainDb the gain of the amplifiers on its way
+	 * @param source the output socket it last left
 	 */
-	private record Signal(Level level, int output, int step, double gainDb) {
+	private record Signal(Level level, int output, int step, double gainDb, SocketRef source) {
 	}
 
 	/**

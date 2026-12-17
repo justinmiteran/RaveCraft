@@ -29,9 +29,9 @@ public final class SpeakerScreen extends PopupScreen {
 	private static final int BAND_Y = 17;
 	private static final int CONTROLS_Y = 65;
 	/** The sockets button in the title row, placed like the amplifier's power button. */
-	private static final int SOCKETS_SIZE = 15;
+	private static final int SOCKETS_SIZE = 12;
 	private static final int SOCKETS_DX = 7 + SOCKETS_SIZE;
-	private static final int SOCKETS_Y = 3;
+	private static final int SOCKETS_Y = 4;
 
 	private final SessionParts session;
 	private final ClientParts client;
@@ -85,8 +85,9 @@ public final class SpeakerScreen extends PopupScreen {
 		layout = SpeakerLayout.of(width, height);
 		left = (width - layout.width()) / 2;
 		top = (height - layout.height()) / 2;
-		addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId,
+		PlayerBand band = addRenderableWidget(new PlayerBand(left + 7, top + BAND_Y, layout.bandWidth(), speakerId,
 				session.speakerStates(), fabric::colour));
+		addRenderableWidget(band.seekBar());
 		controls = new ControlRow(left, top + CONTROLS_Y, layout.controlsWidth(), speakerId, this::addRenderableWidget);
 		if (placed != null) {
 			addRenderableWidget(SocketsPopup.button(left + layout.width() - SOCKETS_DX, top + SOCKETS_Y, SOCKETS_SIZE,

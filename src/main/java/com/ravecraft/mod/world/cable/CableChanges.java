@@ -1,7 +1,7 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
+import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.CableGraph;
@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -90,7 +91,19 @@ final class CableChanges {
 		if (!CableDevice.matches(chunk.getBlockState(block), known.get())) {
 			network.devices().removed(pos);
 		} else {
-			device(level, block).ifPresent(device -> network.devices().powered(pos, device.powered()));
+			device(level, block).ifPresent(device -> loaded(network, pos, block, device));
+		}
+	}
+
+	/**
+	 * Takes what a loaded device says it is: whether a media player is on, the settings and trips of an amplifier, which
+	 * the saved graph does not keep.
+	 */
+	private static void loaded(CableNetwork network, DevicePos pos, BlockPos block, Device device) {
+		if (device instanceof Device.Amplifier) {
+			network.devices().updated(block, device);
+		} else {
+			network.devices().powered(pos, device.powered());
 		}
 	}
 
@@ -131,6 +144,8 @@ final class CableChanges {
 	private static void refreshSystem(CableNetwork network, ServerLevel level, Set<DevicePos> system,
 			Consumer<UUID> listener) {
 		Lights lights = Lights.of(network, system);
+		AmpPower.apply(level, system,
+				lights.player().map(player -> AmpPower.loads(network, level, player)).orElse(Map.of()));
 		for (DevicePos pos : system) {
 			BlockPos block = CableDevice.blockPos(pos);
 			light(level, block, pos, lights);
@@ -140,7 +155,7 @@ final class CableChanges {
 		}
 	}
 
-	/** Sets the light of the speaker, or the signal lights of the amp, at {@code block} to what {@code lights} says. */
+	/** Sets the light of the speaker, or the LEDs of the amp, at {@code block} to what {@code lights} and its loads say. */
 	private static void light(ServerLevel level, BlockPos block, DevicePos pos, Lights lights) {
 		LevelChunk chunk = chunk(level, block);
 		if (chunk == null) {
@@ -150,9 +165,8 @@ final class CableChanges {
 		BlockState lit = state;
 		if (state.getBlock() instanceof LinkedSpeakerBlock) {
 			lit = state.setValue(LinkedSpeakerBlock.LIT, lights.lit(pos));
-		} else if (state.getBlock() instanceof AmplifierBlock) {
-			lit = state.setValue(AmplifierBlock.SIGNAL_A, lights.signalA().contains(pos))
-					.setValue(AmplifierBlock.SIGNAL_B, lights.signalB().contains(pos));
+		} else if (chunk.getBlockEntity(block) instanceof AmplifierBlockEntity amp) {
+			lit = amp.showingLeds(state, lights.signalA().contains(pos), lights.signalB().contains(pos));
 		}
 		if (lit != state) {
 			level.setBlock(block, lit, Block.UPDATE_CLIENTS);
@@ -176,7 +190,8 @@ final class CableChanges {
 		return blockEntity(level, pos) instanceof CableDevice device ? device.device() : Optional.empty();
 	}
 
-	private static @Nullable BlockEntity blockEntity(ServerLevel level, BlockPos pos) {
+	/** The block entity at {@code pos}, when its chunk is loaded. */
+	static @Nullable BlockEntity blockEntity(ServerLevel level, BlockPos pos) {
 		LevelChunk chunk = chunk(level, pos);
 		return chunk == null ? null : chunk.getBlockEntity(pos);
 	}

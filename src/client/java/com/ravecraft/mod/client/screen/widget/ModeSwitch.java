@@ -1,24 +1,21 @@
 package com.ravecraft.mod.client.screen.widget;
 
+import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.amp.AmpMode;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 /**
  * An amplifier's mode as a three-position slide switch, like the one on the back of a real amplifier: a copper knob
  * stops over the first letter of each mode. A click or a drag picks the nearest stop; left and right step through them.
  */
-public final class ModeSwitch extends AbstractWidget {
+public final class ModeSwitch extends Slider {
 	/** The switch's width. */
 	public static final int WIDTH = 60;
 	/** The switch's height, letters included. */
@@ -26,6 +23,10 @@ public final class ModeSwitch extends AbstractWidget {
 	private static final AmpMode[] MODES = AmpMode.values();
 	private static final int INSET = 6;
 	private static final int KNOB = 11;
+	/** The pixels between two stops. */
+	private static final int SPACING = (WIDTH - 2 * INSET) / (MODES.length - 1);
+	private static final Kind KIND = new Kind(SliderScale.steps(0, MODES.length - 1),
+			new Track(false, INSET, INSET - 1, 1), Send.EACH_STEP);
 	private static final int SLOT_TOP = 3;
 	private static final int SLOT_H = 5;
 	private static final int TICK_Y = 10;
@@ -37,8 +38,6 @@ public final class ModeSwitch extends AbstractWidget {
 
 	private final Function<AmpMode, Component> name;
 	private final Function<AmpMode, Component> tooltip;
-	private final Consumer<AmpMode> onChange;
-	private AmpMode mode;
 
 	/**
 	 * A switch on {@code mode}.
@@ -52,56 +51,19 @@ public final class ModeSwitch extends AbstractWidget {
 	 */
 	public ModeSwitch(int x, int y, AmpMode mode, Function<AmpMode, Component> name,
 			Function<AmpMode, Component> tooltip, Consumer<AmpMode> onChange) {
-		super(x, y, WIDTH, HEIGHT, Component.empty());
-		this.mode = mode;
+		super(new ScreenRectangle(x, y, WIDTH, HEIGHT), KIND, mode.ordinal(), stop -> onChange.accept(MODES[stop]));
 		this.name = name;
 		this.tooltip = tooltip;
-		this.onChange = onChange;
-		updateLabel();
-	}
-
-	@Override
-	public void onClick(MouseButtonEvent event, boolean doubleClick) {
-		choose(MODES[nearest(event.x())]);
-	}
-
-	@Override
-	protected void onDrag(MouseButtonEvent event, double dx, double dy) {
-		choose(MODES[nearest(event.x())]);
-	}
-
-	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (event.isLeft() || event.isRight()) {
-			int next = Mth.clamp(mode.ordinal() + (event.isRight() ? 1 : -1), 0, MODES.length - 1);
-			choose(MODES[next]);
-			return true;
-		}
-		return false;
-	}
-
-	private int nearest(double mouseX) {
-		int stop = (int) Math.round((mouseX - getX() - INSET) / spacing());
-		return Mth.clamp(stop, 0, MODES.length - 1);
-	}
-
-	private int spacing() {
-		return (width - 2 * INSET) / (MODES.length - 1);
+		refresh();
 	}
 
 	private int stopX(int stop) {
-		return getX() + INSET + stop * spacing();
+		return getX() + INSET + stop * SPACING;
 	}
 
-	private void choose(AmpMode value) {
-		if (value != mode) {
-			mode = value;
-			updateLabel();
-			onChange.accept(value);
-		}
-	}
-
-	private void updateLabel() {
+	@Override
+	protected void refresh() {
+		AmpMode mode = MODES[value()];
 		setMessage(name.apply(mode));
 		setTooltip(Tooltip.create(tooltip.apply(mode)));
 	}
@@ -118,9 +80,9 @@ public final class ModeSwitch extends AbstractWidget {
 			graphics.fill(sx, y + TICK_Y, sx + 1, y + TICK_Y + 2, TICK);
 			String letter = name.apply(stop).getString().substring(0, 1);
 			graphics.text(font, letter, sx - font.width(letter) / 2 + 1, y + LETTER_Y,
-					stop == mode ? SpeakerSprites.TEXT : SpeakerSprites.MUTED, true);
+					stop.ordinal() == value() ? SpeakerSprites.TEXT : SpeakerSprites.MUTED, true);
 		}
-		drawKnob(graphics, stopX(mode.ordinal()) - KNOB / 2, y);
+		drawKnob(graphics, stopX(value()) - KNOB / 2, y);
 	}
 
 	/** The knob: a copper button in a black frame, lit from the top-left, with a groove down its middle. */
@@ -138,10 +100,5 @@ public final class ModeSwitch extends AbstractWidget {
 		if (isHoveredOrFocused()) {
 			graphics.fill(x, y, right, y + 1, SpeakerSprites.TEXT);
 		}
-	}
-
-	@Override
-	protected void updateWidgetNarration(NarrationElementOutput output) {
-		defaultButtonNarrationText(output);
 	}
 }

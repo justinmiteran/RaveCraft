@@ -12,6 +12,8 @@ public enum Mute {
 	FED_TWICE("fed_twice"),
 	/** Behind an amplifier that is off. */
 	AMP_OFF("amp_off"),
+	/** Behind an amplifier channel that tripped its protection. */
+	PROTECTED("protected"),
 	/** No signal reaches it: no media player, a player that is off, or an unused output. */
 	NO_PLAYER("no_player");
 

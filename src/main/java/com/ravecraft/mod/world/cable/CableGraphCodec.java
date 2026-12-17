@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
@@ -26,7 +27,7 @@ public final class CableGraphCodec {
 	private static final Codec<Device.Amplifier> AMP = RecordCodecBuilder.create(i -> i.group(
 			CableCodecs.AMP_MODEL.fieldOf("model").forGetter(Device.Amplifier::model),
 			CableCodecs.AMP_SETTINGS_FIELDS.forGetter(Device.Amplifier::settings))
-			.apply(i, (model, settings) -> new Device.Amplifier(model, Facing4.NORTH, settings)));
+			.apply(i, (model, settings) -> new Device.Amplifier(model, Facing4.NORTH, settings, AmpTrips.NONE)));
 
 	/** A device: an amplifier if it has an amplifier part, a speaker if it has a kind, else a media player. */
 	private static final Codec<Placed> PLACED = RecordCodecBuilder.create(i -> i.group(

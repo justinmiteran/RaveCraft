@@ -113,7 +113,7 @@ public interface SpeakerHandle {
 	 */
 	default List<SpeakerOutput> outputs() {
 		Optional<BlockPos> block = host() instanceof SpeakerHost.Block placed ? Optional.of(placed.pos()) : Optional.empty();
-		return kind().map(kind -> List.of(new SpeakerOutput(position(), block, kind, OutputChannel.BOTH, 0))).orElse(List.of());
+		return kind().map(kind -> List.of(new SpeakerOutput(position(), block, kind, OutputChannel.BOTH, 0, 0))).orElse(List.of());
 	}
 
 	/**

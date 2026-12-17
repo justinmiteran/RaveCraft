@@ -101,7 +101,8 @@ public final class CableCodecs {
 	private CableCodecs() {
 	}
 
-	private static <T> Codec<T> named(T[] values, Function<T, String> name) {
+	/** A codec of {@code values} by their name. */
+	static <T> Codec<T> named(T[] values, Function<T, String> name) {
 		return Codec.STRING.comapFlatMap(text -> Arrays.stream(values).filter(v -> name.apply(v).equals(text))
 				.findFirst().map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown name " + text)), name);
 	}

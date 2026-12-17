@@ -20,6 +20,7 @@ import com.ravecraft.mod.registry.ModRecipes;
 import com.ravecraft.mod.registry.ModSounds;
 import com.ravecraft.mod.world.audio.SpeakerEvents;
 import com.ravecraft.mod.world.audio.StreamOutputNotices;
+import com.ravecraft.mod.world.cable.AmpTripService;
 import com.ravecraft.mod.world.cable.CableEvents;
 import com.ravecraft.mod.world.cable.HandClipGesture;
 import com.ravecraft.mod.world.cable.NetworkSelections;
@@ -62,6 +63,7 @@ public class RaveCraft implements ModInitializer {
 		CableEvents.init();
 		StreamOutputNotices.init();
 		PendingCables.init();
+		AmpTripService.init();
 		HandClipGesture.init();
 		NetworkSelections.init();
 		NetworkTesterGesture.init();

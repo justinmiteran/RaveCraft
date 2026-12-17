@@ -25,8 +25,8 @@ class StreamOutputsPayloadTest {
 	@Test
 	void roundTripsTheOutputs() {
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(
-				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, -6.0),
-				new StreamOutputsNotice.Output(new BlockPos(-4, 5, 6), SpeakerKind.MOLDED_SUB, OutputChannel.BOTH, 0.0)));
+				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, -6.0, 1.8f),
+				new StreamOutputsNotice.Output(new BlockPos(-4, 5, 6), SpeakerKind.MOLDED_SUB, OutputChannel.BOTH, 0.0, 0)));
 		ByteBuf buf = Unpooled.buffer();
 		StreamOutputsPayload.CODEC.encode(buf, payload);
 		StreamOutputsPayload decoded = StreamOutputsPayload.CODEC.decode(buf);
@@ -38,7 +38,7 @@ class StreamOutputsPayloadTest {
 	void holdsTheFirstOutputsOnly() {
 		List<StreamOutputsNotice.Output> outputs = new ArrayList<>();
 		for (int i = 0; i < 300; i++) {
-			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_SUB, OutputChannel.RIGHT, 0.0));
+			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_SUB, OutputChannel.RIGHT, 0.0, 0));
 		}
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, outputs);
 		assertEquals(StreamOutputsPayload.MAX_OUTPUTS, payload.outputs().size(), "capped");

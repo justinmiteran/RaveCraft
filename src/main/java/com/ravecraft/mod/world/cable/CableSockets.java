@@ -34,12 +34,14 @@ public final class CableSockets {
 		if (device.isEmpty()) {
 			return Optional.empty();
 		}
-		CableGraph graph = CableNetwork.get(level).graph();
+		CableNetwork network = CableNetwork.get(level);
+		CableGraph graph = network.graph();
 		DevicePos at = CableDevice.pos(pos);
 		Optional<DevicePos> player = graph.systems().playerOf(at);
 		Flow flow = player.map(graph.systems()::flow).orElse(NO_FLOW);
 		boolean stereo = stereo(level.getBlockState(CableDevice.blockPos(player.orElse(at))));
-		return SocketReports.of(graph, flow, at, device.get(), stereo);
+		return SocketReports.of(graph, flow, at, device.get(), stereo,
+				player.map(p -> AmpPower.loads(network, level, p)).orElse(Map.of()));
 	}
 
 	private static boolean stereo(BlockState state) {

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.gametest;
 
+import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.MediaPlayerBlock;
@@ -45,7 +46,7 @@ public class AmpSignalGameTest {
 	}
 
 	private static boolean signalA(GameTestHelper h) {
-		return h.getBlockState(AMP).getValue(AmplifierBlock.SIGNAL_A);
+		return h.getBlockState(AMP).getValue(AmplifierBlock.LED_A) == AmpLed.SIGNAL;
 	}
 
 	private static Block bookshelf() {

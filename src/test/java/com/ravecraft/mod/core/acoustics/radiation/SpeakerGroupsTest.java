@@ -44,12 +44,20 @@ class SpeakerGroupsTest {
 	void differentGainsDoNotJoin() {
 		DevicePos left = new DevicePos(0, 0, 0);
 		DevicePos right = new DevicePos(1, 0, 0);
-		SpeakerPlace full = new SpeakerPlace(left, SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0);
-		SpeakerPlace lowered = new SpeakerPlace(right, SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, -6.0);
-		SpeakerPlace same = new SpeakerPlace(right, SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0);
+		SpeakerPlace full = new SpeakerPlace(left, SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0);
+		SpeakerPlace lowered = new SpeakerPlace(right, SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, -6.0, 0);
+		SpeakerPlace same = new SpeakerPlace(right, SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0);
 		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(full, lowered))));
 		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(full, same))));
 		assertEquals(-6.0, SpeakerGroups.of(List.of(lowered)).get(0).gainDb());
+	}
+
+	@Test
+	void differentDrivesDoNotGroup() {
+		SpeakerPlace calm = new SpeakerPlace(new DevicePos(0, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0);
+		SpeakerPlace driven = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 1.4);
+		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(calm, driven))));
+		assertEquals(1.4, SpeakerGroups.of(List.of(driven)).get(0).drive());
 	}
 
 	@Test

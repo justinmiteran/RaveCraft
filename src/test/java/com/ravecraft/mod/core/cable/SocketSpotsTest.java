@@ -29,10 +29,22 @@ class SocketSpotsTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({"0, 1.5", "1, 5.5", "2, 10.5", "3, 14.5"})
+	@CsvSource({"0, 5.5", "1, 1.5", "2, 14.5", "3, 10.5"})
 	void ampSocketsFacingNorth(int socket, double x) {
 		Device amp = Device.amplifier(AmpModel.TOURING, Facing4.NORTH, AmpSettings.DEFAULT);
 		assertEquals(new Vec(10 + Pixels.of(x), 64 + Pixels.of(3.5), -3 + Pixels.of(15)), SocketSpots.of(amp, POS, socket));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"0, 1", "1, 0", "2, 3", "3, 2"})
+	void ampSocketsSeenFromBehindGoBAThenBA(int socket, int rank) {
+		assertEquals(rank, SocketSpots.ampRearRank(socket));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"0, 1", "1, 0"})
+	void playerLeftOutputIsOnTheRightSeenFromBehind(int socket, int rank) {
+		assertEquals(rank, SocketSpots.playerRearRank(socket));
 	}
 
 	@Test

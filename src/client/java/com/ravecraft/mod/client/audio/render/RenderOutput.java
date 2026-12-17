@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.Equalizer;
+import com.ravecraft.mod.core.acoustics.SoftClip;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionRamp;
@@ -46,6 +47,8 @@ final class RenderOutput {
 	volatile double z;
 	volatile double volume;
 	volatile boolean powered;
+	/** The overload of its amplifier channel, 0 when none; above 1 the sound is soft-clipped. */
+	volatile double drive;
 	/** Where the speaker points now (nowhere on the ground), its kind and the profile of that kind. */
 	volatile SpeakerAxis axis = SpeakerAxis.GROUND;
 	volatile SpeakerKind kind = SpeakerKind.PORTABLE;
@@ -200,6 +203,7 @@ final class RenderOutput {
 	/** Client thread: silent, where it is. */
 	void mute() {
 		volume = 0;
+		drive = 0;
 	}
 
 	/** Audio thread: (re)builds the equalizer for the profile of the speaker's kind, as last refreshed. */
@@ -237,6 +241,7 @@ final class RenderOutput {
 		if (eq != null) {
 			eq.process(scratch, samples);
 		}
+		SoftClip.process(scratch, samples, drive);
 		radiationFilter.process(scratch, samples, radiation);
 		occlusionFilter.process(scratch, samples, highLoss);
 		chorus.process(scratch, samples, fluid);

@@ -1,33 +1,11 @@
 package com.ravecraft.mod.core.amp;
 
-/** How an amplifier's screen shows a gain: the height of its fader and of its level meter. */
+/** How an amplifier's screen shows a channel: its level meter, and whether a signal feeds it. */
 public final class GainScale {
-	private static final int STEPS = AmpSettings.MAX_GAIN - AmpSettings.GAIN_OFF;
 	private static final double DB_PER_DECADE = 20.0;
 	private static final double DECADE = 10.0;
 
 	private GainScale() {
-	}
-
-	/**
-	 * Where a gain puts the fader.
-	 *
-	 * @param gain the gain, from {@link AmpSettings#GAIN_OFF} to {@link AmpSettings#MAX_GAIN}
-	 * @return 0 at the bottom (off), 1 at the top (0 dB)
-	 */
-	public static double fraction(int gain) {
-		return (gain - AmpSettings.GAIN_OFF) / (double) STEPS;
-	}
-
-	/**
-	 * The gain at a fader position, on the nearest step.
-	 *
-	 * @param fraction 0 at the bottom, 1 at the top; clamped
-	 * @return the gain
-	 */
-	public static int gain(double fraction) {
-		double clamped = Math.clamp(fraction, 0.0, 1.0);
-		return AmpSettings.GAIN_OFF + (int) Math.round(clamped * STEPS);
 	}
 
 	/**

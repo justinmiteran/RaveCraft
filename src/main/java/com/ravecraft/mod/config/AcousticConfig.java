@@ -23,9 +23,20 @@ import net.minecraft.server.MinecraftServer;
 public final class AcousticConfig {
 	public static final String FILE_NAME = "server.json5";
 	private volatile AcousticSettings settings = AcousticSettings.DEFAULT;
+	private final Runnable changed;
 
-	/** Starts with the default settings, until {@link #load} reads the file. */
+	/** Starts with the default settings, until {@link #load} reads the file; tells no one of a change. */
 	public AcousticConfig() {
+		this(() -> { });
+	}
+
+	/**
+	 * Starts with the default settings, until {@link #load} reads the file.
+	 *
+	 * @param changed told after {@link #set} replaces the settings, so what depends on them is computed again
+	 */
+	public AcousticConfig(Runnable changed) {
+		this.changed = changed;
 	}
 
 	/**
@@ -61,6 +72,7 @@ public final class AcousticConfig {
 	 */
 	public void set(AcousticSettings value) {
 		settings = value;
+		changed.run();
 	}
 
 	/** Reads {@code file}, writing the defaults when it is missing and completing it when it lacks keys. */

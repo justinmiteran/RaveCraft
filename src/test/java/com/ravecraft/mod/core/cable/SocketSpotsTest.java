@@ -101,4 +101,29 @@ class SocketSpotsTest {
 		// Voie 1 L is on the left seen from the front, like the player's left output: east on a block facing north.
 		assertTrue(SocketSpots.of(mixer, POS, 0).x() > SocketSpots.of(mixer, POS, 1).x());
 	}
+
+	@Test
+	void everyDigitalSocketIsAimedWhereItSits() {
+		Device mixer = Device.mixer(MixerModel.DIGITAL, Facing4.NORTH);
+		for (boolean master : new boolean[] {true, false}) {
+			for (int socket = 0; socket < mixer.sockets(); socket++) {
+				if (MixerModel.DIGITAL.active(socket, master)) {
+					assertEquals(OptionalInt.of(socket),
+							SocketSpots.aimed(mixer, POS, SocketSpots.of(mixer, POS, socket), master));
+				}
+			}
+		}
+	}
+
+	@Test
+	void digitalSocketsSitWhereTheRearTextureDrawsThem() {
+		Device mixer = Device.mixer(MixerModel.DIGITAL, Facing4.NORTH);
+		double[] x = {13.5, 10.5, 5.5, 2.5, 11.5, 5.5, 2.5, 5.5, 2.5};
+		double[] y = {8.5, 8.5, 8.5, 8.5, 2.5, 8.5, 8.5, 2.5, 2.5};
+		for (int socket = 0; socket < mixer.sockets(); socket++) {
+			Vec spot = SocketSpots.of(mixer, POS, socket);
+			assertEquals(POS.x() + x[socket] / 16, spot.x(), 1e-9, "socket " + socket);
+			assertEquals(POS.y() + y[socket] / 16, spot.y(), 1e-9, "socket " + socket);
+		}
+	}
 }

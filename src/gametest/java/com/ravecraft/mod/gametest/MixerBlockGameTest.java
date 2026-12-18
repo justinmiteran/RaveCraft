@@ -43,9 +43,17 @@ public class MixerBlockGameTest {
 	private static final BlockPos MIDDLE = new BlockPos(2, 2, 1);
 	private static final BlockPos RIGHT = new BlockPos(1, 2, 1);
 
-	private static void mixer(GameTestHelper h, BlockPos pos, Direction facing) {
+	private static void mixer(GameTestHelper h, Block mixer, BlockPos pos, Direction facing) {
 		h.setBlock(pos.below(), Blocks.STONE);
-		h.setBlock(pos, MixerBlocks.ANALOG.defaultBlockState().setValue(MixerBlock.FACING, facing));
+		h.setBlock(pos, mixer.defaultBlockState().setValue(MixerBlock.FACING, facing));
+	}
+
+	private static void mixer(GameTestHelper h, BlockPos pos, Direction facing) {
+		mixer(h, MixerBlocks.ANALOG, pos, facing);
+	}
+
+	private static void digital(GameTestHelper h, BlockPos pos) {
+		mixer(h, MixerBlocks.DIGITAL, pos, Direction.NORTH);
 	}
 
 	static void mixer(GameTestHelper h, BlockPos pos) {
@@ -257,5 +265,61 @@ public class MixerBlockGameTest {
 		h.assertValueEqual(read.systems().table(core(h, MIDDLE)).map(table -> table.blocks()),
 				Optional.of(List.of(core(h, MIDDLE), core(h, RIGHT))), "table read back");
 		h.succeed();
+	}
+
+	@GameTest
+	public void threeDigitalBlocksFuseWithOneMaster(GameTestHelper h) {
+		digital(h, LEFT);
+		digital(h, MIDDLE);
+		digital(h, RIGHT);
+		masters(h, List.of(LEFT, MIDDLE, RIGHT), List.of(false, false, true));
+		h.succeed();
+	}
+
+	@GameTest
+	public void digitalAndAnalogBlocksDoNotFuse(GameTestHelper h) {
+		mixer(h, MIDDLE);
+		speakerOn(h, MIDDLE, 5, new BlockPos(2, 2, 6));
+		digital(h, RIGHT);
+		masters(h, List.of(MIDDLE, RIGHT), List.of(true, true));
+		h.assertTrue(plugged(h, MIDDLE, 5), "the analog Master keeps its cable");
+		h.succeed();
+	}
+
+	@GameTest
+	public void matrixCableStaysWhenTheMasterMoves(GameTestHelper h) {
+		digital(h, MIDDLE);
+		speakerOn(h, MIDDLE, 5, new BlockPos(2, 2, 6));
+		speakerOn(h, MIDDLE, 7, new BlockPos(4, 2, 6));
+		digital(h, RIGHT);
+		h.assertFalse(plugged(h, MIDDLE, 5), "Master output of the old Master unplugged");
+		h.assertTrue(plugged(h, MIDDLE, 7), "every block keeps its Matrix");
+		h.succeed();
+	}
+
+	@GameTest
+	public void digitalMixerSurvivesSaveAndLoad(GameTestHelper h) {
+		digital(h, MIDDLE);
+		digital(h, RIGHT);
+		speakerOn(h, MIDDLE, 8, new BlockPos(2, 2, 6));
+		Tag saved = CableGraphCodec.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();
+		CableGraph read = CableGraphCodec.GRAPH.parse(NbtOps.INSTANCE, saved).getOrThrow();
+		h.assertValueEqual(read.systems().table(core(h, MIDDLE)).map(table -> table.blocks()),
+				Optional.of(List.of(core(h, MIDDLE), core(h, RIGHT))), "table read back");
+		h.assertTrue(read.at(new SocketRef(core(h, MIDDLE), 8)).isPresent(), "Matrix cable read back");
+		h.succeed();
+	}
+
+	@GameTest
+	public void digitalBlockIsTallerThanTheAnalogOne(GameTestHelper h) {
+		digital(h, MIDDLE);
+		mixer(h, LEFT);
+		h.assertValueEqual(top(h, MIDDLE), Pixels.of(12), "height of the digital block");
+		h.assertValueEqual(top(h, LEFT), Pixels.of(9), "height of the analog block");
+		h.succeed();
+	}
+
+	private static double top(GameTestHelper h, BlockPos pos) {
+		return h.getBlockState(pos).getShape(h.getLevel(), h.absolutePos(pos)).max(Direction.Axis.Y);
 	}
 }

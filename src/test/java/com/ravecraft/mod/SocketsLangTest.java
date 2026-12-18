@@ -73,7 +73,7 @@ class SocketsLangTest {
 				"reverb.room", "reverb.hall", "reverb.plate")) {
 			keys.add("screen.ravecraft.mixer." + word);
 		}
-		for (int socket = 0; socket < MixerModel.ANALOG.sockets(); socket++) {
+		for (int socket = 0; socket < MixerModel.DIGITAL.sockets(); socket++) {
 			keys.add(KEY + "socket.mixer." + socket);
 		}
 		for (RearPlan.Kind kind : RearPlan.Kind.values()) {
@@ -81,6 +81,16 @@ class SocketsLangTest {
 		}
 		keys.addAll(List.of(KEY + "letter.a", KEY + "letter.b"));
 		assertTranslated(keys);
+	}
+
+	/** The Matrix and the Aux of a block are side by side in the popup: a longer name runs into its neighbour. */
+	@Test
+	void aMatrixNameFitsItsPlate() throws IOException {
+		for (Path file : List.of(EN, FR)) {
+			JsonObject lang = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+			String name = lang.get(KEY + "matrix").getAsString().formatted(1);
+			assertTrue(name.length() <= "Matrix 1".length(), file + ": " + name);
+		}
 	}
 
 	private static void assertTranslated(List<String> keys) throws IOException {

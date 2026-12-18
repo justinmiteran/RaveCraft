@@ -56,6 +56,8 @@ Non retenus :
 | Effets intégrés | 1 par table (sur le bloc Master) | 2 par bloc |
 | Prises à l'arrière d'un bloc | 4 entrées + 1 Aux ; bloc Master : 2 entrées + 1 Aux + 2 Master | 4 entrées + 1 Aux + 2 Matrice ; bloc Master : 2 entrées + 1 Aux + 2 Matrice + 2 Master |
 
+Une Matrice a déjà ses prises, mais reste muette jusqu'à `feat/digital-outputs`.
+
 Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une voie, voir 3.3) ; une console de 15 voies = 8 blocs, analogiques ou numériques. Une vraie table de 16 voies fait 60 à 80 cm de large, soit plusieurs blocs.
 
 ### 3.2 Fusion
@@ -70,7 +72,7 @@ Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une
 - Seul le **bloc de droite vu de face** porte la section Master et ses 2 prises Master G/D. Une table d'un seul bloc est à la fois tranche et Master.
 - Le rôle est dans l'état du bloc (`master`, comme `stereo` sur le lecteur). La texture arrière ne montre les prises Master que sur ce bloc.
 - Poser un bloc à droite déplace le Master sur lui. Casser le bloc de droite le remet sur le bloc qui est désormais à droite. Casser un bloc au milieu coupe la table en deux, et chaque morceau a son Master.
-- Sur la table **analogique**, la section Master prend la place de la voie de droite du bloc Master : ce bloc n'a qu'une voie (la voie de gauche), plus le fader Master et son vumètre. Une table de n blocs a donc 2n − 1 voies. (La console numérique sera décidée avec ses propositions visuelles.)
+- Sur la table **analogique**, la section Master prend la place de la voie de droite du bloc Master : ce bloc n'a qu'une voie (la voie de gauche), plus le fader Master et son vumètre. Une table de n blocs a donc 2n − 1 voies. Sur la console **numérique**, c'est pareil : le bloc Master donne sa voie de droite à la section Master, et garde son Aux et sa Matrice.
 - Quand un bloc perd le rôle Master, les câbles de ses prises Master **se débranchent et pendent en bout libre**, comme quand on casse un appareil (les règles des bouts libres s'appliquent : aucun câble ne disparaît). Quand un bloc analogique gagne le rôle, les câbles de sa voie de droite se débranchent de la même façon.
 - Les **réglages du Master** (Master, DCA, scènes) suivent le rôle : ils passent au nouveau bloc Master. Quand une table se coupe en deux, le morceau qui garde l'ancien bloc Master garde ses réglages, et l'autre repart des réglages par défaut.
 
@@ -225,8 +227,6 @@ Avant de dessiner : 3 ou 4 propositions rendues pour chaque bloc (façade et arr
 
 Bloc numérique choisi : faders à plat devant, écran relevé à 45° derrière (12 px de haut), un fin rebord en haut. Par voie, l'écran montre un bandeau cuivre, un vumètre et une courbe ; le Master a un bandeau gris clair. À l'arrière : les voies (ou le Master) en haut ; en bas la Matrice à gauche et l'Aux à droite, vus de derrière. Maquette : `art/proposals/digital-mixer/`.
 
+L'écran du bloc montre de **vraies valeurs** : le niveau de chaque voie et des deux côtés du Master, tel que le joueur l'entend, et la courbe du vrai égaliseur de chaque voie (grave, médium, aigu). Sans signal, les vumètres restent éteints. L'icône d'inventaire est à plat.
+
 Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA.
-
-## 10. Questions ouvertes pour les plans
-
-- Les recettes des deux modèles, à partir des composants existants (circuits, puces) : à fixer dans le plan de chaque PR.

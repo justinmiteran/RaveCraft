@@ -9,6 +9,7 @@ import com.ravecraft.mod.client.item.property.HasGrille;
 import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.BackSpeakerRenderer;
 import com.ravecraft.mod.client.render.CableRenderer;
+import com.ravecraft.mod.client.render.MixerRenderer;
 import com.ravecraft.mod.client.render.NetworkViewRenderer;
 import com.ravecraft.mod.client.render.PendingCableRenderer;
 import com.ravecraft.mod.client.screen.PopupScreen;
@@ -26,6 +27,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.world.level.block.Block;
@@ -67,7 +69,8 @@ public class RaveCraftClient implements ClientModInitializer {
 		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.LINKED_SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.AMPLIFIER, context -> new CableRenderer<>());
-		BlockEntityRenderers.register(ModBlockEntities.MIXER, context -> new CableRenderer<>());
+		BlockEntityRenderers.register(ModBlockEntities.MIXER, context -> new MixerRenderer(
+				ClientParts.of(Minecraft.getInstance()).acoustics().meters()));
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {
 			initTrinkets();
 		}

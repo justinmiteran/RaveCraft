@@ -67,7 +67,7 @@ public final class MixerMeters implements TableMix.Taps {
 	}
 
 	/**
-	 * Lets every meter fall, once per tick while a mixer screen shows them.
+	 * Lets every meter fall, once per client tick: the blocks and the mixer screens only read them.
 	 *
 	 * @param decay what each peak is multiplied by
 	 */

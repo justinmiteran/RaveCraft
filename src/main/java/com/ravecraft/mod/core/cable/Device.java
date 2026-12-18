@@ -15,8 +15,8 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	int TWO_SOCKETS = 2;
 	/** The sockets of an amplifier: inputs A and B, then outputs A and B. */
 	int FOUR_SOCKETS = 4;
-	/** The most sockets any device has: those of a mixer block. */
-	int MAX_SOCKETS = 7;
+	/** The most sockets any device has: those of a digital mixer block. */
+	int MAX_SOCKETS = 9;
 
 	/**
 	 * A media player.

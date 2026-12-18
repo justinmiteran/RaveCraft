@@ -26,10 +26,13 @@ public final class SocketSpots {
 	private static final double[] AMP_X = {5.5, 1.5, 14.5, 10.5};
 	private static final double AMP_Y = 3.5;
 	private static final double AMP_Z = 15;
-	// A mixer block, by socket: voie 1 L and R, voie 2 L and R, Aux, Master L and R. As on the player, each L sits east of
-	// its R, on the left seen from the front; the Master outputs take the place of voie 2.
-	private static final double[] MIXER_X = {13.5, 10.5, 5.5, 2.5, 11.5, 5.5, 2.5};
-	private static final double[] MIXER_Y = {6.5, 6.5, 6.5, 6.5, 2.5, 6.5, 6.5};
+	// A mixer block, by socket: voie 1 L and R, voie 2 L and R, Aux, Master L and R, Matrix L and R. As on the player, each L
+	// sits east of its R, on the left seen from the front; the Master outputs take the place of voie 2. The voies and the
+	// Master are on the top row, the Aux and the Matrix on the low one.
+	private static final double[] MIXER_X = {13.5, 10.5, 5.5, 2.5, 11.5, 5.5, 2.5, 5.5, 2.5};
+	private static final double MIXER_LOW_Y = 2.5;
+	private static final double ANALOG_TOP_Y = 6.5;
+	private static final double DIGITAL_TOP_Y = 8.5;
 	private static final double MIXER_Z = 15;
 
 	private static final Map<SpeakerKind, Spots> SPEAKERS = speakers();
@@ -62,12 +65,23 @@ public final class SocketSpots {
 		if (device instanceof Device.Amplifier) {
 			return turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
 		}
-		if (device instanceof Device.Mixer) {
-			return turned(device.facing(), pos, MIXER_X[socket], MIXER_Y[socket], MIXER_Z);
+		if (device instanceof Device.Mixer mixer) {
+			return turned(device.facing(), pos, MIXER_X[socket], mixerY(mixer.model(), socket), MIXER_Z);
 		}
 		Spots spots = device.kind().map(SocketSpots::speaker).orElse(PLAYER);
 		double x = socket == 0 ? spots.x0 : spots.x1;
 		return turned(device.facing(), pos, x, spots.y, spots.z);
+	}
+
+	/** How high a mixer socket sits, in pixels. */
+	private static double mixerY(MixerModel model, int socket) {
+		if (!model.isInput(socket) && !model.isMaster(socket)) {
+			return MIXER_LOW_Y;
+		}
+		return switch (model) {
+			case ANALOG -> ANALOG_TOP_Y;
+			case DIGITAL -> DIGITAL_TOP_Y;
+		};
 	}
 
 	/**

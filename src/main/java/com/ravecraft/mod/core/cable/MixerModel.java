@@ -2,21 +2,28 @@ package com.ravecraft.mod.core.cable;
 
 /**
  * A model of mixer block, and how its sockets are numbered: the inputs of its voies (left then right of each), then its Aux
- * outputs, then the Master outputs left and right. The Master block of a table gives its last voie to the Master section.
+ * outputs, then the Master outputs left and right, then its Matrix outputs (left then right of each). The Master block of
+ * a table gives its last voie to the Master section.
  */
 public enum MixerModel {
 	/** The analog block: two stereo voies and one Aux. */
-	ANALOG(2, 1);
+	ANALOG(2, 1, 0, 9),
+	/** The digital block: two stereo voies, one Aux and one stereo Matrix. */
+	DIGITAL(2, 1, 1, 12);
 
 	/** The sockets of a stereo pair. */
 	private static final int PAIR = 2;
 
 	private final int voies;
 	private final int auxes;
+	private final int matrices;
+	private final int height;
 
-	MixerModel(int voies, int auxes) {
+	MixerModel(int voies, int auxes, int matrices, int height) {
 		this.voies = voies;
 		this.auxes = auxes;
+		this.matrices = matrices;
+		this.height = height;
 	}
 
 	/**
@@ -48,12 +55,30 @@ public enum MixerModel {
 	}
 
 	/**
+	 * How many stereo Matrix outputs a block has.
+	 *
+	 * @return the count
+	 */
+	public int matrices() {
+		return matrices;
+	}
+
+	/**
+	 * How tall the block is.
+	 *
+	 * @return its height, in pixels
+	 */
+	public int height() {
+		return height;
+	}
+
+	/**
 	 * How many sockets a block has, the Master ones included.
 	 *
 	 * @return the count
 	 */
 	public int sockets() {
-		return voies * PAIR + auxes + PAIR;
+		return matrixLeft() + matrices * PAIR;
 	}
 
 	/**
@@ -76,6 +101,25 @@ public enum MixerModel {
 	}
 
 	/**
+	 * The socket of the first Matrix's left output; its right one follows it.
+	 *
+	 * @return the socket
+	 */
+	public int matrixLeft() {
+		return masterLeft() + PAIR;
+	}
+
+	/**
+	 * Whether a socket is one of the Master outputs.
+	 *
+	 * @param socket the socket
+	 * @return true for Master left or right
+	 */
+	public boolean isMaster(int socket) {
+		return socket >= masterLeft() && socket < matrixLeft();
+	}
+
+	/**
 	 * Whether a socket is a voie input.
 	 *
 	 * @param socket the socket
@@ -93,7 +137,7 @@ public enum MixerModel {
 	 * @return true when a cable may plug into it
 	 */
 	public boolean active(int socket, boolean master) {
-		if (socket >= masterLeft()) {
+		if (isMaster(socket)) {
 			return master;
 		}
 		return !master || socket < (voies - 1) * PAIR || !isInput(socket);

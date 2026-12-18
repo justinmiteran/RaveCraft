@@ -37,7 +37,9 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 		/** A mixer's Master outputs. */
 		MASTER("master"),
 		/** A mixer's Aux output. */
-		AUX("aux");
+		AUX("aux"),
+		/** A digital mixer's Matrix outputs. */
+		MATRIX("matrix");
 
 		private final String id;
 
@@ -59,7 +61,7 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	 * Sockets drawn together on one plate.
 	 *
 	 * @param kind what they are
-	 * @param number the voie's or the Aux's number across the table, from 1
+	 * @param number the voie's, the Aux's or the Matrix's number across the table, from 1
 	 * @param block their block, from the left seen from the front
 	 * @param x the plate's left edge in its block's frame, in pixels
 	 * @param row the group's row in its block
@@ -100,7 +102,7 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	 * @return its plan
 	 */
 	public static RearPlan player() {
-		return new RearPlan("player", 1, PLAYER_WIDTH, 1, List.of(pair(Kind.OUTPUTS, 1, 0, PLAYER_X, 0)));
+		return new RearPlan("player", 1, PLAYER_WIDTH, 1, List.of(pair(Kind.OUTPUTS, 1, 0, PLAYER_X, 0, 0)));
 	}
 
 	/**
@@ -109,13 +111,13 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	 * @return its plan
 	 */
 	public static RearPlan amp() {
-		return new RearPlan("amp", 1, AMP_WIDTH, 1, List.of(pair(Kind.INPUTS, 1, 0, AMP_IN_X, 0),
-				pair(Kind.OUTPUTS, 1, 0, AMP_OUT_X, PAIR)));
+		return new RearPlan("amp", 1, AMP_WIDTH, 1, List.of(pair(Kind.INPUTS, 1, 0, AMP_IN_X, 0, 0),
+				pair(Kind.OUTPUTS, 1, 0, AMP_OUT_X, 0, PAIR)));
 	}
 
 	/**
 	 * A mixer table's rear: the voies of each block on top, the last one giving its place to the Master on the Master
-	 * block, and its Aux below.
+	 * block, and its Matrix and its Aux below.
 	 *
 	 * @param model the model of its blocks
 	 * @param blocks how many blocks it has
@@ -128,19 +130,23 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 			int slot = voie % model.voies();
 			int x = VOIE_X - slot * VOIE_PITCH;
 			int block = voie / model.voies();
-			groups.add(voie == masterVoie ? pair(Kind.MASTER, 1, block, x, model.masterLeft())
-					: pair(Kind.VOIE, voie + 1, block, x, slot * PAIR));
+			groups.add(voie == masterVoie ? pair(Kind.MASTER, 1, block, x, 0, model.masterLeft())
+					: pair(Kind.VOIE, voie + 1, block, x, 0, slot * PAIR));
 		}
 		for (int aux = 0; aux < blocks * model.auxes(); aux++) {
 			groups.add(new Group(Kind.AUX, aux + 1, aux / model.auxes(), AUX_X, 1,
 					List.of(model.auxSocket(aux % model.auxes()))));
 		}
+		for (int matrix = 0; matrix < blocks * model.matrices(); matrix++) {
+			groups.add(pair(Kind.MATRIX, matrix + 1, matrix / model.matrices(), VOIE_X - VOIE_PITCH, 1,
+					model.matrixLeft() + matrix % model.matrices() * PAIR));
+		}
 		return new RearPlan("mixer", blocks, MIXER_WIDTH, 2, groups);
 	}
 
-	/** A stereo pair on the top row, its left (or A) socket being {@code left}. */
-	private static Group pair(Kind kind, int number, int block, int x, int left) {
-		return new Group(kind, number, block, x, 0, List.of(left + 1, left));
+	/** A stereo pair on row {@code row}, its left (or A) socket being {@code left}. */
+	private static Group pair(Kind kind, int number, int block, int x, int row, int left) {
+		return new Group(kind, number, block, x, row, List.of(left + 1, left));
 	}
 
 	/**

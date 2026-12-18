@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.Block;
 
 /**
  * The mixers' blockstates: a plain block or the Master one, turned with the block. Both models are written by
- * {@code tools/textures/mixers.py}.
+ * {@code tools/textures/mixers.py} and {@code digital_mixer.py}.
  */
 final class MixerModels {
 	private final Models models;

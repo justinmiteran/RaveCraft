@@ -4,7 +4,9 @@ import com.mojang.serialization.Codec;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.world.cable.CableCodecs;
+import com.ravecraft.mod.world.cable.MixerCodecs;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,6 +38,15 @@ public final class ModDataComponents {
 			DataComponentType.<AmpSettings>builder()
 					.persistent(CableCodecs.AMP_SETTINGS)
 					.networkSynchronized(CableCodecs.AMP_SETTINGS_STREAM)
+					.build());
+
+	/** What is set on a mixer block, kept by its item. */
+	public static final DataComponentType<MixerSettings> MIXER_SETTINGS = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			RaveCraft.id("mixer_settings"),
+			DataComponentType.<MixerSettings>builder()
+					.persistent(MixerCodecs.SETTINGS)
+					.networkSynchronized(MixerCodecs.SETTINGS_STREAM)
 					.build());
 
 	private ModDataComponents() {

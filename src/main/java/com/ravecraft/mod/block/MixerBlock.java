@@ -3,6 +3,7 @@ package com.ravecraft.mod.block;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableGesture;
 import com.ravecraft.mod.world.cable.MixerRows;
 import net.minecraft.core.BlockPos;
@@ -65,11 +66,17 @@ public class MixerBlock extends StandingSpeakerBlock {
 		return placed(context);
 	}
 
-	/** An empty hand unplugs the cable it clicks. */
+	/** An empty hand unplugs the cable it clicks; anywhere else it opens the table's screen. */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hitResult) {
-		return CableGesture.unplugClick(player, pos, hitResult.getLocation());
+		if (!player.isSecondaryUseActive() && CableGesture.unplugs(player, pos, hitResult.getLocation())) {
+			return CableGesture.unplugClick(player, pos, hitResult.getLocation());
+		}
+		if (level.isClientSide()) {
+			ClientSide.of(level).mixerScreens().open(pos, getName());
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	/** A cable in hand plugs in. */

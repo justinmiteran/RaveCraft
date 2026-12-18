@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.multiplayer.ClientLevel;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -24,6 +25,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class AcousticRenderer {
 	private final SpeakerRadiation radiation;
+	private final MixerMeters meters;
 	private volatile AcousticSettings settings = AcousticSettings.DEFAULT;
 	private final Map<Integer, RenderSession> sessions = new ConcurrentHashMap<>();
 
@@ -39,9 +41,11 @@ public final class AcousticRenderer {
 	 * A renderer whose audio thread reads {@code radiation}.
 	 *
 	 * @param radiation how each kind of speaker radiates
+	 * @param meters the meters of the mixer tables the streams cross
 	 */
-	public AcousticRenderer(SpeakerRadiation radiation) {
+	public AcousticRenderer(SpeakerRadiation radiation, MixerMeters meters) {
 		this.radiation = radiation;
+		this.meters = meters;
 	}
 
 	/**
@@ -187,6 +191,13 @@ public final class AcousticRenderer {
 		return sessions;
 	}
 
+	/** Client thread: the outputs of {@code session} read the settings of the mixer tables their paths cross. */
+	private void readMixers(RenderSession session, @Nullable ClientLevel level) {
+		if (level != null) {
+			session.outputs().forEach(output -> output.paths.read(level, meters));
+		}
+	}
+
 	/**
 	 * Client thread, every tick: speaker states and the player's volume settings.
 	 *
@@ -197,6 +208,7 @@ public final class AcousticRenderer {
 		sessions.values().removeIf(session -> !session.alive.getAsBoolean());
 		for (RenderSession session : sessions.values()) {
 			session.refresh(minecraft.level, settings);
+			readMixers(session, minecraft.level);
 		}
 		listening.options((float) (minecraft.options.getFinalSoundSourceVolume(SoundSource.RECORDS)
 				* RaveCraftOptions.volume().get()), RaveCraftOptions.maxSources().get(),

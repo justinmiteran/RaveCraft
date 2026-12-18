@@ -13,8 +13,9 @@ import java.util.Set;
 /**
  * Walks the signal of a media player through its cables, breadth-first, output 0 then output 1. Each socket is
  * entered once, so a loop ends. The player sends a line signal; an amplifier turns the line signal on its inputs
- * into power on its outputs. A mixer passes a line signal on a voie input out of its table's Master, and sends silence
- * out of its Aux outputs; a signal that comes back into a table it crossed is a loop, and silences the whole chain. An
+ * into power on its outputs. A mixer passes a line signal on a voie input out of its table's Master and its Aux outputs;
+ * a signal that comes back into a table it crossed is a loop, and silences the whole chain. A speaker only reached
+ * through more than {@link MixPaths#MAX_HOPS} tables stays silent. An
  * active speaker sounds on a line signal, a passive one on power; a speaker reached through both its sockets stays
  * silent. Every speaker passes on what it receives.
  */
@@ -27,6 +28,8 @@ final class SignalFlow {
 	private final Map<SocketRef, Integer> ampInputs = new HashMap<>();
 	private final Queue<Arrival> pending = new ArrayDeque<>();
 	private boolean loop;
+	/** Whether a signal crossed more tables in a row than {@link MixPaths} follows. */
+	private boolean tooManyTables;
 
 	private SignalFlow(CableStore store) {
 		this.store = store;
@@ -49,7 +52,24 @@ final class SignalFlow {
 				walk.drain();
 			}
 		}
+		if (walk.tooManyTables) {
+			walk.silenceWithoutPath(player);
+		}
 		return walk.flow();
+	}
+
+	/**
+	 * Silences the speakers no path reaches: clients render what they hear from its paths. Another way, through fewer
+	 * tables, may still reach a speaker, so {@link MixPaths} decides.
+	 */
+	private void silenceWithoutPath(DevicePos player) {
+		Set<DevicePos> reached = MixPaths.of(store, player).keySet();
+		for (DevicePos pos : List.copyOf(fed.keySet())) {
+			if (!reached.contains(pos)) {
+				fed.remove(pos);
+				muted.put(pos, Mute.TOO_MANY_TABLES);
+			}
+		}
 	}
 
 	/** What the walk found; after a loop, every speaker it reached is silent. */
@@ -123,50 +143,46 @@ final class SignalFlow {
 		return passive ? Mute.NO_AMP : Mute.ON_AMP;
 	}
 
-	/** A line signal (or silence) on an input goes out of the outputs its mode routes it to; anything else stops here. */
+	/** A line signal on an input goes out of the outputs its mode routes it to; anything else stops here. */
 	private void amplify(Arrival arrival) {
 		Signal signal = arrival.signal();
-		if (arrival.socket().socket() >= AmpRoutes.OUTPUT_A || !signal.line()) {
+		if (arrival.socket().socket() >= AmpRoutes.OUTPUT_A || signal.level() != Level.LINE) {
 			return;
 		}
-		if (signal.level() == Level.LINE) {
-			ampInputs.putIfAbsent(arrival.socket(), signal.output());
-		}
+		ampInputs.putIfAbsent(arrival.socket(), signal.output());
 		AmpRoutes.of(store, arrival.socket()).forEach(channel -> leave(channel.output(), new Signal(
-				signal.level() == Level.SILENT ? Level.SILENT : Level.after(channel.stops()), signal.output(), signal.step(),
+				Level.after(channel.stops()), signal.output(), signal.step(),
 				signal.gainDb() + channel.gainDb(), channel.output(), signal.tables())));
 	}
 
-	/** A line signal (or silence) on an active voie input crosses the table; anything else stops here. */
+	/** A line signal on an active voie input crosses the table; anything else stops here. */
 	private void mix(Arrival arrival) {
 		Signal signal = arrival.signal();
-		if (signal.line()) {
-			MixerRoutes.of(store, arrival.socket()).ifPresent(route -> cross(route.master(), route.masterOuts(), route.auxes(), signal));
+		if (signal.level() == Level.LINE) {
+			MixerRoutes.of(store, arrival.socket()).ifPresent(route -> cross(route.master(), route.outputs(), signal));
 		}
 	}
 
-	/** Leaves by the Master and sends silence out of every Aux, unless the signal already crossed this table. */
-	private void cross(DevicePos master, List<SocketRef> masterOuts, List<SocketRef> auxes, Signal signal) {
+	/** Leaves by the Master and every Aux, unless the signal already crossed this table. */
+	private void cross(DevicePos master, List<SocketRef> outputs, Signal signal) {
 		if (signal.tables().contains(master)) {
 			loop = true;
 			return;
 		}
 		Set<DevicePos> tables = new HashSet<>(signal.tables());
 		tables.add(master);
-		for (SocketRef out : masterOuts) {
+		tooManyTables |= tables.size() > MixPaths.MAX_HOPS;
+		for (SocketRef out : outputs) {
 			leave(out, new Signal(signal.level(), signal.output(), signal.step(), signal.gainDb(), out, Set.copyOf(tables)));
-		}
-		for (SocketRef out : auxes) {
-			leave(out, new Signal(Level.SILENT, signal.output(), signal.step(), signal.gainDb(), out, Set.copyOf(tables)));
 		}
 	}
 
 	/**
-	 * What travels along a cable: a line signal from a player, power from an amplifier, nothing from one off, nothing from
-	 * a tripped channel, or the silence of a mixer output nothing is sent to.
+	 * What travels along a cable: a line signal from a player or a mixer, power from an amplifier, nothing from one off,
+	 * or nothing from a tripped channel.
 	 */
 	private enum Level {
-		LINE(Mute.NONE), POWER(Mute.NONE), OFF(Mute.AMP_OFF), PROTECTED(Mute.PROTECTED), SILENT(Mute.NO_SEND);
+		LINE(Mute.NONE), POWER(Mute.NONE), OFF(Mute.AMP_OFF), PROTECTED(Mute.PROTECTED);
 
 		/** Why every speaker it reaches stays silent, or {@link Mute#NONE} when it may sound. */
 		private final Mute stops;
@@ -195,10 +211,6 @@ final class SignalFlow {
 	 * @param tables the Masters of the mixer tables it crossed
 	 */
 	private record Signal(Level level, int output, int step, double gainDb, SocketRef source, Set<DevicePos> tables) {
-		/** Whether it is a line-level signal, or the silence a mixer sends in its place. */
-		boolean line() {
-			return level == Level.LINE || level == Level.SILENT;
-		}
 	}
 
 	/**

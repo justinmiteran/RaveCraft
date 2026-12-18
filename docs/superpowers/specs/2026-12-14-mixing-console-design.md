@@ -189,6 +189,8 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 
 Avant de dessiner : 3 ou 4 propositions rendues pour chaque bloc (façade et arrière) et pour l'écran, dans le style vanilla, et l'utilisateur choisit.
 
+Écran de la table analogique choisi : la fenêtre grise de l'ampli, une tranche creusée par voie, sans texte à gauche (repères « EQ », « Aux » et « Rev » dans la tranche). **Chaque commande a une infobulle** : nom et valeur, puis à quoi elle sert (« Aux 2 : −6 dB », « Envoi de la voie 1 vers Aux 2 »). Boutons rotatifs gris clair au trait sombre, sans contour, entourés de 9 points allumés dans la couleur du rôle jusqu'à la valeur : cuivre pour le gain, bleu pour l'égaliseur, vert pour les Aux, violet pour la réverbération, acier pour la balance (encadrée d'un G orange et d'un D bleu). Les départs Aux d'une voie sont une grille de 2 de large (une ligne pour 2 Aux, 4 lignes au plus pour 8 Aux) : la tranche grandit avec le nombre d'Aux. Mute (« M ») et PFL (« P ») sont côte à côte au-dessus du fader. Les tranches Aux (Pre/Post, fader, vumètre) font une demi-hauteur et se rangent sur 2 lignes dans l'ordre de lecture. La tranche Master porte en haut la réverbération (curseur à 3 crans Salle/Hall/Plaque et bouton de retour), puis le fader Master et les vumètres G/D. La fenêtre défile horizontalement. Le départ Rev, le PFL et la section réverbération du Master arrivent avec `feat/mixer-effects` ; leur place est gardée dès `feat/mixer-settings`. Maquette : `art/proposals/mixer-screen/mock10.py`.
+
 ## 10. Questions ouvertes pour les plans
 
 - Les recettes des deux modèles, à partir des composants existants (circuits, puces) : à fixer dans le plan de chaque PR.

@@ -3,14 +3,13 @@ package com.ravecraft.mod.client.screen;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.IconButton;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
-import com.ravecraft.mod.core.cable.NetworkPalette;
 import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.core.cable.SocketSpots;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.SocketLine;
 import com.ravecraft.mod.core.sockets.SocketReport;
 import com.ravecraft.mod.network.payload.SocketsRequestPayload;
 import java.util.List;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -25,10 +24,10 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The sockets popup: the back of an amplifier or a media player, its jacks in a row in their order on the block seen
- * from behind, inputs described on the left and outputs on the right, each socket wired in its cable's colour to its
- * label (see {@link SocketLabel}): A labels above the jacks, B labels below. The server
- * computes the report; the popup asks for it on opening and then every second.
+ * The sockets popup: the back of an amplifier, a media player or a mixer block, its jacks in their order on the block
+ * seen from behind ({@link SocketRear}), inputs described on the left and outputs on the right, each socket wired in
+ * its cable's colour to its label (see {@link SocketLabel}). The server computes the report; the popup asks for it on
+ * opening and then every second.
  */
 public final class SocketsPopup extends AbstractContainerEventHandler implements Popup {
 	private static final int WIDTH = 240;
@@ -49,14 +48,14 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	private static final int PLATE_DARK = 0xFF34343A;
 	private static final int HOLE = 0xFF141414;
 	private static final int JACK = 9;
-	private static final int JACK_Y = PLATE_Y + 6;
-	/** The jacks' left edges, by rank from the left seen from behind (see {@link SocketSpots}). */
-	private static final int[] AMP_JACK_X = {90, 104, 126, 140};
-	private static final int[] PLAYER_JACK_X = {108, 122};
+	private static final int AUX_PLATE_X = 129;
+	private static final int AUX_PLATE_Y = 82;
+	private static final int AUX_PLATE_W = 17;
+	private static final int AUX_PLATE_H = 13;
+	private static final int MASTER_LEFT = 5;
 	private static final int IN_LABEL_X = 11;
 	private static final int OUT_LABEL_X = WIDTH - 11 - SocketLabel.WIDTH;
 	private static final int HEADING_Y = 22;
-	private static final int[] LABEL_Y = {34, 82};
 	private static final int WIRE_DY = 4;
 	private static final int BLACK_CABLE = 0xFF2A2A2A;
 	private static final int BUTTON_W = 56;
@@ -66,7 +65,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 
 	private final BlockPos pos;
 	private final Component blockName;
-	private final boolean amp;
+	private final SocketRear rear;
 	private final Button okButton;
 	private @Nullable SocketReport report;
 	private int ticks;
@@ -93,14 +92,14 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	 * The sockets popup of the block at {@code pos}.
 	 *
 	 * @param parent the screen it opens over
-	 * @param pos the amplifier or media player
+	 * @param pos the block
 	 * @param blockName the block's name, for the title
-	 * @param amp true for an amplifier, false for a media player
+	 * @param rear the kind of block
 	 */
-	public SocketsPopup(PopupScreen parent, BlockPos pos, Component blockName, boolean amp) {
+	SocketsPopup(PopupScreen parent, BlockPos pos, Component blockName, SocketRear rear) {
 		this.pos = pos;
 		this.blockName = blockName;
-		this.amp = amp;
+		this.rear = rear;
 		okButton = Button.builder(CommonComponents.GUI_OK, b -> parent.closePopup()).size(BUTTON_W, BUTTON_H).build();
 	}
 
@@ -144,34 +143,24 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 
 	// --- Geometry ---------------------------------------------------------------------------------------------
 
-	private boolean output(int socket) {
-		return !amp || socket >= 2;
-	}
-
-	private int row(int socket) {
-		return amp ? socket % 2 : socket;
-	}
-
 	private int jackX(int socket) {
-		return left + (amp ? AMP_JACK_X[SocketSpots.ampRearRank(socket)]
-				: PLAYER_JACK_X[SocketSpots.playerRearRank(socket)]);
+		return left + rear.jackX(socket);
 	}
 
-	private int jackY() {
-		return top + JACK_Y;
+	private int jackY(int socket) {
+		return top + rear.jackY(socket);
 	}
 
 	private int labelX(int socket) {
-		return left + (output(socket) ? OUT_LABEL_X : IN_LABEL_X);
+		return left + (rear.output(socket) ? OUT_LABEL_X : IN_LABEL_X);
 	}
 
 	private int labelY(int socket) {
-		return top + LABEL_Y[row(socket)];
+		return top + rear.labelY(rear.row(socket));
 	}
 
 	private Component name(int socket) {
-		return Component.translatable(SocketLabel.KEY + "socket." + (amp ? "amp." : "player.") + socket)
-				.withColor(row(socket) == 0 ? NetworkPalette.ORANGE : NetworkPalette.BLUE);
+		return Component.translatable(SocketLabel.KEY + "socket." + rear.id() + "." + socket).withColor(rear.color(socket));
 	}
 
 	// --- Drawing ----------------------------------------------------------------------------------------------
@@ -210,7 +199,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	}
 
 	private void headings(GuiGraphicsExtractor graphics, Font font) {
-		if (amp) {
+		if (rear.hasInputs()) {
 			graphics.text(font, Component.translatable(SocketLabel.KEY + "inputs"), left + IN_LABEL_X, top + HEADING_Y,
 					SpeakerSprites.MUTED, false);
 		}
@@ -218,27 +207,35 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 				SpeakerSprites.MUTED, false);
 	}
 
-	/** The rear as on the block: the amp's inputs on a steel plate, its outputs on a copper-edged one; the jacks. */
+	/**
+	 * The rear as on the block: inputs on steel plates, outputs on copper-edged ones (a mixer's voie 2 plate turns
+	 * copper on the Master block, whose Master outputs take its place); then the jacks the block has.
+	 */
 	private void plate(GuiGraphicsExtractor graphics) {
-		if (amp) {
-			plateAt(graphics, IN_PLATE_X, PLATE_LIGHT, PLATE_DARK);
-			plateAt(graphics, OUT_PLATE_X, SpeakerSprites.COPPER, SpeakerSprites.COPPER_DARK);
-		} else {
-			plateAt(graphics, PLAYER_PLATE_X, PLATE_LIGHT, PLATE_DARK);
+		boolean master = report != null && report.lines().stream().anyMatch(line -> line.socket() == MASTER_LEFT);
+		switch (rear) {
+			case AMP -> {
+				plateAt(graphics, IN_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, false);
+				plateAt(graphics, OUT_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, true);
+			}
+			case PLAYER -> plateAt(graphics, PLAYER_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, false);
+			case MIXER -> {
+				plateAt(graphics, IN_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, master);
+				plateAt(graphics, OUT_PLATE_X, PLATE_Y, PLATE_W, PLATE_H, false);
+				plateAt(graphics, AUX_PLATE_X, AUX_PLATE_Y, AUX_PLATE_W, AUX_PLATE_H, true);
+			}
 		}
-		int sockets = amp ? 4 : 2;
-		for (int socket = 0; socket < sockets; socket++) {
-			jack(graphics, jackX(socket), jackY(), row(socket) == 0 ? NetworkPalette.ORANGE : NetworkPalette.BLUE);
-		}
+		IntStream sockets = report == null ? rear.sockets() : report.lines().stream().mapToInt(SocketLine::socket);
+		sockets.forEach(socket -> jack(graphics, jackX(socket), jackY(socket), rear.color(socket)));
 	}
 
-	/** A flat plate, its rim lit from the top left. */
-	private void plateAt(GuiGraphicsExtractor graphics, int px, int light, int dark) {
+	/** A flat plate, its rim lit from the top left: copper-edged or steel. */
+	private void plateAt(GuiGraphicsExtractor graphics, int px, int py, int w, int h, boolean copper) {
 		int x = left + px;
-		int y = top + PLATE_Y;
-		graphics.fill(x, y, x + PLATE_W, y + PLATE_H, dark);
-		graphics.fill(x, y, x + PLATE_W - 1, y + PLATE_H - 1, light);
-		graphics.fill(x + 1, y + 1, x + PLATE_W - 1, y + PLATE_H - 1, PLATE);
+		int y = top + py;
+		graphics.fill(x, y, x + w, y + h, copper ? SpeakerSprites.COPPER_DARK : PLATE_DARK);
+		graphics.fill(x, y, x + w - 1, y + h - 1, copper ? SpeakerSprites.COPPER : PLATE_LIGHT);
+		graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, PLATE);
 	}
 
 	private static void jack(GuiGraphicsExtractor graphics, int x, int y, int ring) {
@@ -255,12 +252,12 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 		SocketLabel.draw(graphics, font, labelX(socket), labelY(socket), name(socket), line);
 	}
 
-	/** A 2 px elbow wire, up (A) or down (B) out of the jack, then across to the label's side; the lower line darker. */
+	/** A 2 px elbow wire, up or down out of the jack towards its label, then across to the label's side; the lower line darker. */
 	private void wire(GuiGraphicsExtractor graphics, int socket, int color) {
 		int x = jackX(socket) + JACK / 2 - 1;
-		int toX = output(socket) ? labelX(socket) - 2 : labelX(socket) + SocketLabel.WIDTH + 1;
+		int toX = rear.output(socket) ? labelX(socket) - 2 : labelX(socket) + SocketLabel.WIDTH + 1;
 		int toY = labelY(socket) + WIRE_DY - 1;
-		int fromY = row(socket) == 0 ? jackY() : jackY() + JACK;
+		int fromY = toY < jackY(socket) ? jackY(socket) : jackY(socket) + JACK;
 		graphics.fill(x, Math.min(fromY, toY), x + 2, Math.max(fromY, toY) + 2, color);
 		hLine(graphics, Math.min(x, toX), Math.max(x, toX) + 2, toY, color, darker(color));
 	}
@@ -281,8 +278,8 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	private void tooltip(GuiGraphicsExtractor graphics, Font font, SocketReport shown, int mouseX, int mouseY) {
 		for (SocketLine line : shown.lines()) {
 			int s = line.socket();
-			boolean overJack = mouseX >= jackX(s) && mouseX < jackX(s) + JACK && mouseY >= jackY()
-					&& mouseY < jackY() + JACK;
+			boolean overJack = mouseX >= jackX(s) && mouseX < jackX(s) + JACK && mouseY >= jackY(s)
+					&& mouseY < jackY(s) + JACK;
 			if (overJack || SocketLabel.over(labelX(s), labelY(s), mouseX, mouseY)) {
 				graphics.setComponentTooltipForNextFrame(font, SocketLabel.tooltip(name(s), line, shown.setting()),
 						mouseX, mouseY);

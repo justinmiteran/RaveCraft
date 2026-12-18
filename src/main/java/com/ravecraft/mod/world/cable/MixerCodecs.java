@@ -1,0 +1,78 @@
+package com.ravecraft.mod.world.cable;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.ravecraft.mod.core.mixer.AuxSeats;
+import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.VoieSettings;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+
+/** How the settings of a mixer block are saved and sent. Every missing field reads as a fresh block's; the records clamp. */
+public final class MixerCodecs {
+	/** The most voies or Aux a block's settings may list. */
+	private static final int MAX_LIST = MixerSettings.MAX_ENTRIES;
+	private static final VoieSettings VOIE0 = VoieSettings.DEFAULT;
+
+	private static final Codec<VoieSettings> VOIE = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.optionalFieldOf("gain", VOIE0.gainDb()).forGetter(VoieSettings::gainDb),
+			Codec.BOOL.optionalFieldOf("low_cut", VOIE0.lowCut()).forGetter(VoieSettings::lowCut),
+			Codec.INT.optionalFieldOf("low", VOIE0.lowDb()).forGetter(VoieSettings::lowDb),
+			Codec.INT.optionalFieldOf("mid", VOIE0.midDb()).forGetter(VoieSettings::midDb),
+			Codec.INT.optionalFieldOf("high", VOIE0.highDb()).forGetter(VoieSettings::highDb),
+			Codec.INT.optionalFieldOf("balance", VOIE0.balance()).forGetter(VoieSettings::balance),
+			Codec.INT.listOf().optionalFieldOf("sends", VOIE0.sends()).forGetter(VoieSettings::sends),
+			Codec.BOOL.optionalFieldOf("mute", VOIE0.mute()).forGetter(VoieSettings::mute),
+			Codec.INT.optionalFieldOf("fader", VOIE0.faderDb()).forGetter(VoieSettings::faderDb))
+			.apply(i, VoieSettings::new));
+
+	private static final Codec<AuxSettings> AUX = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.optionalFieldOf("level", AuxSettings.DEFAULT.levelDb()).forGetter(AuxSettings::levelDb),
+			Codec.BOOL.optionalFieldOf("pre_fader", AuxSettings.DEFAULT.preFader()).forGetter(AuxSettings::preFader))
+			.apply(i, AuxSettings::new));
+
+	private static final Codec<MasterSettings> MASTER = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.optionalFieldOf("level", MasterSettings.DEFAULT.levelDb()).forGetter(MasterSettings::levelDb))
+			.apply(i, MasterSettings::new));
+
+	/** Where a mixer block sat when its sends were last numbered. */
+	public static final Codec<AuxSeats.Seat> SEAT = RecordCodecBuilder.create(i -> i.group(
+			CableCodecs.POS.fieldOf("master").forGetter(AuxSeats.Seat::master),
+			Codec.INT.fieldOf("index").forGetter(AuxSeats.Seat::index)).apply(i, AuxSeats.Seat::new));
+	/** The settings of a mixer block, as saved in the block and its item. */
+	public static final Codec<MixerSettings> SETTINGS = RecordCodecBuilder.create(i -> i.group(
+			VOIE.listOf().optionalFieldOf("voies", MixerSettings.DEFAULT.voies()).forGetter(MixerSettings::voies),
+			AUX.listOf().optionalFieldOf("auxes", MixerSettings.DEFAULT.auxes()).forGetter(MixerSettings::auxes),
+			MASTER.optionalFieldOf("master", MasterSettings.DEFAULT).forGetter(MixerSettings::master))
+			.apply(i, MixerSettings::new));
+
+	private static final StreamCodec<ByteBuf, VoieSettings> VOIE_STREAM = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, VoieSettings::gainDb,
+			ByteBufCodecs.BOOL, VoieSettings::lowCut,
+			ByteBufCodecs.VAR_INT, VoieSettings::lowDb,
+			ByteBufCodecs.VAR_INT, VoieSettings::midDb,
+			ByteBufCodecs.VAR_INT, VoieSettings::highDb,
+			ByteBufCodecs.VAR_INT, VoieSettings::balance,
+			ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(VoieSettings.MAX_SENDS)), VoieSettings::sends,
+			ByteBufCodecs.BOOL, VoieSettings::mute,
+			ByteBufCodecs.VAR_INT, VoieSettings::faderDb,
+			VoieSettings::new);
+
+	private static final StreamCodec<ByteBuf, AuxSettings> AUX_STREAM = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, AuxSettings::levelDb,
+			ByteBufCodecs.BOOL, AuxSettings::preFader,
+			AuxSettings::new);
+
+	/** The settings of a mixer block, as sent: lists are capped and the records clamp what a forged packet carries. */
+	public static final StreamCodec<ByteBuf, MixerSettings> SETTINGS_STREAM = StreamCodec.composite(
+			VOIE_STREAM.apply(ByteBufCodecs.list(MAX_LIST)), MixerSettings::voies,
+			AUX_STREAM.apply(ByteBufCodecs.list(MAX_LIST)), MixerSettings::auxes,
+			ByteBufCodecs.VAR_INT.map(MasterSettings::new, MasterSettings::levelDb), MixerSettings::master,
+			MixerSettings::new);
+
+	private MixerCodecs() {
+	}
+}

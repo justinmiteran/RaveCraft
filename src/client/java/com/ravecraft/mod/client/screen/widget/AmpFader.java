@@ -6,12 +6,16 @@ import com.ravecraft.mod.core.controls.SliderScale;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-/** A channel's gain as an upright fader: the player's progress bar stood up, off at the bottom and 0 dB at the top. */
+/**
+ * A level as an upright fader: the player's progress bar stood up, off at the bottom. An amplifier's gain by default,
+ * with 0 dB at the top; another scale for a mixer.
+ */
 public final class AmpFader extends Slider {
 	/** The fader's width: its knob's. */
 	public static final int WIDTH = 9;
@@ -26,6 +30,7 @@ public final class AmpFader extends Slider {
 			new Track(true, 0, 0, KNOB_H), Send.EACH_STEP);
 
 	private final IntFunction<Component> label;
+	private boolean tipped;
 
 	/**
 	 * A fader showing {@code gain}.
@@ -43,9 +48,35 @@ public final class AmpFader extends Slider {
 		refresh();
 	}
 
+	/**
+	 * Runs this fader through {@code scale} instead of an amplifier's gain.
+	 *
+	 * @param scale the scale
+	 * @return this fader
+	 */
+	public AmpFader scaled(SliderScale scale) {
+		rescale(scale);
+		return this;
+	}
+
+	/**
+	 * Shows the label as this fader's tooltip too.
+	 *
+	 * @return this fader
+	 */
+	public AmpFader tipped() {
+		tipped = true;
+		refresh();
+		return this;
+	}
+
 	@Override
 	protected void refresh() {
-		setMessage(label.apply(value()));
+		Component text = label.apply(value());
+		setMessage(text);
+		if (tipped) {
+			setTooltip(Tooltip.create(text));
+		}
 	}
 
 	@Override

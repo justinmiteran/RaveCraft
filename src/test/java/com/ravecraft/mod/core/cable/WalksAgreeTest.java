@@ -136,19 +136,20 @@ class WalksAgreeTest {
 
 	@ParameterizedTest
 	@MethodSource("cases")
-	void theWalksAgree(Case graph) {
-		CableStore store = new CableStore();
+	void theWalksAgree(Case wiring) {
+		CableGraph graph = new CableGraph();
+		CableStore store = graph.store();
 		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
-		graph.build().accept(store);
-		Flow flow = SignalFlow.from(store, PLAYER);
-		Map<DevicePos, List<MixPath>> paths = MixPaths.of(store, PLAYER);
+		wiring.build().accept(store);
+		Flow flow = SignalFlow.from(graph, PLAYER);
+		Map<DevicePos, List<MixPath>> paths = MixPaths.of(graph, PLAYER);
 		for (DevicePos speaker : flow.speakers()) {
-			assertTrue(paths.containsKey(speaker), graph + ": " + speaker + " sounds without a path");
+			assertTrue(paths.containsKey(speaker), wiring + ": " + speaker + " sounds without a path");
 		}
 		Set<DevicePos> known = new HashSet<>(flow.speakers());
 		known.addAll(flow.muted().keySet());
 		for (DevicePos speaker : paths.keySet()) {
-			assertTrue(known.contains(speaker), graph + ": " + speaker + " has a path the flow does not know");
+			assertTrue(known.contains(speaker), wiring + ": " + speaker + " has a path the flow does not know");
 		}
 	}
 }

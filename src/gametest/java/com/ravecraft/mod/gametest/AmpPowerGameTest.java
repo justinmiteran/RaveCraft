@@ -17,6 +17,7 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.Signals;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
@@ -80,7 +81,7 @@ public class AmpPowerGameTest {
 
 	private static Mute mute(GameTestHelper h, BlockPos top) {
 		CableNetwork network = CableNetwork.get(h.getLevel());
-		return network.graph().systems().flow(CableDevice.pos(h.absolutePos(PLAYER)))
+		return new Signals(network.graph()).flow(CableDevice.pos(h.absolutePos(PLAYER)))
 				.mute(CableDevice.pos(h.absolutePos(top)));
 	}
 

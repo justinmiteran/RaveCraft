@@ -4,6 +4,7 @@ import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
+import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.SocketRef;
 import java.util.EnumSet;
 import java.util.List;
@@ -12,8 +13,6 @@ import java.util.Set;
 
 /** The two inputs and two outputs of an amplifier. */
 final class AmpSockets {
-	/** The socket of output A; output B follows. */
-	private static final int OUTPUT_A = 2;
 
 	private final SocketContext context;
 	private final AmpSettings settings;
@@ -53,7 +52,7 @@ final class AmpSockets {
 	}
 
 	private SocketLine output(int channel) {
-		int socket = OUTPUT_A + channel;
+		int socket = Device.Amplifier.OUTPUT_A + channel;
 		return context.chain(socket).map(chain -> {
 			OptionalInt source = context.playerOutput(routedInput(channel));
 			Channel carried = context.channel(source.orElse(0), chain);
@@ -90,7 +89,7 @@ final class AmpSockets {
 			warnings.add(SocketWarning.CHANNEL_OFF);
 		}
 		warnings.addAll(context.muteWarnings(chain));
-		switch (context.loads().getOrDefault(new SocketRef(context.pos(), OUTPUT_A + channel), ChannelLoad.NONE).state()) {
+		switch (context.loads().getOrDefault(new SocketRef(context.pos(), Device.Amplifier.OUTPUT_A + channel), ChannelLoad.NONE).state()) {
 			case CLIPPING -> warnings.add(SocketWarning.OVERLOAD);
 			case PROTECTED -> warnings.add(SocketWarning.PROTECTED);
 			case NORMAL -> {

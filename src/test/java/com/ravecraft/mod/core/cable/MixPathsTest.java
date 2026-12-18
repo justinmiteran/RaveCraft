@@ -18,7 +18,8 @@ class MixPathsTest {
 	private static final int MASTER_L = 5;
 	private static final int MASTER_R = 6;
 	private static final int AUX = 4;
-	private final CableStore store = new CableStore();
+	private final CableGraph graph = new CableGraph();
+	private final CableStore store = graph.store();
 
 	private static DevicePos at(int x) {
 		return new DevicePos(x, 0, 0);
@@ -41,7 +42,7 @@ class MixPathsTest {
 	}
 
 	private Map<DevicePos, List<MixPath>> paths() {
-		return MixPaths.of(store, PLAYER);
+		return MixPaths.of(graph, PLAYER);
 	}
 
 	@Test
@@ -106,7 +107,7 @@ class MixPathsTest {
 		assertEquals(HopOut.AUX, hop.out());
 		assertEquals(0, hop.send());
 		assertEquals(0, hop.outSlot());
-		assertEquals(Mute.NONE, SignalFlow.from(store, PLAYER).mute(at(4)));
+		assertEquals(Mute.NONE, SignalFlow.from(graph, PLAYER).mute(at(4)));
 	}
 
 	@Test

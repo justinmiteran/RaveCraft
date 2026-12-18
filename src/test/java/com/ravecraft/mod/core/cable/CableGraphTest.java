@@ -135,8 +135,8 @@ class CableGraphTest {
 	@Test
 	void ordersTheSpeakersOfAnOutput() {
 		chain();
-		assertEquals(List.of(at(2), at(4)), graph.systems().flow(at(0)).output(0));
-		assertEquals(List.of(), graph.systems().flow(at(0)).output(1));
+		assertEquals(List.of(at(2), at(4)), new Signals(graph).flow(at(0)).output(0));
+		assertEquals(List.of(), new Signals(graph).flow(at(0)).output(1));
 		assertEquals(Optional.of(at(0)), graph.systems().playerOf(at(4)));
 	}
 
@@ -151,7 +151,7 @@ class CableGraphTest {
 	void aChainBuiltBackwardsReadsFromThePlayer() {
 		link(4, 1, speaker(), 2, 0, speaker());
 		link(2, 1, speaker(), 0, 1, player());
-		assertEquals(List.of(at(2), at(4)), graph.systems().flow(at(0)).output(1));
+		assertEquals(List.of(at(2), at(4)), new Signals(graph).flow(at(0)).output(1));
 	}
 
 	@Test
@@ -265,10 +265,10 @@ class CableGraphTest {
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
 		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 2, 0, mixer));
 		assertEquals(ConnectResult.CONNECTED, link(2, 5, mixer, 4, 0, amp));
-		assertEquals(ConnectResult.CONNECTED, link(4, AmpRoutes.OUTPUT_A, amp, 6, 0, speaker()));
+		assertEquals(ConnectResult.CONNECTED, link(4, Device.Amplifier.OUTPUT_A, amp, 6, 0, speaker()));
 		assertEquals(ConnectResult.CONNECTED, link(12, 0, player(), 10, 0, mixer));
 		assertEquals(ConnectResult.CONNECTED, link(10, 5, mixer, 8, 0, amp));
-		assertEquals(ConnectResult.TWO_PLAYERS, link(8, AmpRoutes.OUTPUT_A, amp, 6, 1, speaker()));
+		assertEquals(ConnectResult.TWO_PLAYERS, link(8, Device.Amplifier.OUTPUT_A, amp, 6, 1, speaker()));
 	}
 
 	@Test

@@ -13,6 +13,7 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.Signals;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -195,7 +196,7 @@ public class CableNetworkGameTest {
 		toggle(h);
 		Tag saved = CableGraphCodec.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();
 		CableGraph read = CableGraphCodec.GRAPH.parse(NbtOps.INSTANCE, saved).getOrThrow();
-		h.assertValueEqual(read.systems().flow(core(h, PLAYER)).speakers(), List.of(core(h, TOP), core(h, SUB)), "speakers read");
+		h.assertValueEqual(new Signals(read).flow(core(h, PLAYER)).speakers(), List.of(core(h, TOP), core(h, SUB)), "speakers read");
 		h.assertTrue(network(h).isDirty(), "to be saved");
 		h.assertValueEqual(network(h).loadedSpeakers(h.absolutePos(PLAYER)).stream().map(SocketSpeaker::pos).toList(),
 				List.of(h.absolutePos(TOP), h.absolutePos(SUB)), "loaded speakers");

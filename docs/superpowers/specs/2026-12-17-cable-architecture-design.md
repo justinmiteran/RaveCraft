@@ -103,5 +103,5 @@ Un package peut aussi sauter des niveaux (`signal` utilise `device`). Ce découp
 ## Ordre
 
 1. Correction des deux bugs dans `feat/mixer-settings` (PR 45), remontée jusqu'à la PR 53 : fait.
-2. `refactor/signal-path`.
+2. `refactor/signal-path` : fait, en local.
 3. `refactor/cable-packages`.

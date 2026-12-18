@@ -11,11 +11,12 @@ import org.junit.jupiter.api.Test;
 
 class AmpRoutesTest {
 	private static final DevicePos AMP = new DevicePos(2, 0, 0);
-	private final CableStore store = new CableStore();
+	private final CableGraph graph = new CableGraph();
+	private final CableStore store = graph.store();
 
 	private List<AmpRoutes.Channel> routes(AmpSettings settings, AmpTrips trips, int input) {
 		store.putDevice(AMP, Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, settings, trips));
-		return AmpRoutes.of(store, new SocketRef(AMP, input));
+		return AmpRoutes.of(graph, new SocketRef(AMP, input));
 	}
 
 	@Test
@@ -35,6 +36,6 @@ class AmpRoutesTest {
 	@Test
 	void outputsAndOtherDevicesRouteNothing() {
 		assertEquals(List.of(), routes(AmpSettings.DEFAULT, AmpTrips.NONE, 2));
-		assertEquals(List.of(), AmpRoutes.of(store, new SocketRef(new DevicePos(9, 0, 0), 0)));
+		assertEquals(List.of(), AmpRoutes.of(graph, new SocketRef(new DevicePos(9, 0, 0), 0)));
 	}
 }

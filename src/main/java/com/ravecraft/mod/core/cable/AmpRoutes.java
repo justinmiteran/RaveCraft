@@ -7,28 +7,26 @@ import java.util.List;
 
 /** Where a line signal on an amplifier input goes: the outputs its mode routes it to, each with its gain and its state. */
 final class AmpRoutes {
-	/** The first output socket of an amplifier: output A; output B follows. */
-	static final int OUTPUT_A = 2;
-
 	private AmpRoutes() {
 	}
 
 	/**
 	 * The output channels a line signal on an amplifier input feeds.
 	 *
-	 * @param store the cables and devices
+	 * @param graph the cables and devices
 	 * @param input the socket the signal enters by
 	 * @return the channels, none for an output socket or a device that is not an amplifier
 	 */
-	static List<Channel> of(CableStore store, SocketRef input) {
-		if (!(store.device(input.pos()) instanceof Device.Amplifier amp) || input.socket() >= OUTPUT_A) {
+	static List<Channel> of(CableGraph graph, SocketRef input) {
+		if (!(graph.device(input.pos()).orElse(null) instanceof Device.Amplifier amp)
+				|| input.socket() >= Device.Amplifier.OUTPUT_A) {
 			return List.of();
 		}
 		AmpSettings settings = amp.settings();
 		List<Channel> found = new ArrayList<>();
 		for (int channel : channels(settings.mode(), input.socket())) {
 			int gain = channel == 0 ? settings.gainA() : settings.gainB();
-			found.add(new Channel(new SocketRef(input.pos(), OUTPUT_A + channel), AmpSettings.decibels(gain), stops(amp, channel)));
+			found.add(new Channel(new SocketRef(input.pos(), Device.Amplifier.OUTPUT_A + channel), AmpSettings.decibels(gain), stops(amp, channel)));
 		}
 		return found;
 	}

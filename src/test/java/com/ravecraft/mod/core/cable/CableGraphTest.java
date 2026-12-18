@@ -260,6 +260,18 @@ class CableGraphTest {
 	}
 
 	@Test
+	void theAmplifiersOfTwoTablesMayNotShareASpeaker() {
+		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 2, 0, mixer));
+		assertEquals(ConnectResult.CONNECTED, link(2, 5, mixer, 4, 0, amp));
+		assertEquals(ConnectResult.CONNECTED, link(4, AmpRoutes.OUTPUT_A, amp, 6, 0, speaker()));
+		assertEquals(ConnectResult.CONNECTED, link(12, 0, player(), 10, 0, mixer));
+		assertEquals(ConnectResult.CONNECTED, link(10, 5, mixer, 8, 0, amp));
+		assertEquals(ConnectResult.TWO_PLAYERS, link(8, AmpRoutes.OUTPUT_A, amp, 6, 1, speaker()));
+	}
+
+	@Test
 	void theLimitCountsBothOutputs() {
 		chain();
 		assertEquals(ConnectResult.CONNECTED, link(0, 1, player(), -2, 0, speaker()));

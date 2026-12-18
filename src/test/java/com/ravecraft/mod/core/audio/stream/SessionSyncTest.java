@@ -32,11 +32,8 @@ class SessionSyncTest {
 
 	@Test
 	void restartsAtTheFurthestBlockStillInTheRing() {
-		BlockRing ring = new BlockRing(() -> new PcmBlock(1, new byte[0]));
-		ring.block(13);
-		assertEquals(14, SessionSync.restartBlock(List.of(PLAYING, DRY), ring));
-		ring.block(40);
-		assertEquals(33, SessionSync.restartBlock(List.of(DRY), ring));
+		assertEquals(14, SessionSync.restartBlock(List.of(PLAYING, DRY), 6, 14));
+		assertEquals(33, SessionSync.restartBlock(List.of(DRY), 33, 41));
 	}
 
 	@Test

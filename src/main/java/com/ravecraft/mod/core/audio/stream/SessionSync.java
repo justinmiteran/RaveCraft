@@ -58,16 +58,17 @@ public final class SessionSync {
 	}
 
 	/**
-	 * Where every source restarts: after the furthest block that a dry source played, kept in the ring.
+	 * Where every source restarts: after the furthest block that a dry source played, if it is still kept.
 	 *
 	 * @param sources the sources of the session
-	 * @param ring its blocks
+	 * @param oldest the oldest block still kept
+	 * @param next the next block to pull
 	 * @return the number of the block to restart at
 	 */
-	public static long restartBlock(List<Source> sources, BlockRing ring) {
+	public static long restartBlock(List<Source> sources, long oldest, long next) {
 		long furthest = sources.stream().filter(Source::dry).mapToLong(source -> source.firstBlock() + source.queued())
-				.max().orElse(ring.next());
-		return Math.clamp(furthest, ring.oldest(), ring.next());
+				.max().orElse(next);
+		return Math.clamp(furthest, oldest, next);
 	}
 
 	/**

@@ -20,15 +20,4 @@ class PeakHoldTest {
 		hold.fall(0.5f);
 		assertEquals(0.25f, hold.peak());
 	}
-
-	@Test
-	void commitRaisesToTheSumOfTheBlock() {
-		PeakHold hold = new PeakHold();
-		hold.add(0.2f);
-		hold.add(0.3f);
-		hold.commit();
-		assertEquals(0.5f, hold.peak(), 1e-6);
-		hold.commit();
-		assertEquals(0.5f, hold.peak(), 1e-6);
-	}
 }

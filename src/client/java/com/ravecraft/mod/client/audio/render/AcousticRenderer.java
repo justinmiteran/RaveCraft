@@ -12,7 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.jspecify.annotations.Nullable;
@@ -25,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class AcousticRenderer {
 	private final SpeakerRadiation radiation;
-	private final MixerMeters meters;
+	private final TableSettings tables;
 	private final Headphones headphones;
 	private volatile AcousticSettings settings = AcousticSettings.DEFAULT;
 	private final Map<Integer, RenderSession> sessions = new ConcurrentHashMap<>();
@@ -42,12 +41,12 @@ public final class AcousticRenderer {
 	 * A renderer whose audio thread reads {@code radiation}.
 	 *
 	 * @param radiation how each kind of speaker radiates
-	 * @param meters the meters of the mixer tables the streams cross
+	 * @param tables the settings and the meters of the mixer tables the streams cross
 	 * @param pfl the voies the player listens to in the headphones
 	 */
-	public AcousticRenderer(SpeakerRadiation radiation, MixerMeters meters, PflSelection pfl) {
+	AcousticRenderer(SpeakerRadiation radiation, TableSettings tables, PflSelection pfl) {
 		this.radiation = radiation;
-		this.meters = meters;
+		this.tables = tables;
 		this.headphones = new Headphones(pfl);
 	}
 
@@ -85,7 +84,7 @@ public final class AcousticRenderer {
 			if (old != null && old.playout == playout) {
 				return old;
 			}
-			RenderSession session = new RenderSession(id, speakerId, hosts, playout, alive, Util.getMillis());
+			RenderSession session = new RenderSession(id, speakerId, hosts, playout, alive);
 			session.refresh(Minecraft.getInstance().level, settings);
 			return session;
 		});
@@ -167,7 +166,7 @@ public final class AcousticRenderer {
 		for (RenderSession session : sessions.values()) {
 			double loudest = 0;
 			for (RenderOutput output : session.outputs()) {
-				loudest = Math.max(loudest, output.heardGain);
+				loudest = Math.max(loudest, output.heardGain * output.share);
 			}
 			gains.put(session.sessionId, loudest);
 		}
@@ -199,15 +198,15 @@ public final class AcousticRenderer {
 		return sessions;
 	}
 
-	/**
-	 * Client thread: the outputs of {@code session} and its headphones read the settings of the mixer tables their
-	 * paths cross.
-	 */
-	private void readMixers(RenderSession session, @Nullable ClientLevel level) {
-		if (level != null) {
-			session.outputs().forEach(output -> output.paths.read(level, meters));
-			headphones.read(session, level);
-		}
+	/** The settings and the meters of the mixer tables the streams cross. */
+	TableSettings tables() {
+		return tables;
+	}
+
+	/** Client thread: the sessions and their headphones read the settings of the mixer tables their paths cross. */
+	private void readMixers(ClientLevel level) {
+		tables.read(level, sessions.values());
+		sessions.values().forEach(session -> headphones.read(session, level));
 	}
 
 	/**
@@ -223,7 +222,9 @@ public final class AcousticRenderer {
 		}
 		for (RenderSession session : sessions.values()) {
 			session.refresh(minecraft.level, settings);
-			readMixers(session, minecraft.level);
+		}
+		if (minecraft.level != null) {
+			readMixers(minecraft.level);
 		}
 		listening.options((float) (minecraft.options.getFinalSoundSourceVolume(SoundSource.RECORDS)
 				* RaveCraftOptions.volume().get()), RaveCraftOptions.maxSources().get(),

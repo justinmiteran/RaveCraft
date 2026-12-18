@@ -130,7 +130,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 			return Optional.empty();
 		}
 		Set<DevicePos> members = graph.systems().system(anchor);
-		Flow flow = graph.systems().systemFlow(anchor);
+		Flow flow = new Signals(graph).systemFlow(anchor);
 		Map<DevicePos, ChainPlace> places = places(flow);
 		List<Node> nodes = nodes(graph, members, places, flow);
 		List<Wire> all = wires(graph, members, places);

@@ -122,15 +122,6 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	}
 
 	/**
-	 * Whether this device is an amplifier.
-	 *
-	 * @return true for an amplifier
-	 */
-	default boolean isAmplifier() {
-		return this instanceof Amplifier;
-	}
-
-	/**
 	 * Whether this device is a mixer block.
 	 *
 	 * @return true for a mixer
@@ -171,6 +162,9 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 * @param trips the channels that tripped their protection
 	 */
 	record Amplifier(AmpModel model, Facing4 facing, AmpSettings settings, AmpTrips trips) implements Device {
+		/** The socket of output A; output B follows. */
+		public static final int OUTPUT_A = 2;
+
 		@Override
 		public Optional<SpeakerKind> kind() {
 			return Optional.empty();

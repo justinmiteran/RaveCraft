@@ -5,6 +5,7 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Signals;
 import com.ravecraft.mod.core.sockets.Setting;
 import com.ravecraft.mod.core.sockets.SocketReport;
 import com.ravecraft.mod.core.sockets.SocketReports;
@@ -39,7 +40,7 @@ public final class CableSockets {
 		// shortcut: the stereo flag of the first player stands for the system, until mixers read each voie's player
 		Optional<DevicePos> player = graph.systems().playerOf(at);
 		boolean stereo = stereo(level.getBlockState(CableDevice.blockPos(player.orElse(at))));
-		return SocketReports.of(graph, graph.systems().systemFlow(at), at, device.get(), stereo,
+		return SocketReports.of(graph, new Signals(graph).systemFlow(at), at, device.get(), stereo,
 				AmpPower.loads(network, level, at));
 	}
 

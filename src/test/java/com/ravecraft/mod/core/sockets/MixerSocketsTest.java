@@ -11,6 +11,7 @@ import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.SavedCables;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.Signals;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ class MixerSocketsTest {
 
 	private SocketReport report(DevicePos pos) {
 		CableGraph graph = SavedCables.restore(devices, segments);
-		return SocketReports.of(graph, graph.systems().systemFlow(pos), pos, devices.get(pos), true, Map.of()).orElseThrow();
+		return SocketReports.of(graph, new Signals(graph).systemFlow(pos), pos, devices.get(pos), true, Map.of()).orElseThrow();
 	}
 
 	private static List<Integer> sockets(SocketReport report) {

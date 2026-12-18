@@ -4,7 +4,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
@@ -45,39 +44,9 @@ public final class CableSystems {
 		return system(pos).stream().filter(this::isPlayer).toList();
 	}
 
-	/**
-	 * Where the signals of every media player of a system go, as one flow.
-	 *
-	 * @param pos any device of the system
-	 * @return the merged flow
-	 */
-	public Flow systemFlow(DevicePos pos) {
-		return Flow.merge(players(pos).stream().map(this::flow).toList());
-	}
-
 	private boolean isPlayer(DevicePos pos) {
 		Device device = store.device(pos);
 		return device != null && device.isPlayer();
-	}
-
-	/**
-	 * Where the signal of a media player goes.
-	 *
-	 * @param player the media player
-	 * @return the speakers it feeds and those it feeds twice
-	 */
-	public Flow flow(DevicePos player) {
-		return SignalFlow.from(store, player);
-	}
-
-	/**
-	 * Every path the signal of a media player takes to each speaker, through the mixer tables.
-	 *
-	 * @param player the media player
-	 * @return the paths of each speaker
-	 */
-	public Map<DevicePos, List<MixPath>> paths(DevicePos player) {
-		return MixPaths.of(store, player);
 	}
 
 	/**
@@ -98,7 +67,7 @@ public final class CableSystems {
 	 * @return its table, or nothing when the block is not a mixer
 	 */
 	public Optional<MixerTables.Table> table(DevicePos pos) {
-		return store.device(pos) instanceof Device.Mixer mixer ? Optional.of(MixerRoutes.tableOf(store, pos, mixer))
+		return store.device(pos) instanceof Device.Mixer mixer ? Optional.of(tableOf(pos, mixer))
 				: Optional.empty();
 	}
 
@@ -134,9 +103,14 @@ public final class CableSystems {
 			}
 		}
 		if (store.device(device) instanceof Device.Mixer mixer) {
-			next.addAll(MixerRoutes.tableOf(store, device, mixer).blocks());
+			next.addAll(tableOf(device, mixer).blocks());
 		}
 		return next;
+	}
+
+	/** The table of a mixer block, read from the devices of the store. */
+	private MixerTables.Table tableOf(DevicePos pos, Device.Mixer mixer) {
+		return MixerTables.tableOf(pos, mixer.facing(), at -> mixer.joins(store.device(at)));
 	}
 
 	/** A device the store does not know counts as two sockets. */

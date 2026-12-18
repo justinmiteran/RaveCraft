@@ -11,36 +11,24 @@ final class MixerRoutes {
 	}
 
 	/**
-	 * The table of a mixer block, read from the devices of the store.
-	 *
-	 * @param store the cables and devices
-	 * @param pos the block
-	 * @param mixer its device
-	 * @return its table
-	 */
-	static MixerTables.Table tableOf(CableStore store, DevicePos pos, Device.Mixer mixer) {
-		return MixerTables.tableOf(pos, mixer.facing(), at -> mixer.joins(store.device(at)));
-	}
-
-	/**
 	 * Where a signal entering a mixer socket goes.
 	 *
-	 * @param store the cables and devices
+	 * @param graph the cables and devices
 	 * @param input the socket it enters by
 	 * @return the route, or nothing when the socket is not an active voie input of a mixer
 	 */
-	static Optional<Route> of(CableStore store, SocketRef input) {
-		if (!(store.device(input.pos()) instanceof Device.Mixer mixer)) {
+	static Optional<Route> of(CableGraph graph, SocketRef input) {
+		if (!(graph.device(input.pos()).orElse(null) instanceof Device.Mixer mixer)) {
 			return Optional.empty();
 		}
 		MixerModel model = mixer.model();
-		MixerTables.Table table = tableOf(store, input.pos(), mixer);
+		MixerTables.Table table = graph.systems().table(input.pos()).orElseThrow();
 		boolean master = table.master().equals(input.pos());
 		if (!model.isInput(input.socket()) || !model.active(input.socket(), master)) {
 			return Optional.empty();
 		}
 		List<SocketRef> masterOuts = new ArrayList<>();
-		for (int side : sides(store, input)) {
+		for (int side : sides(graph, input)) {
 			masterOuts.add(new SocketRef(table.master(), model.masterLeft() + side));
 		}
 		List<SocketRef> auxes = new ArrayList<>();
@@ -55,32 +43,34 @@ final class MixerRoutes {
 				matrices.add(new SocketRef(block, socket));
 			}
 		}
-		return Optional.of(new Route(table.master(), masterOuts, auxes, matrices, table.blocks()));
+		return Optional.of(new Route(model, table.master(), masterOuts, auxes, matrices, table.blocks()));
 	}
 
 	/** The Master sides (0 = L, 1 = R) a voie input feeds: an L alone, with its R free, feeds both. */
-	private static List<Integer> sides(CableStore store, SocketRef input) {
+	private static List<Integer> sides(CableGraph graph, SocketRef input) {
 		if (input.socket() % 2 == 1) {
 			return List.of(1);
 		}
-		boolean rightFree = store.segment(new SocketRef(input.pos(), input.socket() + 1)) == null;
+		boolean rightFree = graph.at(new SocketRef(input.pos(), input.socket() + 1)).isEmpty();
 		return rightFree ? List.of(0, 1) : List.of(0);
 	}
 
 	/**
 	 * Where a signal crossing a table goes.
 	 *
+	 * @param model the model of the table's blocks
 	 * @param master the table's Master block
 	 * @param masterOuts the Master outputs it leaves by
 	 * @param auxes the Aux outputs of the table, left to right
 	 * @param matrices the Matrix outputs of the table, left to right, both sides of each
 	 * @param table the blocks of the table, left to right, the Master last
 	 */
-	record Route(DevicePos master, List<SocketRef> masterOuts, List<SocketRef> auxes, List<SocketRef> matrices,
+	record Route(MixerModel model, DevicePos master, List<SocketRef> masterOuts, List<SocketRef> auxes, List<SocketRef> matrices,
 			List<DevicePos> table) {
 		/**
 		 * Copies the lists.
 		 *
+		 * @param model the model of the table's blocks
 		 * @param master the table's Master block
 		 * @param masterOuts the Master outputs
 		 * @param auxes the Aux outputs

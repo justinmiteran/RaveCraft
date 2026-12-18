@@ -18,6 +18,7 @@ import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.Flow;
 import com.ravecraft.mod.core.cable.SavedCables;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.Signals;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ class SocketReportsTest {
 
 	private SocketReport report(DevicePos pos, boolean stereo) {
 		CableGraph graph = SavedCables.restore(devices, segments);
-		Flow flow = graph.systems().playerOf(pos).map(graph.systems()::flow)
+		Flow flow = graph.systems().playerOf(pos).map(new Signals(graph)::flow)
 				.orElse(new Flow(List.of(), Map.of(), Map.of()));
 		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(devices.get(at)), kind -> TOP_WATTS);
 		return SocketReports.of(graph, flow, pos, devices.get(pos), stereo, loads).orElseThrow();

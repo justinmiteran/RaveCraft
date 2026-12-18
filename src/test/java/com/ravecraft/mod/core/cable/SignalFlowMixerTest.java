@@ -17,7 +17,8 @@ class SignalFlowMixerTest {
 	private static final int MASTER_R = 6;
 	private static final int AUX = 4;
 	private static final int MATRIX_L = 7;
-	private final CableStore store = new CableStore();
+	private final CableGraph graph = new CableGraph();
+	private final CableStore store = graph.store();
 
 	private static DevicePos at(int x) {
 		return new DevicePos(x, 0, 0);
@@ -44,7 +45,7 @@ class SignalFlowMixerTest {
 	}
 
 	private Flow flow() {
-		return SignalFlow.from(store, PLAYER);
+		return SignalFlow.from(graph, PLAYER);
 	}
 
 	@Test
@@ -145,7 +146,7 @@ class SignalFlowMixerTest {
 		cable(0, 0, 10, 0);
 		cable(0, 1, 51, 0);
 		assertEquals(Mute.NONE, flow().mute(at(4)));
-		assertEquals(List.of(1), MixPaths.of(store, PLAYER).get(at(4)).stream().map(MixPath::output).toList());
+		assertEquals(List.of(1), MixPaths.of(graph, PLAYER).get(at(4)).stream().map(MixPath::output).toList());
 	}
 
 	@Test
@@ -192,9 +193,9 @@ class SignalFlowMixerTest {
 		cable(1, 0, 10, 2);
 		cable(9, MASTER_L, 4, 0);
 		cable(9, AUX, 6, 0);
-		CableSystems systems = new CableSystems(store);
+		CableSystems systems = graph.systems();
 		assertEquals(List.of(PLAYER, second), systems.players(at(9)).stream().sorted().toList());
-		assertEquals(List.of(at(4), at(6)), systems.systemFlow(at(9)).speakers());
+		assertEquals(List.of(at(4), at(6)), new Signals(graph).systemFlow(at(9)).speakers());
 	}
 
 	@Test

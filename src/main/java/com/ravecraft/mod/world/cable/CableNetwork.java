@@ -13,6 +13,7 @@ import com.ravecraft.mod.core.cable.Fed;
 import com.ravecraft.mod.core.cable.Lay;
 import com.ravecraft.mod.core.cable.LooseCable;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.Signals;
 import com.ravecraft.mod.core.cable.SocketRef;
 import java.util.ArrayList;
 import java.util.List;
@@ -224,8 +225,9 @@ public final class CableNetwork extends SavedData {
 		List<SocketSpeaker> loaded = new ArrayList<>();
 		DevicePos playerPos = CableDevice.pos(player);
 		var drives = AmpPower.drives(this, level(), playerPos);
-		var paths = graph.systems().paths(playerPos);
-		for (Fed fed : graph.systems().flow(playerPos).fed()) {
+		var signals = new Signals(graph);
+		var paths = signals.paths(playerPos);
+		for (Fed fed : signals.flow(playerPos).fed()) {
 			BlockPos pos = CableDevice.blockPos(fed.pos());
 			if (CableChanges.device(level(), pos).isPresent()) {
 				loaded.add(new SocketSpeaker(pos, fed.output(), fed.gainDb(),

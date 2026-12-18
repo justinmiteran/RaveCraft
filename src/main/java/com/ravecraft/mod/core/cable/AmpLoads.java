@@ -12,8 +12,6 @@ import java.util.function.ToDoubleFunction;
 
 /** What each output of the amplifiers a player feeds is asked to deliver. */
 public final class AmpLoads {
-	/** The socket of output A; output B follows. */
-	private static final int OUTPUT_A = 2;
 	private static final int CHANNELS = 2;
 
 	private AmpLoads() {
@@ -33,7 +31,7 @@ public final class AmpLoads {
 		for (DevicePos pos : flow.ampInputs().keySet().stream().map(SocketRef::pos).distinct().toList()) {
 			if (devices.apply(pos).orElse(null) instanceof Device.Amplifier amp) {
 				for (int channel = 0; channel < CHANNELS; channel++) {
-					SocketRef out = new SocketRef(pos, OUTPUT_A + channel);
+					SocketRef out = new SocketRef(pos, Device.Amplifier.OUTPUT_A + channel);
 					loads.put(out, load(flow, devices, watts, amp, channel, out));
 				}
 			}

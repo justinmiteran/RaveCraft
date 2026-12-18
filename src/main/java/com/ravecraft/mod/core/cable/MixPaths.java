@@ -18,23 +18,23 @@ public final class MixPaths {
 	/** The most tables a path crosses. */
 	public static final int MAX_HOPS = 4;
 
-	private final CableStore store;
+	private final CableGraph graph;
 	private final Map<DevicePos, List<MixPath>> found = new LinkedHashMap<>();
 
-	private MixPaths(CableStore store) {
-		this.store = store;
+	private MixPaths(CableGraph graph) {
+		this.graph = graph;
 	}
 
 	/**
 	 * The paths from a media player to each speaker it reaches.
 	 *
-	 * @param store the cables and devices
+	 * @param graph the cables and devices
 	 * @param player the media player
 	 * @return the paths of each speaker, at most {@link #MAX_PER_SPEAKER} each
 	 */
-	public static Map<DevicePos, List<MixPath>> of(CableStore store, DevicePos player) {
-		MixPaths walk = new MixPaths(store);
-		Device device = store.device(player);
+	static Map<DevicePos, List<MixPath>> of(CableGraph graph, DevicePos player) {
+		MixPaths walk = new MixPaths(graph);
+		Device device = graph.device(player).orElse(null);
 		if (device != null && device.isPlayer()) {
 			for (int output = 0; output < device.sockets(); output++) {
 				walk.leave(new SocketRef(player, output), new Walk(output, List.of(), Set.of(), Set.of(), false));
@@ -45,7 +45,7 @@ public final class MixPaths {
 
 	/** Follows the cable out of {@code socket}, unless the walk already entered the socket at its other end. */
 	private void leave(SocketRef socket, Walk walk) {
-		Segment segment = store.segment(socket);
+		Segment segment = graph.at(socket).orElse(null);
 		if (segment == null) {
 			return;
 		}
@@ -59,31 +59,28 @@ public final class MixPaths {
 	}
 
 	/**
-	 * Goes into a device: through an amplifier's channels or a mixer table, where a signal already amplified stops, or
-	 * records the path at a speaker and goes on out of its other socket.
+	 * Goes into a device as {@link SignalPassage} says: through an amplifier's channels or a mixer table, or records the
+	 * path at a speaker and goes on out of its other socket.
 	 */
 	private void enter(SocketRef in, Walk walk) {
-		Device device = store.device(in.pos());
-		if (device != null && device.isAmplifier()) {
-			if (!walk.powered()) {
-				AmpRoutes.of(store, in).forEach(channel -> leave(channel.output(), walk.amplified()));
+		switch (SignalPassage.of(graph, in, walk.powered())) {
+			case SignalPassage.Stopped _ -> {
+				// Nothing goes on.
 			}
-		} else if (device != null && device.isMixer()) {
-			if (!walk.powered()) {
-				MixerRoutes.of(store, in).ifPresent(route -> cross(in, route, walk));
-			}
-		} else if (device == null || !device.isPlayer()) {
-			reach(in, walk);
+			case SignalPassage.Sounded sounded -> reach(in, sounded.out(), walk);
+			case SignalPassage.Amplified amplified ->
+					amplified.channels().forEach(channel -> leave(channel.output(), walk.amplified()));
+			case SignalPassage.Mixed mixed -> cross(in, mixed.route(), walk);
 		}
 	}
 
-	/** Records the path at a speaker, and goes on out of its other socket. */
-	private void reach(SocketRef in, Walk walk) {
+	/** Records the path at a speaker, and goes on out of its other socket {@code out}. */
+	private void reach(SocketRef in, SocketRef out, Walk walk) {
 		List<MixPath> paths = found.computeIfAbsent(in.pos(), pos -> new ArrayList<>());
 		// Full: every walk recorded here already went on, so whatever is chained after is full too.
 		if (paths.size() < MAX_PER_SPEAKER) {
 			paths.add(new MixPath(walk.output(), walk.hops()));
-			leave(new SocketRef(in.pos(), 1 - in.socket()), walk);
+			leave(out, walk);
 		}
 	}
 
@@ -95,7 +92,7 @@ public final class MixPaths {
 		}
 		Set<DevicePos> tables = new HashSet<>(walk.tables());
 		tables.add(route.master());
-		MixerModel model = ((Device.Mixer) store.device(in.pos())).model();
+		MixerModel model = route.model();
 		int side = in.socket() % 2;
 		boolean monoCopy = route.masterOuts().size() > 1;
 		for (SocketRef out : route.masterOuts()) {

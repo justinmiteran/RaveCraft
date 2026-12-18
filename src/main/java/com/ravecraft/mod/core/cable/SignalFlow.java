@@ -20,7 +20,7 @@ import java.util.Set;
  * silent. Every speaker passes on what it receives.
  */
 final class SignalFlow {
-	private final CableStore store;
+	private final CableGraph graph;
 	private final Set<SocketRef> entered = new HashSet<>();
 	private final Map<DevicePos, SocketRef> firstEntry = new HashMap<>();
 	private final Map<DevicePos, Fed> fed = new LinkedHashMap<>();
@@ -31,20 +31,20 @@ final class SignalFlow {
 	/** Whether a signal crossed more tables in a row than {@link MixPaths} follows. */
 	private boolean tooManyTables;
 
-	private SignalFlow(CableStore store) {
-		this.store = store;
+	private SignalFlow(CableGraph graph) {
+		this.graph = graph;
 	}
 
 	/**
 	 * Where the signal of a media player goes.
 	 *
-	 * @param store the cables
+	 * @param graph the cables and devices
 	 * @param player the media player; a device that is not one, or one that is off, feeds nothing
 	 * @return the flow
 	 */
-	static Flow from(CableStore store, DevicePos player) {
-		SignalFlow walk = new SignalFlow(store);
-		Device device = store.device(player);
+	static Flow from(CableGraph graph, DevicePos player) {
+		SignalFlow walk = new SignalFlow(graph);
+		Device device = graph.device(player).orElse(null);
 		if (device != null && device.isPlayer() && device.powered()) {
 			for (int output = 0; output < device.sockets(); output++) {
 				SocketRef socket = new SocketRef(player, output);
@@ -63,7 +63,7 @@ final class SignalFlow {
 	 * tables, may still reach a speaker, so {@link MixPaths} decides.
 	 */
 	private void silenceWithoutPath(DevicePos player) {
-		Set<DevicePos> reached = MixPaths.of(store, player).keySet();
+		Set<DevicePos> reached = MixPaths.of(graph, player).keySet();
 		for (DevicePos pos : List.copyOf(fed.keySet())) {
 			if (!reached.contains(pos)) {
 				fed.remove(pos);
@@ -85,10 +85,7 @@ final class SignalFlow {
 
 	/** Sends {@code signal} out of {@code socket}, to whatever its cable plugs into. */
 	private void leave(SocketRef socket, Signal signal) {
-		Segment segment = store.segment(socket);
-		if (segment != null) {
-			pending.add(new Arrival(segment.other(socket), signal));
-		}
+		graph.at(socket).ifPresent(segment -> pending.add(new Arrival(segment.other(socket), signal)));
 	}
 
 	private void drain() {
@@ -101,19 +98,21 @@ final class SignalFlow {
 	}
 
 	private void enter(Arrival arrival) {
-		Device device = store.device(arrival.socket().pos());
-		if (device != null && device.isAmplifier()) {
-			amplify(arrival);
-		} else if (device != null && device.isMixer()) {
-			mix(arrival);
-		} else if (device == null || !device.isPlayer()) {
-			sound(arrival, device);
+		Signal signal = arrival.signal();
+		switch (SignalPassage.of(graph, arrival.socket(), signal.level() != Level.LINE)) {
+			case SignalPassage.Stopped _ -> {
+				// Nothing goes on.
+			}
+			case SignalPassage.Sounded sounded -> sound(arrival, sounded.out());
+			case SignalPassage.Amplified amplified -> amplify(arrival, amplified.channels());
+			case SignalPassage.Mixed mixed -> cross(mixed.route().master(), mixed.route().outputs(), signal);
 		}
 	}
 
-	/** A speaker, or a device the store does not know, walked through as an active two-socket speaker. */
-	private void sound(Arrival arrival, Device device) {
+	/** A speaker, or a device the graph does not know, walked through as an active two-socket speaker. */
+	private void sound(Arrival arrival, SocketRef out) {
 		DevicePos pos = arrival.socket().pos();
+		Device device = graph.device(pos).orElse(null);
 		Signal signal = arrival.signal();
 		SocketRef first = firstEntry.putIfAbsent(pos, arrival.socket());
 		if (first == null) {
@@ -128,7 +127,7 @@ final class SignalFlow {
 			muted.put(pos, Mute.FED_TWICE);
 		}
 		Signal next = new Signal(signal.level(), signal.output(), signal.step() + 1, signal.gainDb(), signal.source(), signal.tables());
-		leave(new SocketRef(pos, 1 - arrival.socket().socket()), next);
+		leave(out, next);
 	}
 
 	/** Whether a speaker sounds on a signal of {@code level}. */
@@ -143,24 +142,13 @@ final class SignalFlow {
 		return passive ? Mute.NO_AMP : Mute.ON_AMP;
 	}
 
-	/** A line signal on an input goes out of the outputs its mode routes it to; anything else stops here. */
-	private void amplify(Arrival arrival) {
+	/** A line signal on an input goes out of the outputs its mode routes it to. */
+	private void amplify(Arrival arrival, List<AmpRoutes.Channel> channels) {
 		Signal signal = arrival.signal();
-		if (arrival.socket().socket() >= AmpRoutes.OUTPUT_A || signal.level() != Level.LINE) {
-			return;
-		}
 		ampInputs.putIfAbsent(arrival.socket(), signal.output());
-		AmpRoutes.of(store, arrival.socket()).forEach(channel -> leave(channel.output(), new Signal(
+		channels.forEach(channel -> leave(channel.output(), new Signal(
 				Level.after(channel.stops()), signal.output(), signal.step(),
 				signal.gainDb() + channel.gainDb(), channel.output(), signal.tables())));
-	}
-
-	/** A line signal on an active voie input crosses the table; anything else stops here. */
-	private void mix(Arrival arrival) {
-		Signal signal = arrival.signal();
-		if (signal.level() == Level.LINE) {
-			MixerRoutes.of(store, arrival.socket()).ifPresent(route -> cross(route.master(), route.outputs(), signal));
-		}
 	}
 
 	/** Leaves by the Master and every Aux, unless the signal already crossed this table. */

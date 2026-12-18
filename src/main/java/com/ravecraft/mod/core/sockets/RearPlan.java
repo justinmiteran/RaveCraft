@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.sockets;
 
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import java.util.ArrayList;
 import java.util.List;
 

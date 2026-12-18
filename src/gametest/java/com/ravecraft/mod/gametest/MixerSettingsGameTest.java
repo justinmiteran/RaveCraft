@@ -4,12 +4,12 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 
 import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.DbStep;
-import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.Gate;
+import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieProcessing;

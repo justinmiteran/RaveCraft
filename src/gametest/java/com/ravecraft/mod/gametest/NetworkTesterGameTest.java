@@ -1,17 +1,17 @@
 package com.ravecraft.mod.gametest;
 
-import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.Clip;
-import com.ravecraft.mod.core.cable.ClipFace;
-import com.ravecraft.mod.core.cable.ConnectResult;
-import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Facing4;
-import com.ravecraft.mod.core.cable.NetworkSnapshot;
-import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.cable.clip.ClipFace;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
+import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.cable.graph.ConnectResult;
+import com.ravecraft.mod.core.cable.network.NetworkSnapshot;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;

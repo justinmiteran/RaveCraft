@@ -5,8 +5,8 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.stats.RecipeBookSettings;
 import net.minecraft.stats.RecipeBookSettings.TypeSettings;
+import net.minecraft.stats.RecipeBookSettings;
 
 /**
  * The machine book's settings carried by every {@link RecipeBookSettings} (implemented by

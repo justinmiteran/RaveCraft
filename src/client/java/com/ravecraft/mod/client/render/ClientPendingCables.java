@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.render;
 
-import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.world.cable.LocalCableClips;
 import com.ravecraft.mod.world.cable.LocalCables;
 import com.ravecraft.mod.world.cable.PendingStart;
@@ -46,7 +46,7 @@ public final class ClientPendingCables implements LocalCables {
 	 * Whether a player started a cable of a colour.
 	 *
 	 * @param player the player
-	 * @param color the colour, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
+	 * @param color the colour, or {@link com.ravecraft.mod.core.cable.clip.Segment#NO_COLOR}
 	 * @return true when the server told this client of such a cable
 	 */
 	@Override

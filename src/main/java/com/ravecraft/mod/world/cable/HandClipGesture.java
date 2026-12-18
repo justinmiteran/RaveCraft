@@ -1,6 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.core.cable.ClipLoss;
+import com.ravecraft.mod.core.cable.clip.ClipLoss;
 import com.ravecraft.mod.world.ClientSide;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;

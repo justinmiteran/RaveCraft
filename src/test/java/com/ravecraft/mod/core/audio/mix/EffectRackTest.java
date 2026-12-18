@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.mixer.EffectKind;
 import com.ravecraft.mod.core.mixer.EffectSettings;
 import java.util.List;

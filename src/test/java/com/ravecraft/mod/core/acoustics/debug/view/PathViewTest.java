@@ -1,17 +1,6 @@
 package com.ravecraft.mod.core.acoustics.debug.view;
 
 import com.ravecraft.mod.core.acoustics.Vec;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.List;
-import java.util.Objects;
-
-import org.junit.jupiter.api.Test;
-
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.Occlusion;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
@@ -20,6 +9,17 @@ import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
 import com.ravecraft.mod.core.acoustics.occlusion.TestGrid;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
+import java.util.List;
+import java.util.Objects;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+
+
 
 class PathViewTest {
 	private static final OcclusionSettings S = OcclusionSettings.DEFAULT;

@@ -1,6 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.core.cable.Clip;
+import com.ravecraft.mod.core.cable.clip.Clip;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 

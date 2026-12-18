@@ -5,7 +5,7 @@ import com.ravecraft.mod.core.audio.mix.Dynamics;
 import com.ravecraft.mod.core.audio.mix.GainRamp;
 import com.ravecraft.mod.core.audio.mix.HopChain;
 import com.ravecraft.mod.core.audio.mix.PflEntries;
-import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.List;
 import java.util.stream.Stream;

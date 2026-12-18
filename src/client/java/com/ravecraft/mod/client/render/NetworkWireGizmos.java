@@ -1,14 +1,14 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.CableCurve;
-import com.ravecraft.mod.core.cable.ChainPlace;
-import com.ravecraft.mod.core.cable.Clip;
-import com.ravecraft.mod.core.cable.LineBudget;
-import com.ravecraft.mod.core.cable.NetworkFocus;
-import com.ravecraft.mod.core.cable.NetworkPalette;
-import com.ravecraft.mod.core.cable.NetworkSnapshot;
-import com.ravecraft.mod.core.cable.WireTrace;
+import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.cable.network.ChainPlace;
+import com.ravecraft.mod.core.cable.network.NetworkFocus;
+import com.ravecraft.mod.core.cable.network.NetworkPalette;
+import com.ravecraft.mod.core.cable.network.NetworkSnapshot;
+import com.ravecraft.mod.core.cable.network.WireTrace;
+import com.ravecraft.mod.core.cable.shape.CableCurve;
+import com.ravecraft.mod.core.cable.shape.LineBudget;
 import com.ravecraft.mod.world.cable.CableGround;
 import com.ravecraft.mod.world.cable.NetworkView;
 import java.util.ArrayList;

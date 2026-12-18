@@ -4,17 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
-import java.util.Objects;
-
-import org.junit.jupiter.api.Test;
-
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMedium;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.occlusion.TestGrid;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
 import com.ravecraft.mod.core.acoustics.occlusion.VoxelSample;
+import java.util.List;
+import java.util.Objects;
+import org.junit.jupiter.api.Test;
+
+
 
 class RoomProbeTest {
 	private static final OcclusionSettings S = OcclusionSettings.DEFAULT;

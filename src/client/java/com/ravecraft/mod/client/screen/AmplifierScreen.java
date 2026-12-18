@@ -16,6 +16,8 @@ import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.AmplifierSettingsPayload;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -25,8 +27,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.block.state.BlockState;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * An amplifier's screen, drawn like the player's: a fader and a level meter per channel in a recessed panel, and

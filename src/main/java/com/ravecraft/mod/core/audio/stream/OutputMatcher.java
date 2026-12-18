@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.audio.stream;
 
-import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;

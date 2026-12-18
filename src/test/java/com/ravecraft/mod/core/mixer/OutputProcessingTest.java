@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Collections;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
+
 
 class OutputProcessingTest {
 	private static final int LOW = -100_000;

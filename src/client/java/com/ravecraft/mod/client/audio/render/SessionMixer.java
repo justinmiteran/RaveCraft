@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
-import com.ravecraft.mod.core.audio.stream.SessionSync;
 import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.audio.stream.SessionSync;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Comparator;

@@ -1,8 +1,8 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.core.cable.ChainPlace;
-import com.ravecraft.mod.core.cable.Mute;
-import com.ravecraft.mod.core.cable.NetworkSnapshot;
+import com.ravecraft.mod.core.cable.network.ChainPlace;
+import com.ravecraft.mod.core.cable.network.NetworkSnapshot;
+import com.ravecraft.mod.core.cable.signal.Mute;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 

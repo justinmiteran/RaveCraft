@@ -2,8 +2,8 @@ package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.registry.AmpBlocks;
-import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
+import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModTags;
 import com.ravecraft.mod.world.acoustics.AcousticTags;

@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.screen.widget;
 
-import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.controls.SliderScale;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;

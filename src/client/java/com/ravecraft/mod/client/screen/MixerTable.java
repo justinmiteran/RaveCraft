@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.block.MixerBlock;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.EffectSettings;

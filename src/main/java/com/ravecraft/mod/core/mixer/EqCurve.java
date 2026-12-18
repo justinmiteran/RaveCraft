@@ -1,9 +1,9 @@
 package com.ravecraft.mod.core.mixer;
 
+import com.ravecraft.mod.core.acoustics.Biquad;
 import java.util.List;
 import java.util.stream.IntStream;
 
-import com.ravecraft.mod.core.acoustics.Biquad;
 
 /** What the equalizer and the low cut of a digital mixer do to each frequency, to draw them. */
 public final class EqCurve {

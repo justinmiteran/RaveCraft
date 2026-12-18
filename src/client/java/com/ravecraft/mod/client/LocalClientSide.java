@@ -10,7 +10,7 @@ import com.ravecraft.mod.client.screen.AmplifierScreen;
 import com.ravecraft.mod.client.screen.DigitalScreen;
 import com.ravecraft.mod.client.screen.MixerScreen;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.LocalCables;
 import net.minecraft.client.Minecraft;

@@ -3,12 +3,12 @@ package com.ravecraft.mod.world.cable;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.Clip;
-import com.ravecraft.mod.core.cable.ClipFace;
-import com.ravecraft.mod.core.cable.ConnectResult;
-import com.ravecraft.mod.core.cable.Lay;
-import com.ravecraft.mod.core.cable.LayEdits;
-import com.ravecraft.mod.core.cable.SocketSpots;
+import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.cable.clip.ClipFace;
+import com.ravecraft.mod.core.cable.clip.Lay;
+import com.ravecraft.mod.core.cable.device.SocketSpots;
+import com.ravecraft.mod.core.cable.graph.ConnectResult;
+import com.ravecraft.mod.core.cable.graph.LayEdits;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -66,7 +66,7 @@ public final class PendingCables {
 	 * @param level the level
 	 * @param pos the device
 	 * @param socket its socket
-	 * @param color the colour of the cable, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
+	 * @param color the colour of the cable, or {@link com.ravecraft.mod.core.cable.clip.Segment#NO_COLOR}
 	 * @param clips the clips fixed so far, from the start
 	 * @param paid how many cable items the lay holds, given back if the cable is cancelled: its paid clips, plus one when
 	 *        it owns its piece

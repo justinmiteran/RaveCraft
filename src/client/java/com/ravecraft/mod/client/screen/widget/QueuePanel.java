@@ -2,8 +2,8 @@ package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.client.screen.SpeakerStates;
 import com.ravecraft.mod.core.ui.RowDrag;
-import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.audio.SpeakerState.Entry;
 import java.util.ArrayList;
 import java.util.List;

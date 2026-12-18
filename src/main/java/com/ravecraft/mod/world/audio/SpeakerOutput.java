@@ -1,8 +1,8 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import com.ravecraft.mod.core.cable.RoutedPath;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;

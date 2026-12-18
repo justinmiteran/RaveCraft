@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.client.library.OffThread;
-import com.ravecraft.mod.core.library.LibraryTreeModel;
 import com.ravecraft.mod.core.library.LibraryTreeModel.Row;
+import com.ravecraft.mod.core.library.LibraryTreeModel;
 import com.ravecraft.mod.core.library.SourceNode;
 import java.util.List;
 import net.minecraft.client.gui.Font;

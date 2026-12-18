@@ -1,14 +1,14 @@
 package com.ravecraft.mod.config;
 
-import com.google.gson.Strictness;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
-import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.cable.graph.CableLimits;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;

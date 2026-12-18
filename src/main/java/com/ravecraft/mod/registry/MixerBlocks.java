@@ -1,7 +1,7 @@
 package com.ravecraft.mod.registry;
 
 import com.ravecraft.mod.block.MixerBlock;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;

@@ -3,8 +3,8 @@ package com.ravecraft.mod.core.acoustics.occlusion;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
 import org.jspecify.annotations.Nullable;
+
 
 /**
  * What an {@link OcclusionTracer#occlusion} call found, for the debug view: each voxel of the direct path that lost

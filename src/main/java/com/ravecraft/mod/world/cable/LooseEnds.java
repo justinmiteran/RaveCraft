@@ -2,11 +2,11 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.CableCurve;
-import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.ClipHit;
-import com.ravecraft.mod.core.cable.LooseAim;
-import com.ravecraft.mod.core.cable.LooseCable;
+import com.ravecraft.mod.core.cable.clip.ClipHit;
+import com.ravecraft.mod.core.cable.clip.LooseCable;
+import com.ravecraft.mod.core.cable.graph.CableGraph;
+import com.ravecraft.mod.core.cable.graph.LooseAim;
+import com.ravecraft.mod.core.cable.shape.CableCurve;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

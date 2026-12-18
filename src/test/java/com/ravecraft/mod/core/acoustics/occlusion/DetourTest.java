@@ -1,6 +1,8 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
 import com.ravecraft.mod.core.acoustics.Vec;
+import java.util.Objects;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -8,9 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Objects;
 
-import org.junit.jupiter.api.Test;
 
 class DetourTest {
 	private static final OcclusionSettings S = OcclusionSettings.DEFAULT;

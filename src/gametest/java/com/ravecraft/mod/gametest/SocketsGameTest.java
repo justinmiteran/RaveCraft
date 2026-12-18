@@ -1,7 +1,7 @@
 package com.ravecraft.mod.gametest;
 
-import com.ravecraft.mod.core.cable.MixerModel;
-import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.PeerKind;
 import com.ravecraft.mod.core.sockets.SocketReport;

@@ -1,8 +1,8 @@
 package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.block.MixerBlock;
-import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSeats;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;

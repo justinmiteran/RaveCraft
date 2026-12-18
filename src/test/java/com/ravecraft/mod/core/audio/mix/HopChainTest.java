@@ -3,14 +3,14 @@ package com.ravecraft.mod.core.audio.mix;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Arrays;
-
-import org.junit.jupiter.api.Test;
-
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.EqCurve;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
+import java.util.Arrays;
+import org.junit.jupiter.api.Test;
+
+
 
 class HopChainTest {
 	private static final int RATE = 48_000;

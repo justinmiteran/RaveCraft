@@ -1,10 +1,10 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload;
-import com.ravecraft.mod.world.audio.SpeakerState;
-import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.network.payload.SpeakerWatchPayload;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
+import com.ravecraft.mod.world.audio.SpeakerState;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;

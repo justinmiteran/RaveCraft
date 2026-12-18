@@ -1,7 +1,7 @@
 package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableGesture;

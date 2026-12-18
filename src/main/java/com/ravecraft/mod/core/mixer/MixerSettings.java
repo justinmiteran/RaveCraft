@@ -1,10 +1,10 @@
 package com.ravecraft.mod.core.mixer;
 
+import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerTables;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.ravecraft.mod.core.cable.MixerModel;
-import com.ravecraft.mod.core.cable.MixerTables;
 
 /**
  * Everything a mixer block keeps: the settings of its own voies, Aux, Matrices and effects, and the Master's,

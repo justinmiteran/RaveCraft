@@ -2,8 +2,8 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.ClipCover;
+import com.ravecraft.mod.core.cable.graph.CableGraph;
+import com.ravecraft.mod.core.cable.graph.ClipCover;
 import com.ravecraft.mod.world.ClientSide;
 import java.util.List;
 import net.minecraft.core.BlockPos;

@@ -2,10 +2,10 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.block.AudioSourceBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Signals;
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.graph.CableGraph;
+import com.ravecraft.mod.core.cable.signal.Signals;
 import com.ravecraft.mod.core.sockets.Setting;
 import com.ravecraft.mod.core.sockets.SocketReport;
 import com.ravecraft.mod.core.sockets.SocketReports;

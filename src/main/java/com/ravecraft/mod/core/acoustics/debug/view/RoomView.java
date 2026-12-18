@@ -1,20 +1,20 @@
 package com.ravecraft.mod.core.acoustics.debug.view;
 
 import com.ravecraft.mod.core.acoustics.Vec;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-
-import org.jspecify.annotations.Nullable;
-
 import com.ravecraft.mod.core.acoustics.reverb.Echo;
 import com.ravecraft.mod.core.acoustics.reverb.EchoFinder;
 import com.ravecraft.mod.core.acoustics.reverb.RayDirections;
 import com.ravecraft.mod.core.acoustics.reverb.RayHit;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
 import com.ravecraft.mod.core.acoustics.reverb.RoomShape;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+
+
 
 /**
  * What the sound view shows of a room probe: its rays (open ones end at the ray length), the room shape and RT60 it

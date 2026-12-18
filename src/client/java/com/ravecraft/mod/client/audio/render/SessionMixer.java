@@ -32,13 +32,15 @@ final class SessionMixer {
 	/** Where each block is summed before an output takes its channel. */
 	private final MixBus bus = new MixBus(BLOCK_SAMPLES);
 	private final EffectSlots slots;
+	private final Headphones headphones;
 	/** This session's outputs with a source, by key, and the state of each source. */
 	private final List<RenderOutput> sounding = new ArrayList<>();
 	private final List<SessionSync.Source> states = new ArrayList<>();
 	private final List<AlSource> starting = new ArrayList<>();
 
-	SessionMixer(EffectSlots slots) {
+	SessionMixer(EffectSlots slots, Headphones headphones) {
 		this.slots = slots;
+		this.headphones = headphones;
 	}
 
 	/**
@@ -59,13 +61,17 @@ final class SessionMixer {
 			for (int i = session.pacer.due(mix.now()); i > 0; i--) {
 				ring.block(ring.next());
 			}
+			headphones.render(session, null, mix);
 			return;
 		}
 		sounding.sort(BY_KEY);
 		sync(session.ring, mix);
+		RenderOutput reference = null;
 		for (RenderOutput output : sounding) {
 			place(output, mix);
+			reference = reference == null && Objects.requireNonNull(output.source).started() ? output : reference;
 		}
+		headphones.render(session, reference, mix);
 	}
 
 	/** Starts, restarts or keeps feeding the sources, as their states ask. */
@@ -144,7 +150,7 @@ final class SessionMixer {
 		while (source.wantsBlock()) {
 			int count = blockFor(ring, output);
 			output.block(scratch, count, pcm, highLossDb, mix.chorus());
-			source.queue(pcm);
+			source.queue(pcm, false);
 		}
 	}
 

@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 public final class AcousticRenderer {
 	private final SpeakerRadiation radiation;
 	private final MixerMeters meters;
+	private final Headphones headphones;
 	private volatile AcousticSettings settings = AcousticSettings.DEFAULT;
 	private final Map<Integer, RenderSession> sessions = new ConcurrentHashMap<>();
 
@@ -42,10 +43,12 @@ public final class AcousticRenderer {
 	 *
 	 * @param radiation how each kind of speaker radiates
 	 * @param meters the meters of the mixer tables the streams cross
+	 * @param pfl the voies the player listens to in the headphones
 	 */
-	public AcousticRenderer(SpeakerRadiation radiation, MixerMeters meters) {
+	public AcousticRenderer(SpeakerRadiation radiation, MixerMeters meters, PflSelection pfl) {
 		this.radiation = radiation;
 		this.meters = meters;
+		this.headphones = new Headphones(pfl);
 	}
 
 	/**
@@ -186,15 +189,24 @@ public final class AcousticRenderer {
 		return stats;
 	}
 
+	/** The headphones of the attached sessions. */
+	Headphones headphones() {
+		return headphones;
+	}
+
 	/** The attached sessions by id, for the audio thread. */
 	Map<Integer, RenderSession> attached() {
 		return sessions;
 	}
 
-	/** Client thread: the outputs of {@code session} read the settings of the mixer tables their paths cross. */
+	/**
+	 * Client thread: the outputs of {@code session} and its headphones read the settings of the mixer tables their
+	 * paths cross.
+	 */
 	private void readMixers(RenderSession session, @Nullable ClientLevel level) {
 		if (level != null) {
 			session.outputs().forEach(output -> output.paths.read(level, meters));
+			headphones.read(session, level);
 		}
 	}
 
@@ -206,6 +218,9 @@ public final class AcousticRenderer {
 	public void clientTick(Minecraft minecraft) {
 		// Also done by the audio thread, which may never run (no sound device): ended sessions must not pile up.
 		sessions.values().removeIf(session -> !session.alive.getAsBoolean());
+		if (worker == null) {
+			headphones.closeDetached(sessions);
+		}
 		for (RenderSession session : sessions.values()) {
 			session.refresh(minecraft.level, settings);
 			readMixers(session, minecraft.level);

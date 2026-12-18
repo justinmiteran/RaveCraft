@@ -46,9 +46,18 @@ record MixerLayout(int auxRows, int faderH) {
 	 */
 	static MixerLayout of(int auxes, int screenH) {
 		MixerLayout tall = new MixerLayout((auxes + 1) / 2, FADER_H);
-		int over = TOP + tall.height() + BOTTOM - screenH;
-		// shortcut: from 7 blocks on a 270 px screen the window still overflows a little, the dB readouts cut off
+		int over = tall.windowH() - screenH;
 		return over <= 0 ? tall : new MixerLayout(tall.auxRows, Math.max(FADER_MIN, FADER_H - over));
+	}
+
+	/**
+	 * The height under which the window no longer fits, its faders at their shortest.
+	 *
+	 * @param auxes the table's Aux
+	 * @return the least screen height
+	 */
+	static int leastScreenH(int auxes) {
+		return of(auxes, 0).windowH();
 	}
 
 	int auxHead() {
@@ -59,9 +68,14 @@ record MixerLayout(int auxRows, int faderH) {
 		return auxHead() + HEAD;
 	}
 
-	/** The place kept for the reverb send, which comes with the effects. */
+	/** The head of the reverb send. */
 	int fxHead() {
 		return aux() + auxRows * KNOB_PITCH + 1;
+	}
+
+	/** The reverb send's knob, under its head. */
+	int fx() {
+		return fxHead() + HEAD;
 	}
 
 	int balance() {
@@ -83,6 +97,11 @@ record MixerLayout(int auxRows, int faderH) {
 	/** A strip's height. */
 	int height() {
 		return db() + 11;
+	}
+
+	/** The whole window's height. */
+	int windowH() {
+		return TOP + height() + BOTTOM;
 	}
 
 	/** An Aux strip's height: half a voie's, two to a column. */

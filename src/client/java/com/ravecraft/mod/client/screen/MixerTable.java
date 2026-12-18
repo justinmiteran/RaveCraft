@@ -2,11 +2,14 @@ package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
+import com.ravecraft.mod.core.audio.mix.PflEntries;
+import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
+import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.MixerSettingsPayload;
 import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.List;
@@ -64,6 +67,11 @@ final class MixerTable {
 		return blocks;
 	}
 
+	/** The table's rear, for the sockets popup. */
+	RearPlan rear() {
+		return RearPlan.mixer(model, blocks.size());
+	}
+
 	/** The voies of the whole table: the Master block's right voie is the Master section. */
 	int voies() {
 		return model.tableVoies(blocks.size());
@@ -82,6 +90,12 @@ final class MixerTable {
 	/** A voie's index inside its block. */
 	int voieSlot(int voie) {
 		return voie % model.voies();
+	}
+
+	/** A voie as the headphones (PFL) know it. */
+	PflEntries.Voie pflVoie(int voie) {
+		BlockPos block = voieBlock(voie);
+		return new PflEntries.Voie(new DevicePos(block.getX(), block.getY(), block.getZ()), voieSlot(voie));
 	}
 
 	/** The block of an Aux of the table. */

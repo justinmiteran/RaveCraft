@@ -1,6 +1,7 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
@@ -42,6 +43,23 @@ public final class HopGain {
 	 */
 	public static double fader(VoieSettings voie) {
 		return voie.mute() ? 0 : DbStep.amplitude(voie.faderDb());
+	}
+
+	/**
+	 * How much of a hop's signal, before its fader, comes back from the table's reverb: sent after the fader and the
+	 * mute, the balance aside, and returned into the Master. Only the hops to the Master feed it.
+	 *
+	 * @param voie the settings of the voie it enters
+	 * @param hop the hop
+	 * @param master the Master settings of its table
+	 * @return the amplitude, 0 when silent
+	 */
+	public static double reverb(VoieSettings voie, Hop hop, MasterSettings master) {
+		if (hop.out() == HopOut.AUX) {
+			return 0;
+		}
+		return fader(voie) * DbStep.amplitude(voie.revDb()) * DbStep.amplitude(master.returnDb())
+				* DbStep.amplitude(master.levelDb());
 	}
 
 	private static double master(VoieSettings voie, int side, MasterSettings master) {

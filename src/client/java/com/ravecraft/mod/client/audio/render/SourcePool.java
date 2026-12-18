@@ -104,7 +104,7 @@ final class SourcePool {
 		if (held.size() >= max || !sourceRetry.canTry(now)) {
 			return null;
 		}
-		AlSource source = AlSource.create(efx);
+		AlSource source = AlSource.create(efx, false);
 		if (source == null) {
 			sourceRetry.failed(now);
 			if (!warnedOutOfSources) {

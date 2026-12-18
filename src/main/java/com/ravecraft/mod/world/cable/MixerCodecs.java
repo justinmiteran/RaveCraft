@@ -6,6 +6,7 @@ import com.ravecraft.mod.core.mixer.AuxSeats;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.ReverbType;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -26,7 +27,8 @@ public final class MixerCodecs {
 			Codec.INT.optionalFieldOf("balance", VOIE0.balance()).forGetter(VoieSettings::balance),
 			Codec.INT.listOf().optionalFieldOf("sends", VOIE0.sends()).forGetter(VoieSettings::sends),
 			Codec.BOOL.optionalFieldOf("mute", VOIE0.mute()).forGetter(VoieSettings::mute),
-			Codec.INT.optionalFieldOf("fader", VOIE0.faderDb()).forGetter(VoieSettings::faderDb))
+			Codec.INT.optionalFieldOf("fader", VOIE0.faderDb()).forGetter(VoieSettings::faderDb),
+			Codec.INT.optionalFieldOf("rev", VOIE0.revDb()).forGetter(VoieSettings::revDb))
 			.apply(i, VoieSettings::new));
 
 	private static final Codec<AuxSettings> AUX = RecordCodecBuilder.create(i -> i.group(
@@ -35,7 +37,10 @@ public final class MixerCodecs {
 			.apply(i, AuxSettings::new));
 
 	private static final Codec<MasterSettings> MASTER = RecordCodecBuilder.create(i -> i.group(
-			Codec.INT.optionalFieldOf("level", MasterSettings.DEFAULT.levelDb()).forGetter(MasterSettings::levelDb))
+			Codec.INT.optionalFieldOf("level", MasterSettings.DEFAULT.levelDb()).forGetter(MasterSettings::levelDb),
+			Codec.STRING.xmap(ReverbType::byId, ReverbType::id)
+					.optionalFieldOf("reverb", MasterSettings.DEFAULT.reverb()).forGetter(MasterSettings::reverb),
+			Codec.INT.optionalFieldOf("return", MasterSettings.DEFAULT.returnDb()).forGetter(MasterSettings::returnDb))
 			.apply(i, MasterSettings::new));
 
 	/** Where a mixer block sat when its sends were last numbered. */
@@ -59,7 +64,14 @@ public final class MixerCodecs {
 			ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(VoieSettings.MAX_SENDS)), VoieSettings::sends,
 			ByteBufCodecs.BOOL, VoieSettings::mute,
 			ByteBufCodecs.VAR_INT, VoieSettings::faderDb,
+			ByteBufCodecs.VAR_INT, VoieSettings::revDb,
 			VoieSettings::new);
+
+	private static final StreamCodec<ByteBuf, MasterSettings> MASTER_STREAM = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, MasterSettings::levelDb,
+			ByteBufCodecs.VAR_INT.map(ReverbType::byIndex, ReverbType::ordinal), MasterSettings::reverb,
+			ByteBufCodecs.VAR_INT, MasterSettings::returnDb,
+			MasterSettings::new);
 
 	private static final StreamCodec<ByteBuf, AuxSettings> AUX_STREAM = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, AuxSettings::levelDb,
@@ -70,7 +82,7 @@ public final class MixerCodecs {
 	public static final StreamCodec<ByteBuf, MixerSettings> SETTINGS_STREAM = StreamCodec.composite(
 			VOIE_STREAM.apply(ByteBufCodecs.list(MAX_LIST)), MixerSettings::voies,
 			AUX_STREAM.apply(ByteBufCodecs.list(MAX_LIST)), MixerSettings::auxes,
-			ByteBufCodecs.VAR_INT.map(MasterSettings::new, MasterSettings::levelDb), MixerSettings::master,
+			MASTER_STREAM, MixerSettings::master,
 			MixerSettings::new);
 
 	private MixerCodecs() {

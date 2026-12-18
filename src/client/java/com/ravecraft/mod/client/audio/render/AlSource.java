@@ -48,8 +48,13 @@ final class AlSource {
 		}
 	}
 
-	/** A new source, or null when the driver has none left. */
-	static @Nullable AlSource create(boolean efx) {
+	/**
+	 * A new source, or null when the driver has none left.
+	 *
+	 * @param efx whether it gets a low-pass filter
+	 * @param atHead whether it plays at the listener's head (headphones) rather than in the world
+	 */
+	static @Nullable AlSource create(boolean efx, boolean atHead) {
 		// The AL error state is shared with vanilla's sound thread: check the names themselves instead.
 		int source = AL10.alGenSources();
 		if (source == 0 || !AL10.alIsSource(source)) {
@@ -61,7 +66,8 @@ final class AlSource {
 			AL10.alGetError();
 			return null;
 		}
-		AL10.alSourcei(source, AL10.AL_SOURCE_RELATIVE, AL10.AL_FALSE);
+		AL10.alSourcei(source, AL10.AL_SOURCE_RELATIVE, atHead ? AL10.AL_TRUE : AL10.AL_FALSE);
+		AL10.alSource3f(source, AL10.AL_POSITION, 0f, 0f, 0f);
 		AL10.alSourcei(source, AL_DISTANCE_MODEL, AL10.AL_NONE);
 		AL10.alSourcef(source, AL10.AL_ROLLOFF_FACTOR, 0f);
 		AL10.alSourcei(source, AL10.AL_LOOPING, AL10.AL_FALSE);
@@ -173,10 +179,11 @@ final class AlSource {
 		return pendingBlocks() < BUFFERS;
 	}
 
-	/** Queues one block of 16-bit mono PCM; {@link #playAll} starts it. */
-	void queue(ByteBuffer pcm) {
+	/** Queues one block of 16-bit PCM, mono or interleaved stereo; {@link #playAll} starts it. */
+	void queue(ByteBuffer pcm, boolean stereo) {
 		int buffer = free.removeFirst();
-		AL10.alBufferData(buffer, AL10.AL_FORMAT_MONO16, pcm, StreamFormat.SAMPLE_RATE);
+		AL10.alBufferData(buffer, stereo ? AL10.AL_FORMAT_STEREO16 : AL10.AL_FORMAT_MONO16, pcm,
+				StreamFormat.SAMPLE_RATE);
 		AL10.alSourceQueueBuffers(source, buffer);
 	}
 

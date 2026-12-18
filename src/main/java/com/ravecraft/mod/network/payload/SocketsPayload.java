@@ -3,6 +3,7 @@ package com.ravecraft.mod.network.payload;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.cable.MixerTables;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.PeerKind;
@@ -11,6 +12,7 @@ import com.ravecraft.mod.core.sockets.SocketLine;
 import com.ravecraft.mod.core.sockets.SocketReport;
 import com.ravecraft.mod.core.sockets.SocketWarning;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -18,12 +20,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * S→C: what the sockets of the block at {@code pos} carry, for the player's sockets popup.
+ * S→C: what the sockets of the device at {@code pos} carry, for the player's sockets popup.
  *
- * @param pos the amplifier or media player
- * @param report its sockets
+ * @param pos the amplifier, the media player or a block of the mixer table
+ * @param blocks the sockets of each block, a table's from the left seen from the front
  */
-public record SocketsPayload(BlockPos pos, SocketReport report) implements CustomPacketPayload {
+public record SocketsPayload(BlockPos pos, List<SocketReport> blocks) implements CustomPacketPayload {
 	private static final StreamCodec<ByteBuf, PeerKind> KIND = ByteBufCodecs.idMapper(i -> PeerKind.values()[i], PeerKind::ordinal);
 	private static final StreamCodec<ByteBuf, Channel> CHANNEL = ByteBufCodecs.idMapper(i -> Channel.values()[i], Channel::ordinal);
 	private static final StreamCodec<ByteBuf, Setting> SETTING = ByteBufCodecs.idMapper(i -> Setting.values()[i], Setting::ordinal);
@@ -61,7 +63,7 @@ public record SocketsPayload(BlockPos pos, SocketReport report) implements Custo
 	public static final Type<SocketsPayload> TYPE = new Type<>(RaveCraft.id("sockets"));
 	public static final StreamCodec<ByteBuf, SocketsPayload> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, SocketsPayload::pos,
-			REPORT, SocketsPayload::report,
+			REPORT.apply(ByteBufCodecs.list(MixerTables.MAX_BLOCKS)), SocketsPayload::blocks,
 			SocketsPayload::new);
 
 	@Override

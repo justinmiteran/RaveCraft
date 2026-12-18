@@ -26,8 +26,8 @@ VANILLA_COPPER = [(144, 73, 49), (154, 80, 56), (167, 90, 64), (178, 98, 71), (1
                   (214, 123, 91), (227, 130, 108)]
 # The network tester's palette: a dot above each rear socket tells left (orange) from right (blue); seen from
 # behind, the left output is on the right.
-BLUE, BLUE_D = (90, 169, 240), (52, 104, 158)
-ORANGE, ORANGE_D = (240, 160, 48), (166, 102, 28)
+BLUE = (90, 169, 240)
+ORANGE = (240, 160, 48)
 PIN_HOLE = (24, 22, 24)
 CABLE_COPPER = [(110, 56, 36), (150, 84, 56), (184, 112, 78), (212, 146, 108), (232, 178, 142)]
 LED_LIT, LED_DARK = (90, 230, 120), (38, 62, 46)
@@ -179,6 +179,17 @@ def socket(i, x0, y0):
     for dx in range(3):
         for dy in range(3):
             put(i, x0 + dx, y0 + dy, STEEL[3] if (dx + dy) % 2 == 0 and (dx, dy) != (1, 1) else HOLE)
+
+
+def jack(i, x0, y0, side=None, out=None):
+    """The socket of a player, an amp or a mixer, bare on the case: the dot above is its side (orange left or A, blue
+    right or B, none for a mono one); the line below makes it an output, in the colour of what leaves there."""
+    socket(i, x0, y0)
+    if side:
+        put(i, x0 + 1, y0 - 1, side)
+    if out:
+        for dx in range(3):
+            put(i, x0 + dx, y0 + 3, out)
 
 
 def back(i, led):
@@ -343,11 +354,8 @@ def knob(m, x, y, z, n=2, depth=.8):
 
 def outputs(i, stereo=True):
     """The back of the player: its left and right outputs, colour-marked only in stereo."""
-    for x0, (c, d) in ((i.width // 2 - 5, (BLUE, BLUE_D)), (i.width // 2 + 2, (ORANGE, ORANGE_D))):
-        socket(i, x0, i.height // 2 - 1)
-        if stereo:
-            put(i, x0 + 1, 0, c)
-            put(i, x0 + 2, 0, d)
+    for x0, side in ((i.width // 2 - 5, BLUE), (i.width // 2 + 2, ORANGE)):
+        jack(i, x0, i.height // 2 - 1, side if stereo else None, COPPER)
     return i
 
 

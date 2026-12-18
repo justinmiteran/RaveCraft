@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.screen;
 
 import static com.ravecraft.mod.client.screen.MixerLayout.STRIP_W;
 
+import com.ravecraft.mod.client.audio.render.PflSelection;
 import com.ravecraft.mod.client.screen.widget.AmpFader;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
 import com.ravecraft.mod.client.screen.widget.MixerKnob;
@@ -22,13 +23,14 @@ import net.minecraft.network.chat.Component;
 
 /**
  * A voie strip of the mixer screen, top to bottom: its number and signal LED, gain, 80 Hz low cut, treble, mid and
- * bass, the Aux sends in a grid two wide, the place kept for the reverb send, balance, mute (with the place kept for
- * PFL), then the fader and its meter.
+ * bass, the Aux sends in a grid two wide, the reverb send, balance, mute and PFL, then the fader and its meter.
  */
 final class VoieStrip {
 	static final int COPPER = SpeakerSprites.COPPER;
 	static final int BLUE = 0xFF508CE6;
 	static final int GREEN = 0xFF50BE50;
+	static final int VIOLET = 0xFFA064DC;
+	private static final int AMBER = 0xFFE6B43C;
 	private static final int STEEL = 0xFFAFAFB6;
 	private static final int RED = 0xFFC83C30;
 	private static final int RULE = 0xFF46464C;
@@ -54,6 +56,8 @@ final class VoieStrip {
 			new MixerKnob.Role(STEEL, SliderScale.steps(-VoieSettings.MAX_BALANCE, VoieSettings.MAX_BALANCE)),
 			MixerText::balance, VoieSettings::withBalance);
 	private static final MixerKnob.Role SEND = new MixerKnob.Role(GREEN, DbStep.SCALE);
+	private static final Control REV = new Control("rev", new MixerKnob.Role(VIOLET, DbStep.SCALE), MixerText::db,
+			VoieSettings::withRev);
 
 	private VoieStrip() {
 	}
@@ -67,13 +71,14 @@ final class VoieStrip {
 	 * Adds the controls of a voie's strip.
 	 *
 	 * @param sink adds a widget to the screen
-	 * @param table the table
-	 * @param layout the screen's layout
+	 * @param view the table, its layout and the voies listened to
 	 * @param voie the voie, across the table
 	 * @param x the strip's left edge
 	 * @param y the strip's top
 	 */
-	static void add(Consumer<AbstractWidget> sink, MixerTable table, MixerLayout layout, int voie, int x, int y) {
+	static void add(Consumer<AbstractWidget> sink, MixerScreen.View view, int voie, int x, int y) {
+		MixerTable table = view.table();
+		MixerLayout layout = view.layout();
 		VoieSettings now = table.voie(voie);
 		int n = voie + 1;
 		sink.accept(knob(table, voie, GAIN, now.gainDb(), x + KNOB_X, y + MixerLayout.GAIN));
@@ -89,14 +94,26 @@ final class VoieStrip {
 			sink.accept(send(table, voie, aux, x + SEND_X + aux % 2 * SEND_PITCH,
 					y + layout.aux() + aux / 2 * MixerLayout.KNOB_PITCH));
 		}
+		sink.accept(knob(table, voie, REV, now.revDb(), x + KNOB_X, y + layout.fx()));
 		sink.accept(knob(table, voie, BALANCE, now.balance(), x + KNOB_X, y + layout.balance()));
-		MixerToggle.Look mute = new MixerToggle.Look(Component.literal("M"), Component.literal("M"), RED,
-				on -> MixerText.tip("mute", new Object[] {MixerText.onOff(on)}, n));
-		sink.accept(new MixerToggle(x + 2, y + layout.mute(), MUTE_W, mute, now.mute(),
-				on -> table.setVoie(voie, table.voie(voie).withMute(on))));
+		buttons(sink, table, voie, x, y + layout.mute(), view.pfl());
 		sink.accept(new AmpFader(x + FADER_X, y + layout.fader(), layout.faderH(), now.faderDb(),
 				db -> MixerText.lines("fader", new Object[] {n, MixerText.db(db)}, n),
 				db -> table.setVoie(voie, table.voie(voie).withFader(db))).scaled(DbStep.SCALE).tipped());
+	}
+
+	/** Mute, then PFL beside it; PFL stays on this client and is never sent. */
+	private static void buttons(Consumer<AbstractWidget> sink, MixerTable table, int voie, int x, int y,
+			PflSelection pfl) {
+		int n = voie + 1;
+		MixerToggle.Look mute = new MixerToggle.Look(Component.literal("M"), Component.literal("M"), RED,
+				on -> MixerText.tip("mute", new Object[] {MixerText.onOff(on)}, n));
+		sink.accept(new MixerToggle(x + 2, y, MUTE_W, mute, table.voie(voie).mute(),
+				on -> table.setVoie(voie, table.voie(voie).withMute(on))));
+		MixerToggle.Look listen = new MixerToggle.Look(Component.literal("P"), Component.literal("P"), AMBER,
+				on -> MixerText.tip("pfl", new Object[] {MixerText.onOff(on)}, n));
+		sink.accept(new MixerToggle(x + 4 + MUTE_W, y, MUTE_W, listen, pfl.has(table.pflVoie(voie)),
+				on -> pfl.toggle(table.pflVoie(voie))));
 	}
 
 	private static MixerKnob knob(MixerTable table, int voie, Control control, int value, int x, int y) {
@@ -144,6 +161,7 @@ final class VoieStrip {
 				: SpeakerSprites.LED_OFF, x + STRIP_W - LED - 2, y + 3, LED, LED);
 		centred(graphics, font, "EQ", x, y + MixerLayout.EQ_HEAD, BLUE);
 		centred(graphics, font, "Aux", x, y + layout.auxHead(), GREEN);
+		centred(graphics, font, "Rev", x, y + layout.fxHead(), VIOLET);
 		graphics.text(font, MixerText.text("l"), x + 3, y + layout.balance() + 3, COPPER, false);
 		graphics.text(font, MixerText.text("r"), x + STRIP_W - 8, y + layout.balance() + 3, BLUE, false);
 		int segments = layout.faderH() / 3;

@@ -1,12 +1,14 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.network.AudioRelay;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
+import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
@@ -40,6 +42,9 @@ public class StreamOutputsGameTest {
 	private static final double TWO_SHELVES_RADIUS = 79.0;
 	private static final double TOLERANCE = 0.5;
 	private static final int QUIET = 1;
+	/** Facing north, the block of lower x is the Master. */
+	private static final BlockPos MIXER_MASTER = new BlockPos(3, 2, 4);
+	private static final BlockPos MIXER = new BlockPos(4, 2, 4);
 
 	static UUID poweredPlayer(GameTestHelper h) {
 		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER);
@@ -173,6 +178,27 @@ public class StreamOutputsGameTest {
 			double radius = AudioRelay.relayRadius(handle, SpeakerKind.BOOKSHELF, 2);
 			h.assertTrue(Math.abs(radius - TWO_SHELVES_RADIUS) <= TOLERANCE, "radius of two shelves: " + radius);
 			h.assertTrue(radius > AudioRelay.relayRadius(handle, SpeakerKind.BOOKSHELF), "a group is heard farther");
+			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void aPathTellsTheBlocksOfItsTable(GameTestHelper h) {
+		UUID id = poweredPlayer(h);
+		for (BlockPos pos : List.of(MIXER, MIXER_MASTER)) {
+			LinkedSpeakerGameTest.place(h, MixerBlocks.DIGITAL, pos);
+		}
+		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP);
+		CableNetworkGameTest.link(h, PLAYER, 0, MIXER, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, MIXER_MASTER, MixerModel.DIGITAL.masterLeft(), TOP, 0, Segment.NO_COLOR);
+		ServerPlayer owner = Clicks.player(h);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		h.runAfterDelay(2, () -> {
+			List<BlockPos> table = StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session(h, id))
+					.orElseThrow().outputs().getFirst().paths().getFirst().hops().getFirst().table().stream()
+					.map(pos -> new BlockPos(pos.x(), pos.y(), pos.z())).toList();
+			h.assertValueEqual(table, List.of(h.absolutePos(MIXER), h.absolutePos(MIXER_MASTER)),
+					"the table, its Master last");
 			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
 		});
 	}

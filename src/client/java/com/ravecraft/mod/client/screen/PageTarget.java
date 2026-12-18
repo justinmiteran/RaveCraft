@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.screen;
 
+import com.ravecraft.mod.core.mixer.EffectSettings;
 import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
@@ -31,6 +32,11 @@ record PageTarget<T>(Supplier<T> get, Consumer<T> set, Object name) {
 		int aux = strip.index();
 		return new PageTarget<>(() -> table.aux(aux).processing(),
 				value -> table.setAux(aux, table.aux(aux).withProcessing(value)), MixerText.strip(strip));
+	}
+
+	/** An effect of the table, which the hints call by its number. */
+	static PageTarget<EffectSettings> effect(MixerTable table, int effect) {
+		return new PageTarget<>(() -> table.effect(effect), value -> table.setEffect(effect, value), effect + 1);
 	}
 
 	/** The settings as they are now. */

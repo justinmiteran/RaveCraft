@@ -73,20 +73,24 @@ public final class HopGain {
 	}
 
 	/**
-	 * How much of a hop's signal, before its fader, comes back from the table's reverb: sent after the fader and the
-	 * mute, the balance aside, and returned into the Master. Only the hops to the Master feed it.
+	 * How much of a hop's signal, before its fader, comes back from an effect of the table: sent after the fader and
+	 * the mute, the balance aside, and returned into the output the hop leaves by. An Aux is mono: it gets half of each
+	 * side of a stereo voie.
 	 *
-	 * @param voie the settings of the voie it enters
+	 * @param with the settings the hop reads
 	 * @param hop the hop
-	 * @param master the Master settings of its table
+	 * @param effect the effect in the table, from 0
+	 * @param returnDb how much of the effect the output plays
 	 * @return the amplitude, 0 when silent
 	 */
-	public static double reverb(VoieSettings voie, Hop hop, MasterSettings master) {
-		if (hop.out() == HopOut.AUX) {
+	static double effect(HopSettings with, Hop hop, int effect, int returnDb) {
+		if (effect >= with.effectDb().size()) {
 			return 0;
 		}
-		return fader(voie) * DbStep.amplitude(voie.revDb()) * DbStep.amplitude(master.returnDb())
-				* DbStep.amplitude(master.levelDb());
+		boolean aux = hop.out() == HopOut.AUX;
+		double side = aux && !hop.monoCopy() ? HALF : 1;
+		return side * fader(with.voie()) * DbStep.amplitude(with.effectDb().get(effect)) * DbStep.amplitude(returnDb)
+				* DbStep.amplitude(aux ? with.aux().levelDb() : with.master().levelDb());
 	}
 
 	private static double master(VoieSettings voie, int side, MasterSettings master) {

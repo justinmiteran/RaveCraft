@@ -7,9 +7,9 @@ package com.ravecraft.mod.core.cable;
  */
 public enum MixerModel {
 	/** The analog block: two stereo voies and one Aux. */
-	ANALOG(2, 1, 0, 9),
-	/** The digital block: two stereo voies, one Aux and one stereo Matrix. */
-	DIGITAL(2, 1, 1, 12);
+	ANALOG(2, 1, 0, 0, 9),
+	/** The digital block: two stereo voies, one Aux, one stereo Matrix and two effects. */
+	DIGITAL(2, 1, 1, 2, 12);
 
 	/** The sockets of a stereo pair. */
 	private static final int PAIR = 2;
@@ -17,12 +17,14 @@ public enum MixerModel {
 	private final int voies;
 	private final int auxes;
 	private final int matrices;
+	private final int effects;
 	private final int height;
 
-	MixerModel(int voies, int auxes, int matrices, int height) {
+	MixerModel(int voies, int auxes, int matrices, int effects, int height) {
 		this.voies = voies;
 		this.auxes = auxes;
 		this.matrices = matrices;
+		this.effects = effects;
 		this.height = height;
 	}
 
@@ -61,6 +63,15 @@ public enum MixerModel {
 	 */
 	public int matrices() {
 		return matrices;
+	}
+
+	/**
+	 * How many effects a block runs.
+	 *
+	 * @return the count
+	 */
+	public int effects() {
+		return effects;
 	}
 
 	/**

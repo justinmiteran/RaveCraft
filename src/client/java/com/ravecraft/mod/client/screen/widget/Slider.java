@@ -89,16 +89,15 @@ public abstract class Slider extends AbstractWidget {
 	}
 
 	/**
-	 * Shows a value set elsewhere, without reporting it.
+	 * Shows a value set elsewhere, without reporting it. It refreshes even on the same value: a tapped delay time
+	 * changes the tooltip while it stays nearest to the same step.
 	 *
 	 * @param next the value
 	 */
 	public final void show(int next) {
 		sent = next;
-		if (next != value) {
-			value = next;
-			refresh();
-		}
+		value = next;
+		refresh();
 	}
 
 	/**

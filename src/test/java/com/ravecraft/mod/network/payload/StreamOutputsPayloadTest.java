@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 
 import com.ravecraft.mod.core.cable.DevicePos;
@@ -92,5 +93,26 @@ class StreamOutputsPayloadTest {
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(new StreamOutputsNotice.Output(
 				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0, List.of(path))));
 		assertEquals(payload, roundTrip(payload));
+	}
+
+	/** Minecraft refuses a larger packet to a client. */
+	private static final int MAX_BYTES = 1 << 20;
+
+	@Test
+	void theFullestPayloadFits() {
+		List<DevicePos> table = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			table.add(new DevicePos(i, 2, 3));
+		}
+		Hop hop = new Hop(table.getFirst(), 1, 0, true, HopOut.MATRIX_R, table.get(3), 0, -1, table);
+		RoutedPath path = new RoutedPath(OutputChannel.LEFT, java.util.Collections.nCopies(4, hop));
+		List<StreamOutputsNotice.Output> outputs = new ArrayList<>();
+		for (int i = 0; i < StreamOutputsPayload.MAX_OUTPUTS; i++) {
+			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_TOP,
+					OutputChannel.BOTH, 0.0, 0, java.util.Collections.nCopies(16, path)));
+		}
+		ByteBuf buf = Unpooled.buffer();
+		StreamOutputsPayload.CODEC.encode(buf, new StreamOutputsPayload(SPEAKER, OVERWORLD, outputs));
+		assertTrue(buf.readableBytes() < MAX_BYTES, buf.readableBytes() + " bytes");
 	}
 }

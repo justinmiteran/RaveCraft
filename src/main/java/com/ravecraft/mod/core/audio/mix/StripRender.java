@@ -4,7 +4,8 @@ import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.PeakHold;
-import com.ravecraft.mod.core.mixer.ReverbType;
+import java.util.ArrayList;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,7 +17,9 @@ final class StripRender {
 	private final SignalRender from;
 	private final HopChain chain;
 	private final GainRamp dry = new GainRamp();
-	private final GainRamp sent = new GainRamp();
+	/** The effects it sends to, and its send to each: a send belongs to its effect, whose number may change. */
+	private List<EffectRender> fed = List.of();
+	private List<GainRamp> sent = List.of();
 	private final PeakHold tap;
 	private final float[] samples;
 	/** The settings last read, kept while its block is unloaded. */
@@ -62,10 +65,10 @@ final class StripRender {
 	 * @param block the number of the block
 	 * @param input the streams and settings of this block
 	 * @param bus where its signal is added, after the fader
-	 * @param reverb where its reverb send is added; untouched by a crossing to an Aux
+	 * @param effects the effects of that bus, which it sends to
 	 * @return whether it plays on after this block
 	 */
-	boolean render(long block, TableMix.Input input, float[] bus, float[] reverb) {
+	boolean render(long block, TableMix.Input input, float[] bus, EffectRack effects) {
 		HopSettings read = input.settings(hop);
 		settings = read == null ? settings : read;
 		int count = samples.length;
@@ -79,20 +82,48 @@ final class StripRender {
 		tap.raise((float) (Peaks.of(samples) * HopGain.fader(settings.voie()) * input.unit()));
 		double gain = HopGain.of(settings.voie(), hop, settings.aux(), settings.master());
 		dry.addTo(samples, bus, count, leaving ? 0 : gain);
-		if (hop.out() != HopOut.AUX) {
-			double send = HopGain.reverb(settings.voie(), hop, settings.master());
-			sent.addTo(samples, reverb, count, leaving ? 0 : send);
-		}
+		send(effects);
 		return !leaving;
+	}
+
+	/** Sends the block to every effect that gets some of it. */
+	// shortcut: the effects and the sends of a table that changes are read from two maps, so a send may feed its
+	// neighbour for one block, without a click; publish both together if it is ever heard
+	private void send(EffectRack effects) {
+		if (fed != effects.playing()) {
+			follow(effects.playing());
+		}
+		for (int i = 0; i < fed.size(); i++) {
+			EffectRender effect = fed.get(i);
+			double gain = leaving ? 0 : HopGain.effect(settings, hop, i, effect.plays().returnDb());
+			send(effect, sent.get(i), gain);
+		}
+	}
+
+	private void send(EffectRender effect, GainRamp ramp, double gain) {
+		if (gain > 0 || ramp.value() > 0) {
+			ramp.addTo(samples, effect.send(), samples.length, gain);
+		}
+	}
+
+	/** Takes other effects: the send to one already there moves with it, the others fade out over this block. */
+	private void follow(List<EffectRender> next) {
+		List<GainRamp> ramps = new ArrayList<>();
+		for (EffectRender effect : next) {
+			int at = fed.indexOf(effect);
+			ramps.add(at < 0 ? new GainRamp() : sent.get(at));
+		}
+		for (int i = 0; i < fed.size(); i++) {
+			if (!next.contains(fed.get(i))) {
+				send(fed.get(i), sent.get(i), 0);
+			}
+		}
+		fed = next;
+		sent = ramps;
 	}
 
 	/** The treatments of the output it leaves by, as last read. */
 	OutputProcessing processing() {
 		return hop.out() == HopOut.AUX ? settings.aux().processing() : settings.master().processing();
-	}
-
-	/** The reverb its table is set to, as last read. */
-	ReverbType reverb() {
-		return settings.master().reverb();
 	}
 }

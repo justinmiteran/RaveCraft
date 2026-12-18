@@ -1,6 +1,5 @@
 package com.ravecraft.mod.core.mixer;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,12 +48,7 @@ public record MatrixSettings(int levelDb, int masterDb, List<Integer> auxDb) {
 	 * @return the new settings
 	 */
 	public MatrixSettings withAux(int aux, int value) {
-		if (aux < 0 || aux >= auxDb.size()) {
-			return this;
-		}
-		List<Integer> next = new ArrayList<>(auxDb);
-		next.set(aux, value);
-		return withAuxes(next);
+		return withAuxes(VoieSettings.withLevel(auxDb, aux, value));
 	}
 
 	/**

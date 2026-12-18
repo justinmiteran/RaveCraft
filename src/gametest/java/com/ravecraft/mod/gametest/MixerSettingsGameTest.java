@@ -5,6 +5,7 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.EqBand;
@@ -221,6 +222,22 @@ public class MixerSettingsGameTest {
 		List<Integer> sends = entity(h, RIGHT).settings().voies().get(0).sends();
 		h.assertValueEqual(sends.get(2), -6, "the send follows the right block's Aux");
 		h.assertValueEqual(sends.get(1), DbStep.OFF, "the middle block's Aux gets nothing");
+		h.succeed();
+	}
+
+	@GameTest
+	public void effectSendsFollowTheirBlock(GameTestHelper h) {
+		digital(h, MIDDLE);
+		digital(h, RIGHT);
+		entity(h, RIGHT).apply(MixerSettings.defaults(MixerModel.DIGITAL)
+				.withVoie(0, VoieSettings.DEFAULT.withEffect(2, -6))
+				.withAux(0, AuxSettings.DEFAULT.withEffect(3, -9)));
+		digital(h, LEFT);
+		MixerSettings moved = entity(h, RIGHT).settings();
+		h.assertValueEqual(moved.voies().getFirst().effectDb(),
+				VoieSettings.DEFAULT.withEffect(4, -6).effectDb(), "the send follows the right block's first effect");
+		h.assertValueEqual(moved.auxes().getFirst().effectDb(),
+				AuxSettings.DEFAULT.withEffect(5, -9).effectDb(), "the return follows its second effect");
 		h.succeed();
 	}
 

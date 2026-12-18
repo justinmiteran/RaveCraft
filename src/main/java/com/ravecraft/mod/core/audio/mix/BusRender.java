@@ -7,16 +7,15 @@ import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.PeakHold;
-import com.ravecraft.mod.core.mixer.ReverbType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An output of a table as it plays: the sum of its crossings, with the table's reverb of what they send when it is a
- * Master side, then its equalizer and its limiter; a Matrix sums
- * other outputs of its table instead. Each block is rendered once, however many signals read it.
+ * An output of a table as it plays: the sum of its crossings, with the table's effects of what they send, then its
+ * equalizer and its limiter; a Matrix sums other outputs of its table instead. Each block is rendered once, however
+ * many signals read it.
  */
 final class BusRender implements SignalRender {
 	private final List<StripRender> strips = new ArrayList<>();
@@ -24,14 +23,11 @@ final class BusRender implements SignalRender {
 	private final double sampleRate;
 	private final TableMix.Taps taps;
 	private final PeakHold tap;
-	private final @Nullable MixerReverb reverb;
+	private final EffectRack effects;
 	private final EqBands equalizer;
 	private final float[] sum;
-	private final float[] send;
-	private final float[] wet;
 	/** What it sums, as last wired. */
 	private Bus signal;
-	private ReverbType type = ReverbType.ROOM;
 	private MatrixSettings matrix = MatrixSettings.DEFAULT;
 	private OutputProcessing processing = OutputProcessing.DEFAULT;
 	private @Nullable LimiterRender limiter;
@@ -51,12 +47,9 @@ final class BusRender implements SignalRender {
 		this.sampleRate = sampleRate;
 		this.taps = taps;
 		this.tap = taps.out(signal.key());
-		HopOut out = signal.key().out();
-		this.reverb = out == HopOut.AUX || out.isMatrix() ? null : new MixerReverb(sampleRate, out == HopOut.MASTER_R);
+		this.effects = new EffectRack(sampleRate, blockSamples, signal.key().out() == HopOut.MASTER_R);
 		this.equalizer = new EqBands(sampleRate);
 		this.sum = new float[blockSamples];
-		this.send = new float[blockSamples];
-		this.wet = new float[blockSamples];
 	}
 
 	/** What it sums, as last wired. */
@@ -152,15 +145,14 @@ final class BusRender implements SignalRender {
 		}
 	}
 
-	/** Sums every strip into {@link #sum}, the reverb of their sends on top, then equalizes it. */
+	/** Sums every strip into {@link #sum}, the effects of their sends on top, then equalizes it. */
 	private void render(long block, TableMix.Input input) {
 		Arrays.fill(sum, 0f);
-		Arrays.fill(send, 0f);
+		effects.begin(input.effects(signal.key()));
 		// Indexed, from the end: no allocation, and a crossing that faded out is removed on the way.
 		for (int i = strips.size() - 1; i >= 0; i--) {
 			StripRender strip = strips.get(i);
-			if (strip.render(block, input, sum, send)) {
-				type = strip.reverb();
+			if (strip.render(block, input, sum, effects)) {
 				processing = strip.processing();
 			} else {
 				strips.remove(i);
@@ -169,9 +161,7 @@ final class BusRender implements SignalRender {
 		if (!sources.isEmpty()) {
 			addSources(block, input);
 		}
-		if (reverb != null) {
-			addReverb(reverb);
-		}
+		effects.addTo(sum);
 		equalizer.apply(sum, sum.length, processing.bands());
 	}
 
@@ -182,15 +172,6 @@ final class BusRender implements SignalRender {
 			if (!sources.get(i).render(block, input, matrix, sum)) {
 				sources.remove(i);
 			}
-		}
-	}
-
-	/** Adds the reverb of the sends. It always runs, so that its tail fades out naturally when they close. */
-	// shortcut: runs even when nothing was ever sent to it; skip it once silent if the CPU cost shows
-	private void addReverb(MixerReverb on) {
-		on.process(send, wet, sum.length, type);
-		for (int i = 0; i < sum.length; i++) {
-			sum[i] += wet[i];
 		}
 	}
 

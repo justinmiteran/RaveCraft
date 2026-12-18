@@ -149,11 +149,30 @@ Réglages des sorties de la console numérique :
 | Limiteur du Master et d'un Aux | Seuil de −60 à 0 dB, relâchement de 20 à 1000 ms | Coupé, −3 dB, 150 ms |
 | Matrice | Fader, niveau du Master, un niveau par Aux de la table : −∞ à +10 dB | 0 dB, Master à 0 dB, Aux coupés |
 
-- Ordre sur le Master et un Aux : somme et fader → retour de la réverbération (Master seulement) → égaliseur → limiteur → vumètre.
+- Ordre sur le Master et un Aux : somme et fader → retours des effets (réverbération d'une table analogique : Master seulement) → égaliseur → limiteur → vumètre.
 - Un limiteur par sortie : les deux côtés du Master reçoivent la même réduction, pour que l'image stéréo ne bouge pas. Son seuil compte au volume que le joueur entend, comme celui du compresseur.
 - Une Matrice prend ses sources **après** leur fader, leur égaliseur et leur limiteur. Son côté gauche prend la gauche du Master, son côté droit la droite, et chaque Aux, mono, va des deux côtés. Elle n'a ni égaliseur ni limiteur.
 
 Le retour d'un effet entre dans le Master (et dans les Aux selon leur réglage), comme une voie stéréo sans prise. Sur la table analogique, le retour de la réverbération n'entre que dans le Master.
+
+Réglages des effets de la console numérique :
+
+| Réglage | Plage | Au départ |
+|---|---|---|
+| Effet | Réverbération ou délai | Le premier d'un bloc est une réverbération, le second un délai |
+| Réverbération | Salle, hall, plaque | Salle |
+| Temps du délai | 20 à 2000 ms | 375 ms |
+| Répétitions du délai | 0 à 90 % | 40 % |
+| Retour dans le Master | −∞ à +10 dB | 0 dB |
+| Retour dans chaque Aux | −∞ à +10 dB | Coupé |
+| Départ d'une voie vers chaque effet | −∞ à +10 dB | Coupé |
+
+- Les effets sont numérotés bloc par bloc, de gauche à droite : 16 au plus pour 8 blocs. Départs et retours suivent le bloc de leur effet quand la table change.
+- Un départ part après la coupure et le fader de la voie, sans la balance. Un Aux est mono : il reçoit la moitié de chaque côté d'une voie stéréo, comme pour ses départs directs.
+- Une Matrice reçoit les effets par le Master et les Aux qu'elle mélange.
+- Couper un départ ou un retour laisse la traîne s'éteindre. Changer le temps d'un délai, ou le genre d'un effet, se fait en fondu.
+- Délai : le premier écho arrive un temps plus tard, à plein niveau ; chacun des suivants garde du précédent le pourcentage de répétitions.
+- Tempo tapé : le temps est la moyenne des 4 derniers écarts. Plus de 2 s sans appuyer, et le compte recommence ; un seul appui ne change rien.
 
 ### 4.3 La pré-écoute (PFL)
 
@@ -244,4 +263,6 @@ Bloc numérique choisi : faders à plat devant, écran relevé à 45° derrière
 
 L'écran du bloc montre de **vraies valeurs** : le niveau de chaque voie et des deux côtés du Master, tel que le joueur l'entend, et la courbe du vrai égaliseur de chaque voie (grave, médium, aigu : le point le plus fort de chaque zone). Sans signal, les vumètres restent éteints. L'icône d'inventaire est à plat.
 
-Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA. La fenêtre ne montre que ce qui marche : Voies, Bus (les Aux) et Effets (la réverbération) depuis `feat/digital-channel`, les pages des sorties et les Matrices (dans la couche Bus, après les Aux) depuis `feat/digital-outputs` ; les DCA et les scènes arrivent avec `feat/digital-scenes`.
+Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur, et Retours pour un Aux ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA. La fenêtre ne montre que ce qui marche : Voies, Bus (les Aux) et Effets depuis `feat/digital-channel`, les pages des sorties et les Matrices (dans la couche Bus, après les Aux) depuis `feat/digital-outputs`, les 2 effets par bloc depuis `feat/digital-effects` ; les DCA et les scènes arrivent avec `feat/digital-scenes`.
+
+Pages des effets : « Effets » montre deux effets côte à côte (Réverb ou Délai, puis les réglages de celui qui est choisi, et « Tap » pour un délai), avec « < 1 / 3 > » quand la table a plusieurs blocs. La page « Envois » d'une voie met les Aux sur une ligne et les effets dessous, sur deux lignes au-delà de 8. La page « Retours » d'un Aux règle ce qu'il joue de chaque effet.

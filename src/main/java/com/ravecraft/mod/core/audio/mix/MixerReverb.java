@@ -1,11 +1,12 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.mixer.ReverbType;
+import java.util.Arrays;
 
 /**
- * The built-in reverb of an analog table, one side of it: a Freeverb (eight damped feedback combs in parallel, then
+ * The reverb of a table, one side of it: a Freeverb (eight damped feedback combs in parallel, then
  * four allpasses in series) behind a short pre-delay. Mono in, the wet signal out. Its buffers are made once, so
- * switching the reverb's type never allocates. Not thread-safe: one per side of a path.
+ * switching the reverb's type never allocates. Not thread-safe: one per output.
  */
 public final class MixerReverb {
 	/** Below this a sample is silence, far under 16-bit resolution (3e-5). */
@@ -71,6 +72,18 @@ public final class MixerReverb {
 				wet = allpass.next(wet);
 			}
 			out[i] = wet * WET;
+		}
+	}
+
+	/** Forgets its tail. */
+	void clear() {
+		Arrays.fill(preDelay, 0f);
+		for (Comb comb : combs) {
+			Arrays.fill(comb.buffer, 0f);
+			comb.store = 0;
+		}
+		for (Allpass allpass : allpasses) {
+			Arrays.fill(allpass.buffer, 0f);
 		}
 	}
 

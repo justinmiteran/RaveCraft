@@ -16,6 +16,7 @@ enum StripPage {
 	EQ((table, meters, strip) -> EqPage.of(table, strip), TableStrip.Kind.VOIE, TableStrip.Kind.AUX,
 			TableStrip.Kind.MASTER),
 	LIMITER(LimiterPage::new, TableStrip.Kind.AUX, TableStrip.Kind.MASTER),
+	RETURNS((table, meters, strip) -> new ReturnsPage(table, strip), TableStrip.Kind.AUX),
 	SENDS((table, meters, strip) -> new SendsPage(table, strip.index()), TableStrip.Kind.VOIE),
 	SOURCES((table, meters, strip) -> new SourcesPage(table, strip), TableStrip.Kind.MATRIX);
 

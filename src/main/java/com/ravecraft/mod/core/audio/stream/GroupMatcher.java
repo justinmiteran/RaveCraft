@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.audio.stream;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.audio.stream.OutputMatcher.Placed;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -87,13 +88,19 @@ public final class GroupMatcher {
 	/** Gives each group equal to an unused group before the number of that one. */
 	private static void keepEqual(List<Numbered> unused, List<Group> now, int[] outputs) {
 		for (int i = 0; i < outputs.length; i++) {
-			Group wanted = now.get(i);
-			Numbered same = unused.stream().filter(u -> u.group().equals(wanted)).findFirst().orElse(null);
+			List<SpeakerPlace> wanted = bare(now.get(i));
+			Numbered same = unused.stream().filter(u -> bare(u.group()).equals(wanted)).findFirst().orElse(null);
 			if (same != null) {
 				outputs[i] = same.output();
 				unused.remove(same);
 			}
 		}
+	}
+
+	/** The speakers of a group, whatever blocks the tables they hear have. */
+	private static List<SpeakerPlace> bare(Group group) {
+		return group.members().stream().map(place -> new SpeakerPlace(place.pos(), place.kind(), place.channel(),
+				place.gainDb(), place.drive(), place.paths().stream().map(RoutedPath::bare).toList())).toList();
 	}
 
 	/** Matches the groups of one still without a number to the unused groups of one before, like speakers. */

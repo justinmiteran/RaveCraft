@@ -3,8 +3,8 @@ package com.ravecraft.mod.core.audio.stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ravecraft.mod.core.audio.stream.OutputMatcher.Placed;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;

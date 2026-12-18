@@ -12,9 +12,9 @@ import static com.ravecraft.mod.gametest.SharedQueueGameTest.session;
 import static com.ravecraft.mod.gametest.SharedQueueGameTest.sessionId;
 
 import com.ravecraft.mod.core.queue.QueueEntry;
-import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.network.SpeakerNetwork;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.StreamSessions;

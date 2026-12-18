@@ -2,14 +2,14 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
+import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
-import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.network.payload.StreamOutputsPayload;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import java.util.ArrayList;

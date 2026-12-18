@@ -3,13 +3,13 @@ package com.ravecraft.mod.core.mixer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
-
 import org.junit.jupiter.api.Test;
 
-import com.ravecraft.mod.core.cable.MixerModel;
+
 
 class MixerSettingsTest {
 	@Test

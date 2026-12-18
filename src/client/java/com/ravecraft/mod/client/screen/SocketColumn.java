@@ -2,8 +2,8 @@ package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.amp.ChannelLoad;
-import com.ravecraft.mod.core.cable.NetworkPalette;
-import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.network.NetworkPalette;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.RearPlan;

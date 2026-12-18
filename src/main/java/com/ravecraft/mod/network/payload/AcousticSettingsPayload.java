@@ -1,7 +1,6 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.DeviceProfiles;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
@@ -10,7 +9,8 @@ import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
-import com.ravecraft.mod.core.cable.CableLimits;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
+import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import io.netty.buffer.ByteBuf;
 import java.util.EnumMap;

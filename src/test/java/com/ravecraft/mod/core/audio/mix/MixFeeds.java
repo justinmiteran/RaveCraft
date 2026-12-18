@@ -1,10 +1,10 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Hop;
-import com.ravecraft.mod.core.cable.HopOut;
-import com.ravecraft.mod.core.cable.RoutedPath;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.Hop;
+import com.ravecraft.mod.core.cable.signal.HopOut;
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import java.util.List;
 import java.util.Random;

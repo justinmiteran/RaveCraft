@@ -1,14 +1,14 @@
 package com.ravecraft.mod.core.acoustics.debug.view;
 
 import com.ravecraft.mod.core.acoustics.Vec;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import com.ravecraft.mod.core.acoustics.occlusion.Occlusion;
 import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
 import com.ravecraft.mod.core.acoustics.occlusion.PathLoss;
 import com.ravecraft.mod.core.audio.stream.OutputKey;
+import java.util.ArrayList;
+import java.util.List;
+
+
 
 /**
  * What the sound view shows of one output, named by its label: the occlusion heard, the blocks the direct path loses in (source to

@@ -1,11 +1,11 @@
 package com.ravecraft.mod.core.acoustics.debug;
 
 import com.ravecraft.mod.core.acoustics.Decibels;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+
 
 /** The debug screen (F3) lines of the acoustic engine: speakers, listener, streams and cost. */
 public final class AcousticDebug {

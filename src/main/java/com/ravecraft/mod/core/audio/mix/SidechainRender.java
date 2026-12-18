@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.audio.mix;
 
-import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.mixer.VoieGauge;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;

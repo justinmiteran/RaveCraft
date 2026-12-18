@@ -1,8 +1,8 @@
 package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.Clip;
-import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.List;
 
 /**
@@ -12,7 +12,7 @@ import java.util.List;
  * @param otherEnd the device at its other end
  * @param from where it leaves this device
  * @param to where it reaches the other one
- * @param color its colour as 0xRRGGBB, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
+ * @param color its colour as 0xRRGGBB, or {@link com.ravecraft.mod.core.cable.clip.Segment#NO_COLOR}
  * @param draws whether this end is the one that draws it
  * @param clips the clips holding it, ordered from {@code from} to {@code to}
  * @param loose whether it is a loose cable: {@code otherEnd} is then the device itself, {@code to} the spot of its

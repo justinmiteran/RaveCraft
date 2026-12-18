@@ -1,11 +1,10 @@
 package com.ravecraft.mod.client.audio;
 
 import com.ravecraft.mod.client.audio.stream.NowPlayingToasts;
-import com.ravecraft.mod.world.audio.SpeakerCommands;
 import com.ravecraft.mod.client.audio.stream.ReceivedStreams;
 import com.ravecraft.mod.client.audio.stream.StreamEmitter;
-import com.ravecraft.mod.client.library.OffThread;
 import com.ravecraft.mod.client.library.Library;
+import com.ravecraft.mod.client.library.OffThread;
 import com.ravecraft.mod.client.library.TrackInfos;
 import com.ravecraft.mod.core.audio.tags.TrackInfo;
 import com.ravecraft.mod.core.library.AudioFiles;
@@ -16,6 +15,7 @@ import com.ravecraft.mod.network.payload.StreamClosePayload;
 import com.ravecraft.mod.network.payload.StreamOrderPayload;
 import com.ravecraft.mod.network.payload.StreamResultPayload;
 import com.ravecraft.mod.network.payload.StreamStartedPayload;
+import com.ravecraft.mod.world.audio.SpeakerCommands;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;

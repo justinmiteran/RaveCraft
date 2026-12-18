@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.Scenes;
 import com.ravecraft.mod.network.payload.MixerScenePayload;

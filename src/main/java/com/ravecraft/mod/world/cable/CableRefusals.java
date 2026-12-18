@@ -1,6 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.core.cable.ConnectResult;
+import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadState;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.PeerKind;

@@ -1,12 +1,9 @@
 package com.ravecraft.mod.network.payload;
 
-import com.ravecraft.mod.core.speaker.ChannelLayout;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import com.ravecraft.mod.world.audio.SpeakerState;
-import com.ravecraft.mod.world.audio.SpeakerCommands;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import com.ravecraft.mod.core.queue.RepeatMode;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
+import com.ravecraft.mod.world.audio.SpeakerCommands;
+import com.ravecraft.mod.world.audio.SpeakerState;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -17,6 +14,9 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.StreamCodec;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 
 class QueuePayloadsTest {
 	private static final UUID SPEAKER = UUID.fromString("8a3c1f52-0d7e-4b6a-9c21-5e4f7a6b3d10");

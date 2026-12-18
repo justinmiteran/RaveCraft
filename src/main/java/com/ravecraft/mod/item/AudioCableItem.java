@@ -1,6 +1,6 @@
 package com.ravecraft.mod.item;
 
-import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableClipGesture;
 import com.ravecraft.mod.world.cable.CableGesture;

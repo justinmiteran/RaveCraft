@@ -6,9 +6,9 @@ import static com.ravecraft.mod.gametest.SharedQueueGameTest.online;
 import static com.ravecraft.mod.gametest.SharedQueueGameTest.poweredSpeaker;
 import static com.ravecraft.mod.gametest.SharedQueueGameTest.sessionId;
 
+import com.ravecraft.mod.world.audio.NowPlaying;
 import com.ravecraft.mod.world.audio.NowPlayingNotice;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
-import com.ravecraft.mod.world.audio.NowPlaying;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;

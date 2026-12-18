@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.cable.MixerModel;
-import com.ravecraft.mod.core.cable.SocketSpots;
+import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.sockets.RearPlan.Group;
 import com.ravecraft.mod.core.sockets.RearPlan.Kind;
 import java.util.List;

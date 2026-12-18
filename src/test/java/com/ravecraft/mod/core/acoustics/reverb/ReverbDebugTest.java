@@ -3,8 +3,8 @@ package com.ravecraft.mod.core.acoustics.reverb;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
+
 
 class ReverbDebugTest {
 	private static final ReverbParams P = new ReverbParams(1.35, 0.9, 0.32, 0.3, 0.02, 0.02, 0.5, 0.47, 0.994);

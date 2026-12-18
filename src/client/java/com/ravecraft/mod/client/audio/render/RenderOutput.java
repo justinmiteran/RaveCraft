@@ -1,20 +1,20 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
-import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionRamp;
 import com.ravecraft.mod.core.acoustics.radiation.BandGains;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
+import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
 import com.ravecraft.mod.core.audio.mix.OutputTwins;
 import com.ravecraft.mod.core.audio.mix.Peaks;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.RoutedPath;
-import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
+import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.nio.ByteBuffer;

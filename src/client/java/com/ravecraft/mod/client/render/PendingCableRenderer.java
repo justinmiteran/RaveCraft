@@ -1,13 +1,13 @@
 package com.ravecraft.mod.client.render;
 
-import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.world.cable.PendingStart;
+import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.ClippedCurve;
-import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.core.cable.SocketSpots;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.SocketSpots;
+import com.ravecraft.mod.core.cable.shape.ClippedCurve;
 import com.ravecraft.mod.world.cable.CableGround;
+import com.ravecraft.mod.world.cable.PendingStart;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

@@ -1,11 +1,11 @@
 package com.ravecraft.mod.core.mixer;
 
+import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerTables;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import com.ravecraft.mod.core.cable.MixerModel;
-import com.ravecraft.mod.core.cable.MixerTables;
 
 /**
  * What a player sets on one stereo voie of a mixer.

@@ -2,7 +2,7 @@ package com.ravecraft.mod.world.cable;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.ravecraft.mod.core.cable.MixerTables;
+import com.ravecraft.mod.core.cable.device.MixerTables;
 import com.ravecraft.mod.core.mixer.Scene;
 import com.ravecraft.mod.core.mixer.Scenes;
 import io.netty.buffer.ByteBuf;

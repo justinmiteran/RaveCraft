@@ -1,19 +1,19 @@
 package com.ravecraft.mod.network.payload;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import com.ravecraft.mod.world.cable.PendingStart;
-
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.Clip;
-import com.ravecraft.mod.core.cable.ClipFace;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.cable.clip.ClipFace;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.world.cable.PendingStart;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
+
 
 class CablePendingPayloadTest {
 	private static void roundTrip(CablePendingPayload payload) {

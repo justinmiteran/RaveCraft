@@ -1,11 +1,11 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.network.ChainPlace;
+import com.ravecraft.mod.core.cable.network.NetworkSnapshot;
+import com.ravecraft.mod.core.cable.signal.Mute;
 import com.ravecraft.mod.world.cable.NetworkView;
-import com.ravecraft.mod.core.cable.ChainPlace;
-import com.ravecraft.mod.core.cable.Mute;
-import com.ravecraft.mod.core.cable.NetworkSnapshot;
-import com.ravecraft.mod.core.cable.Segment;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;

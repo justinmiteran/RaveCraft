@@ -3,12 +3,12 @@ package com.ravecraft.mod.world.cable;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.CableCurve;
-import com.ravecraft.mod.core.cable.ClipCover;
-import com.ravecraft.mod.core.cable.ClipFace;
-import com.ravecraft.mod.core.cable.ClipHit;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.LooseAim;
+import com.ravecraft.mod.core.cable.clip.ClipFace;
+import com.ravecraft.mod.core.cable.clip.ClipHit;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.graph.ClipCover;
+import com.ravecraft.mod.core.cable.graph.LooseAim;
+import com.ravecraft.mod.core.cable.shape.CableCurve;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +61,7 @@ public final class LocalCableClips implements LocalCables {
 	 *
 	 * @param level the client's level, which the tails rest on
 	 * @param hit the clicked point
-	 * @return true when a known loose end or its tail is within {@link com.ravecraft.mod.core.cable.LooseTail#LENGTH}
+	 * @return true when a known loose end or its tail is within {@link com.ravecraft.mod.core.cable.shape.LooseTail#LENGTH}
 	 */
 	@Override
 	public boolean nearLooseEnd(BlockGetter level, Vec3 hit) {

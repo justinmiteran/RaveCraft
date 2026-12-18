@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.LooseTail;
+import com.ravecraft.mod.core.cable.shape.LooseTail;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;

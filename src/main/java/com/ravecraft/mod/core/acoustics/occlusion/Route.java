@@ -1,10 +1,10 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
 import com.ravecraft.mod.core.acoustics.Decibels;
-
 import java.util.List;
-
 import org.jspecify.annotations.Nullable;
+
+
 
 /**
  * One way the sound gets through: broadband loss and extra treble loss, both infinite when it is mute, and for a

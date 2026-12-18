@@ -2,9 +2,9 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.cable.ClipHit;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.cable.clip.ClipHit;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;

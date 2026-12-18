@@ -1,13 +1,13 @@
 package com.ravecraft.mod.config;
 
 import com.google.gson.JsonPrimitive;
-import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMedium;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;

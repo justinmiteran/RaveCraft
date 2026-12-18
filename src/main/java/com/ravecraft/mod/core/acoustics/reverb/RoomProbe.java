@@ -1,16 +1,16 @@
 package com.ravecraft.mod.core.acoustics.reverb;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.jspecify.annotations.Nullable;
-
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticGrid;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMedium;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
 import com.ravecraft.mod.core.acoustics.occlusion.VoxelSample;
 import com.ravecraft.mod.core.acoustics.occlusion.VoxelWalk;
+import java.util.ArrayList;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+
 
 /**
  * Measures the space around a point by casting rays in all directions. A ray stops at the first voxel after the

@@ -2,9 +2,9 @@ package com.ravecraft.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.Clip;
-import com.ravecraft.mod.core.cable.ClipPose;
-import com.ravecraft.mod.core.cable.ClippedCurve;
+import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.cable.clip.ClipPose;
+import com.ravecraft.mod.core.cable.shape.ClippedCurve;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.SubmitNodeCollector;

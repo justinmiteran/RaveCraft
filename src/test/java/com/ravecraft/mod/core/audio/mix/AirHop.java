@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.audio.mix;
 
-import com.ravecraft.mod.core.cable.Hop;
-import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.cable.signal.Hop;
+import com.ravecraft.mod.core.cable.signal.HopOut;
 
 /** One crossing of one path, with a reverb of its own. */
 final class AirHop {

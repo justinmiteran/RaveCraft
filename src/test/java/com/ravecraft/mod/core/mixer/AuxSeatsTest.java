@@ -2,8 +2,8 @@ package com.ravecraft.mod.core.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

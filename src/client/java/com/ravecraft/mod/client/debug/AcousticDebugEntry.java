@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.debug;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.client.audio.render.AcousticDebugInfo;
 import com.ravecraft.mod.client.ClientParts;
+import com.ravecraft.mod.client.audio.render.AcousticDebugInfo;
 import com.ravecraft.mod.client.audio.render.Acoustics;
 import java.util.List;
 import java.util.function.Supplier;

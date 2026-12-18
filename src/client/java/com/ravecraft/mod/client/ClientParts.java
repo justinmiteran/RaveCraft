@@ -3,7 +3,6 @@ package com.ravecraft.mod.client;
 import com.ravecraft.mod.client.audio.render.Acoustics;
 import com.ravecraft.mod.client.library.Library;
 import com.ravecraft.mod.client.screen.ScreenPreferences;
-import com.ravecraft.mod.client.audio.render.Acoustics;
 import net.minecraft.client.Minecraft;
 
 /**

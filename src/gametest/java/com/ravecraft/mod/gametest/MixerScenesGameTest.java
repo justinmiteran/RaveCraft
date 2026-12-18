@@ -4,7 +4,7 @@ import static com.ravecraft.mod.gametest.MixerSettingsGameTest.digital;
 import static com.ravecraft.mod.gametest.MixerSettingsGameTest.entity;
 
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.mixer.EffectSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;

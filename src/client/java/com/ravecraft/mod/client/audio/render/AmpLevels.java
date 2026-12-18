@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.audio.render;
 
-import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.device.DevicePos;
 
 /** The level of the music the linked speakers play, for the meters of the amplifiers feeding them. */
 public final class AmpLevels {

@@ -1,11 +1,11 @@
 package com.ravecraft.mod.core.sockets;
 
 import com.ravecraft.mod.core.amp.ChannelLoad;
-import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Flow;
-import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.cable.graph.CableGraph;
+import com.ravecraft.mod.core.cable.signal.Flow;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import java.util.EnumSet;

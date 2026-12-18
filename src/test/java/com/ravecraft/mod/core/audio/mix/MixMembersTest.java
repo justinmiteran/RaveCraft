@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ravecraft.mod.core.audio.mix.MixMembers.Mix;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.HopOut;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

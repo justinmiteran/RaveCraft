@@ -1,10 +1,11 @@
 package com.ravecraft.mod.client;
 
+import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.client.audio.render.Acoustics;
 import com.ravecraft.mod.component.SpeakerData;
-import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
+import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
@@ -14,7 +15,6 @@ import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.List;
 import java.util.Optional;
-import com.ravecraft.mod.block.AmplifierBlock;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;

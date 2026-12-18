@@ -79,8 +79,8 @@ final class StripRender {
 			Dynamics.apply(gains, samples, count);
 		}
 		chain.equalize(samples, count, settings.voie());
-		tap.raise((float) (Peaks.of(samples) * HopGain.fader(settings.voie()) * input.unit()));
-		double gain = HopGain.of(settings.voie(), hop, settings.aux(), settings.master());
+		tap.raise((float) (Peaks.of(samples) * HopGain.fader(settings) * input.unit()));
+		double gain = HopGain.of(settings, hop);
 		dry.addTo(samples, bus, count, leaving ? 0 : gain);
 		send(effects);
 		return !leaving;

@@ -33,7 +33,7 @@ class MixerCodecsTest {
 			.withAux(0, AuxSettings.DEFAULT.withLevel(-3).withPreFader(false))
 			.withMaster(MasterSettings.DEFAULT.withLevel(-9));
 	private static final MixerSettings REVERB = SET.withVoie(0, VoieSettings.DEFAULT.withRev(-4))
-			.withMaster(new MasterSettings(-2, ReverbType.PLATE, -5, OutputProcessing.DEFAULT));
+			.withMaster(new MasterSettings(-2, ReverbType.PLATE, -5, OutputProcessing.DEFAULT, List.of()));
 
 	@Test
 	void savedSettingsReadBack() {
@@ -75,7 +75,7 @@ class MixerCodecsTest {
 	void processingRoundTrips() {
 		VoieProcessing processing = new VoieProcessing(120, new Gate(true, -30, 20),
 				new Compressor(true, -12, 85, 3, 400, 6), List.of(new EqBand(60, 5, 90, false), new EqBand(300, -4, 250, false),
-						new EqBand(3000, 2, 400, false), new EqBand(12_000, -7, 50, false)));
+						new EqBand(3000, 2, 400, false), new EqBand(12_000, -7, 50, false)), 0);
 		MixerSettings set = SET.withVoie(0, VoieSettings.DEFAULT.withProcessing(processing));
 		var saved = MixerCodecs.SETTINGS.encodeStart(JsonOps.INSTANCE, set).getOrThrow();
 		assertEquals(set, MixerCodecs.SETTINGS.parse(JsonOps.INSTANCE, saved).getOrThrow());
@@ -92,7 +92,7 @@ class MixerCodecsTest {
 		MixerSettings set = MixerSettings.defaults(MixerModel.DIGITAL)
 				.withAux(0, new AuxSettings(-3, false, aux, List.of()))
 				.withMatrix(0, new MatrixSettings(-1, -2, List.of(-3, -4, -5, -6, -7, -8, -9, -10)))
-				.withMaster(new MasterSettings(-2, ReverbType.PLATE, -5, master));
+				.withMaster(new MasterSettings(-2, ReverbType.PLATE, -5, master, List.of()));
 		var saved = MixerCodecs.SETTINGS.encodeStart(JsonOps.INSTANCE, set).getOrThrow();
 		assertEquals(set, MixerCodecs.SETTINGS.parse(JsonOps.INSTANCE, saved).getOrThrow());
 		ByteBuf buf = Unpooled.buffer();
@@ -161,5 +161,17 @@ class MixerCodecsTest {
 	void unknownReverbReadsAsRoom() {
 		MixerSettings read = MixerCodecs.SETTINGS.parse(JsonOps.INSTANCE, oldSave("cave")).getOrThrow();
 		assertEquals(ReverbType.ROOM, read.master().reverb());
+	}
+
+	@Test
+	void dcaRoundTrip() {
+		MixerSettings set = MixerSettings.defaults(MixerModel.DIGITAL)
+				.withVoie(1, VoieSettings.DEFAULT.withProcessing(VoieProcessing.DEFAULT.withDca(1, true).withDca(3, true)))
+				.withMaster(MasterSettings.DEFAULT.withDca(0, -7).withDca(3, DbStep.OFF));
+		var saved = MixerCodecs.SETTINGS.encodeStart(JsonOps.INSTANCE, set).getOrThrow();
+		assertEquals(set, MixerCodecs.SETTINGS.parse(JsonOps.INSTANCE, saved).getOrThrow());
+		ByteBuf buf = Unpooled.buffer();
+		MixerCodecs.SETTINGS_STREAM.encode(buf, set);
+		assertEquals(set, MixerCodecs.SETTINGS_STREAM.decode(buf));
 	}
 }

@@ -10,8 +10,9 @@ import java.util.List;
  * @param gate the noise gate
  * @param comp the compressor
  * @param bands the equalizer, always {@link #BANDS} bands; only the first and the last can be shelves
+ * @param dcas the {@link Dca} that command the voie, one bit each
  */
-public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand> bands) {
+public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand> bands, int dcas) {
 	/** How many bands the equalizer has. */
 	public static final int BANDS = 4;
 	/** The lowest low cut, in hertz. */
@@ -22,12 +23,13 @@ public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand>
 	public static final int FRESH_CUT = 80;
 	/** A voie not treated. */
 	public static final VoieProcessing DEFAULT = new VoieProcessing(FRESH_CUT, Gate.DEFAULT, Compressor.DEFAULT,
-			List.of());
+			List.of(), 0);
 
-	/** Clamps the cut, and pads or cuts the bands. */
+	/** Clamps the cut, pads or cuts the bands, and drops unknown DCA. */
 	public VoieProcessing {
 		cutHz = Math.clamp(cutHz, MIN_CUT, MAX_CUT);
 		bands = fitBands(bands);
+		dcas &= Dca.ALL;
 	}
 
 	/** Pads with fresh bands or cuts to {@link #BANDS}; only the first and the last keep their shelf. */
@@ -58,7 +60,7 @@ public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand>
 	 * @return the new settings
 	 */
 	public VoieProcessing withBand(int index, EqBand value) {
-		return new VoieProcessing(cutHz, gate, comp, replaceBand(bands, index, value));
+		return new VoieProcessing(cutHz, gate, comp, replaceBand(bands, index, value), dcas);
 	}
 
 	/** The bands with one replaced; as they are when {@code index} is out of range. */
@@ -78,7 +80,7 @@ public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand>
 	 * @return the new settings
 	 */
 	public VoieProcessing withCutHz(int value) {
-		return new VoieProcessing(value, gate, comp, bands);
+		return new VoieProcessing(value, gate, comp, bands, dcas);
 	}
 
 	/**
@@ -88,7 +90,7 @@ public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand>
 	 * @return the new settings
 	 */
 	public VoieProcessing withGate(Gate value) {
-		return new VoieProcessing(cutHz, value, comp, bands);
+		return new VoieProcessing(cutHz, value, comp, bands, dcas);
 	}
 
 	/**
@@ -98,6 +100,31 @@ public record VoieProcessing(int cutHz, Gate gate, Compressor comp, List<EqBand>
 	 * @return the new settings
 	 */
 	public VoieProcessing withComp(Compressor value) {
-		return new VoieProcessing(cutHz, gate, value, bands);
+		return new VoieProcessing(cutHz, gate, value, bands, dcas);
+	}
+
+	/**
+	 * Whether a DCA commands the voie.
+	 *
+	 * @param dca the DCA, from 0
+	 * @return true when it does; false for an unknown one
+	 */
+	public boolean inDca(int dca) {
+		return (dcas & bit(dca)) != 0;
+	}
+
+	/**
+	 * These settings with the voie put under a DCA, or taken out of it.
+	 *
+	 * @param dca the DCA, from 0; ignored when out of range
+	 * @param in whether it commands the voie
+	 * @return the new settings
+	 */
+	public VoieProcessing withDca(int dca, boolean in) {
+		return new VoieProcessing(cutHz, gate, comp, bands, in ? dcas | bit(dca) : dcas & ~bit(dca));
+	}
+
+	private static int bit(int dca) {
+		return dca < 0 || dca >= Dca.COUNT ? 0 : 1 << dca;
 	}
 }

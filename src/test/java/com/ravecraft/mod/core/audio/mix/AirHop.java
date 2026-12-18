@@ -19,7 +19,7 @@ final class AirHop {
 		chain.filter(samples, MixRig.N, with.voie());
 		float[] send = samples.clone();
 		float[] wet = new float[MixRig.N];
-		dry.apply(samples, MixRig.N, HopGain.of(with.voie(), hop, with.aux(), with.master()));
+		dry.apply(samples, MixRig.N, HopGain.of(with, hop));
 		if (hop.out() != HopOut.AUX) {
 			sent.apply(send, MixRig.N, HopGain.effect(with, hop, 0, with.master().returnDb()));
 			reverb.process(send, wet, MixRig.N, with.master().reverb());

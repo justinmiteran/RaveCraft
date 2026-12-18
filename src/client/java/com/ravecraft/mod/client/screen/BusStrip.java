@@ -36,6 +36,9 @@ final class BusStrip {
 	/** An Aux fader's height is its strip's less this. */
 	private static final int AUX_FADER_LESS = 42;
 	private static final int FADER_X = 6;
+	private static final int DCA_FADER_X = 13;
+	/** A DCA fader's height is its strip's less this. */
+	private static final int DCA_FADER_LESS = 44;
 	private static final int METER_X = 18;
 	private static final int REV_HEAD_Y = 3;
 	private static final int NOTCH_Y = 14;
@@ -97,6 +100,22 @@ final class BusStrip {
 		sink.accept(fader(at, table.matrix(matrix).levelDb(),
 				db -> MixerText.lines("matrix", new Object[] {n, MixerText.db(db)}, n),
 				db -> table.setMatrix(matrix, table.matrix(matrix).withLevel(db))));
+	}
+
+	/**
+	 * Adds the fader of a DCA strip.
+	 *
+	 * @param sink adds a widget to the screen
+	 * @param table the table
+	 * @param dca the DCA, from 0
+	 * @param at where the strip is
+	 */
+	static void addDca(Consumer<AbstractWidget> sink, MixerTable table, int dca, Place at) {
+		sink.accept(new AmpFader(at.x() + DCA_FADER_X, at.y() + AUX_FADER_Y, at.h() - DCA_FADER_LESS,
+				table.master().dcaDb().get(dca),
+				db -> MixerText.lines("dca", new Object[] {dca + 1, MixerText.db(db)}),
+				db -> table.setMaster(table.master().withDca(dca, db)))
+				.scaled(DbStep.SCALE).tipped());
 	}
 
 	/**
@@ -181,6 +200,20 @@ final class BusStrip {
 		words(graphics, font, strip, table.matrix(matrix).levelDb(), at);
 	}
 
+	/**
+	 * Draws a DCA strip: its panel, name and level. No sound goes through it, so it has no meter.
+	 *
+	 * @param graphics where to draw
+	 * @param font the font
+	 * @param table the table
+	 * @param dca the DCA, from 0
+	 * @param at where the strip is
+	 */
+	static void dca(GuiGraphicsExtractor graphics, Font font, MixerTable table, int dca, Place at) {
+		AmpPanel.recessed(graphics, at.x(), at.y(), STRIP_W, at.h());
+		words(graphics, font, new TableStrip(TableStrip.Kind.DCA, dca), table.master().dcaDb().get(dca), at);
+	}
+
 	private static void output(GuiGraphicsExtractor graphics, Place at, float peak) {
 		AmpPanel.recessed(graphics, at.x(), at.y(), STRIP_W, at.h());
 		int fader = at.h() - AUX_FADER_LESS;
@@ -189,7 +222,11 @@ final class BusStrip {
 	}
 
 	private static void words(GuiGraphicsExtractor graphics, Font font, TableStrip strip, int db, Place at) {
-		String name = (strip.kind() == TableStrip.Kind.AUX ? "Aux " : "Mat ") + (strip.index() + 1);
+		String name = switch (strip.kind()) {
+			case AUX -> "Aux ";
+			case MATRIX -> "Mat ";
+			default -> strip.kind().name();
+		} + (strip.index() + 1);
 		VoieStrip.centred(graphics, font, name, at.x(), at.y() + 3, MixerText.color(strip.kind()));
 		VoieStrip.centred(graphics, font, MixerText.shortDb(db), at.x(), at.y() + at.h() - 11, TEXT);
 	}

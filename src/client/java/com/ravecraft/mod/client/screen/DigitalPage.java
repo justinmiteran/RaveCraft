@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import org.jspecify.annotations.Nullable;
 
 /** What the digital mixer's panel holds: one treatment of the chosen strip, or the table's effects. */
 interface DigitalPage {
@@ -15,6 +16,15 @@ interface DigitalPage {
 	 * @param y the panel's top
 	 */
 	void add(Consumer<AbstractWidget> sink, int x, int y);
+
+	/**
+	 * The control that takes the keys once the page is added.
+	 *
+	 * @return it, or null when the page asks for none
+	 */
+	default @Nullable AbstractWidget focus() {
+		return null;
+	}
 
 	/**
 	 * Draws the page's labels, curves and levels.

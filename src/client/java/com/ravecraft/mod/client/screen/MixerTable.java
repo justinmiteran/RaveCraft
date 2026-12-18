@@ -1,20 +1,19 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.block.MixerBlock;
-import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.EffectSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
-import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.Scenes;
 import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import com.ravecraft.mod.core.sockets.RearPlan;
-import com.ravecraft.mod.network.payload.MixerSettingsPayload;
+import com.ravecraft.mod.network.payload.MixerScenePayload;
 import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.List;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
@@ -22,33 +21,17 @@ import org.jspecify.annotations.Nullable;
 /**
  * The table a mixer block belongs to, as the client sees it: its blocks left to right seen from the front, and the
  * settings of each, which the screen edits. Voies, Aux and Matrices are numbered across the table, left to right.
- * Changes go to the server a few times a second with their block's whole settings, within the server's packet budget;
- * a block left alone for a second takes back what the server holds, so another player's changes show.
+ * {@link TableSync} shares them with the server.
  */
 final class MixerTable {
-	/** Ticks between two sends: four a second, under the eight the server allows. */
-	private static final int SEND_TICKS = 5;
-	/** Ticks a block must be left alone before it reads the server's settings again. */
-	private static final int SETTLE_TICKS = 20;
-
 	private final List<BlockPos> blocks;
 	private final MixerModel model;
-	private final MixerSettings[] settings;
-	private final boolean[] unsent;
-	private final int[] quiet;
-	private int ticks;
+	private final TableSync sync;
 
 	private MixerTable(List<BlockPos> blocks, MixerModel model, Level level) {
 		this.blocks = blocks;
 		this.model = model;
-		this.settings = blocks.stream().map(pos -> read(level, pos, model)).toArray(MixerSettings[]::new);
-		this.unsent = new boolean[blocks.size()];
-		this.quiet = new int[blocks.size()];
-	}
-
-	private static MixerSettings read(Level level, BlockPos pos, MixerModel model) {
-		return level.getBlockEntity(pos) instanceof MixerBlockEntity mixer ? mixer.settings().fit(model)
-				: MixerSettings.defaults(model);
+		this.sync = new TableSync(blocks, model, level);
 	}
 
 	/**
@@ -101,14 +84,17 @@ final class MixerTable {
 			case VOIE -> model.voies();
 			case AUX -> model.auxes();
 			case MATRIX -> model.matrices();
+			case DCA -> Dca.COUNT;
 			case MASTER -> 1;
 		};
 	}
 
-	/** The block of a strip; the Master's is the last one. */
+	/** The block of a strip; the Master's, which keeps the DCA too, is the last one. */
 	BlockPos block(TableStrip strip) {
-		return strip.kind() == TableStrip.Kind.MASTER ? blocks.getLast()
-				: blocks.get(strip.index() / perBlock(strip.kind()));
+		return switch (strip.kind()) {
+			case DCA, MASTER -> blocks.getLast();
+			default -> blocks.get(strip.index() / perBlock(strip.kind()));
+		};
 	}
 
 	/** A strip's index inside its block. */
@@ -131,84 +117,67 @@ final class MixerTable {
 	}
 
 	VoieSettings voie(int voie) {
-		return settings[voie / model.voies()].voies().get(voie % model.voies());
+		return sync.get(voie / model.voies()).voies().get(voie % model.voies());
 	}
 
 	AuxSettings aux(int aux) {
-		return settings[aux / model.auxes()].auxes().get(aux % model.auxes());
+		return sync.get(aux / model.auxes()).auxes().get(aux % model.auxes());
 	}
 
 	MatrixSettings matrix(int matrix) {
-		return settings[matrix / model.matrices()].matrices().get(matrix % model.matrices());
+		return sync.get(matrix / model.matrices()).matrices().get(matrix % model.matrices());
 	}
 
 	EffectSettings effect(int effect) {
-		return settings[effect / model.effects()].effects().get(effect % model.effects());
+		return sync.get(effect / model.effects()).effects().get(effect % model.effects());
 	}
 
 	MasterSettings master() {
-		return settings[blocks.size() - 1].master();
+		return sync.get(blocks.size() - 1).master();
+	}
+
+	/** What the server last said of the scenes, one label per memory. */
+	List<Scenes.Label> scenes() {
+		return sync.scenes();
 	}
 
 	void setVoie(int voie, VoieSettings value) {
 		int block = voie / model.voies();
-		send(block, settings[block].withVoie(voie % model.voies(), value));
+		sync.set(block, sync.get(block).withVoie(voie % model.voies(), value));
 	}
 
 	void setAux(int aux, AuxSettings value) {
 		int block = aux / model.auxes();
-		send(block, settings[block].withAux(aux % model.auxes(), value));
+		sync.set(block, sync.get(block).withAux(aux % model.auxes(), value));
 	}
 
 	void setMatrix(int matrix, MatrixSettings value) {
 		int block = matrix / model.matrices();
-		send(block, settings[block].withMatrix(matrix % model.matrices(), value));
+		sync.set(block, sync.get(block).withMatrix(matrix % model.matrices(), value));
 	}
 
 	void setEffect(int effect, EffectSettings value) {
 		int block = effect / model.effects();
-		send(block, settings[block].withEffect(effect % model.effects(), value));
+		sync.set(block, sync.get(block).withEffect(effect % model.effects(), value));
 	}
 
 	void setMaster(MasterSettings value) {
 		int block = blocks.size() - 1;
-		send(block, settings[block].withMaster(value));
+		sync.set(block, sync.get(block).withMaster(value));
 	}
 
-	private void send(int block, MixerSettings value) {
-		settings[block] = value;
-		unsent[block] = true;
-		quiet[block] = 0;
+	/** Asks the server to do something with a scene; {@code name} is empty but to rename. */
+	void scene(MixerScenePayload.Action action, int memory, String name) {
+		sync.scene(action, memory, name);
 	}
 
-	/**
-	 * Once a tick: sends the changes due, and reads back the blocks left alone.
-	 *
-	 * @param level the client's level
-	 * @return whether a block's settings changed from the server's side, so the controls must be rebuilt
-	 */
+	/** Once a tick: whether something changed from the server's side, so the controls must be rebuilt. */
 	boolean tick(Level level) {
-		if (++ticks % SEND_TICKS == 0) {
-			flush();
-		}
-		boolean changed = false;
-		for (int block = 0; block < blocks.size(); block++) {
-			if (!unsent[block] && ++quiet[block] > SETTLE_TICKS) {
-				MixerSettings held = read(level, blocks.get(block), model);
-				changed |= !held.equals(settings[block]);
-				settings[block] = held;
-			}
-		}
-		return changed;
+		return sync.tick(level);
 	}
 
-	/** Sends every change not sent yet: on each send tick, and when the screen closes. */
+	/** Sends every change not sent yet. */
 	void flush() {
-		for (int block = 0; block < blocks.size(); block++) {
-			if (unsent[block]) {
-				unsent[block] = false;
-				ClientPlayNetworking.send(new MixerSettingsPayload(blocks.get(block), settings[block]));
-			}
-		}
+		sync.flush();
 	}
 }

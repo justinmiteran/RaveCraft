@@ -266,4 +266,16 @@ public class SpeakerPlayerGameTest {
 		leave(h, player);
 		h.succeed();
 	}
+
+	@GameTest
+	public void screenWatchesHaveTheirOwnLimit(GameTestHelper h) {
+		ServerPlayer player = online(h, 2);
+		for (int i = 0; i < SpeakerNetwork.WATCHES_PER_SECOND; i++) {
+			h.assertTrue(SpeakerNetwork.allowWatch(player), "watch " + i + " allowed");
+		}
+		h.assertFalse(SpeakerNetwork.allowWatch(player), "burst over the watch limit dropped");
+		h.assertTrue(SpeakerNetwork.allowCommand(player), "commands keep their budget");
+		leave(h, player);
+		h.succeed();
+	}
 }

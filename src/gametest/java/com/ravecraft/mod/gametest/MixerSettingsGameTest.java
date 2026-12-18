@@ -6,7 +6,10 @@ import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.EqBand;
+import com.ravecraft.mod.core.mixer.Gate;
 import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import com.ravecraft.mod.network.MixerNetwork;
 import com.ravecraft.mod.network.payload.MixerSettingsPayload;
@@ -60,6 +63,22 @@ public class MixerSettingsGameTest {
 		MixerBlockEntity copy = new MixerBlockEntity(h.absolutePos(MIDDLE), mixer.getBlockState());
 		copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
 		h.assertValueEqual(copy.settings(), FADED, "settings saved");
+		h.succeed();
+	}
+
+	@GameTest
+	public void digitalProcessingSurvivesSaveAndLoad(GameTestHelper h) {
+		h.setBlock(MIDDLE.below(), Blocks.STONE);
+		h.setBlock(MIDDLE, MixerBlocks.DIGITAL.defaultBlockState());
+		VoieProcessing processing = VoieProcessing.DEFAULT.withGate(Gate.DEFAULT.withOn(true))
+				.withBand(1, EqBand.fresh(1).withGain(6));
+		MixerSettings set = MixerSettings.DEFAULT.withVoie(0, VoieSettings.DEFAULT.withProcessing(processing));
+		MixerBlockEntity mixer = entity(h, MIDDLE);
+		mixer.apply(set);
+		CompoundTag tag = mixer.saveWithFullMetadata(h.getLevel().registryAccess());
+		MixerBlockEntity copy = new MixerBlockEntity(h.absolutePos(MIDDLE), mixer.getBlockState());
+		copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
+		h.assertValueEqual(copy.settings(), set, "processing saved");
 		h.succeed();
 	}
 

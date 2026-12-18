@@ -8,10 +8,10 @@ import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.MixerTables;
 
 /**
- * What a player sets on one stereo voie of an analog mixer.
+ * What a player sets on one stereo voie of a mixer.
  *
  * @param gainDb the input gain, from -{@link #MAX_GAIN} to {@link #MAX_GAIN}
- * @param lowCut whether the 80 Hz low cut is on
+ * @param lowCut whether the low cut is on, at {@link VoieProcessing#cutHz}
  * @param lowDb the 80 Hz band, from -{@link #MAX_EQ} to {@link #MAX_EQ}
  * @param midDb the 2.5 kHz band
  * @param highDb the 12 kHz band
@@ -20,9 +20,10 @@ import com.ravecraft.mod.core.cable.MixerTables;
  * @param mute whether the voie is muted
  * @param faderDb the fader, a {@link DbStep}
  * @param revDb the send to the table's reverb, after the fader, a {@link DbStep}
+ * @param processing what only a digital mixer does
  */
 public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int highDb, int balance, List<Integer> sends,
-		boolean mute, int faderDb, int revDb) {
+		boolean mute, int faderDb, int revDb, VoieProcessing processing) {
 	/** The widest input gain, in decibels. */
 	public static final int MAX_GAIN = 20;
 	/** The widest EQ boost or cut, in decibels. */
@@ -32,7 +33,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	/** How many Aux a table can have, so how many sends a voie keeps. */
 	public static final int MAX_SENDS = MixerTables.MAX_BLOCKS * MixerModel.ANALOG.auxes();
 	/** A fresh voie: flat, centred, nothing sent to the Aux or the reverb, fader at 0 dB. */
-	public static final VoieSettings DEFAULT = new VoieSettings(0, false, 0, 0, 0, 0, List.of(), false, 0, DbStep.OFF);
+	public static final VoieSettings DEFAULT = new VoieSettings(0, false, 0, 0, 0, 0, List.of(), false, 0, DbStep.OFF,
+			VoieProcessing.DEFAULT);
 
 	/** Clamps every field and pads or cuts the sends. */
 	public VoieSettings {
@@ -61,7 +63,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withGain(int value) {
-		return new VoieSettings(value, lowCut, lowDb, midDb, highDb, balance, sends, mute, faderDb, revDb);
+		return new VoieSettings(value, lowCut, lowDb, midDb, highDb, balance, sends, mute, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -71,7 +74,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withLowCut(boolean value) {
-		return new VoieSettings(gainDb, value, lowDb, midDb, highDb, balance, sends, mute, faderDb, revDb);
+		return new VoieSettings(gainDb, value, lowDb, midDb, highDb, balance, sends, mute, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -81,7 +85,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withLow(int value) {
-		return new VoieSettings(gainDb, lowCut, value, midDb, highDb, balance, sends, mute, faderDb, revDb);
+		return new VoieSettings(gainDb, lowCut, value, midDb, highDb, balance, sends, mute, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -91,7 +96,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withMid(int value) {
-		return new VoieSettings(gainDb, lowCut, lowDb, value, highDb, balance, sends, mute, faderDb, revDb);
+		return new VoieSettings(gainDb, lowCut, lowDb, value, highDb, balance, sends, mute, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -101,7 +107,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withHigh(int value) {
-		return new VoieSettings(gainDb, lowCut, lowDb, midDb, value, balance, sends, mute, faderDb, revDb);
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, value, balance, sends, mute, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -111,7 +118,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withBalance(int value) {
-		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, value, sends, mute, faderDb, revDb);
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, value, sends, mute, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -127,7 +135,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 		}
 		List<Integer> next = new ArrayList<>(sends);
 		next.set(aux, value);
-		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, next, mute, faderDb, revDb);
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, next, mute, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -137,7 +146,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withSends(List<Integer> value) {
-		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, value, mute, faderDb, revDb);
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, value, mute, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -147,7 +157,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withRev(int value) {
-		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, sends, mute, faderDb, value);
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, sends, mute, faderDb, value,
+				processing);
 	}
 
 	/**
@@ -157,7 +168,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withMute(boolean value) {
-		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, sends, value, faderDb, revDb);
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, sends, value, faderDb, revDb,
+				processing);
 	}
 
 	/**
@@ -167,6 +179,27 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 	 * @return the new settings
 	 */
 	public VoieSettings withFader(int value) {
-		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, sends, mute, value, revDb);
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, sends, mute, value, revDb,
+				processing);
+	}
+
+	/**
+	 * These settings with another digital processing.
+	 *
+	 * @param value the processing
+	 * @return the new settings
+	 */
+	public VoieSettings withProcessing(VoieProcessing value) {
+		return new VoieSettings(gainDb, lowCut, lowDb, midDb, highDb, balance, sends, mute, faderDb, revDb, value);
+	}
+
+	/**
+	 * These settings without what a model has no control for.
+	 *
+	 * @param model the mixer's model
+	 * @return the fitted settings
+	 */
+	VoieSettings fit(MixerModel model) {
+		return model == MixerModel.DIGITAL ? withLow(0).withMid(0).withHigh(0) : withProcessing(VoieProcessing.DEFAULT);
 	}
 }

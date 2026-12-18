@@ -12,7 +12,8 @@ import com.ravecraft.mod.core.cable.MixerModel;
 class MixerSettingsTest {
 	@Test
 	void clampsEveryField() {
-		VoieSettings voie = new VoieSettings(99, false, 40, -40, 16, 50, List.of(99), false, 99, 99);
+		VoieSettings voie = new VoieSettings(99, false, 40, -40, 16, 50, List.of(99), false, 99, 99,
+				VoieProcessing.DEFAULT);
 		assertEquals(20, voie.gainDb());
 		assertEquals(15, voie.lowDb());
 		assertEquals(-15, voie.midDb());
@@ -42,6 +43,15 @@ class MixerSettingsTest {
 		assertEquals(-5, fitted.voies().get(1).faderDb());
 		assertEquals(List.of(AuxSettings.DEFAULT), fitted.auxes());
 		assertEquals(MixerSettings.defaults(MixerModel.ANALOG), MixerSettings.DEFAULT);
+	}
+
+	@Test
+	void fitDropsWhatTheModelCannotShow() {
+		VoieProcessing compressed = VoieProcessing.DEFAULT.withComp(Compressor.DEFAULT.withOn(true));
+		VoieSettings voie = VoieSettings.DEFAULT.withLow(6).withMid(5).withHigh(4).withProcessing(compressed);
+		MixerSettings both = MixerSettings.DEFAULT.withVoie(0, voie);
+		assertEquals(voie.withProcessing(VoieProcessing.DEFAULT), both.fit(MixerModel.ANALOG).voies().getFirst());
+		assertEquals(voie.withLow(0).withMid(0).withHigh(0), both.fit(MixerModel.DIGITAL).voies().getFirst());
 	}
 
 	@Test

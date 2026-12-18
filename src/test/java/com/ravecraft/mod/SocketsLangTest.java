@@ -22,6 +22,10 @@ import org.junit.jupiter.api.Test;
 class SocketsLangTest {
 	private static final Path FR = Path.of("src/main/resources/assets/ravecraft/lang/fr_fr.json");
 	private static final Path EN = Path.of("src/main/resources/assets/ravecraft/lang/en_us.json");
+	/** The digital mixer's layers and pages: what its tabs say. */
+	private static final List<String> TABS = List.of("layer.voies", "layer.bus", "layer.effects", "page.input",
+			"page.gate", "page.comp", "page.eq", "page.sends");
+	private static final int TAB_CHARS = 8;
 	private static final String KEY = "screen.ravecraft.sockets.";
 
 	@Test
@@ -65,12 +69,18 @@ class SocketsLangTest {
 	void everyMixerControlIsTranslated() throws IOException {
 		List<String> keys = new ArrayList<>();
 		for (String control : List.of("gain", "low_cut", "high", "mid", "low", "send", "balance", "mute", "fader", "aux",
-				"pre_fader", "master", "rev", "pfl", "reverb", "return")) {
+				"pre_fader", "master", "rev", "pfl", "reverb", "return", "cut", "gate", "gate_threshold", "gate_depth", "comp",
+				"comp_threshold", "ratio", "attack", "release", "makeup", "band_freq", "band_gain", "band_q", "shelf")) {
 			keys.add("screen.ravecraft.mixer." + control);
 			keys.add("screen.ravecraft.mixer." + control + ".hint");
 		}
 		for (String word : List.of("voie", "on", "off", "silent", "centre", "left", "right", "pre", "post", "l", "r",
-				"reverb.room", "reverb.hall", "reverb.plate")) {
+				"reverb.room", "reverb.hall", "reverb.plate", "open", "closed", "label.low_cut", "label.gain",
+				"label.cut", "label.balance", "label.threshold", "label.depth", "label.gate", "label.comp", "label.ratio",
+				"label.attack", "label.release", "label.shelf", "label.freq", "label.q", "label.rev", "label.return")) {
+			keys.add("screen.ravecraft.mixer." + word);
+		}
+		for (String word : TABS) {
 			keys.add("screen.ravecraft.mixer." + word);
 		}
 		for (int socket = 0; socket < MixerModel.DIGITAL.sockets(); socket++) {
@@ -90,6 +100,17 @@ class SocketsLangTest {
 			JsonObject lang = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
 			String name = lang.get(KEY + "matrix").getAsString().formatted(1);
 			assertTrue(name.length() <= "Matrix 1".length(), file + ": " + name);
+		}
+	}
+
+	@Test
+	void aTabNameFitsItsButton() throws IOException {
+		for (Path file : List.of(EN, FR)) {
+			JsonObject lang = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+			for (String tab : TABS) {
+				String name = lang.get("screen.ravecraft.mixer." + tab).getAsString();
+				assertTrue(name.length() <= TAB_CHARS, file + ": " + name);
+			}
 		}
 	}
 

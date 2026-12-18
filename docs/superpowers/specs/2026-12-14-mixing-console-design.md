@@ -115,9 +115,9 @@ Tous les traitements sont de vrais calculs sur le son, faits par le jeu de chaqu
 |---|---|---|
 | Gain d'entrée | −20 à +20 dB | −20 à +20 dB |
 | Coupe-bas | Bouton, 80 Hz | Réglable de 20 à 400 Hz |
-| Porte de bruit | — | Seuil et profondeur |
-| Compresseur | — | Seuil, ratio, attaque, relâchement, gain de rattrapage, indicateur de réduction |
-| Égaliseur | 3 bandes fixes : 80 Hz, 2,5 kHz, 12 kHz, ±15 dB | 4 bandes paramétriques : fréquence, gain ±15 dB, largeur (Q). Les bandes extrêmes peuvent aussi être en plateau |
+| Porte de bruit | — | Seuil de −60 à 0 dB, profondeur de 0 à 60 dB |
+| Compresseur | — | Seuil de −60 à 0 dB, ratio de 1:1 à 20:1, attaque de 1 à 100 ms, relâchement de 20 à 1000 ms, gain de rattrapage de 0 à 20 dB, indicateur de réduction |
+| Égaliseur | 3 bandes fixes : 80 Hz, 2,5 kHz, 12 kHz, ±15 dB | 4 bandes paramétriques : fréquence de 20 Hz à 20 kHz, gain ±15 dB, largeur (Q) de 0,3 à 10. Les bandes extrêmes peuvent aussi être en plateau |
 | Balance | ✓ | ✓ |
 | Départs Aux | Un bouton par Aux | Un bouton par Aux |
 | Départs effets | 1 | 2 |
@@ -127,6 +127,8 @@ Tous les traitements sont de vrais calculs sur le son, faits par le jeu de chaqu
 | Vumètre | ✓ | ✓ |
 
 Ordre de traitement dans une voie : gain → coupe-bas → porte de bruit → compresseur → égaliseur → mute → fader → balance. Les départs *avant fader* partent après l'égaliseur et avant le mute et le fader ; les départs *après fader* partent après la balance.
+
+La porte de bruit et le compresseur suivent la **somme** de la voie (tous les lecteurs branchés dessus), les deux côtés ensemble pour que l'image stéréo ne bouge pas, au volume que le joueur entend.
 
 ### 4.2 Les sorties et la section Master
 
@@ -206,8 +208,8 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 | `feat/mixer-settings` | Réglages et écran : gain, coupe-bas, égaliseur, balance, mute, fader, départs Aux avant et après fader, Master, vumètres, sauvegarde et envoi des réglages, rendu flux par flux |
 | `feat/mixer-effects` | Réverbération intégrée et PFL dans le casque. Charte commune des prises (3.6) sur le lecteur, les amplis, la table analogique et la popup « Prises » |
 | ✅ `refactor/table-bus` | Les flux d'une table additionnés sur le fil audio avant les traitements d'une somme. Aucun changement audible, sauf les petites différences du §5.1 |
-| `feat/digital-block` | Bloc de la console numérique : modèle, fusion, Master, prises, recette |
-| `feat/digital-channel` | Une voie numérique : coupe-bas réglable, porte de bruit, compresseur, égaliseur paramétrique, et l'écran |
+| ✅ `feat/digital-block` | Bloc de la console numérique : modèle, fusion, Master, prises, recette |
+| ✅ `feat/digital-channel` | Une voie numérique : coupe-bas réglable, porte de bruit, compresseur, égaliseur paramétrique, et l'écran |
 | `feat/digital-outputs` | Égaliseur et limiteur du Master et des Aux, Matrices, 2 effets par bloc dont le délai à tempo tapé |
 | `feat/digital-scenes` | DCA et scènes |
 
@@ -227,6 +229,6 @@ Avant de dessiner : 3 ou 4 propositions rendues pour chaque bloc (façade et arr
 
 Bloc numérique choisi : faders à plat devant, écran relevé à 45° derrière (12 px de haut), un fin rebord en haut. Par voie, l'écran montre un bandeau cuivre, un vumètre et une courbe ; le Master a un bandeau gris clair. À l'arrière : les voies (ou le Master) en haut ; en bas la Matrice à gauche et l'Aux à droite, vus de derrière. Maquette : `art/proposals/digital-mixer/`.
 
-L'écran du bloc montre de **vraies valeurs** : le niveau de chaque voie et des deux côtés du Master, tel que le joueur l'entend, et la courbe du vrai égaliseur de chaque voie (grave, médium, aigu). Sans signal, les vumètres restent éteints. L'icône d'inventaire est à plat.
+L'écran du bloc montre de **vraies valeurs** : le niveau de chaque voie et des deux côtés du Master, tel que le joueur l'entend, et la courbe du vrai égaliseur de chaque voie (grave, médium, aigu : le point le plus fort de chaque zone). Sans signal, les vumètres restent éteints. L'icône d'inventaire est à plat.
 
-Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA.
+Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA. La fenêtre ne montre que ce qui marche : Voies, Bus (les Aux) et Effets (la réverbération) depuis `feat/digital-channel` ; les pages des sorties, les Matrices, les DCA et les scènes arrivent avec les deux PR suivantes.

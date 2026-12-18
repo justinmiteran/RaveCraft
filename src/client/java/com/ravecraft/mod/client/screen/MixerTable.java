@@ -16,6 +16,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The table a mixer block belongs to, as the client sees it: its blocks left to right seen from the front, and the
@@ -85,6 +86,18 @@ final class MixerTable {
 	/** The block of a voie of the table. */
 	BlockPos voieBlock(int voie) {
 		return blocks.get(voie / model.voies());
+	}
+
+	/**
+	 * Where a voie stands now that the table may have changed.
+	 *
+	 * @param block its block, null when none was chosen
+	 * @param voie where it stood
+	 * @return its index, or the nearest one when its block is gone
+	 */
+	int voieAt(@Nullable BlockPos block, int voie) {
+		int at = block == null ? -1 : blocks.indexOf(block);
+		return at < 0 ? Math.min(voie, voies() - 1) : Math.min(at * model.voies() + voieSlot(voie), voies() - 1);
 	}
 
 	/** A voie's index inside its block. */

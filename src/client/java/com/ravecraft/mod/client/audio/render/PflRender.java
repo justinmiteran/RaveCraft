@@ -1,12 +1,14 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.audio.mix.Dynamics;
 import com.ravecraft.mod.core.audio.mix.GainRamp;
 import com.ravecraft.mod.core.audio.mix.HopChain;
 import com.ravecraft.mod.core.audio.mix.HopGain;
 import com.ravecraft.mod.core.audio.mix.HopSettings;
 import com.ravecraft.mod.core.audio.mix.PflEntries;
 import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -19,6 +21,9 @@ final class PflRender {
 	final PflEntries.Entry entry;
 	private final List<Hop> hops;
 	private final HopChain[] chains;
+	private final Dynamics[] dynamics;
+	private final float[] peaks = new float[StreamFormat.CHUNK_SAMPLES];
+	private final float[] gains = new float[StreamFormat.CHUNK_SAMPLES];
 	/** The gain of each hop before the voie; the voie itself has none. */
 	private final GainRamp[] ramps;
 	/** Written on the client thread once per tick, read on the audio thread: the hops before, then the voie. */
@@ -29,9 +34,11 @@ final class PflRender {
 		this.entry = entry;
 		this.hops = Stream.concat(entry.before().stream(), Stream.of(entry.at())).toList();
 		this.chains = new HopChain[hops.size()];
+		this.dynamics = new Dynamics[hops.size()];
 		this.ramps = new GainRamp[hops.size()];
 		for (int i = 0; i < hops.size(); i++) {
 			chains[i] = new HopChain(StreamFormat.SAMPLE_RATE);
+			dynamics[i] = new Dynamics(StreamFormat.SAMPLE_RATE);
 			ramps[i] = new GainRamp();
 		}
 		this.settings = hops.stream().map(hop -> HopSettings.DEFAULT).toList();
@@ -47,16 +54,32 @@ final class PflRender {
 	 *
 	 * @param samples the stream's channel the entry starts from, processed in place
 	 * @param count the samples
+	 * @param level the volume the stream's player plays at, which the gates and the compressors count
 	 */
 	// shortcut: a table crossed before the voie adds no reverb to the headphones; add it if players miss it
-	void process(float[] samples, int count) {
+	void process(float[] samples, int count, double level) {
 		List<HopSettings> now = settings;
 		int last = chains.length - 1;
 		for (int i = 0; i < last; i++) {
 			HopSettings hop = now.get(i);
-			chains[i].filter(samples, count, hop.voie());
+			treat(i, samples, count, hop.voie(), level);
 			ramps[i].apply(samples, count, HopGain.of(hop.voie(), hops.get(i), hop.aux(), hop.master()));
 		}
-		chains[last].filter(samples, count, now.get(last).voie());
+		treat(last, samples, count, now.get(last).voie(), level);
+	}
+
+	/** Runs the samples through the voie of a hop, before its fader. */
+	// shortcut: in the headphones each signal is gated and compressed alone, sides not linked; share the table's gains if
+	// players hear the difference
+	private void treat(int hop, float[] samples, int count, VoieSettings voie, double level) {
+		chains[hop].input(samples, count, voie);
+		if (!dynamics[hop].idle(voie.processing())) {
+			for (int i = 0; i < count; i++) {
+				peaks[i] = Math.abs(samples[i]);
+			}
+			dynamics[hop].gains(peaks, count, voie.processing(), level, gains);
+			Dynamics.apply(gains, samples, count);
+		}
+		chains[hop].equalize(samples, count, voie);
 	}
 }

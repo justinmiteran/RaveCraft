@@ -23,8 +23,10 @@ public final class SpeakerNetwork {
 	public static final long COMMANDS_PER_SECOND = 10;
 	/** VOLUME commands have their own budget, so dragging the slider does not starve the other buttons. */
 	public static final long VOLUMES_PER_SECOND = 8;
-	/** At most this many {@link StreamStartedPayload} per second and per player. */
+	/** At most this many stream reports ({@link StreamStartedPayload}, closes, unreadable tracks) per second and per player. */
 	static final long STARTS_PER_SECOND = 10;
+	/** At most this many opening {@link SpeakerWatchPayload} per second and per player: each sends back a whole state. */
+	public static final long WATCHES_PER_SECOND = 4;
 
 	private SpeakerNetwork() {
 	}
@@ -43,14 +45,21 @@ public final class SpeakerNetwork {
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(StreamStartedPayload.TYPE, (payload, context) -> {
-			if (allow(context.player(), PacketLimits.Budget.START)) {
+			if (allowStreamReport(context.player())) {
 				SpeakerPlayback.of(context.player().level().getServer()).onStreamStarted(context.player(), payload.sessionId(), payload.durationMs());
 			}
 		});
-		ServerPlayNetworking.registerGlobalReceiver(SpeakerWatchPayload.TYPE, (payload, context) ->
-				SpeakerWatchers.of(context.player().level().getServer()).watch(context.player(), payload.speakerId(), payload.open()));
-		ServerPlayNetworking.registerGlobalReceiver(StreamResultPayload.TYPE, (payload, context) ->
-				SpeakerPlayback.of(context.player().level().getServer()).onStreamResult(context.player(), payload.sessionId()));
+		ServerPlayNetworking.registerGlobalReceiver(SpeakerWatchPayload.TYPE, (payload, context) -> {
+			// A close costs nothing and must never be dropped: only the opens, which answer with a state, are limited.
+			if (!payload.open() || allowWatch(context.player())) {
+				SpeakerWatchers.of(context.player().level().getServer()).watch(context.player(), payload.speakerId(), payload.open());
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(StreamResultPayload.TYPE, (payload, context) -> {
+			if (allowStreamReport(context.player())) {
+				SpeakerPlayback.of(context.player().level().getServer()).onStreamResult(context.player(), payload.sessionId());
+			}
+		});
 	}
 
 	/**
@@ -71,6 +80,21 @@ public final class SpeakerNetwork {
 	 */
 	public static boolean allowVolume(ServerPlayer player) {
 		return allow(player, PacketLimits.Budget.VOLUME);
+	}
+
+	/**
+	 * Consumes one screen-watch token of {@code player}; false when over {@link #WATCHES_PER_SECOND}.
+	 *
+	 * @param player the player
+	 * @return true when the open or close is allowed
+	 */
+	public static boolean allowWatch(ServerPlayer player) {
+		return allow(player, PacketLimits.Budget.WATCH);
+	}
+
+	/** Consumes one token of the stream reports (started, closed, unreadable), a few per track. */
+	static boolean allowStreamReport(ServerPlayer player) {
+		return allow(player, PacketLimits.Budget.START);
 	}
 
 	private static boolean allowAdd(ServerPlayer player) {

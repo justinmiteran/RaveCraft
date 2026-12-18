@@ -12,6 +12,7 @@ import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
 import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.controls.SendPacer;
 import com.ravecraft.mod.network.payload.AmplifierSettingsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -46,6 +47,8 @@ public class AmplifierScreen extends PopupScreen {
 	private static final int STRIPS_H = 118;
 	private static final int GAUGE_Y = 115;
 	private static final long BLINK_MS = 400;
+	/** Ticks between two sends: four a second, under the eight the server allows. */
+	private static final int SEND_TICKS = 5;
 	private static final int STRIP_X = 14;
 	private static final int STRIP_Y = 23;
 	private static final int COLUMN_X = 103;
@@ -59,6 +62,8 @@ public class AmplifierScreen extends PopupScreen {
 
 	private final BlockPos pos;
 	private AmpSettings settings;
+	private final SendPacer<AmpSettings> pacer = new SendPacer<>(SEND_TICKS);
+	private long ticks;
 	private IconButton power;
 	private final AmpFader[] faders = new AmpFader[2];
 	private int left;
@@ -151,9 +156,26 @@ public class AmplifierScreen extends PopupScreen {
 		}
 	}
 
+	/** Shows {@code value} at once and sends it paced, so that a fast drag never loses its last step to the rate limit. */
 	private void send(AmpSettings value) {
 		settings = value;
+		pacer.offer(value, ticks).ifPresent(this::post);
+	}
+
+	private void post(AmpSettings value) {
 		ClientPlayNetworking.send(new AmplifierSettingsPayload(pos, value));
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		pacer.tick(++ticks).ifPresent(this::post);
+	}
+
+	@Override
+	public void removed() {
+		pacer.flush().ifPresent(this::post);
+		super.removed();
 	}
 
 	/** Whether a signal reaches an output channel: the amplifier is on and its block shows a signal on the input. */

@@ -2,7 +2,6 @@ package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Crossing;
-import com.ravecraft.mod.core.audio.mix.MixSignal.Stream;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
 import java.util.Collection;
@@ -72,14 +71,7 @@ final class Sidechains {
 	/** A voie, and how many tables what enters it crossed at most. */
 	private record Key(DevicePos block, int voie, int depth) {
 		static Key of(Crossing crossing) {
-			return new Key(crossing.hop().voieBlock(), crossing.hop().voie(), depth(crossing.from()));
-		}
-
-		private static int depth(MixSignal signal) {
-			return switch (signal) {
-				case Stream _ -> 0;
-				case Bus bus -> 1 + bus.crossings().stream().mapToInt(crossing -> depth(crossing.from())).max().orElse(0);
-			};
+			return new Key(crossing.hop().voieBlock(), crossing.hop().voie(), MixSignal.depth(crossing.from()));
 		}
 	}
 }

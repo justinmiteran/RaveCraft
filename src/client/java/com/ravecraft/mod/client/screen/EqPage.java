@@ -3,17 +3,26 @@ package com.ravecraft.mod.client.screen;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.EqBand;
+import com.ravecraft.mod.core.mixer.EqCurve;
 import com.ravecraft.mod.core.mixer.LogSteps;
+import com.ravecraft.mod.core.mixer.OutputProcessing;
+import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 
-/** The page of a voie's equalizer: the curve of its four bands and of its low cut, and a column of knobs per band. */
-final class EqPage implements DigitalPage {
+/**
+ * The page of an equalizer: the curve of its four bands, and a column of knobs per band.
+ *
+ * @param <T> the settings the equalizer is in
+ */
+final class EqPage<T> implements DigitalPage {
 	private static final int CURVE_X = 4;
 	private static final int CURVE_Y = 14;
 	private static final int CURVE_W = 165;
@@ -27,46 +36,73 @@ final class EqPage implements DigitalPage {
 	private static final int Q_Y = 68;
 	private static final int DOT = 5;
 
-	private final MixerTable table;
-	private final int voie;
+	private final PageTarget<T> target;
+	private final Equalizer<T> equalizer;
 	private final PageKnobs knobs = new PageKnobs();
-	private final FrequencyCurve curve = new FrequencyCurve(CURVE_W, CURVE_H, -VoieSettings.MAX_EQ, VoieSettings.MAX_EQ);
+	private final FrequencyCurve<T> curve;
 
-	/** The page of a voie of the table. */
-	EqPage(MixerTable table, int voie) {
-		this.table = table;
-		this.voie = voie;
-		for (int band = 0; band < VoieProcessing.BANDS; band++) {
-			int x = BANDS_X + band * CELL;
-			knobs.put("freq", PageKnobs.of(table, voie, freq(band)), x, FREQ_Y, CELL)
-					.put("gain", PageKnobs.of(table, voie, gain(band)), x, GAIN_Y, CELL)
-					.put("q", PageKnobs.of(table, voie, q(band)), x, Q_Y, CELL);
+	/** Settings with one of their bands replaced. */
+	@FunctionalInterface
+	private interface WithBand<T> {
+		T with(T now, int band, EqBand value);
+	}
+
+	/** Where the settings keep their equalizer, and the curve they draw. */
+	private record Equalizer<T>(Function<T, List<EqBand>> bands, WithBand<T> with, Function<T, EqCurve> curve) {
+		private EqBand band(T settings, int i) {
+			return bands.apply(settings).get(i);
+		}
+
+		private T change(T settings, int i, UnaryOperator<EqBand> change) {
+			return with.with(settings, i, change.apply(band(settings, i)));
 		}
 	}
 
-	private static PageKnobs.Control freq(int i) {
-		return new PageKnobs.Control("band_freq", VoieStrip.BLUE, PageKnobs.log(LogSteps.HZ),
+	private EqPage(PageTarget<T> target, Equalizer<T> equalizer) {
+		this.target = target;
+		this.equalizer = equalizer;
+		this.curve = new FrequencyCurve<>(CURVE_W, CURVE_H, -VoieSettings.MAX_EQ, VoieSettings.MAX_EQ,
+				equalizer.curve());
+		for (int band = 0; band < VoieProcessing.BANDS; band++) {
+			int x = BANDS_X + band * CELL;
+			knobs.put("freq", PageKnobs.of(target, freq(band)), x, FREQ_Y, CELL)
+					.put("gain", PageKnobs.of(target, gain(band)), x, GAIN_Y, CELL)
+					.put("q", PageKnobs.of(target, q(band)), x, Q_Y, CELL);
+		}
+	}
+
+	/** The page of a strip; a voie's curve shows its low cut too. */
+	static DigitalPage of(MixerTable table, TableStrip strip) {
+		if (strip.kind() != TableStrip.Kind.VOIE) {
+			return new EqPage<>(PageTarget.output(table, strip), new Equalizer<>(OutputProcessing::bands,
+					OutputProcessing::withBand, now -> new EqCurve(now.bands())));
+		}
+		int voie = strip.index();
+		return new EqPage<>(
+				new PageTarget<>(() -> table.voie(voie), now -> table.setVoie(voie, now), MixerText.strip(strip)),
+				new Equalizer<>(now -> now.processing().bands(),
+						(now, band, value) -> now.withProcessing(now.processing().withBand(band, value)), EqCurve::new));
+	}
+
+	private PageKnobs.Control<T> freq(int i) {
+		return new PageKnobs.Control<>("band_freq", VoieStrip.BLUE, PageKnobs.log(LogSteps.HZ),
 				step -> new Object[] {i + 1, MixerText.hz(LogSteps.HZ.value(step))},
-				voie -> LogSteps.HZ.step(voie.bands().get(i).hz()),
-				(voie, step) -> voie.withBand(i, voie.bands().get(i).withHz(LogSteps.HZ.value(step))));
+				now -> LogSteps.HZ.step(equalizer.band(now, i).hz()),
+				(now, step) -> equalizer.change(now, i, band -> band.withHz(LogSteps.HZ.value(step))));
 	}
 
-	private static PageKnobs.Control gain(int i) {
-		return new PageKnobs.Control("band_gain", VoieStrip.BLUE,
+	private PageKnobs.Control<T> gain(int i) {
+		return new PageKnobs.Control<>("band_gain", VoieStrip.BLUE,
 				SliderScale.steps(-VoieSettings.MAX_EQ, VoieSettings.MAX_EQ),
-				step -> new Object[] {i + 1, MixerText.decibels(step)}, voie -> voie.bands().get(i).gainDb(),
-				(voie, step) -> voie.withBand(i, voie.bands().get(i).withGain(step)));
+				step -> new Object[] {i + 1, MixerText.decibels(step)}, now -> equalizer.band(now, i).gainDb(),
+				(now, step) -> equalizer.change(now, i, band -> band.withGain(step)));
 	}
 
-	private static PageKnobs.Control q(int i) {
-		return new PageKnobs.Control("band_q", VoieStrip.BLUE, PageKnobs.log(LogSteps.Q),
+	private PageKnobs.Control<T> q(int i) {
+		return new PageKnobs.Control<>("band_q", VoieStrip.BLUE, PageKnobs.log(LogSteps.Q),
 				step -> new Object[] {i + 1, MixerText.q(LogSteps.Q.value(step))},
-				voie -> LogSteps.Q.step(voie.bands().get(i).qHundredths()),
-				(voie, step) -> voie.withBand(i, voie.bands().get(i).withQ(LogSteps.Q.value(step))));
-	}
-
-	private List<EqBand> bands() {
-		return table.voie(voie).processing().bands();
+				now -> LogSteps.Q.step(equalizer.band(now, i).qHundredths()),
+				(now, step) -> equalizer.change(now, i, band -> band.withQ(LogSteps.Q.value(step))));
 	}
 
 	@Override
@@ -80,16 +116,17 @@ final class EqPage implements DigitalPage {
 	}
 
 	private MixerToggle shelf(int band, int x, int y) {
-		return new MixerToggle(x, y, CELL - 2, PageKnobs.toggle("shelf", "shelf", VoieStrip.BLUE, voie),
-				bands().get(band).shelf(), on -> PageKnobs.change(table, voie,
-						now -> now.withBand(band, now.bands().get(band).withShelf(on))));
+		return new MixerToggle(x, y, CELL - 2, PageKnobs.toggle("shelf", "shelf", VoieStrip.BLUE, target.name()),
+				equalizer.band(target.now(), band).shelf(),
+				on -> target.change(now -> equalizer.change(now, band, old -> old.withShelf(on))));
 	}
 
 	@Override
 	public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-		curve.draw(graphics, table.voie(voie), x + CURVE_X, y + CURVE_Y);
+		T now = target.now();
+		curve.draw(graphics, now, x + CURVE_X, y + CURVE_Y);
 		for (int band = 0; band < VoieProcessing.BANDS; band++) {
-			int hz = bands().get(band).hz();
+			int hz = equalizer.band(now, band).hz();
 			int left = x + CURVE_X + curve.column(hz) - DOT / 2;
 			int top = y + CURVE_Y + curve.row(hz) - DOT / 2;
 			graphics.fill(left, top, left + DOT, top + DOT, VoieStrip.BLUE);

@@ -49,9 +49,9 @@ class StreamOutputsPayloadTest {
 		assertEquals(outputs.subList(0, StreamOutputsPayload.MAX_OUTPUTS), payload.outputs(), "the first ones");
 	}
 
-	private static final Hop HOP = new Hop(new DevicePos(1, 2, 3), 1, 0, true, HopOut.AUX, new DevicePos(0, 2, 3), 2, 1);
+	private static final Hop HOP = new Hop(new DevicePos(1, 2, 3), 1, 0, true, HopOut.AUX, new DevicePos(0, 2, 3), 2, 1, List.of());
 	private static final RoutedPath PATH = new RoutedPath(OutputChannel.LEFT,
-			List.of(HOP, new Hop(new DevicePos(9, 2, 3), 0, 1, false, HopOut.MASTER_R, new DevicePos(8, 2, 3), 0, 0)));
+			List.of(HOP, new Hop(new DevicePos(9, 2, 3), 0, 1, false, HopOut.MASTER_R, new DevicePos(8, 2, 3), 0, 0, List.of())));
 
 	private static StreamOutputsPayload roundTrip(StreamOutputsPayload payload) {
 		ByteBuf buf = Unpooled.buffer();
@@ -79,5 +79,18 @@ class StreamOutputsPayloadTest {
 		assertEquals(StreamOutputsPayload.MAX_PATHS,
 				decoded.outputs().stream().mapToInt(output -> output.paths().size()).sum(), "capped in total");
 		assertEquals(40, decoded.outputs().size(), "every output kept");
+	}
+
+	@Test
+	void aMatrixHopKeepsItsTable() {
+		List<DevicePos> table = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			table.add(new DevicePos(i, 2, 3));
+		}
+		RoutedPath path = new RoutedPath(OutputChannel.LEFT, List.of(
+				new Hop(table.getFirst(), 1, 0, true, HopOut.MATRIX_R, table.get(3), 0, -1, table)));
+		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(new StreamOutputsNotice.Output(
+				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0, List.of(path))));
+		assertEquals(payload, roundTrip(payload));
 	}
 }

@@ -210,24 +210,46 @@ class SignalFlowMixerTest {
 	}
 
 	@Test
-	void matrixCarriesNothing() {
+	void aMatrixCarriesTheSignal() {
 		player();
 		digital(10);
 		bookshelf(4);
 		cable(0, 0, 10, 0);
 		cable(10, MATRIX_L, 4, 0);
-		assertEquals(List.of(), flow().speakers());
+		assertEquals(List.of(at(4)), flow().speakers());
 	}
 
 	@Test
-	void matrixIntoAnotherTableIsNoLoop() {
+	void aMatrixBackThroughAnotherTableIsALoop() {
 		player();
 		digital(10);
 		digital(20);
 		cable(0, 0, 10, 0);
 		cable(10, MASTER_L, 20, 0);
 		cable(20, MATRIX_L, 10, 1);
+		assertTrue(flow().loop());
+	}
+
+	@Test
+	void aMatrixBackIntoItsTableIsALoop() {
+		player();
+		digital(10);
+		cable(0, 0, 10, 0);
+		cable(10, MATRIX_L, 10, 1);
+		assertTrue(flow().loop());
+	}
+
+	@Test
+	void aMatrixIntoAnotherTablePasses() {
+		player();
+		digital(10);
+		digital(20);
+		bookshelf(4);
+		cable(0, 0, 10, 0);
+		cable(10, MATRIX_L, 20, 0);
+		cable(20, MASTER_L, 4, 0);
 		assertFalse(flow().loop());
+		assertEquals(List.of(at(4)), flow().speakers());
 	}
 
 	@Test

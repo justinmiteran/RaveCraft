@@ -33,7 +33,8 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 	private static final String SETTINGS_KEY = "settings";
 	private static final String SEAT_KEY = "seat";
 	private List<CableView> cables = List.of();
-	private MixerSettings settings = MixerSettings.DEFAULT;
+	/** Already its model's, as a client reads them before the block's data arrives. */
+	private MixerSettings settings = MixerSettings.defaults(model());
 	/** The Master settings were just handed over as the block was placed: its item's must not replace them. */
 	private boolean masterHanded;
 	/** Where the block sat when its sends were last numbered; none until its table is first worked out. */
@@ -91,7 +92,8 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 	}
 
 	/**
-	 * Moves the block to a new seat, its sends following their Aux; a block without a seat keeps its sends.
+	 * Moves the block to a new seat: the sends of its voies and the levels of its Matrices follow their Aux. A block
+	 * without a seat keeps them.
 	 *
 	 * @param at its new seat
 	 * @param newIndex the new place of each block of its table, by its old seat
@@ -106,7 +108,9 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		int auxes = model().auxes();
 		apply(new MixerSettings(settings.voies().stream()
 				.map(voie -> voie.withSends(AuxSeats.remap(voie.sends(), old, newIndex, auxes))).toList(),
-				settings.auxes(), settings.master()));
+				settings.auxes(), settings.matrices().stream()
+				.map(matrix -> matrix.withAuxes(AuxSeats.remap(matrix.auxDb(), old, newIndex, auxes))).toList(),
+				settings.master()));
 	}
 
 	private MixerModel model() {

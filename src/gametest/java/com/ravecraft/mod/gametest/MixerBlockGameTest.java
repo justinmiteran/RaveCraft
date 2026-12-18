@@ -322,4 +322,20 @@ public class MixerBlockGameTest {
 	private static double top(GameTestHelper h, BlockPos pos) {
 		return h.getBlockState(pos).getShape(h.getLevel(), h.absolutePos(pos)).max(Direction.Axis.Y);
 	}
+
+	@GameTest
+	public void aMatrixFeedsItsSpeaker(GameTestHelper h) {
+		digital(h, MIDDLE);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER_A);
+		LinkedSpeakerGameTest.place(h, AmpBlocks.COMPACT, AMP);
+		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
+		CableNetworkGameTest.link(h, PLAYER_A, 0, MIDDLE, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, MIDDLE, 7, AMP, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, AMP, 2, TOP, 0, Segment.NO_COLOR);
+		playing(h, PLAYER_A);
+		h.runAfterDelay(2, () -> {
+			h.assertValueEqual(loaded(h, PLAYER_A), List.of(h.absolutePos(TOP)), "speakers behind the Matrix");
+			h.succeed();
+		});
+	}
 }

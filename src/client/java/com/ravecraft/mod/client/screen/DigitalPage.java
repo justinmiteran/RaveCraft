@@ -5,7 +5,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 
-/** What the digital mixer's panel holds: one treatment of the chosen voie, or the table's effects. */
+/** What the digital mixer's panel holds: one treatment of the chosen strip, or the table's effects. */
 interface DigitalPage {
 	/**
 	 * Adds the page's controls.

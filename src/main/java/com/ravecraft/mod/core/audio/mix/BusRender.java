@@ -4,6 +4,8 @@ import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
+import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.ReverbType;
 import java.util.ArrayList;
@@ -12,21 +14,28 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An output of a table as it plays: the sum of its crossings, then the table's reverb of what they send when it is a
- * Master side. Each block is rendered once, however many signals read it.
+ * An output of a table as it plays: the sum of its crossings, with the table's reverb of what they send when it is a
+ * Master side, then its equalizer and its limiter; a Matrix sums
+ * other outputs of its table instead. Each block is rendered once, however many signals read it.
  */
 final class BusRender implements SignalRender {
 	private final List<StripRender> strips = new ArrayList<>();
+	private final List<SourceRender> sources = new ArrayList<>();
 	private final double sampleRate;
 	private final TableMix.Taps taps;
 	private final PeakHold tap;
 	private final @Nullable MixerReverb reverb;
+	private final EqBands equalizer;
 	private final float[] sum;
 	private final float[] send;
 	private final float[] wet;
 	/** What it sums, as last wired. */
 	private Bus signal;
 	private ReverbType type = ReverbType.ROOM;
+	private MatrixSettings matrix = MatrixSettings.DEFAULT;
+	private OutputProcessing processing = OutputProcessing.DEFAULT;
+	private @Nullable LimiterRender limiter;
+	private long mixed = -1;
 	private long rendered = -1;
 
 	/**
@@ -43,7 +52,8 @@ final class BusRender implements SignalRender {
 		this.taps = taps;
 		this.tap = taps.out(signal.key());
 		HopOut out = signal.key().out();
-		this.reverb = out == HopOut.AUX ? null : new MixerReverb(sampleRate, out == HopOut.MASTER_R);
+		this.reverb = out == HopOut.AUX || out.isMatrix() ? null : new MixerReverb(sampleRate, out == HopOut.MASTER_R);
+		this.equalizer = new EqBands(sampleRate);
 		this.sum = new float[blockSamples];
 		this.send = new float[blockSamples];
 		this.wet = new float[blockSamples];
@@ -52,6 +62,16 @@ final class BusRender implements SignalRender {
 	/** What it sums, as last wired. */
 	Bus signal() {
 		return signal;
+	}
+
+	/** The treatments of its output, as last read. */
+	OutputProcessing processing() {
+		return processing;
+	}
+
+	/** Follows the limiter of its output. */
+	void limiter(LimiterRender next) {
+		limiter = next;
 	}
 
 	/** The table output it plays. */
@@ -77,6 +97,21 @@ final class BusRender implements SignalRender {
 		left.forEach(StripRender::leave);
 	}
 
+	/**
+	 * Takes other outputs of its table, for a Matrix: those already there keep playing, the others leave.
+	 *
+	 * @param wanted what it takes now; two may be the Master while the sessions do not all see the table's last change
+	 */
+	void take(List<Tapped> wanted) {
+		List<SourceRender> left = new ArrayList<>(sources);
+		for (Tapped tapped : wanted) {
+			if (!left.removeIf(source -> source.plays(tapped.aux(), tapped.bus()))) {
+				sources.add(new SourceRender(tapped.aux(), tapped.bus(), sum.length));
+			}
+		}
+		left.forEach(SourceRender::leave);
+	}
+
 	private StripRender add(Entry entry) {
 		StripRender strip = new StripRender(entry.hop(), entry.from(), sampleRate, sum.length, taps.voie(entry.hop()));
 		strips.add(strip);
@@ -89,12 +124,35 @@ final class BusRender implements SignalRender {
 			// Marked first: a crossing that fades out after cables were swapped may lead back here for its last block.
 			// It then reads a sum not finished yet rather than rendering forever.
 			rendered = block;
-			render(block, input);
+			limit(mixed(block, input), block, input);
+			tap.raise((float) (Peaks.of(sum) * input.unit()));
 		}
 		System.arraycopy(sum, 0, out, 0, sum.length);
 	}
 
-	/** Sums every strip into {@link #sum}, the reverb of their sends on top. */
+	/**
+	 * The block before its limiter. It is the bus's own array, limited in place once {@link #read}: only the limiter reads it.
+	 *
+	 * @param block the number of the block
+	 * @param input the streams and settings of this block
+	 * @return its samples
+	 */
+	float[] mixed(long block, TableMix.Input input) {
+		if (mixed != block) {
+			mixed = block;
+			render(block, input);
+		}
+		return sum;
+	}
+
+	private void limit(float[] samples, long block, TableMix.Input input) {
+		float[] gains = limiter == null ? null : limiter.gains(block, input);
+		if (gains != null) {
+			Dynamics.apply(gains, samples, samples.length);
+		}
+	}
+
+	/** Sums every strip into {@link #sum}, the reverb of their sends on top, then equalizes it. */
 	private void render(long block, TableMix.Input input) {
 		Arrays.fill(sum, 0f);
 		Arrays.fill(send, 0f);
@@ -103,14 +161,28 @@ final class BusRender implements SignalRender {
 			StripRender strip = strips.get(i);
 			if (strip.render(block, input, sum, send)) {
 				type = strip.reverb();
+				processing = strip.processing();
 			} else {
 				strips.remove(i);
 			}
 		}
+		if (!sources.isEmpty()) {
+			addSources(block, input);
+		}
 		if (reverb != null) {
 			addReverb(reverb);
 		}
-		tap.raise((float) (Peaks.of(sum) * input.unit()));
+		equalizer.apply(sum, sum.length, processing.bands());
+	}
+
+	private void addSources(long block, TableMix.Input input) {
+		MatrixSettings read = input.matrix(signal.key());
+		matrix = read == null ? matrix : read;
+		for (int i = sources.size() - 1; i >= 0; i--) {
+			if (!sources.get(i).render(block, input, matrix, sum)) {
+				sources.remove(i);
+			}
+		}
 	}
 
 	/** Adds the reverb of the sends. It always runs, so that its tail fades out naturally when they close. */
@@ -120,6 +192,15 @@ final class BusRender implements SignalRender {
 		for (int i = 0; i < sum.length; i++) {
 			sum[i] += wet[i];
 		}
+	}
+
+	/**
+	 * An output a Matrix takes.
+	 *
+	 * @param aux its Aux in the table, -1 for the Master
+	 * @param bus that output, as it renders
+	 */
+	record Tapped(int aux, BusRender bus) {
 	}
 
 	/**

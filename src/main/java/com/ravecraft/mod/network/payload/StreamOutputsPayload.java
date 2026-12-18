@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.cable.MixPaths;
+import com.ravecraft.mod.core.cable.MixerTables;
 import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice.Output;
@@ -52,6 +53,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 			POS_CODEC, Hop::outBlock,
 			ByteBufCodecs.VAR_INT, Hop::outSlot,
 			ByteBufCodecs.VAR_INT, Hop::send,
+			POS_CODEC.apply(ByteBufCodecs.list(MixerTables.MAX_BLOCKS)), Hop::table,
 			Hop::new);
 	private static final StreamCodec<ByteBuf, RoutedPath> PATH_CODEC = StreamCodec.composite(
 			CHANNEL_CODEC, RoutedPath::start,

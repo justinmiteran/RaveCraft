@@ -1,13 +1,11 @@
 package com.ravecraft.mod.core.audio.mix;
 
-import java.util.Arrays;
 
 import com.ravecraft.mod.core.acoustics.Biquad;
 import com.ravecraft.mod.core.acoustics.Peak;
 import com.ravecraft.mod.core.acoustics.Shelf;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.EqCurve;
-import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 
 /**
@@ -29,7 +27,7 @@ public final class HopChain {
 	private final Shelf low;
 	private final Peak mid;
 	private final Shelf high;
-	private final Biquad[] bands = new Biquad[VoieProcessing.BANDS];
+	private final EqBands bands;
 	private double gain = Double.NaN;
 	/** How much of the low cut was heard at the end of the last block: 0 off, 1 on. */
 	private double cutMix = Double.NaN;
@@ -45,7 +43,7 @@ public final class HopChain {
 		low = Shelf.low(sampleRate, LOW_HZ);
 		mid = Peak.of(sampleRate, MID_HZ, MID_Q);
 		high = Shelf.high(sampleRate, HIGH_HZ);
-		Arrays.setAll(bands, i -> new Biquad(sampleRate));
+		bands = new EqBands(sampleRate);
 	}
 
 	/**
@@ -100,18 +98,6 @@ public final class HopChain {
 		for (int i = 0; i < count; i++) {
 			samples[i] = (float) high.next(mid.next(low.next(samples[i])));
 		}
-		for (int band = 0; band < bands.length; band++) {
-			Biquad filter = bands[band];
-			EqCurve.aim(filter, band, voie.processing().bands().get(band), count);
-			if (!filter.idle()) {
-				run(filter, samples, count);
-			}
-		}
-	}
-
-	private static void run(Biquad filter, float[] samples, int count) {
-		for (int i = 0; i < count; i++) {
-			samples[i] = (float) filter.next(samples[i]);
-		}
+		bands.apply(samples, count, voie.processing().bands());
 	}
 }

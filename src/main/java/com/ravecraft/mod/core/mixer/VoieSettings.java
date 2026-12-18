@@ -48,7 +48,8 @@ public record VoieSettings(int gainDb, boolean lowCut, int lowDb, int midDb, int
 		revDb = DbStep.clamp(revDb);
 	}
 
-	private static List<Integer> fitSends(List<Integer> sends) {
+	/** One level per Aux a table can have: what is missing is off. */
+	static List<Integer> fitSends(List<Integer> sends) {
 		List<Integer> out = new ArrayList<>(Collections.nCopies(MAX_SENDS, DbStep.OFF));
 		for (int i = 0; i < Math.min(sends.size(), MAX_SENDS); i++) {
 			out.set(i, DbStep.clamp(sends.get(i)));

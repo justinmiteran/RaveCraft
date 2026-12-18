@@ -4,10 +4,12 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 
 import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
+import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.Gate;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
@@ -46,6 +48,11 @@ public class MixerSettingsGameTest {
 		h.setBlock(pos, MixerBlocks.ANALOG.defaultBlockState().setValue(MixerBlock.FACING, Direction.NORTH));
 	}
 
+	private static void digital(GameTestHelper h, BlockPos pos) {
+		h.setBlock(pos.below(), Blocks.STONE);
+		h.setBlock(pos, MixerBlocks.DIGITAL.defaultBlockState().setValue(MixerBlock.FACING, Direction.NORTH));
+	}
+
 	static MixerBlockEntity entity(GameTestHelper h, BlockPos pos) {
 		return h.getBlockEntity(pos, MixerBlockEntity.class);
 	}
@@ -67,12 +74,19 @@ public class MixerSettingsGameTest {
 	}
 
 	@GameTest
+	public void aFreshEntityHasItsModelsSettings(GameTestHelper h) {
+		MixerBlockEntity fresh = new MixerBlockEntity(h.absolutePos(MIDDLE), MixerBlocks.DIGITAL.defaultBlockState());
+		h.assertValueEqual(fresh.settings(), MixerSettings.defaults(MixerModel.DIGITAL), "settings before any data");
+		h.succeed();
+	}
+
+	@GameTest
 	public void digitalProcessingSurvivesSaveAndLoad(GameTestHelper h) {
-		h.setBlock(MIDDLE.below(), Blocks.STONE);
-		h.setBlock(MIDDLE, MixerBlocks.DIGITAL.defaultBlockState());
+		digital(h, MIDDLE);
 		VoieProcessing processing = VoieProcessing.DEFAULT.withGate(Gate.DEFAULT.withOn(true))
 				.withBand(1, EqBand.fresh(1).withGain(6));
-		MixerSettings set = MixerSettings.DEFAULT.withVoie(0, VoieSettings.DEFAULT.withProcessing(processing));
+		MixerSettings set = MixerSettings.defaults(MixerModel.DIGITAL)
+				.withVoie(0, VoieSettings.DEFAULT.withProcessing(processing));
 		MixerBlockEntity mixer = entity(h, MIDDLE);
 		mixer.apply(set);
 		CompoundTag tag = mixer.saveWithFullMetadata(h.getLevel().registryAccess());
@@ -207,6 +221,18 @@ public class MixerSettingsGameTest {
 		List<Integer> sends = entity(h, RIGHT).settings().voies().get(0).sends();
 		h.assertValueEqual(sends.get(2), -6, "the send follows the right block's Aux");
 		h.assertValueEqual(sends.get(1), DbStep.OFF, "the middle block's Aux gets nothing");
+		h.succeed();
+	}
+
+	@GameTest
+	public void matrixLevelsFollowTheirAux(GameTestHelper h) {
+		digital(h, MIDDLE);
+		digital(h, RIGHT);
+		entity(h, RIGHT).apply(MixerSettings.defaults(MixerModel.DIGITAL)
+				.withMatrix(0, MatrixSettings.DEFAULT.withAux(0, -4).withAux(1, -8)));
+		digital(h, LEFT);
+		h.assertValueEqual(entity(h, RIGHT).settings().matrices().getFirst().auxDb().subList(0, 3),
+				List.of(DbStep.OFF, -4, -8), "each level follows its Aux");
 		h.succeed();
 	}
 }

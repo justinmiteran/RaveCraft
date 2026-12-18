@@ -13,10 +13,14 @@ import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.core.mixer.ReverbType;
+import com.ravecraft.mod.core.mixer.TableStrip;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -70,11 +74,29 @@ final class BusStrip {
 		MixerToggle.Look pre = new MixerToggle.Look(MixerText.text("pre"), MixerText.text("post"), VoieStrip.COPPER,
 				on -> MixerText.tip("pre_fader", new Object[] {n, MixerText.text(on ? "pre" : "post")}));
 		sink.accept(new MixerToggle(at.x() + 2, at.y() + TOGGLE_Y, STRIP_W - 4, pre, now.preFader(),
-				on -> table.setAux(aux, new AuxSettings(table.aux(aux).levelDb(), on))));
-		sink.accept(new AmpFader(at.x() + FADER_X, at.y() + AUX_FADER_Y, at.h() - AUX_FADER_LESS, now.levelDb(),
-				db -> MixerText.lines("aux", new Object[] {n, MixerText.db(db)}, n),
-				db -> table.setAux(aux, new AuxSettings(db, table.aux(aux).preFader()))).scaled(DbStep.SCALE)
-				.tipped());
+				on -> table.setAux(aux, table.aux(aux).withPreFader(on))));
+		sink.accept(fader(at, now.levelDb(), db -> MixerText.lines("aux", new Object[] {n, MixerText.db(db)}, n),
+				db -> table.setAux(aux, table.aux(aux).withLevel(db))));
+	}
+
+	private static AmpFader fader(Place at, int db, IntFunction<Component> tip, IntConsumer set) {
+		return new AmpFader(at.x() + FADER_X, at.y() + AUX_FADER_Y, at.h() - AUX_FADER_LESS, db, tip, set)
+				.scaled(DbStep.SCALE).tipped();
+	}
+
+	/**
+	 * Adds the fader of a Matrix strip.
+	 *
+	 * @param sink adds a widget to the screen
+	 * @param table the table
+	 * @param matrix the Matrix, across the table
+	 * @param at where the strip is
+	 */
+	static void addMatrix(Consumer<AbstractWidget> sink, MixerTable table, int matrix, Place at) {
+		int n = matrix + 1;
+		sink.accept(fader(at, table.matrix(matrix).levelDb(),
+				db -> MixerText.lines("matrix", new Object[] {n, MixerText.db(db)}, n),
+				db -> table.setMatrix(matrix, table.matrix(matrix).withLevel(db))));
 	}
 
 	/**
@@ -134,15 +156,42 @@ final class BusStrip {
 	 * @param at where the strip is
 	 */
 	static void aux(GuiGraphicsExtractor graphics, Font font, MixerTable table, MixerMeters meters, int aux, Place at) {
-		int x = at.x();
-		int y = at.y();
-		AmpPanel.recessed(graphics, x, y, STRIP_W, at.h());
-		VoieStrip.centred(graphics, font, "Aux " + (aux + 1), x, y + 3, VoieStrip.GREEN);
+		TableStrip strip = new TableStrip(TableStrip.Kind.AUX, aux);
+		output(graphics, at, meters.peak(table.block(strip), MixerMeters.aux(table.slot(strip))));
+		words(graphics, font, strip, table.aux(aux).levelDb(), at);
+	}
+
+	/**
+	 * Draws a Matrix strip: its panel, number, level, and the meter of the louder of its two sides.
+	 *
+	 * @param graphics where to draw
+	 * @param font the font
+	 * @param table the table
+	 * @param meters the meters
+	 * @param matrix the Matrix, across the table
+	 * @param at where the strip is
+	 */
+	static void matrix(GuiGraphicsExtractor graphics, Font font, MixerTable table, MixerMeters meters, int matrix,
+			Place at) {
+		TableStrip strip = new TableStrip(TableStrip.Kind.MATRIX, matrix);
+		BlockPos block = table.block(strip);
+		int slot = table.slot(strip);
+		output(graphics, at, Math.max(meters.peak(block, MixerMeters.matrix(slot, 0)),
+				meters.peak(block, MixerMeters.matrix(slot, 1))));
+		words(graphics, font, strip, table.matrix(matrix).levelDb(), at);
+	}
+
+	private static void output(GuiGraphicsExtractor graphics, Place at, float peak) {
+		AmpPanel.recessed(graphics, at.x(), at.y(), STRIP_W, at.h());
 		int fader = at.h() - AUX_FADER_LESS;
-		float peak = meters.peak(table.auxBlock(aux), MixerMeters.aux(table.auxSlot(aux)));
-		AmpPanel.meter(graphics, x + METER_X, y + AUX_FADER_Y + fader, fader / PITCH,
+		AmpPanel.meter(graphics, at.x() + METER_X, at.y() + AUX_FADER_Y + fader, fader / PITCH,
 				MeterScale.lit(peak, fader / PITCH));
-		VoieStrip.centred(graphics, font, MixerText.shortDb(table.aux(aux).levelDb()), x, y + at.h() - 11, TEXT);
+	}
+
+	private static void words(GuiGraphicsExtractor graphics, Font font, TableStrip strip, int db, Place at) {
+		String name = (strip.kind() == TableStrip.Kind.AUX ? "Aux " : "Mat ") + (strip.index() + 1);
+		VoieStrip.centred(graphics, font, name, at.x(), at.y() + 3, MixerText.color(strip.kind()));
+		VoieStrip.centred(graphics, font, MixerText.shortDb(db), at.x(), at.y() + at.h() - 11, TEXT);
 	}
 
 	/** Draws the panel of a Master strip. */
@@ -184,9 +233,9 @@ final class BusStrip {
 		int segments = fader / PITCH;
 		int bottom = y + MASTER_FADER_Y + fader;
 		AmpPanel.meter(graphics, x + LEFT_METER_X, bottom, segments,
-				MeterScale.lit(meters.peak(table.masterBlock(), MixerMeters.MASTER_L), segments));
+				MeterScale.lit(meters.peak(table.block(TableStrip.MASTER), MixerMeters.MASTER_L), segments));
 		AmpPanel.meter(graphics, x + RIGHT_METER_X, bottom, segments,
-				MeterScale.lit(meters.peak(table.masterBlock(), MixerMeters.MASTER_R), segments));
+				MeterScale.lit(meters.peak(table.block(TableStrip.MASTER), MixerMeters.MASTER_R), segments));
 		masterCentred(graphics, font, MixerText.shortDb(table.master().levelDb()) + " dB", x, y + at.h() - 11, TEXT);
 	}
 

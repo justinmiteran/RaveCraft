@@ -17,7 +17,7 @@ class PflEntriesTest {
 	private static final PflEntries.Voie A0 = new PflEntries.Voie(A, 0);
 
 	private static Hop hop(DevicePos block, int side, boolean mono, HopOut out) {
-		return new Hop(block, 0, side, mono, out, block, 0, out == HopOut.AUX ? 0 : -1);
+		return new Hop(block, 0, side, mono, out, block, 0, out == HopOut.AUX ? 0 : -1, List.of());
 	}
 
 	private static RoutedPath path(OutputChannel start, Hop... hops) {

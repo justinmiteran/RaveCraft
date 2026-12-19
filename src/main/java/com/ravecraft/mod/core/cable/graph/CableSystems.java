@@ -4,6 +4,7 @@ import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.MixerTables;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -118,9 +119,9 @@ public final class CableSystems {
 		return MixerTables.tableOf(pos, mixer.facing(), at -> mixer.joins(store.device(at)));
 	}
 
-	/** A device the store does not know counts as two sockets. */
+	/** A device the store does not know counts as a speaker. */
 	private int socketsOf(DevicePos pos) {
 		Device device = store.device(pos);
-		return device == null ? Device.TWO_SOCKETS : device.sockets();
+		return (device == null ? SocketPlan.SPEAKER : device.plan()).size();
 	}
 }

@@ -38,11 +38,11 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo,
 	/**
 	 * The player output whose signal reaches an amp input of the block.
 	 *
-	 * @param input 0 or 1
+	 * @param socket the amp input socket
 	 * @return the player output, or nothing
 	 */
-	OptionalInt playerOutput(int input) {
-		return flow.playerOutput(new SocketRef(pos, input));
+	OptionalInt playerOutput(int socket) {
+		return flow.playerOutput(new SocketRef(pos, socket));
 	}
 
 	/**

@@ -47,7 +47,7 @@ class RearPlanTest {
 			boolean master = block == 1;
 			List<Integer> shown = plan.groups().stream().filter(group -> group.block() == at)
 					.flatMap(group -> group.sockets().stream()).sorted().toList();
-			assertEquals(IntStream.range(0, model.sockets())
+			assertEquals(IntStream.range(0, model.plan().size())
 					.filter(socket -> model.active(socket, master)).boxed().toList(), shown);
 		}
 	}

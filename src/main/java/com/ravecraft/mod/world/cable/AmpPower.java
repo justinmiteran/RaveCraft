@@ -5,8 +5,10 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
-import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.signal.AmpLoads;
@@ -57,11 +59,14 @@ final class AmpPower {
 		}
 	}
 
+	private static SocketRef output(DevicePos pos, int channel) {
+		return new SocketRef(pos, SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, channel, Side.NONE));
+	}
+
 	private static void apply(ServerLevel level, AmplifierBlockEntity amp, Map<SocketRef, ChannelLoad> loads,
 			AmpTripService trips) {
 		DevicePos pos = CableDevice.pos(amp.getBlockPos());
-		amp.loads(loads.getOrDefault(new SocketRef(pos, Device.Amplifier.OUTPUT_A), ChannelLoad.NONE),
-				loads.getOrDefault(new SocketRef(pos, Device.Amplifier.OUTPUT_A + 1), ChannelLoad.NONE));
+		amp.loads(loads.getOrDefault(output(pos, 0), ChannelLoad.NONE), loads.getOrDefault(output(pos, 1), ChannelLoad.NONE));
 		BlockPos block = amp.getBlockPos();
 		for (int channel = 0; channel < CHANNELS; channel++) {
 			trips.update(level, block, channel, amp.load(channel).ratio());

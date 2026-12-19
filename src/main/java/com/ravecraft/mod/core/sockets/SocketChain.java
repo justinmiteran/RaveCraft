@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.sockets;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ record SocketChain(Segment segment, SocketRef far, Device first, List<DevicePos>
 		while (at.isPresent() && isNewSpeaker(graph, at.get().pos(), start, seen)) {
 			SocketRef entry = at.get();
 			speakers.add(entry.pos());
-			SocketRef exit = new SocketRef(entry.pos(), 1 - entry.socket());
+			SocketRef exit = new SocketRef(entry.pos(), SocketPlan.SPEAKER.partner(entry.socket()).orElseThrow());
 			at = graph.at(exit).map(next -> next.other(exit));
 		}
 		return speakers;

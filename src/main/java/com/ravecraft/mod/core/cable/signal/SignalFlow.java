@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.cable.signal;
 
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Port;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.ArrayDeque;
@@ -50,7 +51,7 @@ final class SignalFlow {
 		SignalFlow walk = new SignalFlow(graph);
 		Device device = graph.device(player).orElse(null);
 		if (device != null && device.isPlayer() && device.powered()) {
-			for (int output = 0; output < device.sockets(); output++) {
+			for (int output : device.plan().sockets(Port.PLAYER_OUT)) {
 				SocketRef socket = new SocketRef(player, output);
 				walk.leave(socket, new Signal(Level.LINE, output, 1, 0, socket, Set.of()));
 				walk.drain();

@@ -1,6 +1,9 @@
 package com.ravecraft.mod.core.cable.signal;
 
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -104,7 +107,7 @@ public record Flow(List<Fed> fed, Map<DevicePos, Mute> muted, Map<SocketRef, Int
 	 * @return their positions
 	 */
 	public Set<DevicePos> ampsWithSignal(int input) {
-		return ampInputs.keySet().stream().filter(one -> one.socket() == input).map(SocketRef::pos).collect(Collectors.toSet());
+		return ampInputs.keySet().stream().filter(one -> one.socket() == SocketPlan.AMPLIFIER.socket(Port.AMP_IN, input, Side.NONE)).map(SocketRef::pos).collect(Collectors.toSet());
 	}
 
 	/**

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.sockets;
 
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -34,7 +35,7 @@ final class PlayerSockets {
 
 	private static Set<SocketWarning> sideMissing(SocketContext context, int socket) {
 		Set<SocketWarning> warnings = EnumSet.noneOf(SocketWarning.class);
-		if (context.stereo() && context.chain(1 - socket).isPresent()) {
+		if (context.stereo() && context.chain(SocketPlan.PLAYER.partner(socket).orElseThrow()).isPresent()) {
 			warnings.add(SocketWarning.SIDE_MISSING);
 		}
 		return warnings;

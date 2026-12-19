@@ -90,7 +90,7 @@ class SocketsLangTest {
 		for (String word : TABS) {
 			keys.add("screen.ravecraft.mixer." + word);
 		}
-		for (int socket = 0; socket < MixerModel.DIGITAL.sockets(); socket++) {
+		for (int socket = 0; socket < MixerModel.DIGITAL.plan().size(); socket++) {
 			keys.add(KEY + "socket.mixer." + socket);
 		}
 		for (RearPlan.Kind kind : RearPlan.Kind.values()) {

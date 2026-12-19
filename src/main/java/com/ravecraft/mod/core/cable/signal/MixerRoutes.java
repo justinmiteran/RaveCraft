@@ -4,6 +4,9 @@ import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.MixerTables;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.ArrayList;
@@ -30,35 +33,30 @@ final class MixerRoutes {
 		MixerModel model = mixer.model();
 		MixerTables.Table table = graph.systems().table(input.pos()).orElseThrow();
 		boolean master = table.master().equals(input.pos());
-		if (!model.isInput(input.socket()) || !model.active(input.socket(), master)) {
+		SocketPlan plan = model.plan();
+		if (plan.role(input.socket()).port() != Port.VOIE_IN || !model.active(input.socket(), master)) {
 			return Optional.empty();
 		}
 		List<SocketRef> masterOuts = new ArrayList<>();
-		for (int side : sides(graph, input)) {
-			masterOuts.add(new SocketRef(table.master(), model.masterLeft() + side));
+		for (Side side : sides(graph, input, plan)) {
+			masterOuts.add(new SocketRef(table.master(), plan.socket(Port.MASTER_OUT, 0, side)));
 		}
 		List<SocketRef> auxes = new ArrayList<>();
-		for (DevicePos block : table.blocks()) {
-			for (int aux = 0; aux < model.auxes(); aux++) {
-				auxes.add(new SocketRef(block, model.auxSocket(aux)));
-			}
-		}
 		List<SocketRef> matrices = new ArrayList<>();
 		for (DevicePos block : table.blocks()) {
-			for (int socket = model.matrixLeft(); socket < model.sockets(); socket++) {
-				matrices.add(new SocketRef(block, socket));
-			}
+			plan.sockets(Port.AUX_OUT).forEach(socket -> auxes.add(new SocketRef(block, socket)));
+			plan.sockets(Port.MATRIX_OUT).forEach(socket -> matrices.add(new SocketRef(block, socket)));
 		}
 		return Optional.of(new Route(model, table.master(), masterOuts, auxes, matrices, table.blocks()));
 	}
 
 	/** The Master sides (0 = L, 1 = R) a voie input feeds: an L alone, with its R free, feeds both. */
-	private static List<Integer> sides(CableGraph graph, SocketRef input) {
-		if (input.socket() % 2 == 1) {
-			return List.of(1);
+	private static List<Side> sides(CableGraph graph, SocketRef input, SocketPlan plan) {
+		if (plan.role(input.socket()).side() == Side.RIGHT) {
+			return List.of(Side.RIGHT);
 		}
-		boolean rightFree = graph.at(new SocketRef(input.pos(), input.socket() + 1)).isEmpty();
-		return rightFree ? List.of(0, 1) : List.of(0);
+		boolean rightFree = graph.at(new SocketRef(input.pos(), plan.partner(input.socket()).orElseThrow())).isEmpty();
+		return rightFree ? List.of(Side.LEFT, Side.RIGHT) : List.of(Side.LEFT);
 	}
 
 	/**

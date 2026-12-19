@@ -5,6 +5,8 @@ import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.PowerLoad;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.HashMap;
@@ -34,7 +36,7 @@ public final class AmpLoads {
 		for (DevicePos pos : flow.ampInputs().keySet().stream().map(SocketRef::pos).distinct().toList()) {
 			if (devices.apply(pos).orElse(null) instanceof Device.Amplifier amp) {
 				for (int channel = 0; channel < CHANNELS; channel++) {
-					SocketRef out = new SocketRef(pos, Device.Amplifier.OUTPUT_A + channel);
+					SocketRef out = new SocketRef(pos, amp.plan().socket(Port.AMP_OUT, channel, Side.NONE));
 					loads.put(out, load(flow, devices, watts, amp, channel, out));
 				}
 			}

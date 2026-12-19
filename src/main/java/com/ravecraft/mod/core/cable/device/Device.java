@@ -8,13 +8,9 @@ import java.util.Optional;
 
 /**
  * A device a cable plugs into: a media player, an amplifier, a mixer or a speaker. The graph remembers it, so a chain still holds while
- * some of its chunks are unloaded. Each kind of device says how many sockets it has.
+ * some of its chunks are unloaded. Each kind of device gives its {@link SocketPlan}.
  */
 public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Device.Mixer, Device.Speaker {
-	/** The sockets of a media player (left and right outputs) and of a speaker (two linked sockets). */
-	int TWO_SOCKETS = 2;
-	/** The sockets of an amplifier: inputs A and B, then outputs A and B. */
-	int FOUR_SOCKETS = 4;
 	/** The most sockets any device has: those of a digital mixer block. */
 	int MAX_SOCKETS = 9;
 
@@ -98,11 +94,11 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	boolean powered();
 
 	/**
-	 * How many sockets this device has, numbered from 0.
+	 * What each socket of this device does.
 	 *
-	 * @return the count
+	 * @return its socket plan
 	 */
-	int sockets();
+	SocketPlan plan();
 
 	/**
 	 * This device, switched on or off.
@@ -138,13 +134,13 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 */
 	record MediaPlayer(Facing4 facing, boolean powered) implements Device {
 		@Override
-		public Optional<SpeakerKind> kind() {
-			return Optional.empty();
+		public SocketPlan plan() {
+			return SocketPlan.PLAYER;
 		}
 
 		@Override
-		public int sockets() {
-			return TWO_SOCKETS;
+		public Optional<SpeakerKind> kind() {
+			return Optional.empty();
 		}
 
 		@Override
@@ -162,8 +158,10 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 * @param trips the channels that tripped their protection
 	 */
 	record Amplifier(AmpModel model, Facing4 facing, AmpSettings settings, AmpTrips trips) implements Device {
-		/** The socket of output A; output B follows. */
-		public static final int OUTPUT_A = 2;
+		@Override
+		public SocketPlan plan() {
+			return SocketPlan.AMPLIFIER;
+		}
 
 		@Override
 		public Optional<SpeakerKind> kind() {
@@ -173,11 +171,6 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 		@Override
 		public boolean powered() {
 			return settings.on();
-		}
-
-		@Override
-		public int sockets() {
-			return FOUR_SOCKETS;
 		}
 
 		@Override
@@ -194,6 +187,11 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 */
 	record Mixer(MixerModel model, Facing4 facing) implements Device {
 		@Override
+		public SocketPlan plan() {
+			return model.plan();
+		}
+
+		@Override
 		public Optional<SpeakerKind> kind() {
 			return Optional.empty();
 		}
@@ -201,11 +199,6 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 		@Override
 		public boolean powered() {
 			return true;
-		}
-
-		@Override
-		public int sockets() {
-			return model.sockets();
 		}
 
 		@Override
@@ -232,6 +225,11 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 */
 	record Speaker(SpeakerKind model, Facing4 facing) implements Device {
 		@Override
+		public SocketPlan plan() {
+			return SocketPlan.SPEAKER;
+		}
+
+		@Override
 		public Optional<SpeakerKind> kind() {
 			return Optional.of(model);
 		}
@@ -239,11 +237,6 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 		@Override
 		public boolean powered() {
 			return false;
-		}
-
-		@Override
-		public int sockets() {
-			return TWO_SOCKETS;
 		}
 
 		@Override

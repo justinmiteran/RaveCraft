@@ -191,7 +191,7 @@ public final class MixerRows {
 		level.setBlock(pos, state.setValue(MixerBlock.MASTER, master), Block.UPDATE_CLIENTS);
 		MixerModel model = ((MixerBlock) state.getBlock()).model();
 		CableDevices devices = CableNetwork.get(level).devices();
-		for (int socket = 0; socket < model.sockets(); socket++) {
+		for (int socket = 0; socket < model.plan().size(); socket++) {
 			if (model.active(socket, !master) && !model.active(socket, master)) {
 				devices.release(pos, socket);
 			}

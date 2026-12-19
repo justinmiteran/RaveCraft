@@ -11,14 +11,12 @@ public enum MixerModel {
 	/** The digital block: two stereo voies, one Aux, one stereo Matrix and two effects. */
 	DIGITAL(2, 1, 1, 2, 12);
 
-	/** The sockets of a stereo pair. */
-	private static final int PAIR = 2;
-
 	private final int voies;
 	private final int auxes;
 	private final int matrices;
 	private final int effects;
 	private final int height;
+	private final SocketPlan plan;
 
 	MixerModel(int voies, int auxes, int matrices, int effects, int height) {
 		this.voies = voies;
@@ -26,6 +24,16 @@ public enum MixerModel {
 		this.matrices = matrices;
 		this.effects = effects;
 		this.height = height;
+		this.plan = SocketPlan.mixer(voies, auxes, matrices);
+	}
+
+	/**
+	 * The sockets of one block of this model.
+	 *
+	 * @return its socket plan
+	 */
+	public SocketPlan plan() {
+		return plan;
 	}
 
 	/**
@@ -84,63 +92,6 @@ public enum MixerModel {
 	}
 
 	/**
-	 * How many sockets a block has, the Master ones included.
-	 *
-	 * @return the count
-	 */
-	public int sockets() {
-		return matrixLeft() + matrices * PAIR;
-	}
-
-	/**
-	 * The socket of an Aux output.
-	 *
-	 * @param aux the Aux, from 0
-	 * @return its socket
-	 */
-	public int auxSocket(int aux) {
-		return voies * PAIR + aux;
-	}
-
-	/**
-	 * The socket of the Master's left output; the right one follows it.
-	 *
-	 * @return the socket
-	 */
-	public int masterLeft() {
-		return voies * PAIR + auxes;
-	}
-
-	/**
-	 * The socket of the first Matrix's left output; its right one follows it.
-	 *
-	 * @return the socket
-	 */
-	public int matrixLeft() {
-		return masterLeft() + PAIR;
-	}
-
-	/**
-	 * Whether a socket is one of the Master outputs.
-	 *
-	 * @param socket the socket
-	 * @return true for Master left or right
-	 */
-	public boolean isMaster(int socket) {
-		return socket >= masterLeft() && socket < matrixLeft();
-	}
-
-	/**
-	 * Whether a socket is a voie input.
-	 *
-	 * @param socket the socket
-	 * @return true for an input
-	 */
-	public boolean isInput(int socket) {
-		return socket < voies * PAIR;
-	}
-
-	/**
 	 * Whether a socket exists on a block: the Master outputs only on the Master block, and the last voie everywhere else.
 	 *
 	 * @param socket the socket
@@ -148,9 +99,11 @@ public enum MixerModel {
 	 * @return true when a cable may plug into it
 	 */
 	public boolean active(int socket, boolean master) {
-		if (isMaster(socket)) {
-			return master;
-		}
-		return !master || socket < (voies - 1) * PAIR || !isInput(socket);
+		SocketRole role = plan.role(socket);
+		return switch (role.port()) {
+			case MASTER_OUT -> master;
+			case VOIE_IN -> !master || role.number() < voies - 1;
+			default -> true;
+		};
 	}
 }

@@ -11,6 +11,8 @@ import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.GraphFixture;
@@ -107,11 +109,11 @@ class WalksAgreeTest {
 				new Case("amp bridged", ampCase(AmpSettings.DEFAULT.withMode(AmpMode.BRIDGED), AmpTrips.NONE)),
 				new Case("amp off", ampCase(AmpSettings.DEFAULT.withOn(false), AmpTrips.NONE)),
 				new Case("amp protected", ampCase(AmpSettings.DEFAULT, new AmpTrips(true, false))),
-				new Case("table Master", tableCase(ANALOG, ANALOG.masterLeft())),
-				new Case("table Aux", tableCase(ANALOG, ANALOG.auxSocket(0))),
-				new Case("table Matrix", tableCase(DIGITAL, DIGITAL.matrixLeft())),
+				new Case("table Master", tableCase(ANALOG, ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT))),
+				new Case("table Aux", tableCase(ANALOG, ANALOG.plan().socket(Port.AUX_OUT, 0, Side.NONE))),
+				new Case("table Matrix", tableCase(DIGITAL, DIGITAL.plan().socket(Port.MATRIX_OUT, 0, Side.LEFT))),
 				new Case("amp into a table", store -> {
-					tableCase(ANALOG, ANALOG.masterLeft()).accept(store);
+					tableCase(ANALOG, ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT)).accept(store);
 					put(store, 2, amp(AmpSettings.DEFAULT, AmpTrips.NONE));
 					put(store, 9, mixer(ANALOG));
 					cable(store, 0, 1, 2, 1);
@@ -122,23 +124,23 @@ class WalksAgreeTest {
 					put(store, 20, mixer(ANALOG));
 					put(store, 4, bookshelf());
 					cable(store, 0, 0, 10, 0);
-					cable(store, 10, ANALOG.auxSocket(0), 20, 0);
-					cable(store, 20, ANALOG.masterLeft(), 4, 0);
+					cable(store, 10, ANALOG.plan().socket(Port.AUX_OUT, 0, Side.NONE), 20, 0);
+					cable(store, 20, ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT), 4, 0);
 				}),
 				new Case("five tables", store -> {
 					put(store, 4, bookshelf());
 					for (int table = 1; table <= 5; table++) {
 						put(store, table * 10, mixer(ANALOG));
-						cable(store, (table - 1) * 10, table == 1 ? 0 : ANALOG.masterLeft(), table * 10, 0);
+						cable(store, (table - 1) * 10, table == 1 ? 0 : ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT), table * 10, 0);
 					}
-					cable(store, 50, ANALOG.masterLeft(), 4, 0);
+					cable(store, 50, ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT), 4, 0);
 				}),
 				new Case("loop", store -> {
 					put(store, 10, mixer(ANALOG));
 					put(store, 4, bookshelf());
 					cable(store, 0, 0, 10, 0);
-					cable(store, 10, ANALOG.auxSocket(0), 10, 2);
-					cable(store, 10, ANALOG.masterLeft(), 4, 0);
+					cable(store, 10, ANALOG.plan().socket(Port.AUX_OUT, 0, Side.NONE), 10, 2);
+					cable(store, 10, ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT), 4, 0);
 				}));
 	}
 

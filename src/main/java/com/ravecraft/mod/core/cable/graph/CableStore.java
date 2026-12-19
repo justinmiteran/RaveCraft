@@ -172,7 +172,7 @@ final class CableStore {
 		if (device == null || device.isMixer()) {
 			return;
 		}
-		for (int socket = 0; socket < device.sockets(); socket++) {
+		for (int socket = 0; socket < device.plan().size(); socket++) {
 			if (taken(new SocketRef(pos, socket))) {
 				return;
 			}

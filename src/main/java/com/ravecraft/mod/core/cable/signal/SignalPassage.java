@@ -1,6 +1,8 @@
 package com.ravecraft.mod.core.cable.signal;
 
 import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.Direction;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.List;
@@ -23,14 +25,19 @@ sealed interface SignalPassage {
 	 */
 	static SignalPassage of(CableGraph graph, SocketRef in, boolean powered) {
 		return switch (graph.device(in.pos()).orElse(null)) {
-			case null -> new Sounded(new SocketRef(in.pos(), 1 - in.socket()));
-			case Device.Speaker _ -> new Sounded(new SocketRef(in.pos(), 1 - in.socket()));
+			case null -> through(SocketPlan.SPEAKER, in);
+			case Device.Speaker speaker -> through(speaker.plan(), in);
 			case Device.MediaPlayer _ -> STOPPED;
-			case Device.Amplifier _ -> powered || in.socket() >= Device.Amplifier.OUTPUT_A ? STOPPED
+			case Device.Amplifier amp -> powered || amp.plan().role(in.socket()).port().direction() == Direction.OUT ? STOPPED
 					: new Amplified(AmpRoutes.of(graph, in));
 			case Device.Mixer _ -> powered ? STOPPED
 					: MixerRoutes.of(graph, in).<SignalPassage>map(Mixed::new).orElse(STOPPED);
 		};
+	}
+
+	/** A speaker passes the signal on by its other linked socket. */
+	private static SignalPassage through(SocketPlan plan, SocketRef in) {
+		return new Sounded(new SocketRef(in.pos(), plan.partner(in.socket()).orElseThrow()));
 	}
 
 	/** The signal stops: a player, an amplifier output, a mixer socket that is no active voie input, or power. */

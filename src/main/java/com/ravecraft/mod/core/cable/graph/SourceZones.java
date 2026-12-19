@@ -5,6 +5,8 @@ import com.ravecraft.mod.core.cable.device.CableEnd;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.MixerTables;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -88,7 +90,7 @@ final class SourceZones {
 		for (DevicePos block : blocks) {
 			if (devices.get(block) instanceof Device.Mixer mixer) {
 				ends(block).forEach((socket, far) -> {
-					if (!mixer.model().isInput(socket) && !isMixer(far)) {
+					if (mixer.plan().role(socket).port() != Port.VOIE_IN && !isMixer(far)) {
 						outputs.add(far);
 					}
 				});
@@ -115,7 +117,7 @@ final class SourceZones {
 	private Map<Integer, DevicePos> ends(DevicePos pos) {
 		Map<Integer, DevicePos> far = new HashMap<>();
 		Device device = devices.get(pos);
-		int sockets = device == null ? Device.TWO_SOCKETS : device.sockets();
+		int sockets = (device == null ? SocketPlan.SPEAKER : device.plan()).size();
 		for (int socket = 0; socket < sockets; socket++) {
 			SocketRef here = new SocketRef(pos, socket);
 			Segment segment = store.segment(here);

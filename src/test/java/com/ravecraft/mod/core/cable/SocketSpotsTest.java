@@ -1,6 +1,7 @@
 package com.ravecraft.mod.core.cable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
@@ -51,7 +52,7 @@ class SocketSpotsTest {
 	void aimsAtAnyOfTheFourAmpSockets() {
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
 		Vec socket = SocketSpots.of(amp, POS, 3);
-		assertEquals(OptionalInt.of(3), SocketSpots.aimed(amp, POS, socket));
+		assertEquals(OptionalInt.of(3), SocketSpots.aimed(amp, POS, socket, false));
 	}
 
 	private static void check(Device device, double x0, double x1, double y, double z) {
@@ -71,7 +72,24 @@ class SocketSpotsTest {
 	void aimsWithinTwoAndAHalfPixels() {
 		Device device = Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH);
 		Vec socket = SocketSpots.of(device, POS, 1);
-		assertEquals(OptionalInt.of(1), SocketSpots.aimed(device, POS, new Vec(socket.x() + Pixels.of(2), socket.y(), socket.z())));
-		assertEquals(OptionalInt.empty(), SocketSpots.aimed(device, POS, new Vec(socket.x() + Pixels.of(3), socket.y(), socket.z())));
+		assertEquals(OptionalInt.of(1), SocketSpots.aimed(device, POS, new Vec(socket.x() + Pixels.of(2), socket.y(), socket.z()), false));
+		assertEquals(OptionalInt.empty(), SocketSpots.aimed(device, POS, new Vec(socket.x() + Pixels.of(3), socket.y(), socket.z()), false));
+	}
+
+	@Test
+	void masterSocketsNotAimedOffTheMaster() {
+		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
+		Vec masterLeft = SocketSpots.of(mixer, POS, 5);
+		assertEquals(OptionalInt.of(5), SocketSpots.aimed(mixer, POS, masterLeft, true));
+		assertEquals(OptionalInt.of(2), SocketSpots.aimed(mixer, POS, masterLeft, false));
+	}
+
+	@Test
+	void rightVoieNotAimedOnTheMaster() {
+		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
+		assertEquals(OptionalInt.of(6), SocketSpots.aimed(mixer, POS, SocketSpots.of(mixer, POS, 3), true));
+		assertEquals(OptionalInt.of(4), SocketSpots.aimed(mixer, POS, SocketSpots.of(mixer, POS, 4), true));
+		// Voie 1 L is on the left seen from the front, like the player's left output: east on a block facing north.
+		assertTrue(SocketSpots.of(mixer, POS, 0).x() > SocketSpots.of(mixer, POS, 1).x());
 	}
 }

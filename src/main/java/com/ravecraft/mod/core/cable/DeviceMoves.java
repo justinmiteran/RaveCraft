@@ -32,6 +32,17 @@ public final class DeviceMoves {
 	}
 
 	/**
+	 * Unplugs whatever cable a socket holds, as when its device goes: a clipped cable hangs from its far side, and an
+	 * unclipped one falls.
+	 *
+	 * @param socket the socket
+	 * @return the loose cable left and the items that fall
+	 */
+	public Removal release(SocketRef socket) {
+		return DeviceEdits.release(graph, socket);
+	}
+
+	/**
 	 * Whether a device may move with its cables. A cable already over the limit may still get shorter.
 	 *
 	 * @param from where the device is
@@ -41,6 +52,19 @@ public final class DeviceMoves {
 	 */
 	public boolean canMove(DevicePos from, DevicePos to, CableLimits limits) {
 		return store.device(to) == null && DeviceEdits.fits(graph, from, to, limits.maxLength());
+	}
+
+	/**
+	 * Moves the cable of one socket, wired or loose, to a free socket of another device, as when a role passes from one
+	 * mixer block to the next. The cable keeps its clips and its far end.
+	 *
+	 * @param from the socket that holds the cable
+	 * @param to the free socket it goes to
+	 * @param limits the server's limits
+	 * @return true when the cable moved; false when it would stretch too far or {@code to} is taken, and nothing changed
+	 */
+	public boolean moveSocket(SocketRef from, SocketRef to, CableLimits limits) {
+		return DeviceEdits.moveSocket(graph, from, to, limits.maxLength());
 	}
 
 	/**

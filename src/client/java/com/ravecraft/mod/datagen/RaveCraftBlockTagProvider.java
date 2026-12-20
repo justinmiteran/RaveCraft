@@ -2,6 +2,7 @@ package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.registry.AmpBlocks;
+import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModTags;
@@ -39,6 +40,7 @@ public class RaveCraftBlockTagProvider extends FabricTagsProvider.BlockTagsProvi
 		addAll(pickaxe, ModBlocks.sources());
 		addAll(pickaxe, ModBlocks.paSpeakers());
 		addAll(pickaxe, AmpBlocks.all());
+		addAll(pickaxe, MixerBlocks.all());
 		addAll(builder(BlockTags.MINEABLE_WITH_AXE), HomeSpeakerBlocks.all());
 		pickaxe.add(key(ModBlocks.SPEAKER_TRUSS));
 		pickaxe.add(key(ModBlocks.SPEAKER_TRIPOD));

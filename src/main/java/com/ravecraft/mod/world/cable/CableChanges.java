@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -121,31 +120,31 @@ final class CableChanges {
 		}
 	}
 
-	/** What lights up in a system: its powered player, the speakers that sound, the amp inputs that get a playing signal. */
-	private record Lights(Optional<DevicePos> player, Set<DevicePos> fed, Set<DevicePos> signalA, Set<DevicePos> signalB) {
+	/**
+	 * What lights up in a system: its powered players, the speakers they feed, the amp inputs that get a playing
+	 * signal.
+	 */
+	private record Lights(Set<DevicePos> players, Set<DevicePos> fed, Set<DevicePos> signalA, Set<DevicePos> signalB) {
 		static Lights of(CableNetwork network, Set<DevicePos> system) {
 			CableGraph graph = network.graph();
-			Optional<DevicePos> player = graph.systems().playerOf(system.iterator().next())
-					.filter(pos -> graph.device(pos).filter(Device::powered).isPresent());
-			if (player.isEmpty()) {
-				return new Lights(player, Set.of(), Set.of(), Set.of());
-			}
-			Flow flow = graph.systems().flow(player.get());
-			boolean playing = network.devices().isPlaying(player.get());
-			return new Lights(player, Set.copyOf(flow.speakers()), playing ? flow.ampsWithSignal(0) : Set.of(),
-					playing ? flow.ampsWithSignal(1) : Set.of());
+			List<DevicePos> players = graph.systems().players(system.iterator().next()).stream()
+					.filter(pos -> graph.device(pos).filter(Device::powered).isPresent()).toList();
+			Flow flow = Flow.merge(players.stream().map(graph.systems()::flow).toList());
+			Flow playing = Flow.merge(players.stream().filter(network.devices()::isPlaying)
+					.map(graph.systems()::flow).toList());
+			return new Lights(Set.copyOf(players), Set.copyOf(flow.speakers()), playing.ampsWithSignal(0),
+					playing.ampsWithSignal(1));
 		}
 
 		boolean lit(DevicePos pos) {
-			return player.filter(pos::equals).isPresent() || fed.contains(pos);
+			return players.contains(pos) || fed.contains(pos);
 		}
 	}
 
 	private static void refreshSystem(CableNetwork network, ServerLevel level, Set<DevicePos> system,
 			Consumer<UUID> listener) {
 		Lights lights = Lights.of(network, system);
-		AmpPower.apply(level, system,
-				lights.player().map(player -> AmpPower.loads(network, level, player)).orElse(Map.of()));
+		AmpPower.apply(level, system, AmpPower.loads(network, level, system.iterator().next()));
 		for (DevicePos pos : system) {
 			BlockPos block = CableDevice.blockPos(pos);
 			light(level, block, pos, lights);

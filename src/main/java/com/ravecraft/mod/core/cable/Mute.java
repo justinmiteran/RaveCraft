@@ -14,6 +14,10 @@ public enum Mute {
 	AMP_OFF("amp_off"),
 	/** Behind an amplifier channel that tripped its protection. */
 	PROTECTED("protected"),
+	/** Behind a mixer's Aux output, while no voie sends anything to that Aux. */
+	NO_SEND("no_send"),
+	/** On a chain whose signal comes back into a mixer table it already crossed. */
+	LOOP("loop"),
 	/** No signal reaches it: no media player, a player that is off, or an unused output. */
 	NO_PLAYER("no_player");
 

@@ -2,6 +2,7 @@ package com.ravecraft.mod.datagen.model;
 
 import com.ravecraft.mod.client.render.CableMesh;
 import com.ravecraft.mod.registry.AmpBlocks;
+import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.List;
@@ -41,6 +42,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		new LinkedSpeakerModels(models).generate();
 		new MediaPlayerModels(models).generate();
 		AmpBlocks.all().forEach(new AmpModels(models)::amplifier);
+		MixerBlocks.all().forEach(new MixerModels(models)::mixer);
 		new StandModels(models).generate();
 		StoneModels.generate(generators);
 		for (Block machine : ModBlocks.machines()) {

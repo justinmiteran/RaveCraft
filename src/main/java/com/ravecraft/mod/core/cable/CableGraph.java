@@ -178,7 +178,18 @@ public final class CableGraph {
 	public OptionalInt freeSocket(DevicePos pos) {
 		Device device = store.device(pos);
 		int sockets = device == null ? 2 : device.sockets();
-		return IntStream.range(0, sockets).filter(socket -> !store.taken(new SocketRef(pos, socket))).findFirst();
+		return IntStream.range(0, sockets).filter(socket -> !store.taken(new SocketRef(pos, socket)))
+				.filter(socket -> systems().pluggable(new SocketRef(pos, socket))).findFirst();
+	}
+
+	/**
+	 * Adds a device that stays in the graph without cables: a mixer, whose table needs every block of the row.
+	 *
+	 * @param pos the device
+	 * @param device the device
+	 */
+	public void place(DevicePos pos, Device device) {
+		store.putDevice(pos, device);
 	}
 
 	/**

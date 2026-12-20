@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
+import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.CableGraph;
@@ -31,16 +32,17 @@ final class SocketAim {
 	}
 
 	/** The free socket a click takes: the one it lands on, or the first one. */
-	static OptionalInt free(CableGraph graph, Device device, BlockPos pos, Vec3 hit) {
-		OptionalInt aimed = aimed(device, pos, hit);
+	static OptionalInt free(CableGraph graph, BlockGetter level, Device device, BlockPos pos, Vec3 hit) {
+		OptionalInt aimed = aimed(level, device, pos, hit);
 		boolean aimedIsFree = aimed.isPresent()
 				&& !taken(graph, new SocketRef(CableDevice.pos(pos), aimed.getAsInt()));
 		return aimedIsFree ? aimed : graph.freeSocket(CableDevice.pos(pos));
 	}
 
 	/** The socket of {@code device} that the point {@code hit} lands on, if any. */
-	static OptionalInt aimed(Device device, BlockPos pos, Vec3 hit) {
-		return SocketSpots.aimed(device, CableDevice.pos(pos), new Vec(hit.x, hit.y, hit.z));
+	static OptionalInt aimed(BlockGetter level, Device device, BlockPos pos, Vec3 hit) {
+		boolean master = level.getBlockState(pos).getValueOrElse(MixerBlock.MASTER, false);
+		return SocketSpots.aimed(device, CableDevice.pos(pos), new Vec(hit.x, hit.y, hit.z), master);
 	}
 
 	/** The cable device at {@code pos}, if a cable plugs into that block. */

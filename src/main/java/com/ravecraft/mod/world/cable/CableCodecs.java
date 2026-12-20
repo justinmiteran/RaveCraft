@@ -16,6 +16,7 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.LooseCable;
+import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -32,11 +33,12 @@ import net.minecraft.world.phys.Vec3;
 /** How the values of the cables (sockets, clips, segments, loose cables) and the views of a device are saved and sent. */
 public final class CableCodecs {
 	static final Codec<DevicePos> POS = BlockPos.CODEC.xmap(CableDevice::pos, CableDevice::blockPos);
-	private static final Codec<Integer> SOCKET = Codec.intRange(0, Device.FOUR_SOCKETS - 1);
+	private static final Codec<Integer> SOCKET = Codec.intRange(0, Device.MAX_SOCKETS - 1);
 	static final Codec<SpeakerKind> KIND = named(SpeakerKind.values(), SpeakerKind::id);
 	static final Codec<Facing4> FACING =
 			named(Facing4.values(), facing -> facing.name().toLowerCase(Locale.ROOT));
 	static final Codec<AmpModel> AMP_MODEL = named(AmpModel.values(), AmpModel::id);
+	static final Codec<MixerModel> MIXER_MODEL = named(MixerModel.values(), model -> model.name().toLowerCase(Locale.ROOT));
 	private static final Codec<AmpMode> AMP_MODE = named(AmpMode.values(), AmpMode::id);
 	private static final Codec<Integer> GAIN = Codec.intRange(AmpSettings.GAIN_OFF, AmpSettings.MAX_GAIN);
 

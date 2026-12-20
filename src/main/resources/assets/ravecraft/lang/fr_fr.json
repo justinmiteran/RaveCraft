@@ -67,6 +67,8 @@
   "hud.ravecraft.network.mute.amp_off": "Ampli éteint",
   "hud.ravecraft.network.mute.no_player": "Pas de lecteur",
   "hud.ravecraft.network.mute.protected": "Ampli en protection",
+  "hud.ravecraft.network.mute.no_send": "Aucun départ Aux",
+  "hud.ravecraft.network.mute.loop": "Boucle",
   "hud.ravecraft.network.length": "%s blocs de câble",
   "hud.ravecraft.network.socket.0": "G",
   "hud.ravecraft.network.socket.1": "D",
@@ -342,6 +344,7 @@
   "screen.ravecraft.sockets.warning.side_missing": "En stéréo, ce côté ne sort nulle part",
   "screen.ravecraft.sockets.warning.overload": "Surcharge : le son sature",
   "screen.ravecraft.sockets.warning.protected": "Ampli en protection : plus de son",
+  "screen.ravecraft.sockets.warning.loop": "Le signal boucle dans une table : rien ne sonne",
   "screen.ravecraft.sockets.load": "Charge : %s / %s W",
   "screen.ravecraft.sockets.inputs": "Entrées",
   "screen.ravecraft.sockets.outputs": "Sorties",
@@ -353,5 +356,7 @@
   "screen.ravecraft.sockets.chain.mixed": "%s enceintes à la suite",
   "screen.ravecraft.sockets.channel_name.left": "gauche",
   "screen.ravecraft.sockets.channel_name.right": "droite",
-  "screen.ravecraft.sockets.channel_name.mono": "mono"
+  "screen.ravecraft.sockets.channel_name.mono": "mono",
+  "block.ravecraft.analog_mixer": "Table de mixage analogique",
+  "screen.ravecraft.sockets.peer.mixer": "Table de mixage"
 }

@@ -10,6 +10,7 @@ import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -87,5 +88,24 @@ class AmpLoadsTest {
 	void trippedChannelIsProtected() {
 		Map<SocketRef, ChannelLoad> loads = tops(1, AmpSettings.DEFAULT, new AmpTrips(true, false));
 		assertEquals(LoadState.PROTECTED, loads.get(OUT_A).state());
+	}
+
+	@Test
+	void mergedFlowsCountEachSpeakerOnce() {
+		DevicePos second = at(1);
+		DevicePos mixer = at(10);
+		DevicePos master = at(9);
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		store.putDevice(second, Device.player(Facing4.NORTH, true));
+		store.putDevice(mixer, Device.mixer(MixerModel.ANALOG, Facing4.NORTH));
+		store.putDevice(master, Device.mixer(MixerModel.ANALOG, Facing4.NORTH));
+		store.putDevice(AMP, Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT, AmpTrips.NONE));
+		store.putDevice(at(4), Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH));
+		cable(PLAYER, 0, mixer, 0);
+		cable(second, 0, mixer, 2);
+		cable(master, 5, AMP, 0);
+		cable(AMP, 2, at(4), 0);
+		Flow merged = Flow.merge(List.of(SignalFlow.from(store, PLAYER), SignalFlow.from(store, second)));
+		assertEquals(load(), AmpLoads.of(merged, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS));
 	}
 }

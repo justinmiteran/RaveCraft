@@ -109,7 +109,7 @@ public class MixerBlockGameTest {
 	}
 
 	@GameTest
-	public void masterMovesAndItsCablesUnplug(GameTestHelper h) {
+	public void masterMovesWithItsCables(GameTestHelper h) {
 		mixer(h, MIDDLE);
 		speakerOn(h, MIDDLE, 5, new BlockPos(2, 2, 6));
 		BlockPos host = new BlockPos(4, 2, 4);
@@ -123,11 +123,12 @@ public class MixerBlockGameTest {
 				List.of(clip));
 		h.assertValueEqual(result, ConnectResult.CONNECTED, "clipped cable on Master R");
 		mixer(h, RIGHT);
-		h.assertFalse(plugged(h, MIDDLE, 5) || plugged(h, MIDDLE, 6), "Master outputs of the old Master unplugged");
-		h.assertTrue(network(h).graph().loose().at(new SocketRef(core(h, hanging), 0)).isPresent(),
-				"the clipped cable hangs from the speaker");
+		h.assertFalse(plugged(h, MIDDLE, 5) || plugged(h, MIDDLE, 6), "nothing left on the old Master");
+		h.assertTrue(plugged(h, RIGHT, 5) && plugged(h, RIGHT, 6), "both cables follow the Master");
+		h.assertValueEqual(network(h).graph().at(new SocketRef(core(h, RIGHT), 6)).map(Segment::clips),
+				Optional.of(List.of(clip)), "the clipped cable keeps its clip");
 		h.runAfterDelay(2, () -> {
-			h.assertTrue(cablesAround(h, MIDDLE) > 0, "the unclipped cable falls");
+			h.assertValueEqual(cablesAround(h, MIDDLE), 0, "no cable falls");
 			h.succeed();
 		});
 	}

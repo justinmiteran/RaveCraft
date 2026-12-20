@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class DeviceMovesTest {
@@ -55,6 +56,24 @@ class DeviceMovesTest {
 		assertTrue(graph.moves().canMove(at(2), up, LIMITS));
 		graph.moves().move(at(2), up);
 		assertEquals(List.of(up, at(4)), graph.systems().flow(at(0)).output(0));
+	}
+
+	@Test
+	void aSocketMovesWithItsCable() {
+		link(0, 0, speaker(), 2, 0, speaker());
+		graph.place(at(3), speaker());
+		assertTrue(graph.moves().moveSocket(new SocketRef(at(2), 0), new SocketRef(at(3), 1), LIMITS));
+		assertEquals(Optional.of(new Segment(new SocketRef(at(3), 1), new SocketRef(at(0), 0), Segment.NO_COLOR)),
+				graph.at(new SocketRef(at(0), 0)));
+		assertTrue(graph.at(new SocketRef(at(2), 0)).isEmpty());
+	}
+
+	@Test
+	void aSocketMoveThatStretchesACableTooFarIsRefused() {
+		link(0, 0, speaker(), 12, 0, speaker());
+		graph.place(at(13), speaker());
+		assertFalse(graph.moves().moveSocket(new SocketRef(at(12), 0), new SocketRef(at(13), 0), LIMITS));
+		assertTrue(graph.at(new SocketRef(at(12), 0)).isPresent());
 	}
 
 	@Test

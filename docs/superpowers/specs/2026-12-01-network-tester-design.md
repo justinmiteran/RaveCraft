@@ -95,6 +95,7 @@ Révision du rendu après l'essai en jeu (2026-12-02) : le premier rendu (tout e
 | `message.ravecraft.network.nothing` | Rien n'est branché ici |
 | `hud.ravecraft.network.player` | Lecteur |
 | `hud.ravecraft.network.no_player` | Pas de lecteur |
+| `hud.ravecraft.network.mute.player_off` | Lecteur éteint (enceinte derrière un lecteur éteint ; « Pas de lecteur » reste pour une enceinte qu'aucun lecteur n'alimente) |
 | `hud.ravecraft.network.speakers` | %s enceinte(s) (forme singulier/pluriel) |
 | `hud.ravecraft.network.loose` | %s bout(s) libre(s) |
 | `hud.ravecraft.network.length` | %s blocs de câble |

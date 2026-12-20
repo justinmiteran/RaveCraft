@@ -65,6 +65,7 @@
   "hud.ravecraft.network.mute.on_amp": "Active derrière un ampli",
   "hud.ravecraft.network.mute.fed_twice": "Alimentée deux fois",
   "hud.ravecraft.network.mute.amp_off": "Ampli éteint",
+  "hud.ravecraft.network.mute.player_off": "Lecteur éteint",
   "hud.ravecraft.network.mute.no_player": "Pas de lecteur",
   "hud.ravecraft.network.mute.protected": "Ampli en protection",
   "hud.ravecraft.network.mute.loop": "Boucle",

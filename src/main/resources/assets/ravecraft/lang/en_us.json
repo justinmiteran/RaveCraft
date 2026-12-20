@@ -65,6 +65,7 @@
   "hud.ravecraft.network.mute.on_amp": "Active behind an amp",
   "hud.ravecraft.network.mute.fed_twice": "Fed twice",
   "hud.ravecraft.network.mute.amp_off": "Amp off",
+  "hud.ravecraft.network.mute.player_off": "Player off",
   "hud.ravecraft.network.mute.no_player": "No player",
   "hud.ravecraft.network.mute.protected": "Amp in protection",
   "hud.ravecraft.network.mute.loop": "Loop",

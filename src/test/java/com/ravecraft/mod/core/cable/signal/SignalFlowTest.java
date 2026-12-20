@@ -213,7 +213,8 @@ class SignalFlowTest {
 	void aSwitchedOffPlayerFeedsNothing() {
 		topBehindAmp(AmpSettings.DEFAULT);
 		store.putDevice(PLAYER, Device.player(Facing4.NORTH, false));
-		assertEquals(Mute.NO_PLAYER, flow().mute(at(4)));
+		assertEquals(List.of(), flow().fed());
+		assertEquals(Mute.PLAYER_OFF, flow().mute(at(4)));
 		assertEquals(Set.of(), flow().ampsWithSignal(0));
 	}
 

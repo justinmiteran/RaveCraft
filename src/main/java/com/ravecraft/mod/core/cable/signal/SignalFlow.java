@@ -44,13 +44,13 @@ final class SignalFlow {
 	 * Where the signal of a media player goes.
 	 *
 	 * @param graph the cables and devices
-	 * @param player the media player; a device that is not one, or one that is off, feeds nothing
+	 * @param player the media player; a device that is not one feeds nothing, one that is off silences what it would feed
 	 * @return the flow
 	 */
 	static Flow from(CableGraph graph, DevicePos player) {
 		SignalFlow walk = new SignalFlow(graph);
 		Device device = graph.device(player).orElse(null);
-		if (device != null && device.isPlayer() && device.powered()) {
+		if (device != null && device.isPlayer()) {
 			for (int output : device.plan().sockets(Port.PLAYER_OUT)) {
 				SocketRef socket = new SocketRef(player, output);
 				walk.leave(socket, new Signal(Level.LINE, output, 1, 0, socket, Set.of()));
@@ -60,7 +60,7 @@ final class SignalFlow {
 		if (walk.tooManyTables) {
 			walk.silenceWithoutPath(player);
 		}
-		return walk.flow();
+		return device == null || device.powered() ? walk.flow() : walk.silenced(Mute.PLAYER_OFF, false);
 	}
 
 	/**
@@ -79,13 +79,15 @@ final class SignalFlow {
 
 	/** What the walk found; after a loop, every speaker it reached is silent. */
 	private Flow flow() {
-		if (!loop) {
-			return new Flow(new ArrayList<>(fed.values()), muted, ampInputs);
-		}
+		return loop ? silenced(Mute.LOOP, true) : new Flow(new ArrayList<>(fed.values()), muted, ampInputs);
+	}
+
+	/** Every speaker the walk reached, silent for {@code why}, and no amplifier input with a signal. */
+	private Flow silenced(Mute why, boolean looped) {
 		Map<DevicePos, Mute> silenced = new HashMap<>();
-		fed.keySet().forEach(pos -> silenced.put(pos, Mute.LOOP));
-		muted.keySet().forEach(pos -> silenced.put(pos, Mute.LOOP));
-		return new Flow(List.of(), silenced, Map.of(), true);
+		fed.keySet().forEach(pos -> silenced.put(pos, why));
+		muted.keySet().forEach(pos -> silenced.put(pos, why));
+		return new Flow(List.of(), silenced, Map.of(), looped);
 	}
 
 	/** Sends {@code signal} out of {@code socket}, to whatever its cable plugs into. */

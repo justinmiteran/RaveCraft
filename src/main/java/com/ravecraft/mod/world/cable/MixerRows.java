@@ -6,6 +6,7 @@ import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.MixerTables;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -30,8 +31,9 @@ public final class MixerRows {
 	}
 
 	/**
-	 * Recomputes the tables of the row a mixer block stands in and gives each its Master. A block that loses the role
-	 * releases the Master outputs, one that gains it releases its right voie: their cables hang or fall.
+	 * Recomputes the tables of the row a mixer block stands in and gives each its Master. The Master outputs' cables
+	 * follow the role to its new block when they still reach; otherwise they hang or fall, as do the cables of the right
+	 * voie of a block that gains the role.
 	 *
 	 * @param level the level
 	 * @param pos a block of the row
@@ -44,8 +46,22 @@ public final class MixerRows {
 		for (MixerTables.Table table : MixerTables.rowOf(CableDevice.pos(pos),
 				CableDevice.facing(state.getValue(MixerBlock.FACING)),
 				at -> fuses(state, level.getBlockState(CableDevice.blockPos(at))))) {
+			handMasterCables(level, table);
 			for (DevicePos block : table.blocks()) {
 				setMaster(level, CableDevice.blockPos(block), block.equals(table.master()));
+			}
+		}
+	}
+
+	/** Moves the Master outputs' cables of a block that is losing the role to the table's new Master. */
+	private static void handMasterCables(ServerLevel level, MixerTables.Table table) {
+		BlockPos master = CableDevice.blockPos(table.master());
+		MixerModel model = ((MixerBlock) level.getBlockState(master).getBlock()).model();
+		CableDevices devices = CableNetwork.get(level).devices();
+		for (DevicePos block : table.blocks()) {
+			BlockPos at = CableDevice.blockPos(block);
+			if (!at.equals(master) && level.getBlockState(at).getValue(MixerBlock.MASTER)) {
+				IntStream.range(model.masterLeft(), model.sockets()).forEach(socket -> devices.moveSocket(at, master, socket));
 			}
 		}
 	}

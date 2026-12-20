@@ -6,20 +6,19 @@ import java.util.Set;
 
 /** File-name rules for the music library: which files are tracks and which are playlists. */
 public final class AudioFiles {
-	public static final Set<String> AUDIO_EXTENSIONS = Set.of("mp3", "ogg", "oga", "flac", "wav");
 	public static final Set<String> PLAYLIST_EXTENSIONS = Set.of("m3u", "m3u8");
 
 	private AudioFiles() {
 	}
 
 	/**
-	 * Whether {@code path} has the extension of a supported audio format.
+	 * Whether {@code path} has the extension of an {@link AudioFormat}.
 	 *
 	 * @param path the file
 	 * @return true for an audio file
 	 */
 	public static boolean isAudio(Path path) {
-		return AUDIO_EXTENSIONS.contains(extension(path));
+		return AudioFormat.of(path).isPresent();
 	}
 
 	/**

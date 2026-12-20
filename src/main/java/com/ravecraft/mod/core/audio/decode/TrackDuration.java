@@ -7,13 +7,13 @@ import static com.ravecraft.mod.core.audio.Bytes.u32;
 import static com.ravecraft.mod.core.audio.Bytes.u8;
 
 import com.ravecraft.mod.core.audio.Bytes;
+import com.ravecraft.mod.core.library.AudioFormat;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
 
@@ -111,15 +111,15 @@ public final class TrackDuration {
 	 */
 	public static OptionalLong of(Path file) {
 		try {
-			String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-			int dot = name.lastIndexOf('.');
-			String ext = dot < 0 ? "" : name.substring(dot + 1);
-			long ms = switch (ext) {
-				case "wav" -> wav(file);
-				case "flac" -> flac(file);
-				case "mp3" -> mp3(file);
-				case "ogg", "oga" -> ogg(file);
-				default -> UNKNOWN;
+			Optional<AudioFormat> format = AudioFormat.of(file);
+			if (format.isEmpty()) {
+				return OptionalLong.empty();
+			}
+			long ms = switch (format.get()) {
+				case WAV -> wav(file);
+				case FLAC -> flac(file);
+				case MP3 -> mp3(file);
+				case OGG -> ogg(file);
 			};
 			return ms >= 0 ? OptionalLong.of(ms) : OptionalLong.empty();
 		} catch (IOException | RuntimeException e) {

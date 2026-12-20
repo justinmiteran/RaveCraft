@@ -3,6 +3,8 @@ package com.ravecraft.mod.core.audio.tags;
 import com.ravecraft.mod.core.audio.Bytes;
 import com.ravecraft.mod.core.audio.decode.TrackDuration;
 import com.ravecraft.mod.core.audio.decode.TrackDuration.MpegHeader;
+import com.ravecraft.mod.core.library.AudioFiles;
+import com.ravecraft.mod.core.library.AudioFormat;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
@@ -38,22 +40,17 @@ public final class TrackInfoReader {
 	 * @return what could be read; unknown fields stay empty or zero
 	 */
 	public static TrackInfo read(Path file) {
-		String ext = "";
+		String unknown = AudioFiles.extension(file).toUpperCase(Locale.ROOT);
+		Optional<AudioFormat> format = AudioFormat.of(file);
+		if (format.isEmpty()) {
+			return TrackInfo.empty(unknown);
+		}
 		try {
-			String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-			int dot = name.lastIndexOf('.');
-			ext = dot < 0 ? "" : name.substring(dot + 1);
 			long durationMs = TrackDuration.of(file).orElse(-1);
-			TrackInfo info = switch (ext) {
-				case "mp3" -> mp3(file);
-				case "flac" -> container(file, "FLAC");
-				case "wav" -> container(file, "WAV");
-				case "ogg", "oga", "opus" -> container(file, "Ogg");
-				default -> TrackInfo.empty(ext.toUpperCase(Locale.ROOT));
-			};
+			TrackInfo info = format.get() == AudioFormat.MP3 ? mp3(file) : container(file, format.get().container());
 			return withDuration(info, durationMs);
 		} catch (RuntimeException e) {
-			return TrackInfo.empty(ext.toUpperCase(Locale.ROOT));
+			return TrackInfo.empty(unknown);
 		}
 	}
 

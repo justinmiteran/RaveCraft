@@ -275,7 +275,7 @@ class TrackInfoReaderTest {
 		byte[] head = concat(ascii("OpusHead"), le(11).put((byte) 1).put((byte) 2).putShort((short) 312)
 				.putInt(48000).putShort((short) 0).put((byte) 0).array());
 		byte[] tags = concat(ascii("OpusTags"), vorbisComment("TITLE=Op"));
-		TrackInfo info = TrackInfoReader.read(write("a.opus", oggPage(0, head), oggPage(1, tags)));
+		TrackInfo info = TrackInfoReader.read(write("a.ogg", oggPage(0, head), oggPage(1, tags)));
 		assertEquals("Op", info.title());
 		assertEquals("Ogg Opus", info.format());
 		assertEquals(48000, info.sampleRateHz());

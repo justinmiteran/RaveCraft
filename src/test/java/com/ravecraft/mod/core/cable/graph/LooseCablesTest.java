@@ -170,9 +170,9 @@ class LooseCablesTest {
 	}
 
 	@Test
-	void joiningTwoPlayersIsRefused() {
+	void joiningTwoOutputsIsRefused() {
 		graph.loose().leave(end(0, 0, player()), RED, List.of(clipAt(10, 10.5, ClipFace.UP)), LIMITS);
-		assertEquals(ConnectResult.TWO_PLAYERS,
+		assertEquals(ConnectResult.TWO_OUTPUTS,
 				joinFrom(30, player(), layFrom(30, RED, clipAt(20, 20.5, ClipFace.UP)), 0));
 		assertEquals(1, graph.loose().all().size());
 	}

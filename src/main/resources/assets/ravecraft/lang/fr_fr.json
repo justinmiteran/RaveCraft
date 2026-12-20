@@ -199,6 +199,8 @@
   "message.ravecraft.cable.no_free_socket": "Plus de prise libre",
   "message.ravecraft.cable.same_device": "Un câble ne relie pas un appareil à lui-même",
   "message.ravecraft.cable.two_players": "Un seul lecteur par système",
+  "message.ravecraft.cable.two_outputs": "Un câble ne relie pas deux sorties",
+  "message.ravecraft.cable.two_inputs": "Un câble ne relie pas deux entrées",
   "message.ravecraft.cable.too_many": "Trop d'enceintes reliées",
   "message.ravecraft.cable.start_taken": "La prise de départ a été prise",
   "message.ravecraft.cable.start_unloaded": "Le départ du câble est trop loin : rapprochez-vous-en",

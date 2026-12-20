@@ -77,7 +77,7 @@ final class VoieStrip {
 		VoieSettings now = table.voie(voie);
 		int n = voie + 1;
 		sink.accept(knob(table, voie, GAIN, now.gainDb(), x + KNOB_X, y + MixerLayout.GAIN));
-		MixerToggle.Look lowCut = new MixerToggle.Look(Component.literal("80 Hz"), Component.literal("80 Hz"), COPPER,
+		MixerToggle.Look lowCut = new MixerToggle.Look(Component.literal("80Hz"), Component.literal("80Hz"), COPPER,
 				on -> MixerText.tip("low_cut", new Object[] {MixerText.onOff(on)}, n));
 		sink.accept(new MixerToggle(x + 2, y + MixerLayout.LOW_CUT, STRIP_W - 4, lowCut, now.lowCut(),
 				on -> table.setVoie(voie, table.voie(voie).withLowCut(on))));

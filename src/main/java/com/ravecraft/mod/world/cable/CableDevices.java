@@ -117,6 +117,26 @@ public final class CableDevices {
 	}
 
 	/**
+	 * Moves the cable of one socket to the same socket of another device, when it still reaches.
+	 *
+	 * @param from the device that holds the cable
+	 * @param to the device it goes to
+	 * @param socket the socket
+	 * @return true when the cable moved
+	 */
+	public boolean moveSocket(BlockPos from, BlockPos to, int socket) {
+		SocketRef near = new SocketRef(CableDevice.pos(from), socket);
+		Optional<Segment> held = network.graph().at(near);
+		if (!network.graph().moves().moveSocket(near, new SocketRef(CableDevice.pos(to), socket), network.limits())) {
+			return false;
+		}
+		network.touched(near.pos());
+		network.touched(CableDevice.pos(to));
+		held.ifPresent(network::touchedEnds);
+		return true;
+	}
+
+	/**
 	 * Whether a device may move with its cables.
 	 *
 	 * @param from where the device is

@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
@@ -43,8 +44,9 @@ public final class MixerRows {
 	}
 
 	/**
-	 * Recomputes the tables of the row a mixer block stands in and gives each its Master. A block that loses the role
-	 * releases the Master outputs, one that gains it releases its right voie: their cables hang or fall.
+	 * Recomputes the tables of the row a mixer block stands in and gives each its Master. The Master outputs' cables
+	 * follow the role to its new block when they still reach; otherwise they hang or fall, as do the cables of the right
+	 * voie of a block that gains the role.
 	 *
 	 * @param level the level
 	 * @param pos a block of the row
@@ -63,6 +65,7 @@ public final class MixerRows {
 				CableDevice.facing(state.getValue(MixerBlock.FACING)),
 				at -> fuses(state, level.getBlockState(CableDevice.blockPos(at))))) {
 			Optional<MixerBlockEntity> handing = previousMaster(level, table, fresh);
+			handMasterCables(level, table);
 			for (DevicePos block : table.blocks()) {
 				BlockPos at = CableDevice.blockPos(block);
 				boolean master = block.equals(table.master());
@@ -180,6 +183,20 @@ public final class MixerRows {
 	 */
 	public static boolean fuses(BlockState state, BlockState other) {
 		return other.is(state.getBlock()) && other.getValue(MixerBlock.FACING) == state.getValue(MixerBlock.FACING);
+	}
+
+	/** Moves the Master outputs' cables of a block that is losing the role to the table's new Master. */
+	private static void handMasterCables(ServerLevel level, MixerTables.Table table) {
+		BlockPos master = CableDevice.blockPos(table.master());
+		MixerModel model = ((MixerBlock) level.getBlockState(master).getBlock()).model();
+		CableDevices devices = CableNetwork.get(level).devices();
+		for (DevicePos block : table.blocks()) {
+			BlockPos at = CableDevice.blockPos(block);
+			if (!at.equals(master) && level.getBlockState(at).getValue(MixerBlock.MASTER)) {
+				IntStream.range(0, model.sockets()).filter(socket -> model.active(socket, true) && !model.active(socket, false))
+						.forEach(socket -> devices.moveSocket(at, master, socket));
+			}
+		}
 	}
 
 	/** Gives or takes the Master role, and unplugs the sockets the block no longer has; true when the role changed. */

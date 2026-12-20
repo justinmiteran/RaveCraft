@@ -170,7 +170,7 @@ Sans table, un lecteur devient « un flux → un bus → ses sorties ». Cette P
 - Nouvel appareil **table de mixage** dans le graphe de câbles (modèle, orientation, rôle Master).
 - Le trajet suit : lecteur → entrée de voie → sortie de table (Master, Aux, Matrice) → ampli → enceintes.
 - On peut **chaîner des tables** : l'Aux d'une table vers une voie d'une autre.
-- Une **boucle** (une sortie qui revient, directement ou non, vers une entrée de la même chaîne) est coupée : toute la chaîne se tait, et la popup « Prises » et le testeur affichent « Boucle ».
+- Une **boucle** (une sortie qui revient, directement ou non, vers une entrée de la même chaîne) est coupée : toute la chaîne se tait, et la popup « Prises » et le testeur affichent « Boucle ». Un câble entre deux blocs d'une même table est refusé au branchement comme un câble d'un appareil vers lui-même (`same_device`) : une table est une seule console.
 - Une table n'a pas d'interrupteur : elle est toujours en marche. Sans source, elle ne transporte rien.
 
 ### 5.4 Puissance

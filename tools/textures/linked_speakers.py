@@ -655,7 +655,8 @@ ITEMS = icons()
 ENTITY = {"cable": cable_entity}
 
 
-def main():
+def write_models():
+    """Writes the block models and their Blockbench sources."""
     for name, (shape, _) in SPEAKERS.items():
         sheet, spots = speaker_sheet(name)
         for suffix, covered in (("", True), ("_bare", False)):
@@ -674,4 +675,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    write_models()

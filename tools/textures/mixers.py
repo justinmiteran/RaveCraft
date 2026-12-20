@@ -168,7 +168,8 @@ ITEMS = {NAME: icon}
 BLOCKS = {NAME: lambda: sheet()[0]}
 
 
-def main():
+def write_models():
+    """Writes the block models and their Blockbench sources."""
     packed, spots = sheet()
     write_model(NAME, "", block(False), spots)
     write_model(NAME, "_master", block(True), spots)
@@ -178,4 +179,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    write_models()

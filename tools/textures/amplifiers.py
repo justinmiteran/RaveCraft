@@ -204,7 +204,8 @@ ANIMATED = animated_fronts()
 ITEMS = icons()
 
 
-def main():
+def write_models():
+    """Writes the block models and their Blockbench sources."""
     for name, shape in AMPS.items():
         sheet, spots = pack([shape()], rubber)
         write_model(name, "", shape(), spots)
@@ -215,4 +216,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    write_models()

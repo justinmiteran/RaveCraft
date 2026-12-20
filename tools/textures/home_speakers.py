@@ -457,7 +457,8 @@ BLOCKS |= {f"{name}_front": (lambda n=name: front(n)) for name in GLOWING}
 ANIMATED = {f"{name}_front_on": (lambda n=name: [front(n, f) for f in range(LIT_FRAMES)], 5) for name in GLOWING}
 
 
-def main():
+def write_models():
+    """Writes the block models and their Blockbench sources."""
     for name in IDS:
         wood, kind = split(name)
         spots = sheet(name)[1]
@@ -487,4 +488,4 @@ def check():
 
 
 if __name__ == "__main__":
-    check() if "--check" in sys.argv else main()
+    check() if "--check" in sys.argv else write_models()

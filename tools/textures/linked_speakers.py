@@ -662,15 +662,15 @@ def write_models():
         for suffix, covered in (("", True), ("_bare", False)):
             write_model(name, suffix, shape(covered), spots)
         named = {k: padded(i) for k, i in shape(True).named().items()}
-        write_source(name, shape(True), spots, {"sheet": sheet} | named)
+        write_source(name, shape(True), spots, sheet | named)
     for name, shape, mat in (("speaker_truss", truss, steel), ("media_player", media_player, rubber)):
         sheet, spots = pack([shape()], mat)
         write_model(name, "", shape(), spots)
-        write_source(name, shape(), spots, {"sheet": sheet} | {k: padded(i) for k, i in shape().named().items()})
+        write_source(name, shape(), spots, sheet | {k: padded(i) for k, i in shape().named().items()})
     sheet, spots = pack(list(tripod_parts().values()), steel)
     for part, model in tripod_parts().items():
         write_model("speaker_tripod", f"_{part}", model, spots)
-        write_source(f"speaker_tripod_{part}", model, spots, {"sheet": sheet})
+        write_source(f"speaker_tripod_{part}", model, spots, sheet)
     print("wrote the models of", ", ".join([*SPEAKERS, "speaker_tripod", "speaker_truss", "media_player"]))
 
 

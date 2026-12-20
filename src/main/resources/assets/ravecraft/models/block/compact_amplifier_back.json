@@ -1,9 +1,12 @@
 {
 	"parent": "minecraft:block/block",
 	"textures": {
-		"particle": "ravecraft:block/compact_amplifier",
-		"sheet": "ravecraft:block/compact_amplifier",
-		"back": "ravecraft:block/compact_amplifier_back"
+		"particle": "ravecraft:block/amplifier/compact_amplifier_side",
+		"bottom": "ravecraft:block/amplifier/compact_amplifier_bottom",
+		"parts": "ravecraft:block/amplifier/compact_amplifier_parts",
+		"side": "ravecraft:block/amplifier/compact_amplifier_side",
+		"top": "ravecraft:block/amplifier/compact_amplifier_top",
+		"back": "ravecraft:block/amplifier/compact_amplifier_back"
 	},
 	"elements": [
 		{

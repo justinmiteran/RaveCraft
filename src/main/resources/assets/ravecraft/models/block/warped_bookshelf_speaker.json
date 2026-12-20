@@ -1,9 +1,12 @@
 {
 	"parent": "minecraft:block/block",
 	"textures": {
-		"particle": "ravecraft:block/warped_bookshelf_speaker",
-		"sheet": "ravecraft:block/warped_bookshelf_speaker",
-		"grille": "ravecraft:block/warped_bookshelf_speaker_grille"
+		"particle": "ravecraft:block/speaker/home/warped_bookshelf_speaker_side",
+		"back": "ravecraft:block/speaker/home/warped_bookshelf_speaker_back",
+		"parts": "ravecraft:block/speaker/home/warped_bookshelf_speaker_parts",
+		"side": "ravecraft:block/speaker/home/warped_bookshelf_speaker_side",
+		"top": "ravecraft:block/speaker/home/warped_bookshelf_speaker_top",
+		"grille": "ravecraft:block/speaker/home/warped_bookshelf_speaker_grille"
 	},
 	"elements": [
 		{
@@ -20,57 +23,57 @@
 			"faces": {
 				"north": {
 					"uv": [
-						5.5,
-						0.25,
-						7.5,
-						3.0
+						1.0,
+						1.0,
+						9.0,
+						12.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"south": {
 					"uv": [
-						3.0,
-						0.25,
-						5.0,
-						3.0
+						1.0,
+						1.0,
+						9.0,
+						12.0
 					],
-					"texture": "#sheet"
+					"texture": "#back"
 				},
 				"east": {
 					"uv": [
-						0.25,
-						0.25,
-						2.5,
-						3.0
+						1.0,
+						1.0,
+						10.0,
+						12.0
 					],
-					"texture": "#sheet"
+					"texture": "#side"
 				},
 				"west": {
 					"uv": [
-						0.25,
-						0.25,
-						2.5,
-						3.0
+						1.0,
+						1.0,
+						10.0,
+						12.0
 					],
-					"texture": "#sheet"
+					"texture": "#side"
 				},
 				"up": {
 					"uv": [
-						8.0,
-						0.25,
-						10.0,
-						2.5
+						1.0,
+						1.0,
+						9.0,
+						10.0
 					],
-					"texture": "#sheet"
+					"texture": "#top"
 				},
 				"down": {
 					"uv": [
-						8.0,
-						0.25,
-						10.0,
-						2.5
+						1.0,
+						1.0,
+						9.0,
+						10.0
 					],
-					"texture": "#sheet",
+					"texture": "#top",
 					"cullface": "down"
 				}
 			}
@@ -153,12 +156,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						12.0,
-						0.25,
-						12.25,
-						0.5
+						1.0,
+						14.0,
+						2.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				}
 			}
 		},
@@ -176,12 +179,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						10.5,
-						0.25,
-						10.75,
-						1.0
+						11.0,
+						1.0,
+						12.0,
+						4.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				}
 			}
 		},
@@ -199,12 +202,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						11.25,
-						0.25,
-						11.5,
-						0.75
+						14.0,
+						1.0,
+						15.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				}
 			}
 		}

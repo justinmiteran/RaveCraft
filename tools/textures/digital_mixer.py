@@ -155,8 +155,8 @@ def write_models():
     packed, spots = sheet()
     write_model(NAME, "", block(False), spots)
     write_model(NAME, "_master", block(True), spots)
-    write_source(NAME, block(False), spots, {"sheet": packed})
-    write_source(f"{NAME}_master", block(True), spots, {"sheet": packed})
+    write_source(NAME, block(False), spots, packed)
+    write_source(f"{NAME}_master", block(True), spots, packed)
     print("wrote the models of", NAME)
 
 

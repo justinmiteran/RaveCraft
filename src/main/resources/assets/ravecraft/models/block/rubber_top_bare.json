@@ -1,9 +1,14 @@
 {
 	"parent": "minecraft:block/block",
 	"textures": {
-		"particle": "ravecraft:block/rubber_top",
-		"sheet": "ravecraft:block/rubber_top",
-		"back": "ravecraft:block/rubber_top_back"
+		"particle": "ravecraft:block/speaker/linked/rubber_top_side",
+		"front": "ravecraft:block/speaker/linked/rubber_top_front",
+		"front_2": "ravecraft:block/speaker/linked/rubber_top_front_2",
+		"parts": "ravecraft:block/speaker/linked/rubber_top_parts",
+		"parts_2": "ravecraft:block/speaker/linked/rubber_top_parts_2",
+		"side": "ravecraft:block/speaker/linked/rubber_top_side",
+		"top": "ravecraft:block/speaker/linked/rubber_top_top",
+		"back": "ravecraft:block/speaker/linked/rubber_top_back"
 	},
 	"elements": [
 		{
@@ -20,12 +25,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						0.25,
-						0.25,
-						3.25,
-						4.25
+						0.0,
+						0.0,
+						12.0,
+						16.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"south": {
 					"uv": [
@@ -38,40 +43,40 @@
 				},
 				"east": {
 					"uv": [
-						3.75,
-						0.25,
-						6.5,
-						4.25
+						0.0,
+						0.0,
+						11.0,
+						16.0
 					],
-					"texture": "#sheet"
+					"texture": "#side"
 				},
 				"west": {
 					"uv": [
-						3.75,
-						0.25,
-						6.5,
-						4.25
+						0.0,
+						0.0,
+						11.0,
+						16.0
 					],
-					"texture": "#sheet"
+					"texture": "#side"
 				},
 				"up": {
 					"uv": [
-						10.75,
-						0.25,
-						13.75,
-						3.0
+						1.0,
+						1.0,
+						13.0,
+						12.0
 					],
-					"texture": "#sheet",
+					"texture": "#top",
 					"cullface": "up"
 				},
 				"down": {
 					"uv": [
-						10.75,
-						0.25,
-						13.75,
-						3.0
+						1.0,
+						1.0,
+						13.0,
+						12.0
 					],
-					"texture": "#sheet",
+					"texture": "#top",
 					"cullface": "down"
 				}
 			}
@@ -91,56 +96,56 @@
 				"north": {
 					"uv": [
 						1.0,
-						4.75,
-						4.0,
-						5.0
+						1.0,
+						13.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#front_2"
 				},
 				"south": {
 					"uv": [
 						1.0,
-						4.75,
-						4.0,
-						5.0
+						1.0,
+						13.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#front_2"
 				},
 				"east": {
 					"uv": [
-						7.5,
-						4.75,
-						7.75,
-						5.0
+						7.0,
+						1.0,
+						8.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"west": {
 					"uv": [
-						7.5,
-						4.75,
-						7.75,
-						5.0
+						7.0,
+						1.0,
+						8.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"up": {
 					"uv": [
 						1.0,
-						4.75,
-						4.0,
-						5.0
+						1.0,
+						13.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#front_2"
 				},
 				"down": {
 					"uv": [
 						1.0,
-						4.75,
-						4.0,
-						5.0
+						1.0,
+						13.0,
+						2.0
 					],
-					"texture": "#sheet",
+					"texture": "#front_2",
 					"cullface": "down"
 				}
 			}
@@ -160,57 +165,57 @@
 				"north": {
 					"uv": [
 						1.0,
-						4.75,
-						4.0,
-						5.0
+						1.0,
+						13.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#front_2"
 				},
 				"south": {
 					"uv": [
 						1.0,
-						4.75,
-						4.0,
-						5.0
+						1.0,
+						13.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#front_2"
 				},
 				"east": {
 					"uv": [
-						7.5,
-						4.75,
-						7.75,
-						5.0
+						7.0,
+						1.0,
+						8.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"west": {
 					"uv": [
-						7.5,
-						4.75,
-						7.75,
-						5.0
+						7.0,
+						1.0,
+						8.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"up": {
 					"uv": [
 						1.0,
-						4.75,
-						4.0,
-						5.0
+						1.0,
+						13.0,
+						2.0
 					],
-					"texture": "#sheet",
+					"texture": "#front_2",
 					"cullface": "up"
 				},
 				"down": {
 					"uv": [
 						1.0,
-						4.75,
-						4.0,
-						5.0
+						1.0,
+						13.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#front_2"
 				}
 			}
 		},
@@ -228,57 +233,57 @@
 			"faces": {
 				"north": {
 					"uv": [
-						10.0,
-						0.25,
-						10.25,
-						3.75
+						13.0,
+						1.0,
+						14.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"south": {
 					"uv": [
-						10.0,
-						0.25,
-						10.25,
-						3.75
+						13.0,
+						1.0,
+						14.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"east": {
 					"uv": [
-						10.0,
-						0.25,
-						10.25,
-						3.75
+						13.0,
+						1.0,
+						14.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"west": {
 					"uv": [
-						10.0,
-						0.25,
-						10.25,
-						3.75
+						13.0,
+						1.0,
+						14.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"up": {
 					"uv": [
-						7.5,
-						4.75,
-						7.75,
-						5.0
+						7.0,
+						1.0,
+						8.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"down": {
 					"uv": [
-						7.5,
-						4.75,
-						7.75,
-						5.0
+						7.0,
+						1.0,
+						8.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				}
 			}
 		},
@@ -296,57 +301,57 @@
 			"faces": {
 				"north": {
 					"uv": [
-						10.0,
-						0.25,
-						10.25,
-						3.75
+						13.0,
+						1.0,
+						14.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"south": {
 					"uv": [
-						10.0,
-						0.25,
-						10.25,
-						3.75
+						13.0,
+						1.0,
+						14.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"east": {
 					"uv": [
-						10.0,
-						0.25,
-						10.25,
-						3.75
+						13.0,
+						1.0,
+						14.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"west": {
 					"uv": [
-						10.0,
-						0.25,
-						10.25,
-						3.75
+						13.0,
+						1.0,
+						14.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"up": {
 					"uv": [
-						7.5,
-						4.75,
-						7.75,
-						5.0
+						7.0,
+						1.0,
+						8.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"down": {
 					"uv": [
-						7.5,
-						4.75,
-						7.75,
-						5.0
+						7.0,
+						1.0,
+						8.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				}
 			}
 		}

@@ -56,7 +56,7 @@ Pour monter de version : vérifier les combinaisons sur `https://meta.fabricmc.n
 ./gradlew runDatagen     # datagen seul : JSON d'assets/données dans src/main/generated (ignoré par git)
 ./gradlew runClient      # lance le jeu (préférer la run config IntelliJ)
 ./gradlew genSources     # (re)décompile Minecraft pour la navigation
-python tools/textures/gen_textures.py   # régénère les textures + art/textures/preview.png
+python tools/textures/gen_textures.py   # régénère les textures + art/textures/preview/<famille>.png
 ```
 
 Règle : **ne jamais déclarer une tâche terminée sans `./gradlew build` et `./gradlew codeQuality` verts**. Le build lance `runDatagen` tout seul quand le code ou les ressources ont changé.
@@ -135,7 +135,7 @@ Règles de performance : aucun scan de blocs ou de chunks par tick. Les données
 ## Ajouter un bloc ou un objet (checklist)
 
 1. Enregistrer dans `registry/ModBlocks` (bloc + `BlockItem`) ou `registry/ModItems`.
-2. Texture : une fonction dans `tools/textures/gen_textures.py`, puis régénérer et **regarder `art/textures/preview.png`**.
+2. Texture : une fonction dans `tools/textures/gen_textures.py`, puis régénérer et **regarder l'aperçu de sa famille dans `art/textures/preview/`**.
 3. Modèle et blockstate : dans `datagen/model`, une ligne dans `RaveCraftModelProvider` pour un bloc simple (`createTrivialCube`, `generateFlatItem`…), sinon dans la classe de sa famille (`SpeakerModels`, `LinkedSpeakerModels`…), avec les outils communs de `Models`, `ItemModels` et `FaceModels`. Pour une géométrie custom : Blockbench (`art/models`), export JSON dans `assets/<modid>/models/block/`.
 4. Loot (`RaveCraftBlockLootProvider`), tags d'outil et tags communs (`RaveCraftBlockTagProvider`, `RaveCraftItemTagProvider`), recette (`RaveCraftRecipeProvider`).
 5. Traductions dans `assets/<modid>/lang/en_us.json` **et** `fr_fr.json`.
@@ -149,10 +149,14 @@ Règles de performance : aucun scan de blocs ou de chunks par tick. Les données
 ```
 art/                                  # SOURCES de travail (non packagées)
   models/*.bbmodel                    #   modèles Blockbench (MCP blockbench)
-  textures/                           #   brouillons, palettes, preview.png
-tools/textures/gen_textures.py        # générateur Pillow des textures finales
+  textures/                           #   brouillons, palettes, preview/<famille>.png
+tools/textures/gen_textures.py        # générateur Pillow : point d'entrée, assemble les familles
+tools/textures/<famille>.py           #   une famille par module (amplifiers, mixers…), pixels.py pour la palette
+tools/textures/folders.py             #   dossier de chaque texture, par préfixe de nom
 src/main/resources/assets/<modid>/
-  textures/block/*.png, textures/item/*.png
+  textures/block/<famille>/*.png       #   amplifier/, mixer/, speaker/home/… ; part/ pour les objets composants
+  textures/item/<famille>/*.png
+  textures/gui/sprites/widget|icon/   #   sprites d'écran : fenêtres et barres, icônes
   lang/en_us.json, lang/fr_fr.json
   icon.png                            # écrit par gen_textures.py
 src/main/generated/                   # SORTIE de runDatagen, ignorée par git : ne jamais éditer à la main
@@ -162,7 +166,9 @@ src/main/generated/                   # SORTIE de runDatagen, ignorée par git :
 
 - Les matériaux (schiste, minerais, matières premières) sont dans `tools/textures/materials.py`, importé par le générateur. Ajouter une texture : écrire une fonction qui retourne une `Image` 16×16, puis l'enregistrer dans `BLOCKS`, `ANIMATED` (frames + `frametime`, génère le `.png.mcmeta`) ou `ITEMS`.
 - Réutiliser la palette `C` et les helpers (`casing`, `inset`, `grain`) pour garder une identité visuelle commune. Définir tôt dans la SPEC un code couleur par rôle.
-- Après toute modification, régénérer puis **ouvrir `art/textures/preview.png`** (x8) pour contrôler visuellement.
+- Après toute modification, régénérer puis **ouvrir l'aperçu de la famille** (`art/textures/preview/block_amplifier.png`, `item_part.png`…, x8, nom sous chaque texture) pour contrôler visuellement.
+- Chaque texture est rangée dans le dossier de sa famille, choisi par `tools/textures/folders.py` d'après le début de son nom. Le datagen et les helpers vanilla la nomment à plat (`block/touring_amplifier_front`) : `datagen/model/Textures` ajoute le dossier à la sortie, lu sur disque, et refuse deux textures de même nom.
+- Un modèle dessiné face par face (`block_model.py`) répartit ses faces comme vanilla, en textures 16×16 nommées par côté : `<bloc>_front`, `_back`, `_side`, `_top`, `_bottom`, et les petites pièces dans `<bloc>_parts`. Une face plus grande qu'un bloc a sa propre texture de 32×32 ou plus ; un côté plein prend `_side_2`, `_top_2`…
 - Une texture retouchée à la main (Blockbench, Aseprite…) doit être retirée du générateur, sinon elle sera écrasée.
 
 Conventions :

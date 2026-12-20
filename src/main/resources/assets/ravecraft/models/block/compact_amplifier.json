@@ -1,9 +1,12 @@
 {
 	"parent": "minecraft:block/block",
 	"textures": {
-		"particle": "ravecraft:block/compact_amplifier",
-		"sheet": "ravecraft:block/compact_amplifier",
-		"front": "ravecraft:block/compact_amplifier_front"
+		"particle": "ravecraft:block/amplifier/compact_amplifier_side",
+		"bottom": "ravecraft:block/amplifier/compact_amplifier_bottom",
+		"parts": "ravecraft:block/amplifier/compact_amplifier_parts",
+		"side": "ravecraft:block/amplifier/compact_amplifier_side",
+		"top": "ravecraft:block/amplifier/compact_amplifier_top",
+		"front": "ravecraft:block/amplifier/compact_amplifier_front"
 	},
 	"elements": [
 		{
@@ -29,41 +32,41 @@
 				},
 				"east": {
 					"uv": [
-						9.25,
-						0.25,
-						12.5,
-						2.25
+						1.0,
+						1.0,
+						14.0,
+						9.0
 					],
-					"texture": "#sheet",
+					"texture": "#side",
 					"cullface": "east"
 				},
 				"west": {
 					"uv": [
-						9.25,
-						0.25,
-						12.5,
-						2.25
+						1.0,
+						1.0,
+						14.0,
+						9.0
 					],
-					"texture": "#sheet",
+					"texture": "#side",
 					"cullface": "west"
 				},
 				"up": {
 					"uv": [
-						0.25,
-						0.25,
-						4.25,
-						3.5
+						0.0,
+						0.0,
+						16.0,
+						13.0
 					],
-					"texture": "#sheet"
+					"texture": "#top"
 				},
 				"down": {
 					"uv": [
-						4.75,
-						0.25,
-						8.75,
-						3.5
+						0.0,
+						0.0,
+						16.0,
+						13.0
 					],
-					"texture": "#sheet",
+					"texture": "#bottom",
 					"cullface": "down"
 				}
 			}
@@ -82,57 +85,57 @@
 			"faces": {
 				"north": {
 					"uv": [
-						14.0,
-						0.25,
-						14.5,
-						0.75
+						5.0,
+						1.0,
+						7.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"south": {
 					"uv": [
-						13.0,
-						0.25,
-						13.5,
-						0.75
+						1.0,
+						1.0,
+						3.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"east": {
 					"uv": [
-						15.0,
-						0.25,
-						15.25,
-						0.75
+						9.0,
+						1.0,
+						10.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"west": {
 					"uv": [
-						15.0,
-						0.25,
-						15.25,
-						0.75
+						9.0,
+						1.0,
+						10.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"up": {
 					"uv": [
-						0.25,
-						4.0,
-						0.75,
-						4.25
+						12.0,
+						1.0,
+						14.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"down": {
 					"uv": [
-						0.25,
-						4.0,
-						0.75,
-						4.25
+						12.0,
+						1.0,
+						14.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				}
 			}
 		},
@@ -150,57 +153,57 @@
 			"faces": {
 				"north": {
 					"uv": [
-						14.0,
-						0.25,
-						14.5,
-						0.75
+						5.0,
+						1.0,
+						7.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"south": {
 					"uv": [
-						13.0,
-						0.25,
-						13.5,
-						0.75
+						1.0,
+						1.0,
+						3.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"east": {
 					"uv": [
-						15.0,
-						0.25,
-						15.25,
-						0.75
+						9.0,
+						1.0,
+						10.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"west": {
 					"uv": [
-						15.0,
-						0.25,
-						15.25,
-						0.75
+						9.0,
+						1.0,
+						10.0,
+						3.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"up": {
 					"uv": [
-						0.25,
-						4.0,
-						0.75,
-						4.25
+						12.0,
+						1.0,
+						14.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				},
 				"down": {
 					"uv": [
-						0.25,
-						4.0,
-						0.75,
-						4.25
+						12.0,
+						1.0,
+						14.0,
+						2.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				}
 			}
 		}

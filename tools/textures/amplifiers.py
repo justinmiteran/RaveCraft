@@ -168,7 +168,7 @@ def passive_crossover():
 def block_textures():
     out = {}
     for name, shape in AMPS.items():
-        out[name] = lambda s=shape: pack([s()], rubber)[0]
+        out[name] = lambda s=shape: pack([s(), back()], rubber)[0]
         for mode in MODE_DOTS:
             suffix = "" if mode == "stereo" else f"_{mode}"
             out[f"{name}_back{suffix}"] = lambda m=mode: padded(back_face(m))
@@ -207,11 +207,11 @@ ITEMS = icons()
 def write_models():
     """Writes the block models and their Blockbench sources."""
     for name, shape in AMPS.items():
-        sheet, spots = pack([shape()], rubber)
+        sheet, spots = pack([shape(), back()], rubber)
         write_model(name, "", shape(), spots)
         write_model(name, "_back", back(), spots)
         whole = shape().add(back())
-        write_source(name, whole, spots, {"sheet": sheet} | {k: padded(i) for k, i in whole.named().items()})
+        write_source(name, whole, spots, sheet | {k: padded(i) for k, i in whole.named().items()})
     print("wrote the models of", ", ".join(AMPS))
 
 

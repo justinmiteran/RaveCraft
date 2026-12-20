@@ -1,7 +1,7 @@
 """Texture generator: the mod's ORIGINAL pixel-art textures and block models, produced by code (Pillow, deterministic).
 
 Usage (from repo root):
-    python tools/textures/gen_textures.py                 # write every texture, block model + art/textures/preview.png
+    python tools/textures/gen_textures.py                 # write every texture, block model + art/textures/preview/<family>.png
     python tools/textures/gen_textures.py --only portable_speaker_fabric
 
 Each family module (FAMILIES below) registers its textures in BLOCKS, ANIMATED (frames + frametime, writes the
@@ -15,7 +15,7 @@ import argparse
 import json
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import amplifiers  # the compact and touring amps and the passive crossover
 import cable_parts  # parts of the linked speakers and their cables
@@ -29,6 +29,7 @@ import materials  # shale family, ores, raw materials
 import mixers  # the analog mixer
 import network_tester  # the hand-held network tester
 import portable_speakers  # the portable and party speakers, and the mod logo
+from folders import folder
 from pixels import S
 
 MOD_ID = "ravecraft"
@@ -40,7 +41,7 @@ GUI_DIR = ASSETS / "textures/gui/sprites"
 CONTAINER_DIR = ASSETS / "textures/gui/container"
 ENTITY_DIR = ASSETS / "textures/entity"
 ICON = ASSETS / "icon.png"
-PREVIEW = ROOT / "art/textures/preview.png"
+PREVIEW = ROOT / "art/textures/preview"  # one sheet per family: block_amplifier.png, item_part.png, gui.png...
 
 FAMILIES = [portable_speakers, materials, machines, cable_parts, network_tester, linked_speakers, amplifiers, mixers,
             digital_mixer, home_speakers, home_speaker_icons, gui_sprites]
@@ -56,6 +57,13 @@ def merged(table):
 
 BLOCKS, ANIMATED, ITEMS, ENTITY, CONTAINERS = (merged(t) for t in ("BLOCKS", "ANIMATED", "ITEMS", "ENTITY", "CONTAINERS"))
 GUI = gui_sprites.GUI | machines.GUI
+
+
+def in_folder(root, name):
+    """{@code root/<family folder>/<name>.png}, its folder created."""
+    path = root / folder(name) / f"{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def save_gui(name, img, scaling):
@@ -74,21 +82,27 @@ def save_animated(name, frames, frametime):
     strip = Image.new("RGBA", (n, n * len(frames)))
     for i, f in enumerate(frames):
         strip.paste(f, (0, n * i))
-    strip.save(BLOCK_DIR / f"{name}.png")
-    (BLOCK_DIR / f"{name}.png.mcmeta").write_text(
+    path = in_folder(BLOCK_DIR, name)
+    strip.save(path)
+    path.with_name(path.name + ".mcmeta").write_text(
         json.dumps({"animation": {"frametime": frametime}}, indent=2) + "\n", encoding="utf-8")
     return frames[0]
 
 
-def preview_sheet(tiles, scale=8, cols=5):
-    pad = 4
+def preview_sheet(tiles, scale=8, cols=6):
+    """The tiles at x{scale}, a 16x16 texture per cell like vanilla's (larger ones scaled down), name underneath."""
+    pad, label = 8, 26
+    cell = S * scale
     rows = (len(tiles) + cols - 1) // cols
-    cell = S * scale + pad
-    sheet = Image.new("RGBA", (cols * cell + pad, rows * cell + pad), (40, 40, 40, 255))
-    for i, (_, img) in enumerate(tiles):
-        x, y = pad + (i % cols) * cell, pad + (i // cols) * cell
-        big = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
+    sheet = Image.new("RGBA", (cols * (cell + pad) + pad, rows * (cell + pad + label) + pad), (40, 40, 40, 255))
+    draw = ImageDraw.Draw(sheet)
+    for i, (name, img) in enumerate(tiles):
+        x, y = pad + (i % cols) * (cell + pad), pad + (i // cols) * (cell + pad + label)
+        k = max(1, max(img.size) // S)  # a 32x32 texture shows whole, at x4
+        big = img.resize((img.width * scale // k, img.height * scale // k), Image.NEAREST)
         sheet.paste(big, (x, y), big)
+        for line, text in enumerate((name[:22], name[22:44])):
+            draw.text((x, y + cell + 2 + 11 * line), text, fill=(220, 220, 220, 255))
     return sheet
 
 
@@ -98,32 +112,37 @@ def main():
     args = ap.parse_args()
     BLOCK_DIR.mkdir(parents=True, exist_ok=True)
     ITEM_DIR.mkdir(parents=True, exist_ok=True)
-    PREVIEW.parent.mkdir(parents=True, exist_ok=True)
+    PREVIEW.mkdir(parents=True, exist_ok=True)
 
-    tiles = []
+    tiles, saved = [], set(ANIMATED)
     for name, fn in BLOCKS.items():
         if args.only and args.only != name:
             continue
-        img = fn(); img.save(BLOCK_DIR / f"{name}.png"); tiles.append((name, img))
+        out = fn()  # one texture, or a model's packed textures by role
+        for full, img in (out.items() if isinstance(out, dict) else [("", out)]):
+            full = f"{name}_{full}" if full else name
+            assert full not in saved, f"two block textures named {full}"
+            saved.add(full)
+            img.save(in_folder(BLOCK_DIR, full)); tiles.append((f"block/{folder(full)}", full, img))
     for name, (fn, ft) in ANIMATED.items():
         if args.only and args.only != name:
             continue
         frames = fn()
         save_animated(name, frames, ft)
-        tiles += [(f"{name}#{i}", f) for i, f in enumerate(frames[:3])]
+        tiles += [(f"block/{folder(name)}", f"{name}#{i}", f) for i, f in enumerate(frames[:3])]
     for name, fn in ITEMS.items():
         if args.only and args.only != name:
             continue
-        img = fn(); img.save(ITEM_DIR / f"{name}.png"); tiles.append((name, img))
+        img = fn(); img.save(in_folder(ITEM_DIR, name)); tiles.append((f"item/{folder(name)}", name, img))
     for name, (fn, scaling) in GUI.items():
         if args.only and args.only != name:
             continue
-        img = fn(); save_gui(name, img, scaling); tiles.append((name, img))
+        img = fn(); save_gui(name, img, scaling); tiles.append(("gui", name, img))
     for name, fn in ENTITY.items():
         if args.only and args.only != name:
             continue
         ENTITY_DIR.mkdir(parents=True, exist_ok=True)
-        img = fn(); img.save(ENTITY_DIR / f"{name}.png"); tiles.append((name, img))
+        img = fn(); img.save(ENTITY_DIR / f"{name}.png"); tiles.append(("entity", name, img))
     for name, fn in CONTAINERS.items():
         if args.only and args.only != name:
             continue
@@ -137,11 +156,12 @@ def main():
         for family in FAMILIES:
             if hasattr(family, "write_models"):
                 family.write_models()
-    if tiles:
-        preview_sheet(tiles).save(PREVIEW)
-    for name, _ in tiles:
+    for group in dict.fromkeys(group for group, _, _ in tiles):
+        sheet = preview_sheet([(name, img) for g, name, img in tiles if g == group])
+        sheet.save(PREVIEW / f"{group.replace('/', '_')}.png")
+    for _, name, _ in tiles:
         print("wrote", name)
-    print("preview:", PREVIEW.relative_to(ROOT))
+    print("previews:", PREVIEW.relative_to(ROOT))
 
 
 if __name__ == "__main__":

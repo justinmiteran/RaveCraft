@@ -1,5 +1,8 @@
-"""Block models drawn face by face: each cube face is a small image, one pixel per model unit. The faces of a model are
-packed into one sheet, except the named ones (the dyed grille, the back with its LED) that get their own texture.
+"""Block models drawn face by face: each cube face is a small image, one pixel per model unit. Like vanilla's furnace or
+lectern, the faces of a model go into 16x16 textures named after the side of the block they face, <id>_front, _back,
+_side, _top and _bottom, and the small ones (knobs, feet, jacks) into <id>_parts; a face larger than a block gets a
+texture of its own, 32x32 or more. Named faces (the dyed grille, the back with its LED) keep their own texture, and
+take the side's name: that side's other faces then go into _parts.
 Writes the block model JSON and the Blockbench source of the same geometry."""
 from __future__ import annotations
 
@@ -13,11 +16,15 @@ from typing import NamedTuple
 
 from PIL import Image
 
+from folders import block_ref, folder
+
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/main/resources/assets/ravecraft"
 ART = ROOT / "art/models"
-SHEET = 64  # pixels of a packed sheet
-UV = 16     # model uv units of any texture, whatever its size
+UV = 16     # model uv units of any texture, whatever its size; also the side of a packed texture, in pixels
+ROLES = {"north": "front", "south": "back", "east": "side", "west": "side", "up": "top", "down": "bottom"}
+PARTS = "parts"
+SMALL = 6  # a face whose both edges are shorter goes into _parts
 SIDES = {"west": (0, 0), "down": (0, 1), "north": (0, 2), "east": (1, 0), "up": (1, 1), "south": (1, 2)}
 
 
@@ -65,7 +72,8 @@ class Model:
         return self
 
     def images(self):
-        return [f for c in self.cubes for f in c.faces.values() if not isinstance(f, Face)]
+        """The (side, image) of every face that has no texture of its own."""
+        return [(side, f) for c in self.cubes for side, f in c.faces.items() if not isinstance(f, Face)]
 
     def named(self):
         return {f.key: f.image for c in self.cubes for f in c.faces.values() if isinstance(f, Face)}
@@ -81,21 +89,66 @@ def extruded(image):
     return out
 
 
+def role_of(side, image, reserved):
+    """The texture a face goes into: its side's, or _parts when it is small or a named face holds the side."""
+    role = ROLES[side]
+    return PARTS if role in reserved or max(image.size) < SMALL else role
+
+
+class Texture:
+    """A square texture being filled with faces, row by row, each face extruded unless it fills the texture alone."""
+
+    def __init__(self, n, fill):
+        self.image = fill(n, n)
+        self.x = self.y = self.row = self.count = 0
+
+    def place(self, face):
+        """Puts {@code face} in, returning its top-left corner, or None when it does not fit."""
+        n = self.image.width
+        alone = face.width + 2 > n or face.height + 2 > n
+        if alone and self.count:
+            return None
+        tile = face if alone else extruded(face)
+        if self.x + tile.width > n:
+            self.x, self.y, self.row = 0, self.y + self.row, 0
+        if self.y + tile.height > n:
+            return None
+        self.image.paste(tile, (self.x, self.y))
+        spot = (self.x, self.y) if alone else (self.x + 1, self.y + 1)
+        self.x, self.row, self.count = self.x + tile.width, max(self.row, tile.height), self.count + 1
+        return spot
+
+
 def pack(models, fill):
-    """One sheet with every distinct face of the models; returns it and where each image went."""
-    sheet = img(SHEET, SHEET)
-    sheet.paste(fill(SHEET, SHEET))
-    images = {i.tobytes() + bytes(i.size): i for m in models for i in m.images()}
-    spots, x, y, row = {}, 0, 0, 0
-    for key, i in sorted(images.items(), key=lambda e: (-e[1].height, -e[1].width, e[0])):
-        face = extruded(i)
-        if x + face.width > SHEET:
-            x, y, row = 0, y + row, 0
-        assert y + face.height <= SHEET, "the sheet is full"
-        sheet.paste(face, (x, y))
-        spots[key] = (x + 1, y + 1)
-        x, row = x + face.width, max(row, face.height)
-    return sheet, spots
+    """The textures holding every distinct face of the models, by role (front, front_2, parts...), and where each
+    image went: its role and top-left corner."""
+    reserved = {key for m in models for key in m.named()}
+    images = {}
+    for m in models:
+        for side, i in m.images():
+            images.setdefault(i.tobytes() + bytes(i.size), (role_of(side, i, reserved), i))
+    textures, spots = {}, {}
+    for base in [*dict.fromkeys(ROLES.values()), PARTS]:
+        group = sorted(((k, i) for k, (r, i) in images.items() if r == base), key=lambda e: (-e[1].height, -e[1].width, e[0]))
+        open_ = []
+        for key, i in group:
+            for role, t in open_:
+                spot = t.place(i)
+                if spot:
+                    break
+            else:
+                role = base if not open_ else f"{base}_{len(open_) + 1}"
+                t = Texture(UV * math.ceil(max(*i.size, UV) / UV), fill)
+                open_.append((role, t))
+                spot = t.place(i)
+            spots[key] = (role, *spot, t.image.width)
+        textures |= {role: t.image for role, t in open_}
+    return textures, spots
+
+
+def particle(textures):
+    """The texture shown by breaking particles: the sides, else the first one."""
+    return "side" if "side" in textures else next(iter(textures))
 
 
 def texture_side(image):
@@ -118,8 +171,8 @@ def face_json(cube, side, face, spots):
         n = texture_side(face.image)
         uv, ref = [v * UV / n for v in face.box or (0, 0, *face.image.size)], face.key
     else:
-        x, y = spots[face.tobytes() + bytes(face.size)]
-        uv, ref = [v * UV / SHEET for v in (x, y, x + face.width, y + face.height)], "sheet"
+        ref, x, y, n = spots[face.tobytes() + bytes(face.size)]
+        uv = [v * UV / n for v in (x, y, x + face.width, y + face.height)]
     out = {"uv": uv, "texture": "#" + ref}
     high, axis = SIDES[side]
     if not cube.rotation and (cube.end if high else cube.start)[axis] == 16 * high:
@@ -140,14 +193,15 @@ def elements(model, spots):
     return out
 
 
-def textures(name, model):
-    sheet = f"ravecraft:block/{name}"
-    return {"particle": sheet, "sheet": sheet} | {k: f"{sheet}_{k}" for k in sorted(model.named())}
+def textures(name, model, spots):
+    roles = sorted({role for role, *_ in spots.values()})
+    packed = {role: block_ref(f"{name}_{role}") for role in roles}
+    return {"particle": packed[particle(packed)]} | packed | {k: block_ref(f"{name}_{k}") for k in sorted(model.named())}
 
 
 def write_model(name, suffix, model, spots):
     """{@code models/block/<name><suffix>.json}."""
-    data = {"parent": "minecraft:block/block", "textures": textures(name, model), "elements": elements(model, spots)}
+    data = {"parent": "minecraft:block/block", "textures": textures(name, model, spots), "elements": elements(model, spots)}
     path = ASSETS / f"models/block/{name}{suffix}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent="\t") + "\n", encoding="utf-8", newline="\n")
@@ -173,8 +227,8 @@ def write_source(name, model, spots, images):
     for n, (key, image) in enumerate(images.items()):
         b = io.BytesIO()
         image.save(b, "PNG")
-        texs.append({"uuid": uid("texture", key), "id": str(n), "name": f"{key}.png", "path": "", "folder": "block",
-                     "namespace": "ravecraft", "particle": key == "sheet", "width": image.width,
+        texs.append({"uuid": uid("texture", key), "id": str(n), "name": f"{key}.png", "path": "", "folder": f"block/{folder(name)}",
+                     "namespace": "ravecraft", "particle": key == particle(images), "width": image.width,
                      "height": image.height, "uv_width": UV, "uv_height": UV, "visible": True, "internal": True,
                      "saved": False, "source": "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()})
     data = {"meta": {"format_version": "5.0", "model_format": "java_block", "box_uv": False}, "name": name,

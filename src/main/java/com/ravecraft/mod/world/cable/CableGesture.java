@@ -55,6 +55,41 @@ public final class CableGesture {
 	}
 
 	/**
+	 * A click with an item on a device cables plug into: a cable plugs in, and an empty hand leaves the click to a
+	 * cable in the other hand.
+	 *
+	 * @param player the player
+	 * @param stack the clicking hand's item
+	 * @param clicked the clicked block
+	 * @param hit the clicked point
+	 * @return what the click did, or nothing when the device handles the item itself
+	 */
+	public static Optional<InteractionResult> itemOn(Player player, ItemStack stack, BlockPos clicked, Vec3 hit) {
+		if (stack.is(ModItems.AUDIO_CABLE)) {
+			return Optional.of(use(player, stack, clicked, hit));
+		}
+		return leftToOffHand(player, stack) ? Optional.of(InteractionResult.PASS) : Optional.empty();
+	}
+
+	/**
+	 * An empty-hand click on a device that also opens a screen: unplugs the cable it lands on, unless the player sneaks.
+	 *
+	 * @param player the player
+	 * @param pos the clicked block
+	 * @param hit the clicked point
+	 * @return success when a cable is unplugged, or nothing when the device should open its screen
+	 */
+	public static Optional<InteractionResult> unplugByHand(Player player, BlockPos pos, Vec3 hit) {
+		if (player.isSecondaryUseActive() || !unplugs(player, pos, hit)) {
+			return Optional.empty();
+		}
+		if (player instanceof ServerPlayer server) {
+			unplug(server, pos, hit);
+		}
+		return Optional.of(InteractionResult.SUCCESS);
+	}
+
+	/**
 	 * Starts a cable at a device, or ends at it the one the player started.
 	 *
 	 * @param player the player

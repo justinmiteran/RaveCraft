@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.cable.CableGesture;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -31,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * A top or a sub, played by the media player it is cabled to. Its grille comes off with a sneak-click and takes a
  * dye ({@link SpeakerGrille}); its LED is lit while its player is on. It stands where {@link SpeakerSupport} allows.
  */
-public class LinkedSpeakerBlock extends StandingSpeakerBlock {
+public class LinkedSpeakerBlock extends StandingDeviceBlock {
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
 	public static final BooleanProperty GRILLE = BooleanProperty.create("grille");
 
@@ -164,11 +165,9 @@ public class LinkedSpeakerBlock extends StandingSpeakerBlock {
 	private InteractionResult useOwnItemOn(ItemStack stack, BlockState state, Level level, Player player,
 			InteractionHand hand, BlockHitResult hitResult) {
 		BlockPos pos = hitResult.getBlockPos();
-		if (stack.is(ModItems.AUDIO_CABLE)) {
-			return CableGesture.use(player, stack, pos, hitResult.getLocation());
-		}
-		if (CableGesture.leftToOffHand(player, stack)) {
-			return InteractionResult.PASS;
+		Optional<InteractionResult> cable = CableGesture.itemOn(player, stack, pos, hitResult.getLocation());
+		if (cable.isPresent()) {
+			return cable.get();
 		}
 		if (!stack.is(ModItems.SPEAKER_GRILLE) || state.getValue(GRILLE)) {
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);

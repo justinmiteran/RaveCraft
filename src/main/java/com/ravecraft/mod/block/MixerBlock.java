@@ -2,10 +2,10 @@ package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.cable.device.MixerModel;
-import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableGesture;
 import com.ravecraft.mod.world.cable.MixerRows;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * A mixer block. Blocks of the same model side by side, facing the same way, fuse into one table, whose rightmost block
  * seen from the front is the Master: it takes the Master outputs in place of its right voie.
  */
-public class MixerBlock extends StandingSpeakerBlock {
+public class MixerBlock extends StandingDeviceBlock {
 	public static final BooleanProperty MASTER = BooleanProperty.create("master");
 
 	private final MixerModel model;
@@ -70,8 +70,9 @@ public class MixerBlock extends StandingSpeakerBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hitResult) {
-		if (!player.isSecondaryUseActive() && CableGesture.unplugs(player, pos, hitResult.getLocation())) {
-			return CableGesture.unplugClick(player, pos, hitResult.getLocation());
+		Optional<InteractionResult> unplugged = CableGesture.unplugByHand(player, pos, hitResult.getLocation());
+		if (unplugged.isPresent()) {
+			return unplugged.get();
 		}
 		if (level.isClientSide()) {
 			ClientSide.of(level).mixerScreens().open(pos, getName());
@@ -83,13 +84,8 @@ public class MixerBlock extends StandingSpeakerBlock {
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hitResult) {
-		if (stack.is(ModItems.AUDIO_CABLE)) {
-			return CableGesture.use(player, stack, pos, hitResult.getLocation());
-		}
-		if (CableGesture.leftToOffHand(player, stack)) {
-			return InteractionResult.PASS;
-		}
-		return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+		return CableGesture.itemOn(player, stack, pos, hitResult.getLocation())
+				.orElseGet(() -> super.useItemOn(stack, state, level, pos, player, hand, hitResult));
 	}
 
 	/** The cable graph keeps every mixer block, even without cables, so that it sees whole tables. */

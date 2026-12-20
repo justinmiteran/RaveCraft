@@ -55,6 +55,19 @@ public final class DeviceMoves {
 	}
 
 	/**
+	 * Moves the cable of one socket, wired or loose, to a free socket of another device, as when a role passes from one
+	 * mixer block to the next. The cable keeps its clips and its far end.
+	 *
+	 * @param from the socket that holds the cable
+	 * @param to the free socket it goes to
+	 * @param limits the server's limits
+	 * @return true when the cable moved; false when it would stretch too far or {@code to} is taken, and nothing changed
+	 */
+	public boolean moveSocket(SocketRef from, SocketRef to, CableLimits limits) {
+		return DeviceEdits.moveSocket(graph, from, to, limits.maxLength());
+	}
+
+	/**
 	 * Moves a device with its cables, without checking them.
 	 *
 	 * @param from where the device is

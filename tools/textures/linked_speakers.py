@@ -593,15 +593,15 @@ def block_textures():
     out = {"speaker_truss": lambda: pack([truss()], steel)[0],
            "speaker_tripod": lambda: pack(list(tripod_parts().values()), steel)[0],
            "media_player": lambda: pack([media_player()], rubber)[0],
-           "media_player_front": lambda: padded(media_player().named()["front"]),
-           "media_player_front_on": lambda: padded(media_player(True).named()["front"]),
-           "media_player_back": lambda: padded(media_player().named()["back"]),
-           "media_player_back_mono": lambda: padded(outputs(rubber(16, 6, 4), stereo=False))}
+           "media_player_front": lambda: media_player().textures()["front"],
+           "media_player_front_on": lambda: media_player(True).textures()["front"],
+           "media_player_back": lambda: media_player().textures()["back"],
+           "media_player_back_mono": lambda: padded(outputs(rubber(16, 6, 4), stereo=False), media_player().spot("back"))}
     for name, (shape, _) in SPEAKERS.items():
         out[name] = lambda n=name: speaker_sheet(n)[0]
-        out[f"{name}_grille"] = lambda s=shape: padded(s(True).named()["grille"])
-        out[f"{name}_back"] = lambda s=shape: padded(s(True).named()["back"])
-        out[f"{name}_back_on"] = lambda s=shape: padded(s(True, LED_LIT).named()["back"])
+        out[f"{name}_grille"] = lambda s=shape: s(True).textures()["grille"]
+        out[f"{name}_back"] = lambda s=shape: s(True).textures()["back"]
+        out[f"{name}_back_on"] = lambda s=shape: s(True, LED_LIT).textures()["back"]
     return out
 
 
@@ -650,7 +650,7 @@ def cable_entity():
 
 BLOCKS = block_textures()
 ANIMATED = {"media_player_front_playing": (
-    lambda: [padded(media_player(True, t).named()["front"]) for t in range(FRAMES)], FRAMETIME)}
+    lambda: [media_player(True, t).textures()["front"] for t in range(FRAMES)], FRAMETIME)}
 ITEMS = icons()
 ENTITY = {"cable": cable_entity}
 
@@ -661,12 +661,12 @@ def write_models():
         sheet, spots = speaker_sheet(name)
         for suffix, covered in (("", True), ("_bare", False)):
             write_model(name, suffix, shape(covered), spots)
-        named = {k: padded(i) for k, i in shape(True).named().items()}
+        named = shape(True).textures()
         write_source(name, shape(True), spots, sheet | named)
     for name, shape, mat in (("speaker_truss", truss, steel), ("media_player", media_player, rubber)):
         sheet, spots = pack([shape()], mat)
         write_model(name, "", shape(), spots)
-        write_source(name, shape(), spots, sheet | {k: padded(i) for k, i in shape().named().items()})
+        write_source(name, shape(), spots, sheet | shape().textures())
     sheet, spots = pack(list(tripod_parts().values()), steel)
     for part, model in tripod_parts().items():
         write_model("speaker_tripod", f"_{part}", model, spots)

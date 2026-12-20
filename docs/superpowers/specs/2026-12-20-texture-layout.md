@@ -16,6 +16,9 @@ Goal: find a texture by its block, read it like a vanilla one, and review one fa
   gets its own texture, a multiple of 16. A full side continues in `_side_2`… A side whose name is taken by a named
   face (dyed grille, back with LED) sends its faces to `_parts`. Faces sharing a texture keep a 1 px extruded border
   against mipmap bleeding.
+- **Named faces placed like vanilla.** A face with its own texture (an amp's front or back, a grille) sits where it is
+  on the block, vanilla's default uv, and the rest stays transparent, like `stonecutter_side` or `sculk_sensor_side`.
+  It used to be tiled, which showed an amp's back twice. A face that does not fit there stays in the top-left corner.
 - **Generator split.** `gen_textures.py` only assembles the family modules (`FAMILIES`). `pixels.py` holds the palette.
 - **Previews.** `art/textures/preview/<kind>_<family>.png`: each texture at x8 in a 16x16 cell, with its name
   underneath. A 32x32 texture is shown whole.

@@ -12,7 +12,7 @@ import random
 import sys
 
 from folders import block_ref
-from block_model import ASSETS, Face, Model, img, pack, padded, put, write_source, write_model
+from block_model import ASSETS, Face, Model, img, pack, put, write_source, write_model
 from linked_speakers import CONE, COPPER, COPPER_CONE, COPPER_L, GRILLE_Z, LOGO_Z, RUBBER, STEEL, disc, horn, socket
 from materials import vanilla
 
@@ -435,7 +435,7 @@ def sheet(name):
 
 
 def grille_texture(name):
-    return padded(model(*split(name), True).named()["grille"])
+    return model(*split(name), True).textures()["grille"]
 
 
 def block_textures():
@@ -451,7 +451,7 @@ GLOWING = [name for name in IDS if split(name)[0] in GLOWING_WOODS]
 
 
 def front(name, frame=None):
-    return padded(model(*split(name), False, frame).named()["front"])
+    return model(*split(name), False, frame).textures()["front"]
 
 
 BLOCKS |= {f"{name}_front": (lambda n=name: front(n)) for name in GLOWING}

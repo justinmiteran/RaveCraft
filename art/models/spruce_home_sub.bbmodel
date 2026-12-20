@@ -430,50 +430,50 @@
 			"faces": {
 				"north": {
 					"uv": [
-						0.0,
-						0.0,
-						11.0,
-						11.0
+						2.0,
+						3.0,
+						13.0,
+						14.0
 					],
 					"texture": 4,
 					"tint": 0
 				},
 				"east": {
 					"uv": [
-						0.0,
-						0.0,
-						1.0,
-						11.0
+						2.0,
+						3.0,
+						3.0,
+						14.0
 					],
 					"texture": 4,
 					"tint": 0
 				},
 				"west": {
 					"uv": [
-						10.0,
-						0.0,
-						11.0,
-						11.0
+						12.0,
+						3.0,
+						13.0,
+						14.0
 					],
 					"texture": 4,
 					"tint": 0
 				},
 				"up": {
 					"uv": [
-						0.0,
-						0.0,
-						11.0,
-						1.0
+						2.0,
+						3.0,
+						13.0,
+						4.0
 					],
 					"texture": 4,
 					"tint": 0
 				},
 				"down": {
 					"uv": [
-						0.0,
-						10.0,
-						11.0,
-						11.0
+						2.0,
+						13.0,
+						13.0,
+						14.0
 					],
 					"texture": 4,
 					"tint": 0
@@ -823,7 +823,7 @@
 			"visible": true,
 			"internal": true,
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuklEQVR4nO2SMRKEIAxFiUPhGShpKb29d6CDlk5bWjt34sx3vhl2dg9gmi/4Qj4JUko59313KSWXc3bLstxaa732ob13Z1mPDYWQZJNDCJdqWFa2bTsB/XKiYVlZ1/XkSq21RxIfwg7ACvdg5CTGeK+5B2BFHXASH8Kq1eZ5dpad9OObA1a9xoj1fFe2y93HGj1gVjAFnrdVNBJT4H9+lGQrj6YAlX8c2HfAe5OOBnEcx0NtjFj/PmX3AQQGgSS64sVRAAAAAElFTkSuQmCC"
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoUlEQVR4nNVSMRIDIQj07hna2Vry/yfQyRf4RjLc3N4gQ0yb0Cw4LKyrpfx9HEjmnC9VLWOMwsyFiB4Ukesc2Fp7eCcSkK0JpEiutV7o40QSm6DEI5akA+QmWZMN8fJxHSxJB1S32Yb03hclvk4H6L05KrHayF7ZRw/UGWnNqD3adbYeMPNCjsZ+fQUiWsheAYzcKpDk3eP/2CrINsfz34o3V524efrmIj0AAAAASUVORK5CYII="
 		}
 	]
 }

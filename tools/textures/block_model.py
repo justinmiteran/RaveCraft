@@ -78,6 +78,19 @@ class Model:
     def named(self):
         return {f.key: f.image for c in self.cubes for f in c.faces.values() if isinstance(f, Face)}
 
+    def spot(self, key):
+        """Where the named face {@code key} sits in its texture: where it is on the block, like vanilla's low blocks
+        (the stonecutter's side fills the bottom rows), or the top-left corner when the face does not fit there."""
+        for cube in self.cubes:
+            for side, f in cube.faces.items():
+                if isinstance(f, Face) and f.key == key and f.box is None:
+                    return block_spot(cube, side, f.image)
+        return 0, 0
+
+    def textures(self):
+        """The texture of each named face, holding it at its {@link spot}."""
+        return {key: padded(image, self.spot(key)) for key, image in self.named().items()}
+
 
 def extruded(image):
     """The image with its edge pixels repeated once around it, so that mipmaps do not mix neighbouring faces."""
@@ -156,20 +169,29 @@ def texture_side(image):
     return UV * math.ceil(max(*image.size, UV) / UV)
 
 
-def padded(image):
-    """A square texture holding a face in its corner, tiled so that no pixel is transparent."""
+def block_spot(cube, side, image):
+    """The top-left corner of a face in a 16x16 texture laid out like the block, vanilla's default uv; (0, 0) when the
+    face does not fit there."""
+    (x1, y1, z1), (x2, y2, z2) = cube.start, cube.end
+    u, v = {"north": (16 - x2, 16 - y2), "south": (x1, 16 - y2), "east": (16 - z2, 16 - y2), "west": (z1, 16 - y2),
+            "up": (x1, z1), "down": (x1, 16 - z2)}[side]
+    u, v = math.floor(u), math.floor(v)
     n = texture_side(image)
-    out = img(n, n)
-    for y in range(n):
-        for x in range(n):
-            out.putpixel((x, y), image.getpixel((x % image.width, y % image.height)))
+    return (u, v) if 0 <= u and 0 <= v and u + image.width <= n and v + image.height <= n else (0, 0)
+
+
+def padded(image, at=(0, 0)):
+    """A square texture holding a face at {@code at}, transparent elsewhere like vanilla's: the model never reads it."""
+    out = img(texture_side(image), texture_side(image))
+    out.paste(image, at)
     return out
 
 
-def face_json(cube, side, face, spots):
+def face_json(cube, side, face, spots, named):
     if isinstance(face, Face):
-        n = texture_side(face.image)
-        uv, ref = [v * UV / n for v in face.box or (0, 0, *face.image.size)], face.key
+        n, (u, v) = texture_side(face.image), named[face.key]
+        x0, y0, x1, y1 = face.box or (0, 0, *face.image.size)
+        uv, ref = [c * UV / n for c in (u + x0, v + y0, u + x1, v + y1)], face.key
     else:
         ref, x, y, n = spots[face.tobytes() + bytes(face.size)]
         uv = [v * UV / n for v in (x, y, x + face.width, y + face.height)]
@@ -183,12 +205,12 @@ def face_json(cube, side, face, spots):
 
 
 def elements(model, spots):
-    out = []
+    out, named = [], {key: model.spot(key) for key in model.named()}
     for c in model.cubes:
         e = {"from": c.start, "to": c.end}
         if c.rotation:
             e["rotation"] = c.rotation
-        e["faces"] = {n: face_json(c, n, f, spots) for n, f in c.faces.items()}
+        e["faces"] = {n: face_json(c, n, f, spots, named) for n, f in c.faces.items()}
         out.append(e)
     return out
 

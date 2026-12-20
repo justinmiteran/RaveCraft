@@ -1,6 +1,6 @@
 package com.ravecraft.mod.blockentity;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.List;

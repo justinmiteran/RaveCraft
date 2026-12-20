@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.cable.clip;
 
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.List;
 import java.util.OptionalInt;

@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.acoustics;
+package com.ravecraft.mod.core.audio.dsp;
 
 /**
  * Conversions between decibels and ratios. An amplitude ratio (a gain applied to samples) takes 20 dB per decade, a

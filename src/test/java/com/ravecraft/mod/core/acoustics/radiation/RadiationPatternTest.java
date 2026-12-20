@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.acoustics.Decibels;
+import com.ravecraft.mod.core.audio.dsp.Decibels;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.speaker.SpeakerKind;

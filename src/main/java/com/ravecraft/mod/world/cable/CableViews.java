@@ -2,7 +2,7 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.LooseCable;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;

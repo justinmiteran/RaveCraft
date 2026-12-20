@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.cable.clip;
 
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 
 /**
  * How a clip sits on its face: the face's normal, the way the cable runs along the face, and the way across it. The

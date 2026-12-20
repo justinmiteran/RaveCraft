@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
-import com.ravecraft.mod.core.acoustics.Decibels;
+import com.ravecraft.mod.core.audio.dsp.Decibels;
 
 /**
  * The treble side of occlusion: a first-order low-pass (bilinear, 6 dB per octave, like the mass law) applied to a

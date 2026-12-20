@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.debug.view;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 
 /**
  * Where to draw an end that sits at the listener's eye. A line from the eye is seen end-on in first person, a dot at

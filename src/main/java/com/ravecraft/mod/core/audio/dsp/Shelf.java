@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.acoustics;
+package com.ravecraft.mod.core.audio.dsp;
 
 /**
  * A shelf filter (RBJ biquad, Q 0.707): raises or cuts everything below (low) or above (high) its corner. Its gain may

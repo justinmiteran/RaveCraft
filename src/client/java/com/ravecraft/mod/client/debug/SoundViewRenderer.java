@@ -3,7 +3,7 @@ package com.ravecraft.mod.client.debug;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.client.ClientParts;
 import com.ravecraft.mod.client.audio.render.SoundViewSnapshots;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.debug.view.SoundViewMode;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;

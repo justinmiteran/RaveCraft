@@ -3,7 +3,7 @@ package com.ravecraft.mod.core.acoustics.debug.view;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

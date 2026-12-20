@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.client.audio.occlusion.WorldAcousticGrid;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.debug.view.RoomView;
 import com.ravecraft.mod.core.acoustics.reverb.ProbeSchedule;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbParams;

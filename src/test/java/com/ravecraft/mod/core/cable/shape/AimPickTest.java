@@ -2,7 +2,7 @@ package com.ravecraft.mod.core.cable.shape;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import java.util.List;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;

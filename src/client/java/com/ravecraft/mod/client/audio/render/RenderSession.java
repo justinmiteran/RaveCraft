@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.audio.render;
 
-import com.ravecraft.mod.core.acoustics.Decibels;
+import com.ravecraft.mod.core.audio.dsp.Decibels;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.audio.stream.BlockRing;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;

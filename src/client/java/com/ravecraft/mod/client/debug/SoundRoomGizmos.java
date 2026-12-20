@@ -7,7 +7,7 @@ import static com.ravecraft.mod.client.debug.GizmoLines.twoDecimals;
 import static com.ravecraft.mod.client.debug.GizmoLines.vec3;
 
 import com.ravecraft.mod.client.audio.render.SoundViewSnapshots;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.debug.view.EyeAnchor;
 import com.ravecraft.mod.core.acoustics.debug.view.LossColors;
 import com.ravecraft.mod.core.acoustics.debug.view.Ray;

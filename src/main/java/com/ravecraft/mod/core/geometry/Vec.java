@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.acoustics;
+package com.ravecraft.mod.core.geometry;
 
 /** A point in the world, in blocks. */
 public record Vec(double x, double y, double z) {

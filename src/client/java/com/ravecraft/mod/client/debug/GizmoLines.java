@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.debug;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.debug.view.Dashes;
 import java.util.Locale;
 import net.minecraft.gizmos.GizmoProperties;

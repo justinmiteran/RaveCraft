@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.debug.view;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.reverb.Echo;
 import com.ravecraft.mod.core.acoustics.reverb.EchoFinder;
 import com.ravecraft.mod.core.acoustics.reverb.RayDirections;

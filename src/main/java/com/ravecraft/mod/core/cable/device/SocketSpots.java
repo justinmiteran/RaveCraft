@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.cable.device;
 
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collections;
 import java.util.EnumMap;

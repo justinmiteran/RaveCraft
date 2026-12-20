@@ -28,6 +28,14 @@ class MixerGraphTest {
 	}
 
 	@Test
+	void twoBlocksOfOneTableAreOneDevice() {
+		graph.place(at(0), MIXER);
+		graph.place(at(1), MIXER);
+		assertEquals(ConnectResult.SAME_DEVICE, graph.connect(end(0, 5, MIXER), end(1, 0, MIXER), Segment.NO_COLOR, LIMITS));
+		assertTrue(graph.all().isEmpty());
+	}
+
+	@Test
 	void restoreKeepsMixersWithoutCables() {
 		CableGraph restored = SavedCables.restore(Map.of(at(0), MIXER, at(1), MIXER), List.of());
 		assertEquals(List.of(at(1), at(0)), restored.systems().table(at(0)).orElseThrow().blocks());

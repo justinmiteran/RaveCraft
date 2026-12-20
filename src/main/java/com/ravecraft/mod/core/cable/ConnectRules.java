@@ -48,7 +48,7 @@ final class ConnectRules {
 
 	/** Whether the systems of {@code a} and {@code b} may become one. */
 	private ConnectResult checkSystems(CableEnd a, CableEnd b, int maxSpeakers) {
-		if (a.socket().pos().equals(b.socket().pos())) {
+		if (sameDevice(a.socket().pos(), b.socket().pos())) {
 			return ConnectResult.SAME_DEVICE;
 		}
 		Map<DevicePos, Device> joined = devicesWith(a);
@@ -60,6 +60,11 @@ final class ConnectRules {
 		long speakers = joined.values().stream().filter(device -> device.kind().isPresent()).count();
 		boolean tooMany = players > 0 && speakers > maxSpeakers;
 		return tooMany ? ConnectResult.TOO_MANY : ConnectResult.CONNECTED;
+	}
+
+	/** Whether two positions are one device: the same block, or two blocks of one mixer table. */
+	private boolean sameDevice(DevicePos a, DevicePos b) {
+		return a.equals(b) || systems.table(a).filter(table -> table.indexOf(b) >= 0).isPresent();
 	}
 
 	/** The devices of the system {@code end} belongs to, with the device of {@code end} itself. */

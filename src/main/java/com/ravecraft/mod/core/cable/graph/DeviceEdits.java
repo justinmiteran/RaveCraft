@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.cable.graph;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.cable.clip.CableDrop;
 import com.ravecraft.mod.core.cable.clip.CableSpans;
+import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.LooseCable;
 import com.ravecraft.mod.core.cable.clip.Removal;
 import com.ravecraft.mod.core.cable.clip.Segment;

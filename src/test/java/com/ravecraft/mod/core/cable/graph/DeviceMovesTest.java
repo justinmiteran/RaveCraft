@@ -17,6 +17,7 @@ import com.ravecraft.mod.core.cable.clip.Removal;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.signal.Signals;
 import java.util.List;
 import java.util.Optional;

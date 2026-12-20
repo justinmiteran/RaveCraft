@@ -16,7 +16,6 @@ import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Clip;
 import com.ravecraft.mod.core.cable.ClipFace;
 import com.ravecraft.mod.core.cable.ConnectResult;
-import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.NetworkSnapshot;
 import com.ravecraft.mod.core.cable.Segment;
 import com.ravecraft.mod.core.cable.SocketRef;
@@ -221,18 +220,11 @@ public class MixerBlockGameTest {
 	}
 
 	@GameTest
-	public void tableLoopMutesTheChain(GameTestHelper h) {
+	public void aCableInsideOneTableIsRefused(GameTestHelper h) {
 		mixer(h, MIDDLE);
 		mixer(h, RIGHT);
-		LinkedSpeakerGameTest.place(h, ModBlocks.MEDIA_PLAYER, PLAYER_A);
-		LinkedSpeakerGameTest.place(h, ModBlocks.RUBBER_TOP, TOP);
-		player(h, PLAYER_A).togglePower();
-		CableNetworkGameTest.link(h, PLAYER_A, 0, RIGHT, 0, Segment.NO_COLOR);
-		CableNetworkGameTest.link(h, RIGHT, 5, MIDDLE, 0, Segment.NO_COLOR);
-		CableNetworkGameTest.link(h, RIGHT, 6, TOP, 0, Segment.NO_COLOR);
-		NetworkSnapshot snapshot = NetworkSnapshot.of(network(h).graph(), core(h, TOP)).orElseThrow();
-		h.assertValueEqual(snapshot.devices().stream().filter(node -> node.pos().equals(core(h, TOP)))
-				.map(NetworkSnapshot.Node::mute).toList(), List.of(Mute.LOOP), "the top is muted by the loop");
+		ConnectResult result = network(h).connect(h.absolutePos(RIGHT), 5, h.absolutePos(MIDDLE), 0, Segment.NO_COLOR);
+		h.assertValueEqual(result, ConnectResult.SAME_DEVICE, "Master into a voie of its own table");
 		h.succeed();
 	}
 

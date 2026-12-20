@@ -72,8 +72,8 @@ class Model:
         return self
 
     def images(self):
-        """The (side, image) of every face that has no texture of its own."""
-        return [(side, f) for c in self.cubes for side, f in c.faces.items() if not isinstance(f, Face)]
+        """The (cube, side, image) of every face that has no texture of its own."""
+        return [(c, side, f) for c in self.cubes for side, f in c.faces.items() if not isinstance(f, Face)]
 
     def named(self):
         return {f.key: f.image for c in self.cubes for f in c.faces.values() if isinstance(f, Face)}
@@ -109,53 +109,84 @@ def role_of(side, image, reserved):
 
 
 class Texture:
-    """A square texture being filled with faces, row by row, each face extruded unless it fills the texture alone."""
+    """A square texture being filled with faces, transparent where nothing goes like vanilla's. A face sits in the
+    first free place, scanning rows from the top, with its edge pixels repeated around it against mipmap bleeding;
+    an anchored face sits where it is on the block."""
 
-    def __init__(self, n, fill):
-        self.image = fill(n, n)
-        self.x = self.y = self.row = self.count = 0
+    def __init__(self, n):
+        self.image = img(n, n)
+        self.used = set()
 
-    def place(self, face):
-        """Puts {@code face} in, returning its top-left corner, or None when it does not fit."""
+    def free(self, x, y, w, h):
+        """Whether the part of the rectangle inside the texture is empty."""
         n = self.image.width
-        alone = face.width + 2 > n or face.height + 2 > n
-        if alone and self.count:
-            return None
-        tile = face if alone else extruded(face)
-        if self.x + tile.width > n:
-            self.x, self.y, self.row = 0, self.y + self.row, 0
-        if self.y + tile.height > n:
-            return None
-        self.image.paste(tile, (self.x, self.y))
-        spot = (self.x, self.y) if alone else (self.x + 1, self.y + 1)
-        self.x, self.row, self.count = self.x + tile.width, max(self.row, tile.height), self.count + 1
-        return spot
+        return not any((i, j) in self.used for j in range(max(y, 0), min(y + h, n)) for i in range(max(x, 0), min(x + w, n)))
+
+    def put(self, tile, x, y):
+        self.image.paste(tile, (x, y))
+        n = self.image.width
+        self.used |= {(i, j) for j in range(max(y, 0), min(y + tile.height, n)) for i in range(max(x, 0), min(x + tile.width, n))}
+
+    def place(self, face, at=None):
+        """Puts {@code face} in, at {@code at} or the first free place; returns its top-left corner, or None. Its
+        repeated edge may fall off the texture, like vanilla's faces that touch the texture's edge."""
+        n = self.image.width
+        tile = extruded(face)
+        spots = [at] if at else [(x, y) for y in range(n - face.height + 1) for x in range(n - face.width + 1)]
+        for x, y in spots:
+            if at or self.free(x - 1, y - 1, tile.width, tile.height):
+                self.put(tile, x - 1, y - 1)
+                return x, y
+        return None
+
+
+def anchor(faces):
+    """The face of a side that sits where it is on the block, vanilla's default uv: the largest one, when its cube is
+    not rotated and it fits a 16x16 texture there; returns its key and corner, or None (a 2-block tall front has its
+    own larger texture)."""
+    if not faces:
+        return None
+    key = max(faces, key=lambda k: (faces[k][2].width * faces[k][2].height, k))
+    cube, side, image = faces[key]
+    at = None if cube.rotation or max(image.size) > UV else block_corner(cube, side, image)
+    return (key, at) if at else None
 
 
 def pack(models, fill):
     """The textures holding every distinct face of the models, by role (front, front_2, parts...), and where each
-    image went: its role and top-left corner."""
+    image went: its role, top-left corner and texture size. Each side's largest face sits where it is on the block,
+    like vanilla's (the stonecutter's side fills the bottom rows), the others in the free space around it; {@code fill}
+    is unused since free space stays transparent."""
     reserved = {key for m in models for key in m.named()}
     images = {}
     for m in models:
-        for side, i in m.images():
-            images.setdefault(i.tobytes() + bytes(i.size), (role_of(side, i, reserved), i))
-    textures, spots = {}, {}
+        for cube, side, i in m.images():
+            images.setdefault(i.tobytes() + bytes(i.size), (role_of(side, i, reserved), cube, side, i))
+    textures, spots, overflow = {}, {}, []
     for base in [*dict.fromkeys(ROLES.values()), PARTS]:
-        group = sorted(((k, i) for k, (r, i) in images.items() if r == base), key=lambda e: (-e[1].height, -e[1].width, e[0]))
+        faces = {k: (c, s, i) for k, (r, c, s, i) in images.items() if r == base}
+        first = anchor(faces) if base != PARTS else None
+        rest = [(k, f[2]) for k, f in faces.items() if not first or k != first[0]]
         open_ = []
-        for key, i in group:
-            for role, t in open_:
-                spot = t.place(i)
-                if spot:
-                    break
-            else:
+        if first:
+            open_.append((base, Texture(UV)))
+            spots[first[0]] = (base, *open_[0][1].place(faces[first[0]][2], first[1]), UV)
+        elif base != PARTS and rest:  # no anchor: the side's largest face opens its texture
+            rest.sort(key=lambda e: (-e[1].height, -e[1].width, e[0]))
+            open_.append((base, Texture(texture_side(rest[0][1]))))
+        rest = rest + overflow if base == PARTS else rest
+        for key, i in sorted(rest, key=lambda e: (-e[1].height, -e[1].width, e[0])):
+            spot = next(((role, t, at) for role, t in open_ if (at := t.place(i))), None)
+            if spot is None and base != PARTS and open_:  # what does not fit around the side goes to _parts
+                overflow.append((key, i))
+                continue
+            if spot is None:
                 role = base if not open_ else f"{base}_{len(open_) + 1}"
-                t = Texture(UV * math.ceil(max(*i.size, UV) / UV), fill)
-                open_.append((role, t))
-                spot = t.place(i)
-            spots[key] = (role, *spot, t.image.width)
-        textures |= {role: t.image for role, t in open_}
+                open_.append((role, Texture(texture_side(i))))
+                spot = (role, open_[-1][1], open_[-1][1].place(i))
+            role, t, at = spot
+            spots[key] = (role, *at, t.image.width)
+        textures |= {role: t.image for role, t in open_ if t.used}
     return textures, spots
 
 
@@ -172,12 +203,18 @@ def texture_side(image):
 def block_spot(cube, side, image):
     """The top-left corner of a face in a 16x16 texture laid out like the block, vanilla's default uv; (0, 0) when the
     face does not fit there."""
+    return block_corner(cube, side, image) or (0, 0)
+
+
+def block_corner(cube, side, image):
+    """The top-left corner of a face in its texture laid out like the block, vanilla's default uv, or None when the
+    face does not fit there."""
     (x1, y1, z1), (x2, y2, z2) = cube.start, cube.end
     u, v = {"north": (16 - x2, 16 - y2), "south": (x1, 16 - y2), "east": (16 - z2, 16 - y2), "west": (z1, 16 - y2),
             "up": (x1, z1), "down": (x1, 16 - z2)}[side]
     u, v = math.floor(u), math.floor(v)
     n = texture_side(image)
-    return (u, v) if 0 <= u and 0 <= v and u + image.width <= n and v + image.height <= n else (0, 0)
+    return (u, v) if 0 <= u and 0 <= v and u + image.width <= n and v + image.height <= n else None
 
 
 def padded(image, at=(0, 0)):

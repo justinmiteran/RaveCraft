@@ -5,7 +5,6 @@
 		"bottom": "ravecraft:block/amplifier/touring_amplifier_bottom",
 		"parts": "ravecraft:block/amplifier/touring_amplifier_parts",
 		"side": "ravecraft:block/amplifier/touring_amplifier_side",
-		"side_2": "ravecraft:block/amplifier/touring_amplifier_side_2",
 		"top": "ravecraft:block/amplifier/touring_amplifier_top",
 		"back": "ravecraft:block/amplifier/touring_amplifier_back"
 	},

@@ -13,9 +13,10 @@ Goal: find a texture by its block, read it like a vanilla one, and review one fa
   `widget/` and `icon/`. `container/` is unchanged.
 - **No more 64x64 sheets.** Models drawn face by face get 16x16 textures named by side: `_front` (north), `_back`
   (south), `_side` (east/west), `_top`, `_bottom`. Faces smaller than 6 px go to `_parts`. A face larger than a block
-  gets its own texture, a multiple of 16. A full side continues in `_side_2`… A side whose name is taken by a named
-  face (dyed grille, back with LED) sends its faces to `_parts`. Faces sharing a texture keep a 1 px extruded border
-  against mipmap bleeding.
+  gets its own texture, a multiple of 16. As in vanilla (stonecutter side, lectern), each side's largest face sits
+  where it is on the block (default uv), the others go in the free space around it, else in `_parts`, and the rest
+  stays transparent. A side whose name is taken by a named face (dyed grille, back with LED) sends its faces to
+  `_parts`. Faces keep a 1 px extruded border against mipmap bleeding, clipped at the texture's edge.
 - **Named faces placed like vanilla.** A face with its own texture (an amp's front or back, a grille) sits where it is
   on the block, vanilla's default uv, and the rest stays transparent, like `stonecutter_side` or `sculk_sensor_side`.
   It used to be tiled, which showed an amp's back twice. A face that does not fit there stays in the top-left corner.

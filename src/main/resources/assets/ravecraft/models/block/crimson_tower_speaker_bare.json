@@ -6,8 +6,7 @@
 		"front": "ravecraft:block/speaker/home/crimson_tower_speaker_front",
 		"parts": "ravecraft:block/speaker/home/crimson_tower_speaker_parts",
 		"side": "ravecraft:block/speaker/home/crimson_tower_speaker_side",
-		"top": "ravecraft:block/speaker/home/crimson_tower_speaker_top",
-		"top_2": "ravecraft:block/speaker/home/crimson_tower_speaker_top_2"
+		"top": "ravecraft:block/speaker/home/crimson_tower_speaker_top"
 	},
 	"elements": [
 		{
@@ -24,57 +23,57 @@
 			"faces": {
 				"north": {
 					"uv": [
-						0.5,
-						0.5,
-						4.5,
-						12.0
+						0.0,
+						0.0,
+						4.0,
+						11.5
 					],
 					"texture": "#front"
 				},
 				"south": {
 					"uv": [
-						0.5,
-						0.5,
-						4.5,
-						12.0
+						0.0,
+						0.0,
+						4.0,
+						11.5
 					],
 					"texture": "#back"
 				},
 				"east": {
 					"uv": [
-						0.5,
-						0.5,
-						5.0,
-						12.0
+						0.0,
+						0.0,
+						4.5,
+						11.5
 					],
 					"texture": "#side"
 				},
 				"west": {
 					"uv": [
-						0.5,
-						0.5,
-						5.0,
-						12.0
+						0.0,
+						0.0,
+						4.5,
+						11.5
 					],
 					"texture": "#side"
 				},
 				"up": {
 					"uv": [
-						1.0,
-						1.0,
-						9.0,
-						10.0
+						0.0,
+						0.0,
+						8.0,
+						9.0
 					],
-					"texture": "#top_2"
+					"texture": "#parts"
 				},
 				"down": {
 					"uv": [
-						1.0,
-						1.0,
-						9.0,
-						10.0
+						0.0,
+						0.0,
+						8.0,
+						9.0
 					],
-					"texture": "#top_2"
+					"texture": "#parts"
 				}
 			}
 		},
@@ -92,55 +91,55 @@
 			"faces": {
 				"north": {
 					"uv": [
-						5.5,
-						0.5,
-						10.5,
-						1.0
+						5.0,
+						0.0,
+						10.0,
+						0.5
 					],
 					"texture": "#front"
 				},
 				"south": {
 					"uv": [
-						5.5,
-						0.5,
-						10.5,
-						1.0
+						5.0,
+						0.0,
+						10.0,
+						0.5
 					],
 					"texture": "#front"
 				},
 				"east": {
 					"uv": [
-						6.0,
-						0.5,
-						11.5,
-						1.0
+						5.5,
+						0.0,
+						11.0,
+						0.5
 					],
 					"texture": "#side"
 				},
 				"west": {
 					"uv": [
-						6.0,
-						0.5,
-						11.5,
-						1.0
+						5.5,
+						0.0,
+						11.0,
+						0.5
 					],
 					"texture": "#side"
 				},
 				"up": {
 					"uv": [
-						1.0,
-						1.0,
-						11.0,
-						12.0
+						3.0,
+						3.0,
+						13.0,
+						14.0
 					],
 					"texture": "#top"
 				},
 				"down": {
 					"uv": [
-						1.0,
-						1.0,
-						11.0,
-						12.0
+						3.0,
+						3.0,
+						13.0,
+						14.0
 					],
 					"texture": "#top",
 					"cullface": "down"

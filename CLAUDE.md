@@ -168,7 +168,7 @@ src/main/generated/                   # SORTIE de runDatagen, ignorée par git :
 - Réutiliser la palette `C` et les helpers (`casing`, `inset`, `grain`) pour garder une identité visuelle commune. Définir tôt dans la SPEC un code couleur par rôle.
 - Après toute modification, régénérer puis **ouvrir l'aperçu de la famille** (`art/textures/preview/block_amplifier.png`, `item_part.png`…, x8, nom sous chaque texture) pour contrôler visuellement.
 - Chaque texture est rangée dans le dossier de sa famille, choisi par `tools/textures/folders.py` d'après le début de son nom. Le datagen et les helpers vanilla la nomment à plat (`block/touring_amplifier_front`) : `datagen/model/Textures` ajoute le dossier à la sortie, lu sur disque, et refuse deux textures de même nom.
-- Un modèle dessiné face par face (`block_model.py`) répartit ses faces comme vanilla, en textures 16×16 nommées par côté : `<bloc>_front`, `_back`, `_side`, `_top`, `_bottom`, et les petites pièces dans `<bloc>_parts`. Une face plus grande qu'un bloc a sa propre texture de 32×32 ou plus ; un côté plein prend `_side_2`, `_top_2`…
+- Un modèle dessiné face par face (`block_model.py`) répartit ses faces comme vanilla, en textures 16×16 nommées par côté : `<bloc>_front`, `_back`, `_side`, `_top`, `_bottom`, et les petites pièces dans `<bloc>_parts`. Comme en vanilla (`stonecutter_side`, lutrin), la plus grande face de chaque côté est à sa place sur le bloc, les autres dans l'espace libre autour, sinon dans `_parts` ; le reste est transparent. Une face plus grande qu'un bloc a sa propre texture de 32×32 ou plus.
 - Une texture retouchée à la main (Blockbench, Aseprite…) doit être retirée du générateur, sinon elle sera écrasée.
 
 Conventions :

@@ -9,11 +9,13 @@ import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.Facing4;
+import com.ravecraft.mod.core.cable.device.Direction;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.GraphFixture;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +77,63 @@ class MixPathsTest {
 		Hop right = new Hop(at(10), 0, 1, false, HopOut.MASTER_R, at(10), 0, -1, List.of(at(10)));
 		assertEquals(List.of(new MixPath(0, List.of(left))), paths().get(at(4)));
 		assertEquals(List.of(new MixPath(1, List.of(right))), paths().get(at(6)));
+	}
+
+	@Test
+	void theRightSideKeepsItsPathWhenTheLeftOneLeadsNowhere() {
+		player(0);
+		mixer(10);
+		bookshelf(6);
+		cable(0, 0, 10, 0);
+		cable(0, 1, 10, 1);
+		cable(10, MASTER_R, 6, 0);
+		assertEquals(1, paths().get(at(6)).size());
+	}
+
+	/** Digital tables of 8 blocks in a chain, every output of each wired into the next. */
+	private void wiredChain(int tables) {
+		player(0);
+		List<SocketRef> outs = List.of(new SocketRef(PLAYER, 0));
+		for (int t = 1; t <= tables; t++) {
+			int row = t * 20;
+			for (int x = row; x < row + 8; x++) {
+				store.putDevice(at(x), Device.mixer(MixerModel.DIGITAL, Facing4.NORTH));
+			}
+			List<SocketRef> ins = tableSockets(row, Direction.IN);
+			for (int i = 0; i < Math.min(outs.size(), ins.size()); i++) {
+				store.plugSegment(new Segment(outs.get(i), ins.get(i), Segment.NO_COLOR));
+			}
+			outs = tableSockets(row, Direction.OUT);
+		}
+		bookshelf(-4);
+		store.plugSegment(new Segment(outs.getFirst(), new SocketRef(at(-4), 0), Segment.NO_COLOR));
+	}
+
+	private List<SocketRef> tableSockets(int row, Direction direction) {
+		List<SocketRef> sockets = new ArrayList<>();
+		for (int x = row; x < row + 8; x++) {
+			for (int s = 0; s < MixerModel.DIGITAL.plan().size(); s++) {
+				SocketRef socket = new SocketRef(at(x), s);
+				if (MixerModel.DIGITAL.plan().role(s).port().direction() == direction && graph.systems().pluggable(socket)) {
+					sockets.add(socket);
+				}
+			}
+		}
+		return sockets;
+	}
+
+	@Test
+	void onceItsSpeakersAreFullAWiredChainIsLeft() {
+		wiredChain(MixPaths.MAX_HOPS);
+		assertEquals(MixPaths.MAX_PER_SPEAKER, paths().get(at(-4)).size());
+		assertTrue(MixPaths.steps(graph, PLAYER) < 2_000, "steps: " + MixPaths.steps(graph, PLAYER));
+	}
+
+	@Test
+	void aChainTooLongIsGivenUp() {
+		wiredChain(MixPaths.MAX_HOPS + 1);
+		assertEquals(Map.of(), paths());
+		assertEquals(MixPaths.MAX_STEPS, MixPaths.steps(graph, PLAYER));
 	}
 
 	@Test

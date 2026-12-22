@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.cable.graph;
 
+import com.ravecraft.mod.core.cable.device.Direction;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.CableSpans;
 import com.ravecraft.mod.core.cable.clip.Clip;
@@ -13,8 +14,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Whether a cable may be laid between two sockets: its spans must fit, both sockets must be free, and the two
- * systems must be able to become one (not the same device, one media player at most unless a mixer joins them, and no
+ * Whether a cable may be laid between two sockets: its spans must fit, both sockets must be free, it must not join
+ * two outputs or two inputs, and the two systems must be able to become one (not the same device, one media player at most unless a mixer joins them, and no
  * more speakers than the limit).
  */
 final class ConnectRules {
@@ -50,7 +51,16 @@ final class ConnectRules {
 		if (store.taken(a.socket()) || store.taken(b.socket())) {
 			return ConnectResult.NO_FREE_SOCKET;
 		}
+		Direction way = direction(a);
+		if (way != Direction.THROUGH && way == direction(b)) {
+			return way == Direction.OUT ? ConnectResult.TWO_OUTPUTS : ConnectResult.TWO_INPUTS;
+		}
 		return checkSystems(a, b, limits.maxSpeakers());
+	}
+
+	/** Which way the signal crosses the socket of {@code end}. */
+	private static Direction direction(CableEnd end) {
+		return end.device().plan().role(end.socket().socket()).port().direction();
 	}
 
 	/** Whether the systems of {@code a} and {@code b} may become one. */

@@ -199,6 +199,8 @@
   "message.ravecraft.cable.no_free_socket": "No free socket",
   "message.ravecraft.cable.same_device": "A cable cannot link a device to itself",
   "message.ravecraft.cable.two_players": "Only one player per system",
+  "message.ravecraft.cable.two_outputs": "A cable cannot link two outputs",
+  "message.ravecraft.cable.two_inputs": "A cable cannot link two inputs",
   "message.ravecraft.cable.too_many": "Too many linked speakers",
   "message.ravecraft.cable.start_taken": "The socket the cable started from was taken",
   "message.ravecraft.cable.start_unloaded": "The start of the cable is too far away: come closer to it",

@@ -286,6 +286,30 @@ class CableGraphTest {
 	}
 
 	@Test
+	void twoOutputsMayNotBeLinked() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		int ampOut = SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, 0, Side.NONE);
+		assertEquals(ConnectResult.TWO_OUTPUTS, link(0, 0, player(), 2, ampOut, amp));
+		assertTrue(graph.all().isEmpty());
+	}
+
+	@Test
+	void twoInputsMayNotBeLinked() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
+		int ampIn = SocketPlan.AMPLIFIER.socket(Port.AMP_IN, 0, Side.NONE);
+		assertEquals(ConnectResult.TWO_INPUTS, link(0, ampIn, amp, 2, 0, mixer));
+	}
+
+	@Test
+	void aSpeakerLinksEitherWay() {
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		int ampIn = SocketPlan.AMPLIFIER.socket(Port.AMP_IN, 0, Side.NONE);
+		assertEquals(ConnectResult.CONNECTED, link(0, ampIn, amp, 2, 0, speaker()));
+		assertEquals(ConnectResult.CONNECTED, link(2, 1, speaker(), 4, 0, speaker()));
+	}
+
+	@Test
 	void theLimitCountsBothOutputs() {
 		chain();
 		assertEquals(ConnectResult.CONNECTED, link(0, 1, player(), -2, 0, speaker()));

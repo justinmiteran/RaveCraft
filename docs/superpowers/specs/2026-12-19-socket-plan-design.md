@@ -92,6 +92,8 @@ Trois conséquences :
 
 Une fois le plan en place, faut-il **refuser** au branchement de relier deux sorties ou deux entrées (avec un message « Deux sorties » ou « Deux entrées ») ? C'est un changement de comportement : il irait dans une PR `feat/` à part, après ce refactor.
 
+**Décision (2026-12-20)** : oui. PR `feat/refuse-same-direction` : `ConnectRules` refuse `TWO_OUTPUTS` et `TWO_INPUTS` d'après `Port.direction()`. Les prises d'enceinte (`THROUGH`) se branchent dans les deux sens. Les câbles déjà posés restent en place.
+
 ## Tests
 
 - **`SocketPlanTest`** (JUnit, nouveau) :

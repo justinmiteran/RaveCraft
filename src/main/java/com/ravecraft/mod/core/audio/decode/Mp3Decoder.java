@@ -5,12 +5,14 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import javazoom.jl.decoder.Bitstream;
 import javazoom.jl.decoder.BitstreamException;
 import javazoom.jl.decoder.Decoder;
 import javazoom.jl.decoder.DecoderException;
 import javazoom.jl.decoder.Header;
 import javazoom.jl.decoder.SampleBuffer;
+import org.jspecify.annotations.Nullable;
 
 /** MP3 through JLayer, frame by frame. The format is taken from the first frame. */
 final class Mp3Decoder extends BlockPcmDecoder {
@@ -55,24 +57,32 @@ final class Mp3Decoder extends BlockPcmDecoder {
 	}
 
 	/**
-	 * Decodes the next frame.
+	 * Decodes the next readable frame: a damaged one, 26 ms, is left out rather than ending the track.
 	 *
 	 * @return its samples, or null at the end of the stream
-	 * @throws IOException when the data is corrupt
+	 * @throws IOException when the file can no longer be read
 	 */
-	private SampleBuffer nextFrame() throws IOException {
+	private @Nullable SampleBuffer nextFrame() throws IOException {
 		try {
-			Header header = bitstream.readFrame();
-			return header == null ? null : decode(header);
-		} catch (BitstreamException | DecoderException | RuntimeException e) {
-			// JLayer throws unchecked exceptions (array bounds...) on some corrupt files.
+			for (Header header = bitstream.readFrame(); header != null; header = bitstream.readFrame()) {
+				Optional<SampleBuffer> samples = decode(header);
+				if (samples.isPresent()) {
+					return samples.get();
+				}
+			}
+			return null;
+		} catch (BitstreamException | RuntimeException e) {
 			throw new IOException("Corrupt MP3 data", e);
 		}
 	}
 
-	private SampleBuffer decode(Header header) throws DecoderException {
+	/** The samples of the frame just read, or empty when it is damaged. */
+	private Optional<SampleBuffer> decode(Header header) {
 		try {
-			return (SampleBuffer) decoder.decodeFrame(header, bitstream);
+			return Optional.of((SampleBuffer) decoder.decodeFrame(header, bitstream));
+		} catch (DecoderException | RuntimeException e) {
+			// JLayer throws unchecked exceptions (array bounds...) on damaged frames.
+			return Optional.empty();
 		} finally {
 			bitstream.closeFrame();
 		}

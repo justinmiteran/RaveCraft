@@ -120,6 +120,43 @@ class DecodersTest {
 	}
 
 	@Test
+	void mp3DecodesToItsTone() throws IOException {
+		int frames = 40;
+		Path mp3 = Files.write(dir.resolve("tone.mp3"), Mp3Fixture.tone(frames));
+		try (PcmDecoder decoder = Decoders.open(mp3).orElseThrow()) {
+			assertEquals(new PcmFormat(RATE, 2), decoder.format());
+			byte[] pcm = decodeAll(decoder);
+			assertEquals(frames * Mp3Fixture.FRAME_SAMPLES * 4, pcm.length);
+			assertEquals((Mp3Fixture.LINE + 0.5) * RATE / (2 * 576), frequency(pcm), 20);
+		}
+	}
+
+	@Test
+	void aDamagedMp3FrameDoesNotStopTheTrack() throws IOException {
+		int frames = 40;
+		byte[] bytes = Mp3Fixture.tone(frames);
+		Arrays.fill(bytes, 20 * Mp3Fixture.FRAME_BYTES + 4, 21 * Mp3Fixture.FRAME_BYTES, (byte) 0x5A);
+		Path mp3 = Files.write(dir.resolve("damaged.mp3"), bytes);
+		try (PcmDecoder decoder = Decoders.open(mp3).orElseThrow()) {
+			int decoded = decodeAll(decoder).length / 4 / Mp3Fixture.FRAME_SAMPLES;
+			assertTrue(decoded >= frames - 2, "frames decoded: " + decoded);
+		}
+	}
+
+	/** The frequency of the left channel, from its sign changes; the first tenth is left to settle. */
+	private static double frequency(byte[] pcm) {
+		int samples = pcm.length / 4;
+		int first = samples / 10;
+		int crossings = 0;
+		for (int i = first + 1; i < samples; i++) {
+			if (pcm[i * 4 + 1] < 0 != pcm[i * 4 - 3] < 0) {
+				crossings++;
+			}
+		}
+		return crossings / 2.0 * RATE / (samples - first);
+	}
+
+	@Test
 	void corruptMp3EndsOrFailsCleanly() throws IOException {
 		byte[] noise = new byte[64 * 1024];
 		new Random(42).nextBytes(noise);

@@ -4,7 +4,7 @@ import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.occlusion.Occlusion;
 import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
 import com.ravecraft.mod.core.acoustics.occlusion.PathLoss;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.ArrayList;
 import java.util.List;
 

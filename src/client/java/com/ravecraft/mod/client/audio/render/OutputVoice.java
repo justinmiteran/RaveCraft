@@ -2,7 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.Equalizer;
-import com.ravecraft.mod.core.audio.dsp.SoftClip;
+import com.ravecraft.mod.core.dsp.SoftClip;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionFilter;
 import com.ravecraft.mod.core.acoustics.radiation.BandGains;
 import com.ravecraft.mod.core.acoustics.radiation.RadiationFilter;

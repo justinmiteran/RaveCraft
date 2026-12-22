@@ -21,6 +21,7 @@ import com.ravecraft.mod.core.cable.signal.Signals;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.ServerParts;
 import com.ravecraft.mod.world.audio.StreamOutputNotices;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import com.ravecraft.mod.world.cable.AmpTripService;
@@ -212,7 +213,7 @@ public class AmpPowerGameTest {
 	@GameTest(maxTicks = 40)
 	public void acousticSettingsRecomputeTheLoads(GameTestHelper h) {
 		ServerPlayer owner = chain(h, ModBlocks.MOLDED_TOP, 3);
-		AcousticConfig config = AcousticConfig.of(h.getLevel().getServer());
+		AcousticConfig config = ServerParts.of(h.getLevel().getServer()).acoustics();
 		AcousticSettings defaults = config.get();
 		h.runAfterDelay(SETTLE, () -> {
 			h.assertValueEqual(amp(h).load(0).state(), LoadState.NORMAL, "300 W on 400 W");

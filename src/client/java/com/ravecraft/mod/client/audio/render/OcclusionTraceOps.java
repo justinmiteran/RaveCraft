@@ -11,7 +11,7 @@ import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
 import com.ravecraft.mod.core.acoustics.occlusion.PathLoss;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.Set;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;

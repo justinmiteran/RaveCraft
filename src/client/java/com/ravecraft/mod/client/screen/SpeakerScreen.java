@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.ClientParts;
 import com.ravecraft.mod.client.SessionParts;
+import com.ravecraft.mod.client.audio.SpeakerStates;
 import com.ravecraft.mod.client.screen.widget.ControlRow;
 import com.ravecraft.mod.client.screen.widget.PlayerBand;
 import com.ravecraft.mod.client.screen.widget.QueuePanel;

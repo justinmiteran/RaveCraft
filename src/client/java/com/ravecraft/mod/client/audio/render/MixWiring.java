@@ -2,7 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
 import com.ravecraft.mod.core.audio.mix.OutputTwins;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

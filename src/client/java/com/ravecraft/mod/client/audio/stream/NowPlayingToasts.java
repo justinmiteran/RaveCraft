@@ -2,7 +2,6 @@ package com.ravecraft.mod.client.audio.stream;
 
 import com.ravecraft.mod.client.audio.render.AcousticRenderer;
 import com.ravecraft.mod.client.options.RaveCraftOptions;
-import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.core.notify.FollowedSource.Heard;
 import com.ravecraft.mod.core.notify.FollowedSource;
 import com.ravecraft.mod.network.payload.NowPlayingPayload;
@@ -13,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
@@ -30,15 +30,18 @@ public final class NowPlayingToasts {
 	private final Map<Integer, NowPlayingPayload> notices = new LinkedHashMap<>();
 	private final FollowedSource followed = new FollowedSource();
 	private final AcousticRenderer renderer;
+	private final Supplier<Optional<UUID>> openSpeaker;
 	private int ticks;
 
 	/**
 	 * The toasts of a connection whose streams {@code renderer} plays.
 	 *
 	 * @param renderer what tells how loud each stream is heard
+	 * @param openSpeaker the speaker whose screen is open: its tracks need no toast
 	 */
-	public NowPlayingToasts(AcousticRenderer renderer) {
+	public NowPlayingToasts(AcousticRenderer renderer, Supplier<Optional<UUID>> openSpeaker) {
 		this.renderer = renderer;
+		this.openSpeaker = openSpeaker;
 	}
 
 	/**
@@ -84,9 +87,7 @@ public final class NowPlayingToasts {
 				heard.add(new Heard(keyOf(notice.speakerId()), notice.entryId(), gain));
 			}
 		}
-		OptionalLong open = client.gui.screen() instanceof SpeakerScreen screen
-				? OptionalLong.of(keyOf(screen.speakerId()))
-				: OptionalLong.empty();
+		OptionalLong open = openSpeaker.get().map(id -> OptionalLong.of(keyOf(id))).orElse(OptionalLong.empty());
 		Optional<Heard> announce = followed.update(Util.getMillis(), heard, open);
 		announce.flatMap(this::noticeOf).ifPresent(notice -> SpeakerTrackToast.show(
 				client.gui.toastManager(), client.font, Component.translatable("toast.ravecraft.now_playing.title"),

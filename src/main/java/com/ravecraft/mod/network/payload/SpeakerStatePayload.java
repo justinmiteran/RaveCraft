@@ -30,7 +30,7 @@ public record SpeakerStatePayload(UUID speakerId, boolean playing, Optional<UUID
 			UUIDUtil.STREAM_CODEC, Entry::entryId,
 			ByteBufCodecs.stringUtf8(16), Entry::ownerName,
 			ByteBufCodecs.stringUtf8(128), Entry::title,
-			ByteBufCodecs.BOOL, Entry::ownerOnline,
+			ByteBufCodecs.BOOL, Entry::playable,
 			ByteBufCodecs.VAR_LONG, Entry::durationMs,
 			Entry::new);
 

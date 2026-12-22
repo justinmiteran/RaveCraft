@@ -24,7 +24,7 @@ import net.minecraft.util.Util;
 
 /**
  * This player's {@link TrackTable}, kept in {@code config/ravecraft/tracks.json} so queued tracks survive a restart.
- * Loaded on first use; a missing or corrupt file starts an empty table. Saved whole and off thread, one save after
+ * Loaded on first use; a missing file starts an empty table, and so does a corrupt one, kept as {@code .bak}. Saved whole and off thread, one save after
  * the other. Client thread only.
  */
 public final class TrackTableStore {
@@ -86,7 +86,7 @@ public final class TrackTableStore {
 			}
 			return TrackTable.of(ordered);
 		} catch (IOException | RuntimeException e) {
-			RaveCraft.LOGGER.warn("Cannot read {}, starting an empty track table: {}", file, e.getMessage());
+			ConfigFiles.keepUnreadable(file, e);
 			return new TrackTable();
 		}
 	}

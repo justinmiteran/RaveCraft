@@ -220,4 +220,14 @@ public class CoilWinderGameTest {
 	private static int dropped(List<ItemEntity> drops, Item item) {
 		return drops.stream().filter(e -> e.getItem().is(item)).mapToInt(e -> e.getItem().getCount()).sum();
 	}
+
+	@GameTest
+	public void loadingReplacesEverySlot(GameTestHelper h) {
+		MachineBlockEntity winder = winder(h, ItemStack.EMPTY, new ItemStack(Items.REDSTONE));
+		CompoundTag tag = winder.saveWithoutMetadata(h.getLevel().registryAccess());
+		winder.setItem(MachineBlockEntity.INPUT_0, new ItemStack(Items.COPPER_INGOT));
+		winder.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
+		h.assertTrue(winder.getItem(MachineBlockEntity.INPUT_0).isEmpty(), "the slot saved empty is empty");
+		h.succeed();
+	}
 }

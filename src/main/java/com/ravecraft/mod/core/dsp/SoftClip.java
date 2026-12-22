@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.audio.dsp;
+package com.ravecraft.mod.core.dsp;
 
 /**
  * A soft clip for an overloaded speaker: the signal is pushed hard, bent by tanh and scaled so full scale stays full

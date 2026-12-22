@@ -1,7 +1,6 @@
 package com.ravecraft.mod;
 
 import com.ravecraft.mod.compat.trinkets.TrinketsCompat;
-import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.config.ConfigFiles;
 import com.ravecraft.mod.network.AmplifierNetwork;
 import com.ravecraft.mod.network.AudioRelay;
@@ -20,6 +19,7 @@ import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.registry.ModMenus;
 import com.ravecraft.mod.registry.ModRecipes;
 import com.ravecraft.mod.registry.ModSounds;
+import com.ravecraft.mod.world.ServerParts;
 import com.ravecraft.mod.world.audio.SpeakerEvents;
 import com.ravecraft.mod.world.audio.StreamOutputNotices;
 import com.ravecraft.mod.world.cable.AmpTripService;
@@ -57,7 +57,7 @@ public class RaveCraft implements ModInitializer {
 		ModCreativeTabs.init();
 		ModPayloads.init();
 		ConfigFiles.init();
-		AcousticConfig.init();
+		ServerParts.init();
 		AudioRelay.init();
 		SpeakerNetwork.init();
 		AmplifierNetwork.init();

@@ -12,7 +12,7 @@ import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.acoustics.reverb.SpaceMemory;
 import com.ravecraft.mod.core.acoustics.reverb.SpaceSlots;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

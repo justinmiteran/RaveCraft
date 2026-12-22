@@ -53,7 +53,9 @@ final class MachineInventory {
 		ContainerHelper.saveAllItems(output, items);
 	}
 
+	/** Replaces every slot: only the filled ones are saved, so what they held before must go first. */
 	void load(ValueInput input) {
+		items.clear();
 		ContainerHelper.loadAllItems(input, items);
 	}
 

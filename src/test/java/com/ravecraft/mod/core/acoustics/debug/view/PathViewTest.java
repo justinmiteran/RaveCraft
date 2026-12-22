@@ -8,7 +8,7 @@ import com.ravecraft.mod.core.acoustics.occlusion.OcclusionTracer;
 import com.ravecraft.mod.core.acoustics.occlusion.PathCapture;
 import com.ravecraft.mod.core.acoustics.occlusion.TestGrid;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;

@@ -52,15 +52,17 @@ public final class LibraryFoldersStore {
 		}, Util.ioPool());
 	}
 
+	/** The saved folders; the default ones without a file, none when it is unreadable (it is then kept as {@code .bak}). */
 	private LibraryFolders load() {
 		Path file = file();
 		if (!Files.exists(file)) {
 			return LibraryFolders.firstRun(Path.of(System.getProperty("user.home")));
 		}
 		try {
-			return LibraryFoldersJson.read(Files.readString(file, StandardCharsets.UTF_8));
+			return LibraryFoldersJson.read(Files.readString(file, StandardCharsets.UTF_8))
+					.orElseThrow(() -> new IOException("not a list of folders"));
 		} catch (IOException e) {
-			RaveCraft.LOGGER.warn("Could not read the library folders from {}", file, e);
+			ConfigFiles.keepUnreadable(file, e);
 			return LibraryFolders.empty();
 		}
 	}

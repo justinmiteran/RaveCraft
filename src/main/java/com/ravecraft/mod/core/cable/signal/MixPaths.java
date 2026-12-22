@@ -25,12 +25,20 @@ public final class MixPaths {
 	public static final int MAX_PER_SPEAKER = 16;
 	/** The most tables a path crosses. */
 	public static final int MAX_HOPS = 4;
+	/**
+	 * The most cables followed. Only a chain of more tables than {@link #MAX_HOPS}, wired by most of its outputs, gets
+	 * there: its speakers are out of reach anyway.
+	 */
+	static final int MAX_STEPS = 20_000;
 
 	private final CableGraph graph;
+	private final SpeakersAhead ahead;
 	private final Map<DevicePos, List<MixPath>> found = new LinkedHashMap<>();
+	private int steps;
 
 	private MixPaths(CableGraph graph) {
 		this.graph = graph;
+		this.ahead = new SpeakersAhead(graph);
 	}
 
 	/**
@@ -41,6 +49,15 @@ public final class MixPaths {
 	 * @return the paths of each speaker, at most {@link #MAX_PER_SPEAKER} each
 	 */
 	static Map<DevicePos, List<MixPath>> of(CableGraph graph, DevicePos player) {
+		return Map.copyOf(walk(graph, player).found);
+	}
+
+	/** How many cables {@link #of} follows: what it costs. */
+	static int steps(CableGraph graph, DevicePos player) {
+		return walk(graph, player).steps;
+	}
+
+	private static MixPaths walk(CableGraph graph, DevicePos player) {
 		MixPaths walk = new MixPaths(graph);
 		Device device = graph.device(player).orElse(null);
 		if (device != null && device.isPlayer()) {
@@ -48,22 +65,36 @@ public final class MixPaths {
 				walk.leave(new SocketRef(player, output), new Walk(output, List.of(), Set.of(), Set.of(), false));
 			}
 		}
-		return Map.copyOf(walk.found);
+		return walk;
 	}
 
-	/** Follows the cable out of {@code socket}, unless the walk already entered the socket at its other end. */
+	/**
+	 * Follows the cable out of {@code socket}, unless the walk already entered the socket at its other end or no speaker
+	 * after it takes another path.
+	 */
 	private void leave(SocketRef socket, Walk walk) {
 		Segment segment = graph.at(socket).orElse(null);
 		if (segment == null) {
 			return;
 		}
 		SocketRef in = segment.other(socket);
-		if (walk.entered().contains(in)) {
+		if (steps >= MAX_STEPS || walk.entered().contains(in) || !roomAhead(in)) {
 			return;
 		}
+		steps++;
 		Set<SocketRef> entered = new HashSet<>(walk.entered());
 		entered.add(in);
 		enter(in, new Walk(walk.output(), walk.hops(), walk.tables(), Set.copyOf(entered), walk.powered()));
+	}
+
+	/** Whether a speaker after {@code in} still takes paths. */
+	private boolean roomAhead(SocketRef in) {
+		for (DevicePos speaker : ahead.of(in)) {
+			if (found.getOrDefault(speaker, List.of()).size() < MAX_PER_SPEAKER) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

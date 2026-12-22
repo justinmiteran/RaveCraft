@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
@@ -14,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class SpeakerQueueTest {
 	static final UUID ON = UUID.randomUUID();
 	static final UUID OFF = UUID.randomUUID();
-	static final Predicate<UUID> ONLINE = Set.of(ON)::contains;
+	static final Predicate<QueueEntry> ONLINE = e -> e.owner().equals(ON);
 
 	static QueueEntry entry(String title, UUID owner) {
 		return new QueueEntry(UUID.randomUUID(), owner, "owner", title);

@@ -81,39 +81,39 @@ public record SpeakerQueue(List<QueueEntry> entries, Optional<UUID> current, lon
 	 * itself (repeat-one then replays it), false for a manual skip. Does not change the queue: see
 	 * {@link #afterAdvance}.
 	 */
-	public Optional<QueueEntry> next(Predicate<UUID> online, boolean natural, RandomGenerator rng) {
+	public Optional<QueueEntry> next(Predicate<QueueEntry> playable, boolean natural, RandomGenerator rng) {
 		Optional<QueueEntry> now = current.flatMap(this::entry);
-		if (repeat == RepeatMode.ONE && natural && now.isPresent() && online.test(now.get().owner())) {
+		if (repeat == RepeatMode.ONE && natural && now.isPresent() && playable.test(now.get())) {
 			return now;
 		}
-		Optional<QueueEntry> ahead = firstOnline(upcoming(), online);
+		Optional<QueueEntry> ahead = firstPlayable(upcoming(), playable);
 		if (ahead.isPresent() || repeat == RepeatMode.OFF) {
 			return ahead;
 		}
 		if (shuffle) {
-			return reshuffled(online, now.orElse(null), rng);
+			return reshuffled(playable, now.orElse(null), rng);
 		}
-		return firstOnline(entries.subList(0, indexOfCurrent() + 1), online);
+		return firstPlayable(entries.subList(0, indexOfCurrent() + 1), playable);
 	}
 
-	/** The first entry of {@code list} whose owner is online. */
-	private static Optional<QueueEntry> firstOnline(List<QueueEntry> list, Predicate<UUID> online) {
+	/** The first entry of {@code list} that can play. */
+	private static Optional<QueueEntry> firstPlayable(List<QueueEntry> list, Predicate<QueueEntry> playable) {
 		for (QueueEntry candidate : list) {
-			if (online.test(candidate.owner())) {
+			if (playable.test(candidate)) {
 				return Optional.of(candidate);
 			}
 		}
 		return Optional.empty();
 	}
 
-	/** A new shuffle round's first online entry other than the current one; the current one when it is alone. */
-	private Optional<QueueEntry> reshuffled(Predicate<UUID> online, @Nullable QueueEntry now, RandomGenerator rng) {
+	/** A new shuffle round's first playable entry other than the current one; the current one when it is alone. */
+	private Optional<QueueEntry> reshuffled(Predicate<QueueEntry> playable, @Nullable QueueEntry now, RandomGenerator rng) {
 		List<QueueEntry> fresh = new ArrayList<>(entries);
 		Collections.shuffle(fresh, rng);
 		Optional<QueueEntry> other = fresh.stream()
-				.filter(e -> online.test(e.owner()) && !Optional.of(e.entryId()).equals(current))
+				.filter(e -> playable.test(e) && !Optional.of(e.entryId()).equals(current))
 				.findFirst();
-		return other.isPresent() ? other : Optional.ofNullable(now).filter(e -> online.test(e.owner()));
+		return other.isPresent() ? other : Optional.ofNullable(now).filter(playable);
 	}
 
 	/** The queue once {@code nextId} becomes current from its start, with the shuffle round updated. */
@@ -177,17 +177,17 @@ public record SpeakerQueue(List<QueueEntry> entries, Optional<UUID> current, lon
 	}
 
 	/**
-	 * The entry to play: the current one if its owner is online, else the first playable one after it, wrapping
-	 * round. Without a current entry the scan starts at the head. Empty when no owner is online.
+	 * The entry to play: the current one if it can play, else the first playable one after it, wrapping
+	 * round. Without a current entry the scan starts at the head. Empty when no entry can play.
 	 */
-	public Optional<QueueEntry> nextPlayable(Predicate<UUID> ownerOnline) {
-		return nextPlayable(ownerOnline, new Random(0));
+	public Optional<QueueEntry> nextPlayable(Predicate<QueueEntry> playable) {
+		return nextPlayable(playable, new Random(0));
 	}
 
 	/** As {@link #nextPlayable(Predicate)}, following the shuffle round and repeat mode when the current is not playable. */
-	public Optional<QueueEntry> nextPlayable(Predicate<UUID> ownerOnline, RandomGenerator rng) {
-		Optional<QueueEntry> now = current.flatMap(this::entry).filter(e -> ownerOnline.test(e.owner()));
-		return now.isPresent() ? now : next(ownerOnline, false, rng);
+	public Optional<QueueEntry> nextPlayable(Predicate<QueueEntry> playable, RandomGenerator rng) {
+		Optional<QueueEntry> now = current.flatMap(this::entry).filter(playable);
+		return now.isPresent() ? now : next(playable, false, rng);
 	}
 
 	/** The same queue playing {@code entryId} from {@code positionMs}; it leaves what is still to play. */

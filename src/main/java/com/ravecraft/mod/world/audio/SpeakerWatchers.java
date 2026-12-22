@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -158,11 +159,10 @@ public final class SpeakerWatchers {
 	 */
 	private SpeakerState stateOf(SpeakerHandle speaker) {
 		SpeakerQueue queue = parts.playback().liveQueue(speaker.id(), speaker.queue());
-		MinecraftServer server = speaker.level().getServer();
+		Predicate<QueueEntry> playable = parts.transport().playable(speaker, null);
 		List<Entry> entries = new ArrayList<>();
 		for (QueueEntry entry : queue.displayOrder()) {
-			boolean online = server.getPlayerList().getPlayer(entry.owner()) != null;
-			entries.add(new Entry(entry.entryId(), entry.ownerName(), entry.title(), online, entry.durationMs()));
+			entries.add(new Entry(entry.entryId(), entry.ownerName(), entry.title(), playable.test(entry), entry.durationMs()));
 		}
 		return new SpeakerState(speaker.id(), parts.playback().isPlaying(speaker.id()), queue.current().orElse(null),
 				queue.positionMs(), entries,

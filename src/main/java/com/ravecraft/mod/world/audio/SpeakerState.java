@@ -30,10 +30,10 @@ public record SpeakerState(UUID speakerId, boolean playing, @Nullable UUID curre
 	 * @param entryId the entry
 	 * @param ownerName who queued it
 	 * @param title its title
-	 * @param ownerOnline whether that player is online
+	 * @param playable whether that player is online and the track readable
 	 * @param durationMs its length, in milliseconds
 	 */
-	public record Entry(UUID entryId, String ownerName, String title, boolean ownerOnline, long durationMs) {
+	public record Entry(UUID entryId, String ownerName, String title, boolean playable, long durationMs) {
 	}
 
 	/**

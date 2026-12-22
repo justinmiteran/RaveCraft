@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /** {@link LibraryFolders} saved as JSON: {@code {"folders": [...], "excluded": [...]}}, absolute paths as strings. */
@@ -19,17 +20,17 @@ public final class LibraryFoldersJson {
 	}
 
 	/**
-	 * Malformed or unexpected JSON gives empty lists; bad entries are skipped, each list is capped at MAX, and
+	 * Bad entries are skipped, each list is capped at MAX, and
 	 * exclusions outside the chosen folders are dropped.
 	 *
 	 * @param json the saved text
-	 * @return the folders read
+	 * @return the folders read, or empty when {@code json} is not a saved list of folders
 	 */
-	public static LibraryFolders read(String json) {
+	public static Optional<LibraryFolders> read(String json) {
 		try {
 			JsonElement root = JsonParser.parseString(json);
 			if (!root.isJsonObject()) {
-				return LibraryFolders.empty();
+				return Optional.empty();
 			}
 			List<Path> folders = pathsOf(root.getAsJsonObject().get("folders"));
 			List<Path> excluded = new ArrayList<>();
@@ -38,9 +39,9 @@ public final class LibraryFoldersJson {
 					excluded.add(hidden);
 				}
 			}
-			return new LibraryFolders(folders, excluded);
+			return Optional.of(new LibraryFolders(folders, excluded));
 		} catch (RuntimeException e) {
-			return LibraryFolders.empty();
+			return Optional.empty();
 		}
 	}
 

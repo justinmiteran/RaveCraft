@@ -1,10 +1,10 @@
-package com.ravecraft.mod.core.audio.dsp;
+package com.ravecraft.mod.core.dsp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.audio.dsp.Biquad.Shape;
+import com.ravecraft.mod.core.dsp.Biquad.Shape;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;

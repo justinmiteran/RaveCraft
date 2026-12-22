@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.audio.dsp;
+package com.ravecraft.mod.core.dsp;
 
 /**
  * A peaking filter (RBJ biquad): raises or cuts a band around its centre. Its gain may change between two samples; at 0

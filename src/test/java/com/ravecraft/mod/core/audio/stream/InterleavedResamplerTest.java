@@ -21,7 +21,7 @@ class InterleavedResamplerTest {
 			both[2 * i] = left[i];
 			both[2 * i + 1] = (short) -left[i];
 		}
-		short[] mono = new LinearResampler(24_000).process(left, left.length);
+		short[] mono = new Resampler(24_000).process(left, left.length);
 		short[] stereo = new InterleavedResampler(24_000, 2).process(both, both.length);
 		assertEquals(mono.length * 2, stereo.length);
 		for (int i = 0; i < mono.length; i++) {

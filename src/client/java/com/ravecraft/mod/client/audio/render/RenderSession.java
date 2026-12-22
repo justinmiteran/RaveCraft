@@ -1,10 +1,10 @@
 package com.ravecraft.mod.client.audio.render;
 
-import com.ravecraft.mod.core.audio.dsp.Decibels;
+import com.ravecraft.mod.core.dsp.Decibels;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.audio.stream.BlockRing;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import com.ravecraft.mod.core.audio.stream.OutputRenumbering;
 import com.ravecraft.mod.core.audio.stream.PcmBlock;
 import com.ravecraft.mod.core.audio.stream.StreamPlayout;

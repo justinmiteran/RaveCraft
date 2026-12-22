@@ -98,7 +98,7 @@ En cours : Night Drive                     (si un morceau est en cours)
 - **Aléatoire** : le suivant est tiré parmi les morceaux **pas encore joués dans le tour**. Quand tous l'ont été, un nouveau tour commence (`ALL`) ou la lecture s'arrête (`OFF`). Activer l'aléatoire ne change pas le morceau en cours.
 - **Précédent** : si le morceau joue depuis plus de 3 s, il repart du début. Sinon, on revient au morceau joué juste avant, d'après un **historique** de 50 morceaux au plus. L'historique est tenu par le serveur, en mémoire seulement. S'il est vide, le morceau repart du début.
 - Les morceaux d'un **propriétaire absent** sont sautés mais conservés, comme en 3b. Si aucun morceau n'est jouable, la lecture se met en pause.
-- Un fichier **illisible** est retiré, comme en 3b.
+- Un fichier **illisible** est sauté mais conservé, grisé ; un nouvel appui sur lecture le retente.
 - **Retirer** le morceau en cours passe au suivant selon le mode. **Vider** retire tout ; les modes ne changent pas.
 - **Ajouter** place les morceaux en fin de file. Dans le tour en cours, ils comptent comme pas encore joués.
 

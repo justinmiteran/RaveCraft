@@ -125,7 +125,7 @@ public final class SpeakerCommands {
 		h.put(Command.PAUSE, (s, id, v) -> transport(s).pause(s));
 		h.put(Command.NEXT, (s, id, v) -> transport(s).advance(s, false));
 		h.put(Command.PREVIOUS, (s, id, v) -> transport(s).previous(s));
-		h.put(Command.REMOVE, (s, id, v) -> queued(s, id).ifPresent(e -> transport(s).removeEntry(s, e, false)));
+		h.put(Command.REMOVE, (s, id, v) -> queued(s, id).ifPresent(e -> transport(s).removeEntry(s, e)));
 		h.put(Command.CLEAR, (s, id, v) -> transport(s).clear(s));
 		h.put(Command.SEEK, (s, id, v) -> seek(s, v));
 		h.put(Command.VOLUME, (s, id, v) -> volume(s, v));
@@ -153,6 +153,7 @@ public final class SpeakerCommands {
 
 	private static void play(SpeakerHandle speaker) {
 		if (!playback(speaker).isPlaying(speaker.id())) {
+			transport(speaker).retryUnreadable(speaker);
 			transport(speaker).play(speaker);
 		}
 	}

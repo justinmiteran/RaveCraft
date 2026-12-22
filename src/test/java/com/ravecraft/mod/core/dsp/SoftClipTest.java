@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.audio.dsp;
+package com.ravecraft.mod.core.dsp;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;

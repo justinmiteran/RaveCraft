@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.screen.widget;
 
-import com.ravecraft.mod.client.screen.SpeakerStates;
+import com.ravecraft.mod.client.audio.SpeakerStates;
 import com.ravecraft.mod.core.ui.RowDrag;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
@@ -161,7 +161,7 @@ public final class QueuePanel extends RowList {
 		graphics.text(font, label, centre - labelW / 2, rowY + 2, SEPARATOR, false);
 	}
 
-	/** Draws the entry of {@code row}: its title and its owner, dimmed when the owner is offline. */
+	/** Draws the entry of {@code row}: its title and its owner, dimmed when it cannot play. */
 	private void drawEntry(GuiGraphicsExtractor graphics, Font font, Row row, int left, int end, int rowY) {
 		Entry entry = row.entry();
 		int textY = rowY + 2;
@@ -173,7 +173,7 @@ public final class QueuePanel extends RowList {
 		String owner = SpeakerSprites.fit(font, entry.ownerName(), space / 3);
 		int ownerX = end - font.width(owner);
 		String title = SpeakerSprites.fit(font, entry.title(), ownerX - 4 - titleX);
-		if (entry.ownerOnline()) {
+		if (entry.playable()) {
 			graphics.text(font, title, titleX, textY, row.current() ? SpeakerSprites.CURRENT : SpeakerSprites.TEXT);
 			graphics.text(font, owner, ownerX, textY, SpeakerSprites.MUTED);
 		} else {

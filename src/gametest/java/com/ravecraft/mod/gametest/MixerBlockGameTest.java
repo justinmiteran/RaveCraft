@@ -9,7 +9,6 @@ import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
-import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
@@ -23,6 +22,7 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.ServerParts;
 import com.ravecraft.mod.world.cable.CableGraphCodec;
 import com.ravecraft.mod.world.cable.SocketSpeaker;
 import java.util.List;
@@ -188,7 +188,7 @@ public class MixerBlockGameTest {
 	}
 
 	private static double topWatts(GameTestHelper h) {
-		return AcousticConfig.of(h.getLevel().getServer()).get().profile(SpeakerKind.RUBBER_TOP).powerWatts();
+		return ServerParts.of(h.getLevel().getServer()).acoustics().get().profile(SpeakerKind.RUBBER_TOP).powerWatts();
 	}
 
 	@GameTest

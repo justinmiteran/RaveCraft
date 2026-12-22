@@ -1,8 +1,8 @@
 package com.ravecraft.mod.core.audio.stream;
 
-/** Resamples interleaved samples to {@link com.ravecraft.mod.core.audio.StreamFormat#SAMPLE_RATE}, one {@link LinearResampler} per channel. */
+/** Resamples interleaved samples to {@link com.ravecraft.mod.core.audio.StreamFormat#SAMPLE_RATE}, one {@link Resampler} per channel. */
 public final class InterleavedResampler {
-	private final LinearResampler[] channels;
+	private final Resampler[] channels;
 
 	/**
 	 * Creates a resampler.
@@ -11,9 +11,9 @@ public final class InterleavedResampler {
 	 * @param channelCount the channels interleaved in the input, at least 1
 	 */
 	public InterleavedResampler(int fromRate, int channelCount) {
-		channels = new LinearResampler[channelCount];
+		channels = new Resampler[channelCount];
 		for (int c = 0; c < channelCount; c++) {
-			channels[c] = new LinearResampler(fromRate);
+			channels[c] = new Resampler(fromRate);
 		}
 	}
 
@@ -35,6 +35,24 @@ public final class InterleavedResampler {
 			}
 			out[c] = channels[c].process(one, frames);
 		}
+		return interleave(out);
+	}
+
+	/**
+	 * The end of the input: the last output samples, which were waiting for the input after them.
+	 *
+	 * @return the interleaved last output samples
+	 */
+	public short[] flush() {
+		short[][] out = new short[channels.length][];
+		for (int c = 0; c < channels.length; c++) {
+			out[c] = channels[c].flush();
+		}
+		return interleave(out);
+	}
+
+	private static short[] interleave(short[][] out) {
+		int count = out.length;
 		short[] mixed = new short[out[0].length * count];
 		for (int c = 0; c < count; c++) {
 			for (int i = 0; i < out[c].length; i++) {

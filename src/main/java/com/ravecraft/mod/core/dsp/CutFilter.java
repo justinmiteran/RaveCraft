@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.audio.dsp;
+package com.ravecraft.mod.core.dsp;
 
 /**
  * A 24 dB per octave Linkwitz-Riley filter: two identical Butterworth biquads (RBJ) in a row, 6 dB down at the corner.

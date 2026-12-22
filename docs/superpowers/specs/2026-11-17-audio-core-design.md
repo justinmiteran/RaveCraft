@@ -34,7 +34,7 @@ Ce sous-projet pose les fondations réutilisées par tout le matériel futur : l
 | D9 | Recette **provisoire en vanilla** | Recette définitive avec des matériaux du mod (sous-projet « Matériaux ») |
 | D10 | **File partagée** : chaque morceau est diffusé depuis le PC de **celui qui l'a ajouté** (réalisé, étape 3b) | Une seule source par enceinte |
 | D11 | Morceau dont le propriétaire est **absent** : **sauté** quand on arrive dessus, mais **conservé** dans la file (réalisé, étape 3b) | Retrait ; remise en tête de file |
-| D12 | Fichier **illisible ou introuvable** : sauté et **retiré** de la file. Seul son propriétaire est prévenu, par une **notification discrète hors chat**, désactivable (réalisé, étape 3b ; l’option de désactivation arrive à l’étape 5) | Message dans le chat pour tous |
+| D12 | Fichier **illisible ou introuvable** : sauté mais **conservé** dans la file, grisé, et retenté au prochain appui sur lecture (retiré à l’origine, changé le 2026-12-22 : un disque débranché vidait la file). Seul son propriétaire est prévenu, par une **notification discrète hors chat**, désactivable (réalisé, étape 3b ; l’option de désactivation arrive à l’étape 5) | Message dans le chat pour tous |
 | D13 | **Casser l'enceinte ne l'éteint pas** : elle redevient un objet et continue de jouer | Arrêt à la casse |
 | D14 | Sources audibles simultanées : **8 par défaut, réglable**, les plus proches en priorité | Pas de limite |
 
@@ -149,7 +149,7 @@ Marquée **provisoire** dans `docs/SPEC.md` et par un commentaire dans `RaveCraf
 ### 5.4 Configuration client
 > Le volume RaveCraft et le nombre de sources sont finalement des options de Minecraft (écran Musique et sons, `options.txt`) : voir [la spec du moteur acoustique](2026-11-17-acoustic-engine-design.md), A5.
 
-- `config/ravecraft-client.json` : volume RaveCraft, sources audibles maximum (défaut 8), notifications « morceau retiré » activées ou non, dossiers favoris.
+- `config/ravecraft-client.json` : volume RaveCraft, sources audibles maximum (défaut 8), notifications « morceau ignoré » activées ou non, dossiers favoris.
 - `config/ravecraft-tracks.json` : table locale `entryId` → chemin absolu du fichier. Elle n'est **jamais envoyée** et survit au redémarrage, ce qui permet de rejouer ses morceaux après une reconnexion.
 - Format JSON lu et écrit sans dépendance externe (Gson est fourni par Minecraft).
 
@@ -172,7 +172,7 @@ Tout joueur **à portée d'interaction** de l'enceinte (ou son porteur) peut : a
 2. **Propriétaire absent** : l'entrée est **sautée** (D11). Elle reste à sa place dans la file, grisée, et le serveur passe à la suivante. Si toutes les entrées restantes sont dans ce cas, l'enceinte s'arrête en pause.
 3. Sinon, le serveur ouvre une **session** (`sessionId`) et envoie au client propriétaire l'ordre de diffuser `entryId` depuis une position donnée. Il prévient les auditeurs à portée.
 4. Le client propriétaire résout `entryId` dans sa table locale :
-   - **fichier introuvable ou illisible** : il répond « échec ». Le serveur **retire** l'entrée, le propriétaire reçoit une notification discrète, et on passe au morceau suivant ;
+   - **fichier introuvable ou illisible** : il répond « échec ». Le serveur **saute** l'entrée (conservée, grisée), le propriétaire reçoit une notification discrète, et on passe au morceau suivant ;
    - sinon, il décode, encode et émet.
 5. Fin du morceau, ou ordre « suivant » : l'entrée passe dans l'historique et on revient à l'étape 1.
 6. **Pause** : le serveur coupe le relais et ordonne au propriétaire d'arrêter d'émettre en mémorisant la position. **Reprise** : nouvelle session à partir de cette position.

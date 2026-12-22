@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.audio.stream;
+package com.ravecraft.mod.core.speaker;
 
 import java.util.Comparator;
 

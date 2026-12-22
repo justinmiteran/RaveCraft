@@ -3,6 +3,7 @@ package com.ravecraft.mod.client;
 import com.ravecraft.mod.client.audio.ClientSpeakerHosts;
 import com.ravecraft.mod.client.audio.LocalPlayback;
 import com.ravecraft.mod.client.audio.MachineLoopSounds;
+import com.ravecraft.mod.client.audio.SpeakerStates;
 import com.ravecraft.mod.client.audio.render.AcousticRenderer;
 import com.ravecraft.mod.client.audio.render.AcousticSettingsClient;
 import com.ravecraft.mod.client.audio.render.ClientStreamOutputs;
@@ -11,9 +12,10 @@ import com.ravecraft.mod.client.audio.stream.ReceivedStreams;
 import com.ravecraft.mod.client.render.ClientNetworkView;
 import com.ravecraft.mod.client.render.ClientPendingCables;
 import com.ravecraft.mod.client.render.SpeakerMeshRefresh;
-import com.ravecraft.mod.client.screen.SpeakerStates;
+import com.ravecraft.mod.client.screen.SpeakerScreen;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -45,9 +47,15 @@ public final class SessionParts {
 	 */
 	public SessionParts(ClientParts client) {
 		AcousticRenderer renderer = client.acoustics().renderer();
-		toasts = new NowPlayingToasts(renderer);
+		toasts = new NowPlayingToasts(renderer, SessionParts::openSpeaker);
 		receivedStreams = new ReceivedStreams(hosts, renderer);
 		localPlayback = new LocalPlayback(receivedStreams, toasts, client.library());
+	}
+
+	private static Optional<UUID> openSpeaker() {
+		return Minecraft.getInstance().gui.screen() instanceof SpeakerScreen screen
+				? Optional.of(screen.speakerId())
+				: Optional.empty();
 	}
 
 	/**

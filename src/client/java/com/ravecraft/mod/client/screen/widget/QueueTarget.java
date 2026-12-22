@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.client.audio.LocalPlayback;
-import com.ravecraft.mod.client.screen.SpeakerStates;
+import com.ravecraft.mod.client.audio.SpeakerStates;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;

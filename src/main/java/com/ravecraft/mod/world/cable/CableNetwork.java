@@ -2,7 +2,6 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.Lay;
 import com.ravecraft.mod.core.cable.clip.LooseCable;
@@ -15,6 +14,7 @@ import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.core.cable.signal.Fed;
 import com.ravecraft.mod.core.cable.signal.Signals;
+import com.ravecraft.mod.world.ServerParts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -120,7 +120,7 @@ public final class CableNetwork extends SavedData {
 
 	/** The cable limits set for this server. */
 	CableLimits limits() {
-		return AcousticConfig.of(level().getServer()).get().cables();
+		return ServerParts.of(level().getServer()).acoustics().get().cables();
 	}
 
 	private Optional<CableEnd> end(BlockPos pos, int socket) {

@@ -31,4 +31,17 @@ class MixerRoutesTest {
 		assertEquals(Optional.empty(), MixerRoutes.of(store, new SocketRef(at(10), 5)));
 		assertTrue(MixerRoutes.of(store, new SocketRef(at(10), 2)).isEmpty());
 	}
+
+	@Test
+	void aDigitalTableLeavesByItsMatrices() {
+		store.putDevice(at(20), new Device.Mixer(MixerModel.DIGITAL, Facing4.NORTH));
+		store.putDevice(at(19), new Device.Mixer(MixerModel.DIGITAL, Facing4.NORTH));
+		MixerRoutes.Route route = MixerRoutes.of(store, new SocketRef(at(20), 0)).orElseThrow();
+		assertEquals(List.of(new SocketRef(at(20), 7), new SocketRef(at(20), 8), new SocketRef(at(19), 7),
+				new SocketRef(at(19), 8)), route.matrices());
+		assertEquals(List.of(at(20), at(19)), route.table());
+		assertTrue(route.outputs().containsAll(route.matrices()));
+		store.putDevice(at(10), mixer);
+		assertEquals(List.of(), MixerRoutes.of(store, new SocketRef(at(10), 0)).orElseThrow().matrices());
+	}
 }

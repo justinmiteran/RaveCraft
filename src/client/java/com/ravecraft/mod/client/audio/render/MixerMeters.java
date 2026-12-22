@@ -24,6 +24,8 @@ public final class MixerMeters implements TableMix.Taps {
 	public static final int MASTER_R = -2;
 	/** The slot of a block's first Aux meter; the next ones go down from it. */
 	private static final int FIRST_AUX = -3;
+	/** The slot of a block's first Matrix left meter, its right one follows down: far below any Aux. */
+	private static final int FIRST_MATRIX = -100;
 
 	private final Map<Key, WeakReference<PeakHold>> taps = new ConcurrentHashMap<>();
 	private final Map<Key, WeakReference<VoieGauge>> gauges = new ConcurrentHashMap<>();
@@ -35,11 +37,22 @@ public final class MixerMeters implements TableMix.Taps {
 
 	@Override
 	public PeakHold out(BusKey bus) {
-		return made(taps, key(bus.block(), switch (bus.out()) {
+		return made(taps, key(bus.block(), slot(bus)), PeakHold::new);
+	}
+
+	private static int slot(BusKey bus) {
+		return switch (bus.out()) {
 			case MASTER_L -> MASTER_L;
 			case MASTER_R -> MASTER_R;
 			case AUX -> aux(bus.slot());
-		}), PeakHold::new);
+			case MATRIX_L -> matrix(bus.slot(), 0);
+			case MATRIX_R -> matrix(bus.slot(), 1);
+		};
+	}
+
+	@Override
+	public VoieGauge gauge(BusKey bus) {
+		return made(gauges, key(bus.block(), slot(bus)), VoieGauge::new);
 	}
 
 	@Override
@@ -78,14 +91,14 @@ public final class MixerMeters implements TableMix.Taps {
 	}
 
 	/**
-	 * How far the compressor of a voie turns it down, 0 when nothing plays there.
+	 * How far the compressor of a voie, or the limiter of an output, turns it down; 0 when nothing plays there.
 	 *
 	 * @param pos the mixer block
-	 * @param voie the voie in its block, from 0
+	 * @param slot its slot; {@link #MASTER_L} for both sides of the Master
 	 * @return the reduction, in decibels, 0 or more
 	 */
-	public float reductionDb(BlockPos pos, int voie) {
-		VoieGauge held = held(gauges, new Key(pos, voie));
+	public float reductionDb(BlockPos pos, int slot) {
+		VoieGauge held = held(gauges, new Key(pos, slot));
 		return held == null ? 0 : held.reductionDb();
 	}
 
@@ -134,6 +147,17 @@ public final class MixerMeters implements TableMix.Taps {
 	 */
 	public static int aux(int index) {
 		return FIRST_AUX - index;
+	}
+
+	/**
+	 * The slot of a Matrix output's meter.
+	 *
+	 * @param index the Matrix inside its block
+	 * @param side 0 for left, 1 for right
+	 * @return its slot
+	 */
+	public static int matrix(int index, int side) {
+		return FIRST_MATRIX - 2 * index - side;
 	}
 
 	/** A slot of a block. */

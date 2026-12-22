@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
+import com.ravecraft.mod.core.mixer.EqCurve;
 import com.ravecraft.mod.core.mixer.LogSteps;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
@@ -29,28 +30,29 @@ final class InputPage implements DigitalPage {
 	private static final int SIDES_Y = 54;
 	private static final int LEFT_X = 242;
 	private static final int RIGHT_X = 271;
-	private static final PageKnobs.Control CUT = new PageKnobs.Control("cut", VoieStrip.COPPER,
+	private static final PageKnobs.Control<VoieProcessing> CUT = new PageKnobs.Control<>("cut", VoieStrip.COPPER,
 			PageKnobs.log(LogSteps.CUT), step -> new Object[] {MixerText.hz(LogSteps.CUT.value(step))},
 			voie -> LogSteps.CUT.step(voie.cutHz()), (voie, step) -> voie.withCutHz(LogSteps.CUT.value(step)));
 
 	private final MixerTable table;
 	private final int voie;
 	private final PageKnobs knobs = new PageKnobs();
-	private final FrequencyCurve curve = new FrequencyCurve(CURVE_W, CURVE_H, BOTTOM_DB, TOP_DB);
+	private final FrequencyCurve<VoieSettings> curve = new FrequencyCurve<>(CURVE_W, CURVE_H, BOTTOM_DB,
+			TOP_DB, EqCurve::new);
 
 	/** The page of a voie of the table. */
 	InputPage(MixerTable table, int voie) {
 		this.table = table;
 		this.voie = voie;
 		knobs.put("gain", (x, y) -> VoieStrip.gain(table, voie, x, y), KNOBS_X, KNOBS_Y, CELL)
-				.put("cut", PageKnobs.of(table, voie, CUT), KNOBS_X + PITCH, KNOBS_Y, CELL)
+				.put("cut", PageKnobs.of(PageTarget.voie(table, voie), CUT), KNOBS_X + PITCH, KNOBS_Y, CELL)
 				.put("balance", (x, y) -> VoieStrip.balance(table, voie, x, y), KNOBS_X + 2 * PITCH, KNOBS_Y, CELL);
 	}
 
 	@Override
 	public void add(Consumer<AbstractWidget> sink, int x, int y) {
 		sink.accept(new MixerToggle(x + TOGGLE_X, y + ROW_Y, TOGGLE_W,
-				PageKnobs.toggle("cut", "low_cut", VoieStrip.COPPER, voie), table.voie(voie).lowCut(),
+				PageKnobs.toggle("cut", "low_cut", VoieStrip.COPPER, voie + 1), table.voie(voie).lowCut(),
 				on -> table.setVoie(voie, table.voie(voie).withLowCut(on))));
 		knobs.add(sink, x, y);
 	}

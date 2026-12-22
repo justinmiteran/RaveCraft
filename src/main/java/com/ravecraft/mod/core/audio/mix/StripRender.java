@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.ReverbType;
 import org.jspecify.annotations.Nullable;
@@ -83,6 +84,11 @@ final class StripRender {
 			sent.addTo(samples, reverb, count, leaving ? 0 : send);
 		}
 		return !leaving;
+	}
+
+	/** The treatments of the output it leaves by, as last read. */
+	OutputProcessing processing() {
+		return hop.out() == HopOut.AUX ? settings.aux().processing() : settings.master().processing();
 	}
 
 	/** The reverb its table is set to, as last read. */

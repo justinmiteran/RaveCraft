@@ -1,16 +1,21 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
+import com.ravecraft.mod.core.audio.mix.HopGain;
 import com.ravecraft.mod.core.audio.mix.HopSettings;
+import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
@@ -22,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 final class TableSettings {
 	private final MixerMeters meters;
 	private volatile Map<Hop, HopSettings> settings = Map.of();
+	private volatile Map<BusKey, MatrixSettings> matrices = Map.of();
 
 	/** No crossing yet; the tables feed {@code meters}. */
 	TableSettings(MixerMeters meters) {
@@ -40,17 +46,41 @@ final class TableSettings {
 	 * @param sessions the attached sessions
 	 */
 	void read(ClientLevel level, Iterable<RenderSession> sessions) {
-		Map<Hop, HopSettings> now = new HashMap<>();
+		Set<Hop> hops = new HashSet<>();
 		for (RenderSession session : sessions) {
 			session.outputs().stream().map(RenderOutput::paths).flatMap(List::stream).map(RoutedPath::hops)
-					.flatMap(List::stream).forEach(hop -> now.computeIfAbsent(hop, each -> read(level, each)));
+					.forEach(hops::addAll);
+		}
+		Map<Hop, HopSettings> now = new HashMap<>();
+		Map<BusKey, MatrixSettings> mixes = new HashMap<>();
+		for (Hop hop : hops) {
+			hop.taps().forEach(tap -> now.computeIfAbsent(tap, each -> read(level, each)));
+			if (hop.out().isMatrix()) {
+				mixes.computeIfAbsent(BusKey.of(hop), key -> readMatrix(level, hop));
+			}
 		}
 		settings = Map.copyOf(now);
+		matrices = Map.copyOf(mixes);
 	}
 
 	/** Any thread: the settings of a crossing, or null when no stream crosses it as last read. */
 	@Nullable HopSettings of(Hop hop) {
 		return settings.get(hop);
+	}
+
+	/** Any thread: the settings of a Matrix, or null when no stream reaches it as last read. */
+	@Nullable MatrixSettings matrix(BusKey key) {
+		return matrices.get(key);
+	}
+
+	/** Client thread: the whole gain of {@code hop}, as the tables of {@code level} are set. */
+	static double gain(ClientLevel level, Hop hop) {
+		return HopGain.through(hop, tap -> read(level, tap), readMatrix(level, hop));
+	}
+
+	private static MatrixSettings readMatrix(ClientLevel level, Hop hop) {
+		List<MatrixSettings> all = settingsAt(level, hop.outBlock()).matrices();
+		return hop.out().isMatrix() && hop.outSlot() < all.size() ? all.get(hop.outSlot()) : MatrixSettings.DEFAULT;
 	}
 
 	/** Client thread: what {@code hop} reads from its tables in {@code level}; a block not loaded reads as fresh. */

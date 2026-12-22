@@ -59,9 +59,9 @@ class SpeakerGroupsTest {
 	void differentPathsDoNotGroup() {
 		DevicePos mixer = new DevicePos(5, 0, 0);
 		RoutedPath voie1 = new RoutedPath(OutputChannel.LEFT,
-				List.of(new Hop(mixer, 0, 0, false, HopOut.MASTER_L, mixer, 0, 0)));
+				List.of(new Hop(mixer, 0, 0, false, HopOut.MASTER_L, mixer, 0, 0, List.of())));
 		RoutedPath voie2 = new RoutedPath(OutputChannel.LEFT,
-				List.of(new Hop(mixer, 1, 0, false, HopOut.MASTER_L, mixer, 0, 0)));
+				List.of(new Hop(mixer, 1, 0, false, HopOut.MASTER_L, mixer, 0, 0, List.of())));
 		SpeakerPlace one = new SpeakerPlace(new DevicePos(0, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
 				List.of(voie1));
 		SpeakerPlace two = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,

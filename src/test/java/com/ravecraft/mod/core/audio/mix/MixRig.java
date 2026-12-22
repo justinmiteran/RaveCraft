@@ -1,19 +1,18 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
-import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.VoieGauge;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-/** The streams, levels and settings a mix reads, and the sum in the air of the same paths. */
+/** The streams, levels and settings a mix reads. */
 final class MixRig implements TableMix.Input, TableMix.Taps {
 	static final int RATE = 48_000;
 	static final int N = 4_800;
@@ -25,11 +24,12 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	final Map<Integer, Float> constant = new HashMap<>();
 	final Map<Integer, Double> levels = new HashMap<>();
 	final Map<Hop, HopSettings> settings = new HashMap<>();
+	final Map<BusKey, MatrixSettings> matrices = new HashMap<>();
 	final Map<BusKey, PeakHold> outs = new HashMap<>();
 	final Map<Integer, VoieGauge> gauges = new HashMap<>();
+	final Map<BusKey, VoieGauge> outGauges = new HashMap<>();
 	final TableMix<String> mix = new TableMix<>(RATE, N, this);
 	double unit = 1;
-	private final Map<Integer, List<AirHop>> air = new HashMap<>();
 
 	@Override
 	public MixBus block(int session) {
@@ -52,6 +52,11 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	}
 
 	@Override
+	public MatrixSettings matrix(BusKey key) {
+		return matrices.get(key);
+	}
+
+	@Override
 	public PeakHold voie(Hop hop) {
 		return new PeakHold();
 	}
@@ -64,6 +69,11 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	@Override
 	public VoieGauge gauge(Hop hop) {
 		return gauges.computeIfAbsent(hop.voie(), key -> new VoieGauge());
+	}
+
+	@Override
+	public VoieGauge gauge(BusKey bus) {
+		return outGauges.computeIfAbsent(bus, key -> new VoieGauge());
 	}
 
 	/** Sets the voie a hop enters by; the Aux and the Master stay fresh. */
@@ -93,22 +103,5 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 		float[] out = new float[N];
 		mix.take(ROOM, block, out);
 		return out;
-	}
-
-	/** What the paths give one by one, added: how the game played them before they shared a bus. */
-	float[] airSum(List<Feed> feeds) {
-		float[] sum = new float[N];
-		for (int path = 0; path < feeds.size(); path++) {
-			Feed feed = feeds.get(path);
-			float[] samples = new float[N];
-			now.get(feed.session()).take(feed.path().start(), samples);
-			List<AirHop> hops = air.computeIfAbsent(path,
-					added -> feed.path().hops().stream().map(AirHop::new).toList());
-			hops.forEach(hop -> hop.process(samples, settings.getOrDefault(hop.hop, HopSettings.DEFAULT)));
-			for (int i = 0; i < N; i++) {
-				sum[i] += samples[i];
-			}
-		}
-		return sum;
 	}
 }

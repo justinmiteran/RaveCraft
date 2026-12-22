@@ -4,8 +4,6 @@ import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.mix.Dynamics;
 import com.ravecraft.mod.core.audio.mix.GainRamp;
 import com.ravecraft.mod.core.audio.mix.HopChain;
-import com.ravecraft.mod.core.audio.mix.HopGain;
-import com.ravecraft.mod.core.audio.mix.HopSettings;
 import com.ravecraft.mod.core.audio.mix.PflEntries;
 import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.mixer.VoieSettings;
@@ -27,7 +25,7 @@ final class PflRender {
 	/** The gain of each hop before the voie; the voie itself has none. */
 	private final GainRamp[] ramps;
 	/** Written on the client thread once per tick, read on the audio thread: the hops before, then the voie. */
-	private volatile List<HopSettings> settings;
+	private volatile List<Crossing> settings;
 
 	/** Client thread: the render of {@code entry}. */
 	PflRender(PflEntries.Entry entry) {
@@ -41,12 +39,13 @@ final class PflRender {
 			dynamics[i] = new Dynamics(StreamFormat.SAMPLE_RATE);
 			ramps[i] = new GainRamp();
 		}
-		this.settings = hops.stream().map(hop -> HopSettings.DEFAULT).toList();
+		this.settings = hops.stream().map(hop -> new Crossing(VoieSettings.DEFAULT, 0)).toList();
 	}
 
 	/** Client thread: reads the settings of each hop's tables in {@code level}. */
 	void read(ClientLevel level) {
-		settings = hops.stream().map(hop -> TableSettings.read(level, hop)).toList();
+		settings = hops.stream().map(hop -> new Crossing(TableSettings.read(level, hop).voie(), TableSettings.gain(level, hop)))
+				.toList();
 	}
 
 	/**
@@ -56,14 +55,15 @@ final class PflRender {
 	 * @param count the samples
 	 * @param level the volume the stream's player plays at, which the gates and the compressors count
 	 */
-	// shortcut: a table crossed before the voie adds no reverb to the headphones; add it if players miss it
+	// shortcut: a table crossed before the voie adds no reverb to the headphones, nor the equalizer and the
+	// limiter of its output; add them if players miss them
 	void process(float[] samples, int count, double level) {
-		List<HopSettings> now = settings;
+		List<Crossing> now = settings;
 		int last = chains.length - 1;
 		for (int i = 0; i < last; i++) {
-			HopSettings hop = now.get(i);
+			Crossing hop = now.get(i);
 			treat(i, samples, count, hop.voie(), level);
-			ramps[i].apply(samples, count, HopGain.of(hop.voie(), hops.get(i), hop.aux(), hop.master()));
+			ramps[i].apply(samples, count, hop.gain());
 		}
 		treat(last, samples, count, now.get(last).voie(), level);
 	}
@@ -81,5 +81,14 @@ final class PflRender {
 			Dynamics.apply(gains, samples, count);
 		}
 		chains[hop].equalize(samples, count, voie);
+	}
+
+	/**
+	 * What a hop reads from its tables.
+	 *
+	 * @param voie the voie it enters
+	 * @param gain its gain after the voie's filters
+	 */
+	private record Crossing(VoieSettings voie, double gain) {
 	}
 }

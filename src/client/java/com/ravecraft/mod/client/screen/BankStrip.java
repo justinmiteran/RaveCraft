@@ -63,13 +63,14 @@ final class BankStrip {
 	}
 
 	/**
-	 * Frames the chosen voie's strip.
+	 * Frames the chosen strip.
 	 *
 	 * @param graphics where to draw
 	 * @param at where the strip is
+	 * @param w its width
 	 */
-	static void frame(GuiGraphicsExtractor graphics, Place at) {
-		int right = at.x() + STRIP_W;
+	static void frame(GuiGraphicsExtractor graphics, Place at, int w) {
+		int right = at.x() + w;
 		int bottom = at.y() + at.h();
 		graphics.fill(at.x(), at.y(), right, at.y() + 1, FRAME);
 		graphics.fill(at.x(), bottom - 1, right, bottom, FRAME);

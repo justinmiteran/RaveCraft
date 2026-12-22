@@ -1,21 +1,26 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.core.mixer.EqCurve;
-import com.ravecraft.mod.core.mixer.VoieSettings;
+import java.util.List;
+import java.util.function.Function;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.jspecify.annotations.Nullable;
 
 /**
- * A pane that shows what a voie's filters do from 20 Hz to 20 kHz. The curve is computed again only when the settings
+ * A pane that shows what filters do from 20 Hz to 20 kHz. The curve is computed again only when the settings
  * change, not at each frame.
+ *
+ * @param <T> the settings
  */
-final class FrequencyCurve {
+final class FrequencyCurve<T> {
 	private final int w;
 	private final int h;
 	private final double topDb;
 	private final double bottomDb;
+	private final Function<T, EqCurve> compute;
 	private final double[] heights;
-	private VoieSettings shown;
-	private EqCurve curve = new EqCurve(VoieSettings.DEFAULT);
+	private @Nullable T shown;
+	private EqCurve curve = new EqCurve(List.of());
 
 	/**
 	 * A pane of {@code w} by {@code h} pixels.
@@ -24,20 +29,22 @@ final class FrequencyCurve {
 	 * @param h its height
 	 * @param bottomDb the gain at its bottom, in decibels
 	 * @param topDb the gain at its top
+	 * @param compute the curve of some settings
 	 */
-	FrequencyCurve(int w, int h, double bottomDb, double topDb) {
+	FrequencyCurve(int w, int h, double bottomDb, double topDb, Function<T, EqCurve> compute) {
 		this.w = w;
 		this.h = h;
 		this.bottomDb = bottomDb;
 		this.topDb = topDb;
+		this.compute = compute;
 		this.heights = new double[w - 2];
 	}
 
 	/** Draws the curve of some settings with the pane's corner at (x, y). */
-	void draw(GuiGraphicsExtractor graphics, VoieSettings voie, int x, int y) {
-		if (!voie.equals(shown)) {
-			shown = voie;
-			curve = new EqCurve(voie);
+	void draw(GuiGraphicsExtractor graphics, T settings, int x, int y) {
+		if (!settings.equals(shown)) {
+			shown = settings;
+			curve = compute.apply(settings);
 			for (int i = 0; i < heights.length; i++) {
 				heights[i] = height(EqCurve.hz(i / (heights.length - 1.0)));
 			}

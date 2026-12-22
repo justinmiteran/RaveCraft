@@ -1,8 +1,10 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.ravecraft.mod.core.cable.DevicePos;
@@ -11,16 +13,17 @@ import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 
 class HopGainTest {
 	private static final DevicePos AT = new DevicePos(0, 0, 0);
 	private static final AuxSettings PRE = AuxSettings.DEFAULT;
-	private static final AuxSettings POST = new AuxSettings(0, false);
+	private static final AuxSettings POST = AuxSettings.DEFAULT.withPreFader(false);
 	private static final VoieSettings SENDING = VoieSettings.DEFAULT.withSend(0, 0);
 
 	private static Hop hop(int side, boolean mono, HopOut out) {
-		return new Hop(AT, 0, side, mono, out, AT, 0, out == HopOut.AUX ? 0 : -1);
+		return new Hop(AT, 0, side, mono, out, AT, 0, out == HopOut.AUX ? 0 : -1, List.of());
 	}
 
 	private static double gain(VoieSettings voie, Hop hop, AuxSettings aux) {
@@ -110,5 +113,15 @@ class HopGainTest {
 				MasterSettings.DEFAULT), 1e-9);
 		assertEquals(DbStep.amplitude(-18), HopGain.reverb(voie, hop(0, false, HopOut.MASTER_L),
 				MasterSettings.DEFAULT.withReturn(-3).withLevel(-3)), 1e-9);
+	}
+
+	@Test
+	void aMatrixGainIsTheSumOfItsTaps() {
+		Hop matrix = new Hop(AT, 0, 0, false, HopOut.MATRIX_L, AT, 0, -1, List.of(AT));
+		HopSettings sent = new HopSettings(SENDING, PRE, MasterSettings.DEFAULT);
+		MatrixSettings mix = MatrixSettings.DEFAULT.withMaster(-20).withAux(0, 0);
+		assertEquals(0.1 + 0.5, HopGain.through(matrix, hop -> sent, mix), 1e-9);
+		assertEquals(0.5, HopGain.through(hop(0, false, HopOut.AUX), hop -> sent, mix), 1e-9);
+		assertThrows(IllegalArgumentException.class, () -> gain(SENDING, matrix, PRE));
 	}
 }

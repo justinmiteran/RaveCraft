@@ -36,6 +36,14 @@ class TableStripTest {
 	}
 
 	@Test
+	void anEffectFollowsItsBlock() {
+		TableStrip effect = new TableStrip(TableStrip.Kind.EFFECT, 3);
+		assertEquals(5, effect.follow(2, 2, 6).index(), "a block came on the left");
+		assertEquals(1, effect.follow(-1, 2, 2).index(), "its block is gone");
+		assertEquals(3, effect.place(3));
+	}
+
+	@Test
 	void aDcaStaysWhenTheTableChanges() {
 		TableStrip dca = new TableStrip(TableStrip.Kind.DCA, 2);
 		for (int block = -1; block < 8; block++) {

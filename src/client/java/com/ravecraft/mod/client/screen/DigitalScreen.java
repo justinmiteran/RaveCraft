@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A digital mixer table's screen. At the top, the layers and a dark screen with a page of the
- * chosen strip, or the table's effects or scenes; at the bottom, the strips of the layer and the Master. Pressing a
+ * chosen strip, or the table's scenes; at the bottom, the strips of the layer and the Master. Pressing a
  * strip chooses it.
  */
 public class DigitalScreen extends TableScreen {
@@ -127,6 +127,7 @@ public class DigitalScreen extends TableScreen {
 			case VOIE -> BankStrip.add(this::addRenderableWidget, table(), pfl(), strip.index(), at);
 			case AUX -> BusStrip.addAux(this::addRenderableWidget, table(), strip.index(), at);
 			case DCA -> BusStrip.addDca(this::addRenderableWidget, table(), strip.index(), at);
+			case EFFECT -> EffectStrip.add(this::addRenderableWidget, table(), strip.index(), at);
 			case MATRIX -> BusStrip.addMatrix(this::addRenderableWidget, table(), strip.index(), at);
 			case MASTER -> BusStrip.addMaster(this::addRenderableWidget, table(), at);
 		}
@@ -215,18 +216,24 @@ public class DigitalScreen extends TableScreen {
 
 	/** Draws a strip, framed when it is the one whose page shows. */
 	private void drawStrip(GuiGraphicsExtractor graphics, TableStrip strip, Place at) {
+		drawContents(graphics, strip, at);
+		if (!selection.wholeTable() && strip.equals(selection.strip())) {
+			BankStrip.frame(graphics, at, strip.equals(TableStrip.MASTER) ? MASTER_W : STRIP_W);
+		}
+	}
+
+	/** Draws what a strip shows, by its kind. */
+	private void drawContents(GuiGraphicsExtractor graphics, TableStrip strip, Place at) {
 		switch (strip.kind()) {
 			case VOIE -> BankStrip.draw(graphics, font, table(), meters(), strip.index(), at);
 			case AUX -> BusStrip.aux(graphics, font, table(), meters(), strip.index(), at);
 			case DCA -> BusStrip.dca(graphics, font, table(), strip.index(), at);
+			case EFFECT -> EffectStrip.draw(graphics, font, table(), strip.index(), at);
 			case MATRIX -> BusStrip.matrix(graphics, font, table(), meters(), strip.index(), at);
 			case MASTER -> {
 				BusStrip.masterPanel(graphics, at);
 				BusStrip.master(graphics, font, table(), meters(), at);
 			}
-		}
-		if (!selection.wholeTable() && strip.equals(selection.strip())) {
-			BankStrip.frame(graphics, at, strip.equals(TableStrip.MASTER) ? MASTER_W : STRIP_W);
 		}
 	}
 }

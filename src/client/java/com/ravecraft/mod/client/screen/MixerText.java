@@ -42,6 +42,7 @@ final class MixerText {
 			case AUX -> Component.literal("Aux " + (strip.index() + 1));
 			case MATRIX -> text("matrix_title", strip.index() + 1);
 			case DCA -> Component.literal("DCA " + (strip.index() + 1));
+			case EFFECT -> text("effect_title", strip.index() + 1);
 			case MASTER -> Component.literal("Master");
 		};
 	}
@@ -53,6 +54,7 @@ final class MixerText {
 			case AUX -> VoieStrip.GREEN;
 			case MATRIX -> VoieStrip.TURQUOISE;
 			case DCA -> VoieStrip.STEEL;
+			case EFFECT -> VoieStrip.VIOLET;
 			case MASTER -> WHITE;
 		};
 	}

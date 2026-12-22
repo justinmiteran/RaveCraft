@@ -85,6 +85,7 @@ final class MixerTable {
 			case AUX -> model.auxes();
 			case MATRIX -> model.matrices();
 			case DCA -> Dca.COUNT;
+			case EFFECT -> model.effects();
 			case MASTER -> 1;
 		};
 	}

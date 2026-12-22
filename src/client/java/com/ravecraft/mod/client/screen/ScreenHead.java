@@ -16,7 +16,8 @@ import net.minecraft.network.chat.Component;
 
 /** The top line of the digital mixer's screen: the chosen strip's name, then the tabs of its pages. */
 final class ScreenHead {
-	private static final int GAP = 2;
+	/** Between two tabs. */
+	static final int GAP = 2;
 	private static final int NOTE = 0xFFD0D0D0;
 	/** A note starts where a tab's word does. */
 	private static final int NOTE_X = TABS_X + 6;

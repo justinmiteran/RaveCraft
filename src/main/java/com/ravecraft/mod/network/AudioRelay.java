@@ -43,8 +43,11 @@ public final class AudioRelay {
 
 	/** Registers the audio and stream-close receivers, the acoustic settings sent on join and the cleanup of the rate limits. */
 	public static void init() {
-		ServerPlayNetworking.registerGlobalReceiver(StreamClosePayload.TYPE,
-				(payload, context) -> SpeakerPlayback.of(context.player().level().getServer()).onStreamClose(context.player(), payload.sessionId(), payload.finished()));
+		ServerPlayNetworking.registerGlobalReceiver(StreamClosePayload.TYPE, (payload, context) -> {
+			if (SpeakerNetwork.allowStreamReport(context.player())) {
+				SpeakerPlayback.of(context.player().level().getServer()).onStreamClose(context.player(), payload.sessionId(), payload.finished());
+			}
+		});
 		ServerPlayNetworking.registerGlobalReceiver(AudioChunkPayload.TYPE,
 				(payload, context) -> relay(context.player(), payload));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

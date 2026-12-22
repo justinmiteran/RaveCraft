@@ -12,7 +12,7 @@ enum StripPage {
 	INPUT((from, strip) -> new InputPage(from.table(), strip.index()), TableStrip.Kind.VOIE),
 	GATE((from, strip) -> new GatePage(from.table(), from.meters(), strip.index()), TableStrip.Kind.VOIE),
 	COMP((from, strip) -> new CompPage(from.table(), from.meters(), strip.index()), TableStrip.Kind.VOIE),
-	EQ((from, strip) -> EqPage.of(from.table(), strip), TableStrip.Kind.VOIE, TableStrip.Kind.AUX,
+	EQ(EqPage::of, TableStrip.Kind.VOIE, TableStrip.Kind.AUX,
 			TableStrip.Kind.MASTER),
 	LIMITER((from, strip) -> new LimiterPage(from.table(), from.meters(), strip), TableStrip.Kind.AUX, TableStrip.Kind.MASTER),
 	RETURNS((from, strip) -> new ReturnsPage(from.table(), strip), TableStrip.Kind.AUX),

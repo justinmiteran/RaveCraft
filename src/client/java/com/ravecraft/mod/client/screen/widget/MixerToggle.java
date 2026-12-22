@@ -62,6 +62,16 @@ public final class MixerToggle extends AbstractButton {
 		onChange.accept(on);
 	}
 
+	/**
+	 * Shows a state set elsewhere, without reporting it.
+	 *
+	 * @param next the state
+	 */
+	public void show(boolean next) {
+		on = next;
+		show();
+	}
+
 	private void show() {
 		setMessage(on ? look.in() : look.out());
 		setTooltip(look.tip().apply(on));

@@ -15,9 +15,9 @@ enum StripPage {
 	EQ(EqPage::of, TableStrip.Kind.VOIE, TableStrip.Kind.AUX,
 			TableStrip.Kind.MASTER),
 	LIMITER((from, strip) -> new LimiterPage(from.table(), from.meters(), strip), TableStrip.Kind.AUX, TableStrip.Kind.MASTER),
-	RETURNS((from, strip) -> new ReturnsPage(from.table(), strip), TableStrip.Kind.AUX),
-	SENDS((from, strip) -> new SendsPage(from.table(), strip.index()), TableStrip.Kind.VOIE),
-	SOURCES((from, strip) -> new SourcesPage(from.table(), strip), TableStrip.Kind.MATRIX);
+	RETURNS(ReturnsPage::of, TableStrip.Kind.AUX),
+	SENDS(SendsPage::of, TableStrip.Kind.VOIE),
+	SOURCES(SourcesPage::of, TableStrip.Kind.MATRIX);
 
 	private final Maker maker;
 	private final Set<TableStrip.Kind> kinds;

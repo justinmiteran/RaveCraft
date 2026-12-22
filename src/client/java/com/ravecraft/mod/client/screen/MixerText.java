@@ -62,6 +62,11 @@ final class MixerText {
 		return db <= DbStep.OFF ? text("silent") : Component.literal(signed(db) + " dB");
 	}
 
+	/** A level in a wheel's glass: as under a fader, with its unit. */
+	static Component level(int db) {
+		return Component.literal(db <= DbStep.OFF ? shortDb(db) : signed(db) + " dB");
+	}
+
 	/** A gain in decibels, signed, however low. */
 	static Component decibels(int db) {
 		return Component.literal(signed(db) + " dB");

@@ -3,11 +3,13 @@ package com.ravecraft.mod.client.screen;
 import com.ravecraft.mod.client.screen.widget.MixerKnob;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.controls.SliderScale;
+import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.LogSteps;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 import net.minecraft.client.gui.Font;
@@ -58,6 +60,22 @@ final class PageKnobs {
 				control.get().applyAsInt(target.now()),
 				step -> MixerText.tip(control.key(), control.line().apply(step), target.name()),
 				step -> target.change(now -> control.with().apply(now, step)));
+	}
+
+	/**
+	 * The control of how much of an effect a strip sends or plays.
+	 *
+	 * @param key its text key, whose first argument is the effect's number
+	 * @param effect the effect, across the table
+	 * @param levels the strip's levels, one per effect
+	 * @param with the strip with another level
+	 * @param <T> the strip's settings
+	 * @return the control
+	 */
+	static <T> Control<T> effect(String key, int effect, Function<T, List<Integer>> levels,
+			BiFunction<T, Integer, T> with) {
+		return new Control<>(key, VoieStrip.VIOLET, DbStep.SCALE, db -> new Object[] {effect + 1, MixerText.db(db)},
+				strip -> levels.apply(strip).get(effect), with);
 	}
 
 	/** How a page's switch looks: its label, its colour, and a tooltip that tells its state on a strip. */

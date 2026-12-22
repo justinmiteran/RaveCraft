@@ -3,6 +3,8 @@ package com.ravecraft.mod.gametest;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
@@ -190,7 +192,7 @@ public class StreamOutputsGameTest {
 		}
 		LinkedSpeakerGameTest.place(h, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK), TOP);
 		CableNetworkGameTest.link(h, PLAYER, 0, MIXER, 0, Segment.NO_COLOR);
-		CableNetworkGameTest.link(h, MIXER_MASTER, MixerModel.DIGITAL.masterLeft(), TOP, 0, Segment.NO_COLOR);
+		CableNetworkGameTest.link(h, MIXER_MASTER, MixerModel.DIGITAL.plan().socket(Port.MASTER_OUT, 0, Side.LEFT), TOP, 0, Segment.NO_COLOR);
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
 		h.runAfterDelay(2, () -> {

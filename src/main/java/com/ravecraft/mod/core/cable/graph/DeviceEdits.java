@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.cable.clip.Removal;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ final class DeviceEdits {
 	static Removal remove(CableGraph graph, DevicePos pos) {
 		List<LooseCable> left = new ArrayList<>();
 		List<CableDrop> drops = new ArrayList<>();
-		int sockets = graph.device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
+		int sockets = graph.device(pos).map(Device::plan).orElse(SocketPlan.SPEAKER).size();
 		for (int socket = 0; socket < sockets; socket++) {
 			Removal one = release(graph, new SocketRef(pos, socket));
 			left.addAll(one.left());

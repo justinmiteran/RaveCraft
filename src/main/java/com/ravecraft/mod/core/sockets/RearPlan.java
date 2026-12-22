@@ -1,6 +1,9 @@
 package com.ravecraft.mod.core.sockets;
 
 import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +27,6 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	private static final int VOIE_X = 43;
 	private static final int VOIE_PITCH = 38;
 	private static final int AUX_X = 50;
-	private static final int PAIR = 2;
 
 	/** What a group's sockets are. */
 	public enum Kind {
@@ -102,7 +104,8 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	 * @return its plan
 	 */
 	public static RearPlan player() {
-		return new RearPlan("player", 1, PLAYER_WIDTH, 1, List.of(pair(Kind.OUTPUTS, 1, 0, PLAYER_X, 0, 0)));
+		return new RearPlan("player", 1, PLAYER_WIDTH, 1, List.of(new Group(Kind.OUTPUTS, 1, 0, PLAYER_X, 0,
+				behind(SocketPlan.PLAYER, SocketPlan.PLAYER.socket(Port.PLAYER_OUT, 0, Side.LEFT)))));
 	}
 
 	/**
@@ -111,8 +114,8 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	 * @return its plan
 	 */
 	public static RearPlan amp() {
-		return new RearPlan("amp", 1, AMP_WIDTH, 1, List.of(pair(Kind.INPUTS, 1, 0, AMP_IN_X, 0, 0),
-				pair(Kind.OUTPUTS, 1, 0, AMP_OUT_X, 0, PAIR)));
+		return new RearPlan("amp", 1, AMP_WIDTH, 1, List.of(ampPair(Kind.INPUTS, AMP_IN_X, Port.AMP_IN),
+				ampPair(Kind.OUTPUTS, AMP_OUT_X, Port.AMP_OUT)));
 	}
 
 	/**
@@ -125,28 +128,36 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	 */
 	public static RearPlan mixer(MixerModel model, int blocks) {
 		List<Group> groups = new ArrayList<>();
+		SocketPlan plan = model.plan();
 		int masterVoie = model.tableVoies(blocks);
 		for (int voie = 0; voie <= masterVoie; voie++) {
 			int slot = voie % model.voies();
 			int x = VOIE_X - slot * VOIE_PITCH;
 			int block = voie / model.voies();
-			groups.add(voie == masterVoie ? pair(Kind.MASTER, 1, block, x, 0, model.masterLeft())
-					: pair(Kind.VOIE, voie + 1, block, x, 0, slot * PAIR));
+			groups.add(voie == masterVoie
+					? new Group(Kind.MASTER, 1, block, x, 0, behind(plan, plan.socket(Port.MASTER_OUT, 0, Side.LEFT)))
+					: new Group(Kind.VOIE, voie + 1, block, x, 0, behind(plan, plan.socket(Port.VOIE_IN, slot, Side.LEFT))));
 		}
 		for (int aux = 0; aux < blocks * model.auxes(); aux++) {
 			groups.add(new Group(Kind.AUX, aux + 1, aux / model.auxes(), AUX_X, 1,
-					List.of(model.auxSocket(aux % model.auxes()))));
+					List.of(plan.socket(Port.AUX_OUT, aux % model.auxes(), Side.NONE))));
 		}
 		for (int matrix = 0; matrix < blocks * model.matrices(); matrix++) {
-			groups.add(pair(Kind.MATRIX, matrix + 1, matrix / model.matrices(), VOIE_X - VOIE_PITCH, 1,
-					model.matrixLeft() + matrix % model.matrices() * PAIR));
+			groups.add(new Group(Kind.MATRIX, matrix + 1, matrix / model.matrices(), VOIE_X - VOIE_PITCH, 1,
+					behind(plan, plan.socket(Port.MATRIX_OUT, matrix % model.matrices(), Side.LEFT))));
 		}
 		return new RearPlan("mixer", blocks, MIXER_WIDTH, 2, groups);
 	}
 
-	/** A stereo pair on row {@code row}, its left (or A) socket being {@code left}. */
-	private static Group pair(Kind kind, int number, int block, int x, int row, int left) {
-		return new Group(kind, number, block, x, row, List.of(left + 1, left));
+	/** A stereo pair as seen from behind, its left socket being {@code left}: the right comes first. */
+	private static List<Integer> behind(SocketPlan plan, int left) {
+		return List.of(plan.partner(left).orElseThrow(), left);
+	}
+
+	/** The A and B sockets of an amplifier port, seen from behind: B first. */
+	private static Group ampPair(Kind kind, int x, Port port) {
+		SocketPlan plan = SocketPlan.AMPLIFIER;
+		return new Group(kind, 1, 0, x, 0, List.of(plan.socket(port, 1, Side.NONE), plan.socket(port, 0, Side.NONE)));
 	}
 
 	/**

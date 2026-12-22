@@ -46,7 +46,7 @@ class SocketsPayloadTest {
 	void aBlockWithEverySocketItCanShowFitsThePacket() {
 		for (MixerModel model : MixerModel.values()) {
 			for (boolean master : new boolean[] {true, false}) {
-				List<SocketLine> lines = IntStream.range(0, model.sockets()).filter(socket -> model.active(socket, master))
+				List<SocketLine> lines = IntStream.range(0, model.plan().size()).filter(socket -> model.active(socket, master))
 						.mapToObj(socket -> new SocketLine(socket, false, new Peer.Free(), Channel.NONE, List.of(),
 								ChannelLoad.NONE)).toList();
 				SocketsPayload payload = new SocketsPayload(new BlockPos(1, 2, 3),

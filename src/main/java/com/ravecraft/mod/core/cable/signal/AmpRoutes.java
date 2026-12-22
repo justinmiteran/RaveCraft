@@ -3,7 +3,10 @@ package com.ravecraft.mod.core.cable.signal;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.cable.device.SocketRole;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,15 +24,19 @@ final class AmpRoutes {
 	 * @return the channels, none for an output socket or a device that is not an amplifier
 	 */
 	static List<Channel> of(CableGraph graph, SocketRef input) {
-		if (!(graph.device(input.pos()).orElse(null) instanceof Device.Amplifier amp)
-				|| input.socket() >= Device.Amplifier.OUTPUT_A) {
+		if (!(graph.device(input.pos()).orElse(null) instanceof Device.Amplifier amp)) {
+			return List.of();
+		}
+		SocketRole role = amp.plan().role(input.socket());
+		if (role.port() != Port.AMP_IN) {
 			return List.of();
 		}
 		AmpSettings settings = amp.settings();
 		List<Channel> found = new ArrayList<>();
-		for (int channel : channels(settings.mode(), input.socket())) {
+		for (int channel : channels(settings.mode(), role.number())) {
 			int gain = channel == 0 ? settings.gainA() : settings.gainB();
-			found.add(new Channel(new SocketRef(input.pos(), Device.Amplifier.OUTPUT_A + channel), AmpSettings.decibels(gain), stops(amp, channel)));
+			SocketRef output = new SocketRef(input.pos(), amp.plan().socket(Port.AMP_OUT, channel, Side.NONE));
+			found.add(new Channel(output, AmpSettings.decibels(gain), stops(amp, channel)));
 		}
 		return found;
 	}

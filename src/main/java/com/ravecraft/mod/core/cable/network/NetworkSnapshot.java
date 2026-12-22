@@ -6,6 +6,7 @@ import com.ravecraft.mod.core.cable.clip.LooseCable;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
@@ -234,7 +235,7 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	}
 
 	private static List<LooseCable> looseOf(CableGraph graph, DevicePos pos) {
-		int sockets = graph.device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
+		int sockets = graph.device(pos).map(Device::plan).orElse(SocketPlan.SPEAKER).size();
 		List<LooseCable> found = new ArrayList<>(sockets);
 		for (int socket = 0; socket < sockets; socket++) {
 			graph.loose().at(new SocketRef(pos, socket)).ifPresent(found::add);

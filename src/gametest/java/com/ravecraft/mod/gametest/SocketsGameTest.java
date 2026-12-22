@@ -2,6 +2,8 @@ package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.PeerKind;
 import com.ravecraft.mod.core.sockets.SocketReport;
@@ -43,7 +45,7 @@ public class SocketsGameTest {
 		h.assertValueEqual(2, reports.size(), "a report per block, whichever was asked for");
 		h.assertTrue(reports.getFirst().lines().getFirst().peer() instanceof Peer.Linked linked
 				&& linked.kind() == PeerKind.PLAYER, "voie 1, on the left block, leads to the player");
-		h.assertTrue(reports.getLast().lines().stream().anyMatch(line -> line.socket() == MixerModel.ANALOG.masterLeft()),
+		h.assertTrue(reports.getLast().lines().stream().anyMatch(line -> line.socket() == MixerModel.ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT)),
 				"the Master outputs are on the last block");
 		h.succeed();
 	}

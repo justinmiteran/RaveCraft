@@ -87,7 +87,7 @@ class SocketSpotsTest {
 	@Test
 	void mixerSocketsSitWhereTheRearTextureDrawsThem() {
 		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
-		for (int socket = 0; socket < mixer.sockets(); socket++) {
+		for (int socket = 0; socket < mixer.plan().size(); socket++) {
 			double height = socket == 4 ? 2.5 : 6.5;
 			assertEquals(POS.y() + height / 16, SocketSpots.of(mixer, POS, socket).y(), 1e-9, "socket " + socket);
 		}
@@ -106,7 +106,7 @@ class SocketSpotsTest {
 	void everyDigitalSocketIsAimedWhereItSits() {
 		Device mixer = Device.mixer(MixerModel.DIGITAL, Facing4.NORTH);
 		for (boolean master : new boolean[] {true, false}) {
-			for (int socket = 0; socket < mixer.sockets(); socket++) {
+			for (int socket = 0; socket < mixer.plan().size(); socket++) {
 				if (MixerModel.DIGITAL.active(socket, master)) {
 					assertEquals(OptionalInt.of(socket),
 							SocketSpots.aimed(mixer, POS, SocketSpots.of(mixer, POS, socket), master));
@@ -120,7 +120,7 @@ class SocketSpotsTest {
 		Device mixer = Device.mixer(MixerModel.DIGITAL, Facing4.NORTH);
 		double[] x = {13.5, 10.5, 5.5, 2.5, 11.5, 5.5, 2.5, 5.5, 2.5};
 		double[] y = {8.5, 8.5, 8.5, 8.5, 2.5, 8.5, 8.5, 2.5, 2.5};
-		for (int socket = 0; socket < mixer.sockets(); socket++) {
+		for (int socket = 0; socket < mixer.plan().size(); socket++) {
 			Vec spot = SocketSpots.of(mixer, POS, socket);
 			assertEquals(POS.x() + x[socket] / 16, spot.x(), 1e-9, "socket " + socket);
 			assertEquals(POS.y() + y[socket] / 16, spot.y(), 1e-9, "socket " + socket);

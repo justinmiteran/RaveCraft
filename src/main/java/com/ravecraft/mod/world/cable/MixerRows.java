@@ -193,7 +193,7 @@ public final class MixerRows {
 		for (DevicePos block : table.blocks()) {
 			BlockPos at = CableDevice.blockPos(block);
 			if (!at.equals(master) && level.getBlockState(at).getValue(MixerBlock.MASTER)) {
-				IntStream.range(0, model.sockets()).filter(socket -> model.active(socket, true) && !model.active(socket, false))
+				IntStream.range(0, model.plan().size()).filter(socket -> model.active(socket, true) && !model.active(socket, false))
 						.forEach(socket -> devices.moveSocket(at, master, socket));
 			}
 		}
@@ -208,7 +208,7 @@ public final class MixerRows {
 		level.setBlock(pos, state.setValue(MixerBlock.MASTER, master), Block.UPDATE_CLIENTS);
 		MixerModel model = ((MixerBlock) state.getBlock()).model();
 		CableDevices devices = CableNetwork.get(level).devices();
-		for (int socket = 0; socket < model.sockets(); socket++) {
+		for (int socket = 0; socket < model.plan().size(); socket++) {
 			if (model.active(socket, !master) && !model.active(socket, master)) {
 				devices.release(pos, socket);
 			}

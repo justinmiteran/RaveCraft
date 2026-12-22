@@ -4,7 +4,9 @@ import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
-import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import java.util.EnumSet;
 import java.util.List;
@@ -41,20 +43,29 @@ final class AmpSockets {
 
 	private SocketLine input(int input) {
 		Set<SocketWarning> warnings = EnumSet.noneOf(SocketWarning.class);
-		OptionalInt source = context.playerOutput(input);
-		return context.chain(input).map(chain -> {
+		int socket = inputSocket(input);
+		OptionalInt source = context.playerOutput(socket);
+		return context.chain(socket).map(chain -> {
 			if (input == 1 && settings.mode() != AmpMode.STEREO) {
 				warnings.add(SocketWarning.IGNORED_INPUT);
 			}
 			warnings.addAll(context.muteWarnings(chain));
-			return context.line(input, chain, source.isPresent(), context.channel(source.orElse(0), chain), warnings);
-		}).orElseGet(() -> SocketContext.free(input, warnings));
+			return context.line(socket, chain, source.isPresent(), context.channel(source.orElse(0), chain), warnings);
+		}).orElseGet(() -> SocketContext.free(socket, warnings));
+	}
+
+	private static int inputSocket(int input) {
+		return SocketPlan.AMPLIFIER.socket(Port.AMP_IN, input, Side.NONE);
+	}
+
+	private static int outputSocket(int channel) {
+		return SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, channel, Side.NONE);
 	}
 
 	private SocketLine output(int channel) {
-		int socket = Device.Amplifier.OUTPUT_A + channel;
+		int socket = outputSocket(channel);
 		return context.chain(socket).map(chain -> {
-			OptionalInt source = context.playerOutput(routedInput(channel));
+			OptionalInt source = context.playerOutput(inputSocket(routedInput(channel)));
 			Channel carried = context.channel(source.orElse(0), chain);
 			return context.line(socket, chain, lit(channel), carried, outputWarnings(channel, chain));
 		}).orElseGet(() -> SocketContext.free(socket, EnumSet.noneOf(SocketWarning.class)));
@@ -89,7 +100,7 @@ final class AmpSockets {
 			warnings.add(SocketWarning.CHANNEL_OFF);
 		}
 		warnings.addAll(context.muteWarnings(chain));
-		switch (context.loads().getOrDefault(new SocketRef(context.pos(), Device.Amplifier.OUTPUT_A + channel), ChannelLoad.NONE).state()) {
+		switch (context.loads().getOrDefault(new SocketRef(context.pos(), outputSocket(channel)), ChannelLoad.NONE).state()) {
 			case CLIPPING -> warnings.add(SocketWarning.OVERLOAD);
 			case PROTECTED -> warnings.add(SocketWarning.PROTECTED);
 			case NORMAL -> {

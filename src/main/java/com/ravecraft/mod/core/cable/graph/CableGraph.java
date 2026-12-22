@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.CableEnd;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -141,7 +142,7 @@ public final class CableGraph {
 	 * @return its cables, socket 0 first
 	 */
 	public List<Segment> segments(DevicePos pos) {
-		int sockets = device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
+		int sockets = device(pos).map(Device::plan).orElse(SocketPlan.SPEAKER).size();
 		List<Segment> found = new ArrayList<>(sockets);
 		for (int socket = 0; socket < sockets; socket++) {
 			at(new SocketRef(pos, socket)).ifPresent(found::add);
@@ -183,7 +184,7 @@ public final class CableGraph {
 	 */
 	public OptionalInt freeSocket(DevicePos pos) {
 		Device device = store.device(pos);
-		int sockets = device == null ? 2 : device.sockets();
+		int sockets = (device == null ? SocketPlan.SPEAKER : device.plan()).size();
 		return IntStream.range(0, sockets).filter(socket -> !store.taken(new SocketRef(pos, socket)))
 				.filter(socket -> systems().pluggable(new SocketRef(pos, socket))).findFirst();
 	}

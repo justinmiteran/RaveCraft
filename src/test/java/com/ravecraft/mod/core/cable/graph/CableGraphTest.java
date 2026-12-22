@@ -18,6 +18,9 @@ import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.signal.Signals;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -276,10 +279,10 @@ class CableGraphTest {
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
 		assertEquals(ConnectResult.CONNECTED, link(0, 0, player(), 2, 0, mixer));
 		assertEquals(ConnectResult.CONNECTED, link(2, 5, mixer, 4, 0, amp));
-		assertEquals(ConnectResult.CONNECTED, link(4, Device.Amplifier.OUTPUT_A, amp, 6, 0, speaker()));
+		assertEquals(ConnectResult.CONNECTED, link(4, SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, 0, Side.NONE), amp, 6, 0, speaker()));
 		assertEquals(ConnectResult.CONNECTED, link(12, 0, player(), 10, 0, mixer));
 		assertEquals(ConnectResult.CONNECTED, link(10, 5, mixer, 8, 0, amp));
-		assertEquals(ConnectResult.TWO_PLAYERS, link(8, Device.Amplifier.OUTPUT_A, amp, 6, 1, speaker()));
+		assertEquals(ConnectResult.TWO_PLAYERS, link(8, SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, 0, Side.NONE), amp, 6, 1, speaker()));
 	}
 
 	@Test

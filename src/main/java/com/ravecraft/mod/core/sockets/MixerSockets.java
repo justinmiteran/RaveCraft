@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.sockets;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.Port;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.EnumSet;
@@ -34,7 +35,7 @@ final class MixerSockets {
 		DevicePos master = context.graph().systems().table(context.pos()).orElseThrow().master();
 		MixerSockets sockets = new MixerSockets(context, mixer.model(), master);
 		boolean isMaster = master.equals(context.pos());
-		List<SocketLine> lines = IntStream.range(0, mixer.sockets()).filter(socket -> mixer.model().active(socket, isMaster))
+		List<SocketLine> lines = IntStream.range(0, mixer.plan().size()).filter(socket -> mixer.model().active(socket, isMaster))
 				.mapToObj(sockets::line).toList();
 		return new SocketReport(Setting.STEREO, lines);
 	}
@@ -54,21 +55,22 @@ final class MixerSockets {
 
 	/** 0 for a left socket, 1 for a right one. */
 	private int side(int socket) {
-		return model.isInput(socket) ? socket % 2 : Math.max(0, socket - model.masterLeft()) % 2;
+		return model.plan().role(socket).side().index();
 	}
 
 	// shortcut: a cabled voie shows lit when its table sounds, even if its own source is silent; record the voie
 	// inputs a signal crosses in Flow if that misleads players.
 	private boolean lit(int socket) {
-		if (model.isMaster(socket)) {
+		Port port = model.plan().role(socket).port();
+		if (port == Port.MASTER_OUT) {
 			return carries(new SocketRef(context.pos(), socket), new HashSet<>());
 		}
-		return model.isInput(socket) && sounds(master, new HashSet<>());
+		return port == Port.VOIE_IN && sounds(master, new HashSet<>());
 	}
 
 	/** Whether a table's Master outputs carry sound, following the tables they feed. */
 	private boolean sounds(DevicePos tableMaster, Set<DevicePos> seen) {
-		return seen.add(tableMaster) && IntStream.of(model.masterLeft(), model.masterLeft() + 1)
+		return seen.add(tableMaster) && model.plan().sockets(Port.MASTER_OUT).stream()
 				.anyMatch(out -> carries(new SocketRef(tableMaster, out), seen));
 	}
 

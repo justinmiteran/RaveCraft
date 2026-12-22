@@ -78,7 +78,8 @@ public final class SocketSpots {
 
 	/** How high a mixer socket sits, in pixels. */
 	private static double mixerY(MixerModel model, int socket) {
-		if (!model.isInput(socket) && !model.isMaster(socket)) {
+		Port port = model.plan().role(socket).port();
+		if (port != Port.VOIE_IN && port != Port.MASTER_OUT) {
 			return MIXER_LOW_Y;
 		}
 		return switch (model) {
@@ -140,7 +141,7 @@ public final class SocketSpots {
 	 */
 	public static OptionalInt aimed(Device device, DevicePos pos, Vec hit, boolean master) {
 		OptionalInt nearest = OptionalInt.empty();
-		for (int socket = 0; socket < device.sockets(); socket++) {
+		for (int socket = 0; socket < device.plan().size(); socket++) {
 			boolean closer = nearest.isEmpty() || of(device, pos, socket).distance(hit) < of(device, pos, nearest.getAsInt()).distance(hit);
 			if (closer && exists(device, socket, master)) {
 				nearest = OptionalInt.of(socket);

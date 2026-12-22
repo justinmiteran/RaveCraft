@@ -3,8 +3,10 @@ package com.ravecraft.mod.core.cable.signal;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
-import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.cable.device.SocketRole;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -42,7 +44,7 @@ public final class MixPaths {
 		MixPaths walk = new MixPaths(graph);
 		Device device = graph.device(player).orElse(null);
 		if (device != null && device.isPlayer()) {
-			for (int output = 0; output < device.sockets(); output++) {
+			for (int output : device.plan().sockets(Port.PLAYER_OUT)) {
 				walk.leave(new SocketRef(player, output), new Walk(output, List.of(), Set.of(), Set.of(), false));
 			}
 		}
@@ -98,24 +100,22 @@ public final class MixPaths {
 		}
 		Set<DevicePos> tables = new HashSet<>(walk.tables());
 		tables.add(route.master());
-		MixerModel model = route.model();
-		int side = in.socket() % 2;
+		SocketPlan plan = route.model().plan();
+		SocketRole voie = plan.role(in.socket());
+		int side = voie.side().index();
 		boolean monoCopy = route.masterOuts().size() > 1;
 		for (SocketRef out : route.masterOuts()) {
-			HopOut hopOut = out.socket() == model.masterLeft() ? HopOut.MASTER_L : HopOut.MASTER_R;
-			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, hopOut, out.pos(), 0, -1,
-					route.table()));
+			go(out, walk, tables, new Hop(in.pos(), voie.number(), side, monoCopy, HopOut.of(plan.role(out.socket())), out.pos(),
+					0, -1, route.table()));
 		}
 		for (int send = 0; send < route.auxes().size(); send++) {
 			SocketRef out = route.auxes().get(send);
-			int slot = out.socket() - model.auxSocket(0);
-			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, HopOut.AUX, out.pos(), slot,
-					send, route.table()));
+			go(out, walk, tables, new Hop(in.pos(), voie.number(), side, monoCopy, HopOut.AUX, out.pos(),
+					plan.role(out.socket()).number(), send, route.table()));
 		}
 		for (SocketRef out : route.matrices()) {
-			int socket = out.socket() - model.matrixLeft();
-			HopOut hopOut = socket % 2 == 0 ? HopOut.MATRIX_L : HopOut.MATRIX_R;
-			go(out, walk, tables, new Hop(in.pos(), in.socket() / 2, side, monoCopy, hopOut, out.pos(), socket / 2, -1,
+			SocketRole matrix = plan.role(out.socket());
+			go(out, walk, tables, new Hop(in.pos(), voie.number(), side, monoCopy, HopOut.of(matrix), out.pos(), matrix.number(), -1,
 					route.table()));
 		}
 	}

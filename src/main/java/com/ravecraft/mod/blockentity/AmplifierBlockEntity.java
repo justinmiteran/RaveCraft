@@ -11,6 +11,9 @@ import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.amp.PowerLoad;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Port;
+import com.ravecraft.mod.core.cable.device.Side;
+import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.cable.AmpCodecs;
@@ -172,7 +175,7 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	 * @return the first device of its chain, empty when nothing is plugged in
 	 */
 	public Optional<DevicePos> fedBy(int channel) {
-		return cables().stream().filter(cable -> !cable.loose() && cable.socket() == Device.Amplifier.OUTPUT_A + channel)
+		return cables().stream().filter(cable -> !cable.loose() && cable.socket() == SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, channel, Side.NONE))
 				.map(CableView::otherEnd).findFirst();
 	}
 

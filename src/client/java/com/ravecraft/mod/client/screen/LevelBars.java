@@ -96,7 +96,7 @@ final class LevelBars extends AbstractWidget {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (!event.isLeft() && !event.isRight()) {
+		if (groups.groups() < 2 || !event.isLeft() && !event.isRight()) {
 			return false;
 		}
 		choose(group + (event.isRight() ? 1 : -1));

@@ -155,15 +155,14 @@ public class DigitalScreen extends TableScreen {
 		scrollTo(selection.strip().place(table().auxes()) - BANK_SHOWN / 2);
 	}
 
-	/** Pressing a strip chooses it; the control under the mouse works on the same press. */
+	/**
+	 * Pressing a strip chooses it; the control under the mouse works on the same press, unless the choice folded the
+	 * screen: the strips moved, and the press would land elsewhere on a fader.
+	 */
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (!popupOpen() && table() != null) {
-			TableStrip pressed = stripAt(event.x(), event.y());
-			if (!pressed.equals(selection.strip())) {
-				selection.choose(table(), pressed);
-				rebuildWidgets();
-			}
+		if (!popupOpen() && table() != null && choose(stripAt(event.x(), event.y()))) {
+			return true;
 		}
 		boolean used = super.mouseClicked(event, doubleClick);
 		// the press of a button that made the controls again leaves the focus on that button, now gone: give it to the name
@@ -171,6 +170,17 @@ public class DigitalScreen extends TableScreen {
 			setFocused(panel.focus());
 		}
 		return used || panel != null && panel.click(event.x() - screenX(), event.y() - screenY());
+	}
+
+	/** Chooses a strip; true when that folded the screen. */
+	private boolean choose(TableStrip pressed) {
+		if (pressed.equals(selection.strip())) {
+			return false;
+		}
+		boolean folded = selection.folded();
+		selection.choose(table(), pressed);
+		rebuildWidgets();
+		return folded != selection.folded();
 	}
 
 	/** The strip there, or the chosen one when none is. */

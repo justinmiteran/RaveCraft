@@ -12,6 +12,7 @@ import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.mix.Dynamics;
 import com.ravecraft.mod.core.audio.mix.PeakLimiter;
+import com.ravecraft.mod.core.audio.mix.Peaks;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.dsp.Decibels;
 import com.ravecraft.mod.core.dsp.Limiter;
@@ -49,6 +50,8 @@ final class OutputVoice {
 	private float[] peaks = new float[0];
 	private float[] gains = new float[0];
 	private double reductionDb;
+	/** The peak of the last block as its processor output sends it: after the band, the gain and the limiter. */
+	private float sentPeak;
 
 	/** Whether it plays the sum of a mixer table. */
 	boolean onTable() {
@@ -96,6 +99,11 @@ final class OutputVoice {
 		return reductionDb;
 	}
 
+	/** The peak its processor output sent with the last block; the block's own peak when it plays behind none. */
+	float sentPeak() {
+		return sentPeak;
+	}
+
 	/** Forgets what its filters heard, before it gets a source again. */
 	void resetFilters() {
 		radiationFilter = new RadiationFilter(StreamFormat.SAMPLE_RATE);
@@ -120,6 +128,7 @@ final class OutputVoice {
 			eq.process(samples, samples.length);
 		}
 		limit(samples);
+		sentPeak = Peaks.of(samples) * (float) unit;
 		SoftClip.process(samples, samples.length, drive);
 		radiationFilter.process(samples, samples.length, radiation);
 		occlusionFilter.process(samples, samples.length, highLossDb);

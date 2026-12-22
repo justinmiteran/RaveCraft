@@ -16,13 +16,14 @@ public final class ProcessorLevels {
 	 *
 	 * @param processor the processor
 	 * @param output its output, from 0
-	 * @return the loudest peak its speakers play, before their amplifier; 0 when none is heard
+	 * @return the loudest peak it sends to the speakers heard here, after its band, its gain and its limiter (the band
+	 *     is read after the speakers' own equalizer, which runs in the same pass); 0 when none is heard
 	 */
 	public float level(DevicePos processor, int output) {
 		float loudest = 0;
 		for (RenderOutput played : renderer.outputs()) {
 			if (behind(played, processor, output)) {
-				loudest = Math.max(loudest, played.level());
+				loudest = Math.max(loudest, played.sent());
 			}
 		}
 		return loudest;

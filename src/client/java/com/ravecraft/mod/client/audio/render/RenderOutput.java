@@ -96,6 +96,8 @@ final class RenderOutput {
 	volatile boolean sounding;
 	/** Written on the audio thread: the peak of its last block queued, before its amplifier (for the amplifier's meter). */
 	private volatile float peak;
+	/** Written on the audio thread: the peak its processor output sent with its last block (for the processor's meter). */
+	private volatile float sent;
 	/** Written on the audio thread: how far its processor's limiter turned its last block down, in dB. */
 	volatile double reductionDb;
 	/** Client thread only: {@code heardGain} as the scheduler read it before sorting, stable during the sort. */
@@ -279,6 +281,11 @@ final class RenderOutput {
 		return sounding ? playing().peak : 0;
 	}
 
+	/** The peak its processor output sends now, after the band, the gain and the limiter; 0 while it holds no source. */
+	float sent() {
+		return sounding ? playing().sent : 0;
+	}
+
 	/**
 	 * Audio thread: shapes one block and writes it as PCM into {@code out}, cleared and flipped: float samples when
 	 * its source takes them, else 16-bit ones. Several streams may add up beyond full scale, which float samples keep.
@@ -293,6 +300,7 @@ final class RenderOutput {
 		peak = Peaks.of(samples);
 		voice.shape(samples, drive, radiation, highLoss, fluid);
 		reductionDb = voice.reductionDb();
+		sent = voice.sentPeak();
 		out.clear();
 		if (voice.source != null && voice.source.floats()) {
 			for (float sample : samples) {

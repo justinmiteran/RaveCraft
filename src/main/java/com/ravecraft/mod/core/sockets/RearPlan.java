@@ -4,6 +4,7 @@ import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.Port;
 import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.cable.device.SocketPlan;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,6 +28,10 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	private static final int VOIE_X = 43;
 	private static final int VOIE_PITCH = 38;
 	private static final int AUX_X = 50;
+	private static final int PROCESSOR_WIDTH = 216;
+	private static final int PROCESSOR_IN_X = 10;
+	private static final int PROCESSOR_OUT_X = 54;
+	private static final int PROCESSOR_OUT_PITCH = 40;
 
 	/** What a group's sockets are. */
 	public enum Kind {
@@ -41,7 +46,9 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 		/** A mixer's Aux output. */
 		AUX("aux"),
 		/** A digital mixer's Matrix outputs. */
-		MATRIX("matrix");
+		MATRIX("matrix"),
+		/** One numbered output of a system processor. */
+		OUTPUT("output");
 
 		private final String id;
 
@@ -119,6 +126,23 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
+	 * A system processor's rear: inputs A and B on the left seen from behind, then outputs 4 to 1, output 1 at the
+	 * right, as on the block.
+	 *
+	 * @return its plan
+	 */
+	public static RearPlan processor() {
+		SocketPlan plan = SocketPlan.PROCESSOR;
+		List<Group> groups = new ArrayList<>();
+		groups.add(new Group(Kind.INPUTS, 1, 0, PROCESSOR_IN_X, 0, behind(plan, plan.socket(Port.PROCESSOR_IN, 0, Side.LEFT))));
+		for (int output = 0; output < ProcessorSettings.OUTPUTS; output++) {
+			int x = PROCESSOR_OUT_X + (ProcessorSettings.OUTPUTS - 1 - output) * PROCESSOR_OUT_PITCH;
+			groups.add(new Group(Kind.OUTPUT, output + 1, 0, x, 0, List.of(plan.socket(Port.PROCESSOR_OUT, output, Side.NONE))));
+		}
+		return new RearPlan("processor", 1, PROCESSOR_WIDTH, 1, groups);
+	}
+
+	/**
 	 * A mixer table's rear: the voies of each block on top, the last one giving its place to the Master on the Master
 	 * block, and its Matrix and its Aux below.
 	 *
@@ -181,11 +205,11 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
-	 * Whether the device has a setting (stereo, bridged...) to name beside the title: a mixer has none.
+	 * Whether the device has a setting (stereo, bridged...) to name beside the title: a mixer and a processor have none.
 	 *
 	 * @return true for a player or an amplifier
 	 */
 	public boolean hasSetting() {
-		return groups.stream().noneMatch(group -> group.kind() == Kind.MASTER);
+		return groups.stream().noneMatch(group -> group.kind() == Kind.MASTER || group.kind() == Kind.OUTPUT);
 	}
 }

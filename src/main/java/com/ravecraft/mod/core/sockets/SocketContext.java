@@ -46,13 +46,17 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo,
 	}
 
 	/**
-	 * The channel a cabled socket carries for a player output: what the first speaker plays, or the player's side.
+	 * The channel a cabled socket carries for a player output: mono behind a processor output that mixes both inputs,
+	 * else what the first speaker plays, or the player's side.
 	 *
 	 * @param playerOutput the player output, 0 or 1
 	 * @param chain the socket's chain
 	 * @return the channel
 	 */
 	Channel channel(int playerOutput, SocketChain chain) {
+		if (chain.speakers().stream().anyMatch(this::mono)) {
+			return Channel.MONO;
+		}
 		ChannelLayout layout = stereo ? ChannelLayout.STEREO : ChannelLayout.MONO;
 		if (chain.first() instanceof Device.Speaker speaker) {
 			return of(OutputChannel.of(layout, playerOutput, speaker.model()));
@@ -61,6 +65,11 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo,
 			return Channel.MONO;
 		}
 		return playerOutput == 0 ? Channel.LEFT : Channel.RIGHT;
+	}
+
+	/** Whether a speaker sounds behind a processor output that mixes both inputs. */
+	private boolean mono(DevicePos speaker) {
+		return flow.fed().stream().anyMatch(fed -> fed.pos().equals(speaker) && fed.band().mono());
 	}
 
 	private static Channel of(OutputChannel channel) {
@@ -86,6 +95,7 @@ record SocketContext(CableGraph graph, Flow flow, DevicePos pos, boolean stereo,
 				case FED_TWICE -> warnings.add(SocketWarning.FED_TWICE);
 				case PROTECTED -> warnings.add(SocketWarning.PROTECTED);
 				case LOOP -> warnings.add(SocketWarning.LOOP);
+				case PROCESSOR_MUTED -> warnings.add(SocketWarning.OUTPUT_MUTED);
 				default -> {
 				}
 			}

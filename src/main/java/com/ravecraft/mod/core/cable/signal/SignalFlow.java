@@ -115,7 +115,7 @@ final class SignalFlow {
 			case SignalPassage.Sounded sounded -> sound(arrival, sounded.out());
 			case SignalPassage.Amplified amplified -> amplify(arrival, amplified.channels());
 			case SignalPassage.Mixed mixed -> cross(mixed.route().master(), mixed.route().outputs(), signal);
-			case SignalPassage.Processed processed -> process(arrival.socket().pos(), processed.outputs(), signal);
+			case SignalPassage.Processed processed -> process(arrival, processed.outputs());
 		}
 	}
 
@@ -184,9 +184,12 @@ final class SignalFlow {
 
 	/**
 	 * Leaves by each output whose source takes the signal, with its level and band; a muted output silences what it
-	 * feeds. Coming back into a processor it crossed is a loop.
+	 * feeds. Coming back into a processor it crossed is a loop. Its input is noted with the amplifiers' as getting a signal.
 	 */
-	private void process(DevicePos processor, List<ProcessorRoutes.Output> outputs, Signal signal) {
+	private void process(Arrival arrival, List<ProcessorRoutes.Output> outputs) {
+		Signal signal = arrival.signal();
+		DevicePos processor = arrival.socket().pos();
+		ampInputs.putIfAbsent(arrival.socket(), signal.output());
 		if (signal.tables().contains(processor)) {
 			loop = true;
 			return;

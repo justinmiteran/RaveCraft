@@ -5,6 +5,7 @@ import com.ravecraft.mod.client.audio.render.Acoustics;
 import com.ravecraft.mod.client.screen.AmplifierScreen;
 import com.ravecraft.mod.client.screen.DigitalScreen;
 import com.ravecraft.mod.client.screen.MixerScreen;
+import com.ravecraft.mod.client.screen.ProcessorScreen;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.world.AmplifierScreens;
@@ -48,9 +49,8 @@ public record LocalClientSide(SessionParts session) implements ClientSide {
 
 	@Override
 	public ProcessorScreens processorScreens() {
-		// shortcut: no processor screen yet, opening does nothing until it is drawn
-		return (pos, title) -> {
-		};
+		return (pos, title) -> Minecraft.getInstance().gui.setScreen(new ProcessorScreen(pos, title,
+				ClientParts.of(Minecraft.getInstance()).acoustics().processorLevels()));
 	}
 
 	@Override

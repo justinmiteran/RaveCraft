@@ -15,7 +15,7 @@ public final class SocketReports {
 	}
 
 	/**
-	 * What each socket of an amplifier or a media player carries.
+	 * What each socket of an amplifier, a media player, a mixer block or a system processor carries.
 	 *
 	 * @param graph the cables
 	 * @param flow the signal of the player of the block's system; an empty flow when it has none
@@ -23,7 +23,7 @@ public final class SocketReports {
 	 * @param device the block as a device, even when no cable holds it
 	 * @param stereo whether that player is in stereo
 	 * @param loads what each amp output of the system is asked to deliver
-	 * @return the report, or nothing when the block is no amplifier and no media player
+	 * @return the report, or nothing for a speaker
 	 */
 	public static Optional<SocketReport> of(CableGraph graph, Flow flow, DevicePos pos, Device device, boolean stereo,
 			Map<SocketRef, ChannelLoad> loads) {
@@ -32,7 +32,8 @@ public final class SocketReports {
 			case Device.Amplifier amp -> Optional.of(AmpSockets.of(context, amp.settings()));
 			case Device.MediaPlayer _ -> Optional.of(PlayerSockets.of(context));
 			case Device.Mixer mixer -> Optional.of(MixerSockets.of(context, mixer));
-			case Device.Speaker _, Device.Processor _ -> Optional.empty();
+			case Device.Processor processor -> Optional.of(ProcessorSockets.of(context, processor.settings()));
+			case Device.Speaker _ -> Optional.empty();
 		};
 	}
 }

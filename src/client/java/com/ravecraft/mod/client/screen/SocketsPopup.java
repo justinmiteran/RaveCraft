@@ -9,7 +9,9 @@ import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.core.sockets.SocketLine;
 import com.ravecraft.mod.core.sockets.SocketReport;
 import com.ravecraft.mod.network.payload.SocketsRequestPayload;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -56,6 +58,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	private final BlockPos pos;
 	private final Component blockName;
 	private final Supplier<RearPlan> rear;
+	private final IntFunction<List<Component>> notes;
 	private final Button okButton;
 	private RearPlan plan;
 	private List<SocketReport> reports = List.of();
@@ -92,6 +95,21 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	 * @param rear the device's rear now: a table changes when a block is placed or broken
 	 */
 	SocketsPopup(PopupScreen parent, BlockPos pos, Component blockName, Supplier<RearPlan> rear) {
+		this(parent, pos, blockName, rear, socket -> List.of());
+	}
+
+	/**
+	 * The sockets popup of a device whose sockets say more than the server's report, such as a processor's band.
+	 *
+	 * @param parent the screen it opens over
+	 * @param pos the block
+	 * @param blockName the block's name, for the title
+	 * @param rear the device's rear now
+	 * @param notes the lines a socket's tooltip adds under its first one
+	 */
+	SocketsPopup(PopupScreen parent, BlockPos pos, Component blockName, Supplier<RearPlan> rear,
+			IntFunction<List<Component>> notes) {
+		this.notes = notes;
 		this.pos = pos;
 		this.blockName = blockName;
 		this.rear = rear;
@@ -239,8 +257,9 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 			SocketLine line = line(group.block(), column.socket());
 			column.draw(graphics, font, line);
 			if (line != null && column.over(mouseX, mouseY)) {
-				graphics.setComponentTooltipForNextFrame(font, column.tooltip(line, reports.get(group.block()).setting()),
-						mouseX, mouseY);
+				List<Component> tip = new ArrayList<>(column.tooltip(line, reports.get(group.block()).setting()));
+				tip.addAll(1, notes.apply(column.socket()));
+				graphics.setComponentTooltipForNextFrame(font, tip, mouseX, mouseY);
 			}
 		}
 	}

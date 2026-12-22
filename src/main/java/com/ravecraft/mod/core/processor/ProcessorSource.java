@@ -17,6 +17,19 @@ public enum ProcessorSource {
 	}
 
 	/**
+	 * This source after a click on an input: a lit input goes out, a dark one comes in; the last lit input stays on.
+	 *
+	 * @param input the input clicked, 0 for A and 1 for B
+	 * @return the new source
+	 */
+	public ProcessorSource toggled(int input) {
+		if (this == BOTH) {
+			return input == 0 ? B : A;
+		}
+		return takes(input) ? this : BOTH;
+	}
+
+	/**
 	 * The name it is saved under.
 	 *
 	 * @return the name

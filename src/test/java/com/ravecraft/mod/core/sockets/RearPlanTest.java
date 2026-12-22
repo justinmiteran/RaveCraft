@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.sockets.RearPlan.Group;
 import com.ravecraft.mod.core.sockets.RearPlan.Kind;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -89,5 +90,15 @@ class RearPlanTest {
 
 	private static List<Integer> numbers(RearPlan plan, Kind kind) {
 		return plan.groups().stream().filter(group -> group.kind() == kind).map(Group::number).sorted().toList();
+	}
+
+	@Test
+	void aProcessorShowsItsInputsThenOutputsFourToOneWithoutSetting() {
+		RearPlan plan = RearPlan.processor();
+		assertEquals(List.of(1, 0, 5, 4, 3, 2), plan.groups().stream()
+				.sorted(Comparator.comparingInt(Group::x)).flatMap(group -> group.sockets().stream()).toList());
+		assertEquals(List.of(1, 2, 3, 4), plan.groups().stream().filter(group -> group.kind() == Kind.OUTPUT)
+				.map(Group::number).toList());
+		assertFalse(plan.hasSetting());
 	}
 }

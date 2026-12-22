@@ -28,10 +28,14 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	private static final int VOIE_X = 43;
 	private static final int VOIE_PITCH = 38;
 	private static final int AUX_X = 50;
-	private static final int PROCESSOR_WIDTH = 216;
-	private static final int PROCESSOR_IN_X = 10;
-	private static final int PROCESSOR_OUT_X = 54;
+	private static final int PROCESSOR_WIDTH = 170;
+	private static final int PROCESSOR_OUT_X = 16;
 	private static final int PROCESSOR_OUT_PITCH = 40;
+	/** The widths of the popup's plates: a pair's, a single socket's. */
+	private static final int PAIR_PLATE = 32;
+	private static final int SINGLE_PLATE = 17;
+	/** The input pair's plate, centred over outputs 4 and 3. */
+	private static final int PROCESSOR_IN_X = PROCESSOR_OUT_X + (PROCESSOR_OUT_PITCH + SINGLE_PLATE - PAIR_PLATE) / 2;
 
 	/** What a group's sockets are. */
 	public enum Kind {
@@ -126,8 +130,8 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
-	 * A system processor's rear: inputs A and B on the left seen from behind, then outputs 4 to 1, output 1 at the
-	 * right, as on the block.
+	 * A system processor's rear, as on the block: inputs B and A on the top row over outputs 4 and 3, and outputs 4 to
+	 * 1 on the low row, output 1 at the right seen from behind.
 	 *
 	 * @return its plan
 	 */
@@ -137,9 +141,9 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 		groups.add(new Group(Kind.INPUTS, 1, 0, PROCESSOR_IN_X, 0, behind(plan, plan.socket(Port.PROCESSOR_IN, 0, Side.LEFT))));
 		for (int output = 0; output < ProcessorSettings.OUTPUTS; output++) {
 			int x = PROCESSOR_OUT_X + (ProcessorSettings.OUTPUTS - 1 - output) * PROCESSOR_OUT_PITCH;
-			groups.add(new Group(Kind.OUTPUT, output + 1, 0, x, 0, List.of(plan.socket(Port.PROCESSOR_OUT, output, Side.NONE))));
+			groups.add(new Group(Kind.OUTPUT, output + 1, 0, x, 1, List.of(plan.socket(Port.PROCESSOR_OUT, output, Side.NONE))));
 		}
-		return new RearPlan("processor", 1, PROCESSOR_WIDTH, 1, groups);
+		return new RearPlan("processor", 1, PROCESSOR_WIDTH, 2, groups);
 	}
 
 	/**

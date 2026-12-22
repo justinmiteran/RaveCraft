@@ -116,7 +116,8 @@ Dans `core`, en Java pur et testé :
 | `LevelGroups` (nouvelle) | Groupes de 6 : combien, lequel contient un niveau, lequel reste après un changement de taille |
 | `EffectTail` (nouvelle) | Hauteurs à dessiner : les échos d'un délai, la traîne d'une réverbération |
 | `TableStrip` | Un genre de tranche de plus, l'effet |
-| `ReverbShape` (sortie de `MixerReverb`) | Le caractère de chaque réverbération, lu par le son et par le dessin : une seule source pour les deux |
+| `BandPick` (nouvelle) | Le point de l'EQ sous un clic |
+| `MixerReverb` | Ouvre son caractère à `EffectTail`, son voisin de package : le son et le dessin lisent les mêmes valeurs |
 
 Dans `client/screen` :
 
@@ -124,12 +125,14 @@ Dans `client/screen` :
 |---|---|
 | `DigitalLayout` | Nouvelles mesures ; donne la place des tranches selon ouvert, replié et défilement |
 | `DigitalScreen` | Couches en haut, onglets dans l'écran, flèche, 11 tranches |
-| `StripSelection` | Retient aussi le repli, la bande d'EQ et le groupe de chaque page |
-| `PageKnobs` | Devient la rangée de 6 places, avec la vitre et la valeur ; toutes les pages l'utilisent |
+| `StripSelection` | Retient aussi le repli |
+| `WheelRow` (nouvelle) | La rangée de 6 places, avec la vitre et la valeur ; `PageKnobs` ne garde que la définition des réglages |
+| `PageView` (nouvelle) | Ce que les pages retiennent : bande d'EQ, groupes de barres, Tap |
+| `ScreenHead`, `TextTab`, `FoldArrow`, `ScreenTile` (nouvelles) | Le haut de l'écran, ses onglets, la flèche, les cases des DCA et des scènes |
 | `LevelBars` (nouvelle) | Le contrôle des barres, commun à Envois, Retours et Sources |
 | `EqPage` | Une bande à la fois, points cliquables |
 | `EffectPage` (remplace `EffectsPage`) | La page d'un effet, comme celle d'une autre tranche |
-| `EffectsView` | Supprimée ; `StripSelection` garde le Tap de l'effet choisi |
+| `EffectsView` | Supprimée ; `PageView` garde le Tap de l'effet choisi |
 | `BusStrip`, `MixerTable`, `MixerText` | La tranche d'un effet : fader, bloc, nom et couleur |
 | `ReductionPane` | Barre horizontale et valeur |
 | Autres pages | Mêmes réglages, nouvelle disposition |

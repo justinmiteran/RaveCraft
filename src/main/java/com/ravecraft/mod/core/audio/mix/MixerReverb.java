@@ -13,6 +13,7 @@ public final class MixerReverb {
 	private static final float SILENT = 1e-20f;
 	private static final double TUNED_RATE = 44_100;
 	private static final int[] COMBS = {1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617};
+	private static final double LOOP_SECONDS = Arrays.stream(COMBS).average().orElseThrow() / TUNED_RATE;
 	private static final int[] ALLPASSES = {556, 441, 341, 225};
 	private static final int SPREAD = 23;
 	private static final float ALLPASS_FEEDBACK = 0.5f;
@@ -75,6 +76,11 @@ public final class MixerReverb {
 		}
 	}
 
+	/** How long a sound takes to go once around the combs, on average: each turn keeps {@link Shape#feedback}. */
+	static double loopSeconds() {
+		return LOOP_SECONDS;
+	}
+
 	/** Forgets its tail. */
 	void clear() {
 		Arrays.fill(preDelay, 0f);
@@ -88,7 +94,7 @@ public final class MixerReverb {
 	}
 
 	/** The character of each reverb: how long it rings, how dull its tail, how late it starts. */
-	private record Shape(float feedback, float damping, double preDelayMs) {
+	record Shape(float feedback, float damping, double preDelayMs) {
 		private static final Shape ROOM = new Shape(0.70f, 0.45f, 5);
 		private static final Shape HALL = new Shape(0.84f, 0.30f, 25);
 		private static final Shape PLATE = new Shape(0.80f, 0.10f, 0);

@@ -25,6 +25,7 @@ final class StripSelection {
 	private final PageView view = new PageView();
 	private Layer layer = Layer.VOIES;
 	private boolean master;
+	private boolean folded;
 
 	/** What the buttons at the top choose. */
 	enum Layer {
@@ -132,8 +133,19 @@ final class StripSelection {
 		};
 	}
 
-	/** Shows a page of the chosen strip. */
+	/** Shows a page of the chosen strip, opening the screen. */
 	void show(StripPage page) {
 		pages.put(strip().kind(), page);
+		folded = false;
+	}
+
+	/** Whether the screen is folded away; the scenes, which are all in it, always open it. */
+	boolean folded() {
+		return folded && !wholeTable();
+	}
+
+	/** Folds the screen away, or opens it again. */
+	void fold(boolean away) {
+		folded = away;
 	}
 }

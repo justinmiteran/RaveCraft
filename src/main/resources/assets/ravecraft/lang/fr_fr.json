@@ -482,6 +482,8 @@
   "screen.ravecraft.mixer.delay_repeats": "Répétitions : %s %%",
   "screen.ravecraft.mixer.delay_repeats.hint": "Ce que chaque écho garde du précédent",
   "screen.ravecraft.mixer.tap.hint": "Appuyer au rythme de la musique",
+  "screen.ravecraft.mixer.fold": "Replier l’écran",
+  "screen.ravecraft.mixer.unfold": "Déplier l’écran",
   "screen.ravecraft.mixer.open": "Ouvert",
   "screen.ravecraft.mixer.closed": "Fermé",
   "screen.ravecraft.mixer.label.low_cut": "Coupe-bas",

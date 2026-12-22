@@ -482,6 +482,8 @@
   "screen.ravecraft.mixer.delay_repeats": "Repeats: %s %%",
   "screen.ravecraft.mixer.delay_repeats.hint": "What each echo keeps of the last one",
   "screen.ravecraft.mixer.tap.hint": "Press in time with the music",
+  "screen.ravecraft.mixer.fold": "Fold the screen",
+  "screen.ravecraft.mixer.unfold": "Unfold the screen",
   "screen.ravecraft.mixer.open": "Open",
   "screen.ravecraft.mixer.closed": "Closed",
   "screen.ravecraft.mixer.label.low_cut": "Low cut",

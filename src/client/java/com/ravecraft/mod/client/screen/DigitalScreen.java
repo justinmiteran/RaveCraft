@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A digital mixer table's screen. At the top, the layers and a dark screen with a page of the
  * chosen strip, or the table's scenes; at the bottom, the strips of the layer and the Master. Pressing a
- * strip chooses it.
+ * strip chooses it. The dark screen folds away, to give its height to the faders.
  */
 public class DigitalScreen extends TableScreen {
 	private static final int GROUND = 0xFF141418;
@@ -30,6 +30,7 @@ public class DigitalScreen extends TableScreen {
 	private static final int INNER = 0xFF46464E;
 
 	private final StripSelection selection = new StripSelection();
+	/** The page the screen shows, null while it is folded. */
 	private @Nullable DigitalPage panel;
 
 	/**
@@ -74,12 +75,17 @@ public class DigitalScreen extends TableScreen {
 	}
 
 	private Place strip(int shownIndex) {
-		return new Place(frame().x() + BANK_X + shownIndex * MixerLayout.PITCH, frame().y() + DigitalLayout.bankY(),
-				DigitalLayout.bankH(hidden() > 0));
+		return new Place(frame().x() + BANK_X + shownIndex * MixerLayout.PITCH, frame().y() + bankY(),
+				DigitalLayout.bankH(selection.folded(), hidden() > 0));
+	}
+
+	private int bankY() {
+		return DigitalLayout.bankY(selection.folded());
 	}
 
 	private Place master() {
-		return new Place(frame().x() + DigitalLayout.MASTER_X, frame().y() + DigitalLayout.bankY(), DigitalLayout.masterH());
+		return new Place(frame().x() + DigitalLayout.MASTER_X, frame().y() + bankY(),
+				DigitalLayout.masterH(selection.folded()));
 	}
 
 	@Override
@@ -98,8 +104,10 @@ public class DigitalScreen extends TableScreen {
 	@Override
 	void addControls() {
 		addTabs();
-		panel = selection.panel(table(), meters(), this::rebuildWidgets);
-		panel.add(this::addRenderableWidget, screenX(), screenY());
+		panel = selection.folded() ? null : selection.panel(table(), meters(), this::rebuildWidgets);
+		if (panel != null) {
+			panel.add(this::addRenderableWidget, screenX(), screenY());
+		}
 		for (int i = 0; i < shown(); i++) {
 			addStrip(selection.at(table(), scroll() + i), strip(i));
 		}
@@ -184,10 +192,11 @@ public class DigitalScreen extends TableScreen {
 
 	@Override
 	void back(GuiGraphicsExtractor graphics) {
-		boolean wheels = panel.wheels();
+		boolean wheels = panel != null && panel.wheels();
 		int x = screenX();
 		int y = screenY();
-		int h = wheels ? DigitalLayout.SCREEN_H : DigitalLayout.SCREEN_TALL;
+		int open = wheels ? DigitalLayout.SCREEN_H : DigitalLayout.SCREEN_TALL;
+		int h = panel == null ? DigitalLayout.SCREEN_FOLDED : open;
 		graphics.fill(x, y, x + DigitalLayout.SCREEN_W, y + h, EDGE);
 		graphics.fill(x + 1, y + 1, x + DigitalLayout.SCREEN_W - 1, y + h - 1, INNER);
 		graphics.fill(x + 2, y + 2, x + DigitalLayout.SCREEN_W - 2, y + h - 2, GROUND);
@@ -198,8 +207,10 @@ public class DigitalScreen extends TableScreen {
 
 	@Override
 	void front(GuiGraphicsExtractor graphics) {
-		ScreenHead.draw(graphics, font, selection, screenX(), screenY());
-		panel.draw(graphics, font, screenX(), screenY());
+		ScreenHead.draw(graphics, font, table(), selection, screenX(), screenY());
+		if (panel != null) {
+			panel.draw(graphics, font, screenX(), screenY());
+		}
 		for (int i = 0; i < shown(); i++) {
 			drawStrip(graphics, selection.at(table(), scroll() + i), strip(i));
 		}

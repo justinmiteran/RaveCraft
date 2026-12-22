@@ -22,12 +22,17 @@ final class DigitalLayout {
 	static final int SCREEN_H = 88;
 	/** The screen's height when the page has no wheels under it. */
 	static final int SCREEN_TALL = 126;
+	/** The screen's height when it is folded: its head only. */
+	static final int SCREEN_FOLDED = 18;
 	/** The name of the strip in the screen. */
 	static final int NAME_X = 6;
 	static final int NAME_Y = 6;
 	/** The tabs, after the name. */
 	static final int TABS_X = 59;
 	static final int TABS_Y = 3;
+	/** The arrow that folds the screen. */
+	static final int FOLD_X = 411;
+	static final int FOLD_Y = 4;
 	/** The glass that holds a page's curve or bars, in the screen. */
 	static final int GLASS_X = 4;
 	static final int GLASS_Y = 18;
@@ -44,6 +49,7 @@ final class DigitalLayout {
 	/** The scrollbar, under the strips. */
 	static final int BAR_Y = 252;
 	private static final int BANK_Y = 148;
+	private static final int FOLDED_BANK_Y = 40;
 	private static final int BOTTOM = 255;
 	/** What the strips leave to the scrollbar. */
 	private static final int BAR_ROOM = 5;
@@ -51,18 +57,18 @@ final class DigitalLayout {
 	private DigitalLayout() {
 	}
 
-	/** The strips' top. */
-	static int bankY() {
-		return BANK_Y;
+	/** The strips' top, higher when the screen is folded. */
+	static int bankY(boolean folded) {
+		return folded ? FOLDED_BANK_Y : BANK_Y;
 	}
 
 	/** The strips' height, shorter over a scrollbar. */
-	static int bankH(boolean scrolls) {
-		return masterH() - (scrolls ? BAR_ROOM : 0);
+	static int bankH(boolean folded, boolean scrolls) {
+		return masterH(folded) - (scrolls ? BAR_ROOM : 0);
 	}
 
 	/** The Master strip's height. */
-	static int masterH() {
-		return BOTTOM - bankY();
+	static int masterH(boolean folded) {
+		return BOTTOM - bankY(folded);
 	}
 }

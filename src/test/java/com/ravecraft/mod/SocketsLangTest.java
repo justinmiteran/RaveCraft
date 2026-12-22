@@ -85,7 +85,7 @@ class SocketsLangTest {
 				"matrix_title", "label.effect", "label.reverb", "label.reverb_short", "label.type", "label.seconds", "label.band", "label.reduction",
 				"label.effect_long", "effect_title", "label.delay", "label.tap", "label.time", "label.repeats",
 				"effect_reverb.hint", "effect_delay.hint", "tap.hint", "label.dca_voies", "scene", "scene.empty",
-				"scene.free", "label.yes", "label.no",
+				"scene.free", "fold", "unfold", "label.yes", "label.no",
 				"scene.rename")) {
 			keys.add("screen.ravecraft.mixer." + word);
 		}

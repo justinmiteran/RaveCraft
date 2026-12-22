@@ -4,12 +4,11 @@ import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.registry.ModDataComponents;
-import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableGesture;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -32,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  * a signal, the dots on its rear which sockets its mode uses. An empty hand opens its screen, or unplugs the cable it
  * clicks; a cable in hand plugs in.
  */
-public class AmplifierBlock extends StandingSpeakerBlock {
+public class AmplifierBlock extends StandingDeviceBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	public static final EnumProperty<AmpLed> LED_A = EnumProperty.create("led_a", AmpLed.class);
 	public static final EnumProperty<AmpLed> LED_B = EnumProperty.create("led_b", AmpLed.class);
@@ -92,11 +91,9 @@ public class AmplifierBlock extends StandingSpeakerBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hitResult) {
-		if (!player.isSecondaryUseActive() && CableGesture.unplugs(player, pos, hitResult.getLocation())) {
-			if (player instanceof ServerPlayer server) {
-				CableGesture.unplug(server, pos, hitResult.getLocation());
-			}
-			return InteractionResult.SUCCESS;
+		Optional<InteractionResult> unplugged = CableGesture.unplugByHand(player, pos, hitResult.getLocation());
+		if (unplugged.isPresent()) {
+			return unplugged.get();
 		}
 		if (level.isClientSide()) {
 			ClientSide.of(level).amplifierScreens().open(pos, getName());
@@ -108,13 +105,8 @@ public class AmplifierBlock extends StandingSpeakerBlock {
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hitResult) {
-		if (stack.is(ModItems.AUDIO_CABLE)) {
-			return CableGesture.use(player, stack, pos, hitResult.getLocation());
-		}
-		if (CableGesture.leftToOffHand(player, stack)) {
-			return InteractionResult.PASS;
-		}
-		return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+		return CableGesture.itemOn(player, stack, pos, hitResult.getLocation())
+				.orElseGet(() -> super.useItemOn(stack, state, level, pos, player, hand, hitResult));
 	}
 
 	@Override

@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * A block with its own queue: a standalone speaker or the media player. Facing, power and waterlogging, the dyed
  * fabric, the screen and the block entity are shared; each block gives its shapes. Waterproof, so it can sit in water.
  */
-public abstract class AudioSourceBlock extends StandingSpeakerBlock {
+public abstract class AudioSourceBlock extends StandingDeviceBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	/**
 	 * Whether the source plays in stereo, for a block that shows its layout: it adds this property to its state and

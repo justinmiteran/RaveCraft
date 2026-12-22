@@ -20,30 +20,31 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A speaker that stands on what is below it: it faces the player who placed it, can sit in water, is outlined by its
- * shape turned to its facing, and drops when what it stands on no longer holds it ({@link #canSurvive}).
+ * A device that stands on what is below it (speaker, player, amplifier, mixer): it faces the player who placed it, can
+ * sit in water, is outlined by its shape turned to its facing, and drops when what it stands on no longer holds it
+ * ({@link #canSurvive}).
  */
-public abstract class StandingSpeakerBlock extends FacingEntityBlock implements SimpleWaterloggedBlock {
+public abstract class StandingDeviceBlock extends FacingEntityBlock implements SimpleWaterloggedBlock {
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
 	private final Map<Direction, VoxelShape> shapes;
 
 	/**
-	 * A speaker outlined by {@code north} when it faces north.
+	 * A device outlined by {@code north} when it faces north.
 	 *
 	 * @param properties the block's properties
 	 * @param north its outline when it faces north
 	 */
-	protected StandingSpeakerBlock(BlockBehaviour.Properties properties, VoxelShape north) {
+	protected StandingDeviceBlock(BlockBehaviour.Properties properties, VoxelShape north) {
 		super(properties);
 		this.shapes = Shapes.rotateHorizontal(north);
 	}
 
 	/**
-	 * The default state facing the player who places the speaker, waterlogged when placed in water.
+	 * The default state facing the player who places the device, waterlogged when placed in water.
 	 *
 	 * @param context the placement
-	 * @return the placed state, before the speaker's own properties
+	 * @return the placed state, before the device's own properties
 	 */
 	protected BlockState placed(BlockPlaceContext context) {
 		return facingPlayer(context)
@@ -71,9 +72,9 @@ public abstract class StandingSpeakerBlock extends FacingEntityBlock implements 
 	}
 
 	/**
-	 * The outline of the speaker in {@code state}, turned to its facing.
+	 * The outline of the device in {@code state}, turned to its facing.
 	 *
-	 * @param state the speaker's state
+	 * @param state the device's state
 	 * @return its outline
 	 */
 	protected VoxelShape outline(BlockState state) {

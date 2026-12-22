@@ -56,6 +56,16 @@ public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int h
 	}
 
 	/**
+	 * How far its limiter keeps the level under the gain: what the amplifiers behind it are spared. The audio carries
+	 * the full gain; the client's peak limiter does the cutting.
+	 *
+	 * @return the decibels over the threshold, 0 when the limiter is off or not reached
+	 */
+	public double overLimitDb() {
+		return limiting ? Math.max(0, gainDb - limitDb) : 0;
+	}
+
+	/**
 	 * Whether a processor was crossed.
 	 *
 	 * @return false for {@link #NONE}
@@ -71,6 +81,7 @@ public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int h
 	 * @return both channels when the output mixes both inputs, else {@code channel}
 	 */
 	public OutputChannel channel(OutputChannel channel) {
+		// shortcut: an A+B output with only one input cabled still plays both channels, upgrade when outputs track which inputs carry a signal.
 		return mono ? OutputChannel.BOTH : channel;
 	}
 

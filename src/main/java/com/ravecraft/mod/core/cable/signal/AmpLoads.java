@@ -56,7 +56,7 @@ public final class AmpLoads {
 		for (Fed fed : flow.fed()) {
 			if (fed.source().equals(out)) {
 				demand += devices.apply(fed.pos()).flatMap(Device::kind)
-						.map(kind -> PowerLoad.demand(watts.applyAsDouble(kind), fed.gainDb())).orElse(0.0);
+						.map(kind -> PowerLoad.demand(watts.applyAsDouble(kind), fed.gainDb() - fed.band().overLimitDb())).orElse(0.0);
 			}
 		}
 		return PowerLoad.of(demand, available, amp.trips().channel(channel));

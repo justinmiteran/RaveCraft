@@ -67,15 +67,6 @@ public record ProcessorOutput(ProcessorSource source, int lowCutHz, int highCutH
 	}
 
 	/**
-	 * The level that goes out: the gain, capped by the limiter when it is on.
-	 *
-	 * @return the decibels
-	 */
-	public double levelDb() {
-		return limiter.on() ? Math.min(gainDb(), limiter.thresholdDb()) : gainDb();
-	}
-
-	/**
 	 * This output filled by a preset.
 	 *
 	 * @param preset the preset

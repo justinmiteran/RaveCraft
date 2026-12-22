@@ -51,6 +51,17 @@ class ProcessorBandTest {
 	}
 
 	@Test
+	void theLimiterTakesOffWhatGoesOverItsThreshold() {
+		ProcessorBand first = ProcessorBand.of(FIRST, 0, ProcessorOutput.fresh(ProcessorSource.A).withGain(6)
+				.withLimiter(Limiter.DEFAULT.withOn(true).withThreshold(-10)));
+		ProcessorBand second = ProcessorBand.of(SECOND, 1, ProcessorOutput.fresh(ProcessorSource.A)).after(6);
+		assertEquals(16, first.overLimitDb(), 1e-9);
+		assertEquals(16, first.then(second).overLimitDb(), 1e-9);
+		assertEquals(0, first.after(-20).overLimitDb(), 1e-9);
+		assertEquals(0, ProcessorBand.of(FIRST, 0, ProcessorOutput.fresh(ProcessorSource.A).withGain(6)).overLimitDb());
+	}
+
+	@Test
 	void aSilentGainIsClamped() {
 		ProcessorBand silent = new ProcessorBand(FIRST, 0, 0, 0, 0, false, false, Double.NEGATIVE_INFINITY);
 		assertEquals(ProcessorBand.SILENT_DB, silent.gainDb());

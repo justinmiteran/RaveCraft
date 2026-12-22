@@ -156,7 +156,9 @@ final class SignalFlow {
 	/** A line signal on an input goes out of the outputs its mode routes it to. */
 	private void amplify(Arrival arrival, List<AmpRoutes.Channel> channels) {
 		Signal signal = arrival.signal();
-		ampInputs.putIfAbsent(arrival.socket(), signal.output());
+		if (signal.level().stops() == Mute.NONE) {
+			ampInputs.putIfAbsent(arrival.socket(), signal.output());
+		}
 		channels.forEach(channel -> leave(channel.output(), new Signal(
 				signal.level().amplified(channel.stops()), signal.output(), signal.step(),
 				signal.gainDb() + channel.gainDb(), channel.output(), signal.tables(), signal.band())));

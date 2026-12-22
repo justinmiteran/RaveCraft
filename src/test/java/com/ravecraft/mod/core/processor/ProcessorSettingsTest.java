@@ -59,13 +59,6 @@ class ProcessorSettingsTest {
 	}
 
 	@Test
-	void levelIsCappedByTheLimiter() {
-		ProcessorOutput loud = OUT.withGain(6);
-		assertEquals(-1.0, loud.withLimiter(new Limiter(true, -1, 150)).levelDb());
-		assertEquals(6.0, loud.withLimiter(new Limiter(false, -1, 150)).levelDb());
-	}
-
-	@Test
 	void presetsFillTheBand() {
 		ProcessorOutput set = OUT.withSource(ProcessorSource.B).withLowCutHz(40).withHighCutHz(5000).withMuted(true);
 		assertEquals(set.withLowCutHz(100).withHighCutHz(0), set.with(ProcessorPreset.TOPS));

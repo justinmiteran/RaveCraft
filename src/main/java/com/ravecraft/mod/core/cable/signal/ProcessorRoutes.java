@@ -36,7 +36,7 @@ final class ProcessorRoutes {
 			ProcessorOutput output = processor.settings().output(index);
 			if (output.source().takes(role.side().index())) {
 				SocketRef out = new SocketRef(input.pos(), processor.plan().socket(Port.PROCESSOR_OUT, index, Side.NONE));
-				found.add(new Output(out, output.levelDb(), ProcessorBand.of(input.pos(), index, output),
+				found.add(new Output(out, output.gainDb(), ProcessorBand.of(input.pos(), index, output),
 						output.muted() ? Mute.PROCESSOR_MUTED : Mute.NONE));
 			}
 		}
@@ -47,7 +47,7 @@ final class ProcessorRoutes {
 	 * One output an input feeds.
 	 *
 	 * @param out its socket
-	 * @param levelDb the level it adds: its gain, capped by its limiter
+	 * @param levelDb the level it adds: its gain, its limiter left to the client (see {@link ProcessorBand#overLimitDb})
 	 * @param band what it lets through
 	 * @param stops why it sends nothing, or {@link Mute#NONE}
 	 */

@@ -1,6 +1,7 @@
 package com.ravecraft.mod.core.cable.signal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.amp.AmpModel;
@@ -96,10 +97,26 @@ class SignalFlowProcessorTest {
 	}
 
 	@Test
-	void theLimiterCapsTheGain() {
+	void theLimiterLeavesTheGainToTheClient() {
 		Flow flow = topBehind(OUT_1, output -> output.withLimiter(Limiter.DEFAULT.withOn(true).withThreshold(-10)),
 				AmpSettings.DEFAULT.withGainA(-3));
-		assertEquals(-13, top(flow).gainDb(), 1e-9);
+		assertEquals(-3, top(flow).gainDb(), 1e-9);
+	}
+
+	@Test
+	void turningTheLimiterOnChangesNoGain() {
+		UnaryOperator<ProcessorOutput> on = output -> output.withGain(-6)
+				.withLimiter(Limiter.DEFAULT.withOn(true).withThreshold(-20));
+		Fed limited = top(topBehind(OUT_1, on, AmpSettings.DEFAULT));
+		Fed free = top(topBehind(OUT_1, output -> output.withGain(-6), AmpSettings.DEFAULT));
+		assertEquals(free.gainDb(), limited.gainDb(), 1e-9);
+		assertEquals(free.band().gainDb(), limited.band().gainDb(), 1e-9);
+	}
+
+	@Test
+	void aMutedOutputFeedsNoAmpInput() {
+		Flow flow = topBehind(OUT_1, output -> output.withMuted(true), AmpSettings.DEFAULT);
+		assertFalse(flow.ampInputs().containsKey(new SocketRef(at(4), 0)));
 	}
 
 	@Test

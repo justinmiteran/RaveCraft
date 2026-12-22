@@ -29,6 +29,7 @@ final class VoieStrip {
 	static final int COPPER = SpeakerSprites.COPPER;
 	static final int BLUE = 0xFF508CE6;
 	static final int GREEN = 0xFF50BE50;
+	static final int TURQUOISE = 0xFF46BEBE;
 	static final int VIOLET = 0xFFA064DC;
 	private static final int AMBER = 0xFFE6B43C;
 	private static final int STEEL = 0xFFAFAFB6;

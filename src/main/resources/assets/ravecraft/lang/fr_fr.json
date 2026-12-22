@@ -351,6 +351,7 @@
   "screen.ravecraft.sockets.voie": "Voie %s",
   "screen.ravecraft.sockets.master": "Master",
   "screen.ravecraft.sockets.aux": "Aux %s",
+  "screen.ravecraft.sockets.matrix": "Mat. %s",
   "screen.ravecraft.sockets.letter.a": "A",
   "screen.ravecraft.sockets.letter.b": "B",
   "screen.ravecraft.sockets.socket_line": "%s : %s",
@@ -363,6 +364,7 @@
   "screen.ravecraft.sockets.channel_name.right": "droite",
   "screen.ravecraft.sockets.channel_name.mono": "mono",
   "block.ravecraft.analog_mixer": "Table de mixage analogique",
+  "block.ravecraft.digital_mixer": "Console de mixage numérique",
   "screen.ravecraft.sockets.peer.mixer": "Table de mixage",
   "screen.ravecraft.mixer.voie": "Voie %s",
   "screen.ravecraft.mixer.on": "activé",
@@ -415,6 +417,8 @@
   "screen.ravecraft.sockets.socket.mixer.4": "Aux %s",
   "screen.ravecraft.sockets.socket.mixer.5": "Master G",
   "screen.ravecraft.sockets.socket.mixer.6": "Master D",
+  "screen.ravecraft.sockets.socket.mixer.7": "Matrice %s G",
+  "screen.ravecraft.sockets.socket.mixer.8": "Matrice %s D",
   "screen.ravecraft.mixer.l": "G",
   "screen.ravecraft.mixer.r": "D"
 }

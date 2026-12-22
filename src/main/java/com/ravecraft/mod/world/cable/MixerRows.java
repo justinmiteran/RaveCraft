@@ -160,7 +160,8 @@ public final class MixerRows {
 		for (DevicePos block : table.blocks()) {
 			BlockPos at = CableDevice.blockPos(block);
 			if (!at.equals(master) && level.getBlockState(at).getValue(MixerBlock.MASTER)) {
-				IntStream.range(model.masterLeft(), model.sockets()).forEach(socket -> devices.moveSocket(at, master, socket));
+				IntStream.range(0, model.sockets()).filter(socket -> model.active(socket, true) && !model.active(socket, false))
+						.forEach(socket -> devices.moveSocket(at, master, socket));
 			}
 		}
 	}

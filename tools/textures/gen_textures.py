@@ -26,6 +26,7 @@ import network_tester  # sibling module: the hand-held network tester
 import linked_speakers  # sibling module: tops, subs, their grille and the stands
 import amplifiers  # sibling module: the compact and touring amps and the passive crossover
 import mixers  # sibling module: the analog mixer
+import digital_mixer  # sibling module: the digital mixer
 import machines  # sibling module: coil winder, its products and the machine screen
 import materials  # sibling module: shale family, ores, raw materials
 
@@ -442,6 +443,8 @@ ANIMATED.update(amplifiers.ANIMATED)
 ITEMS.update(amplifiers.ITEMS)
 BLOCKS.update(mixers.BLOCKS)
 ITEMS.update(mixers.ITEMS)
+BLOCKS.update(digital_mixer.BLOCKS)
+ITEMS.update(digital_mixer.ITEMS)
 BLOCKS.update(home_speakers.BLOCKS)
 ANIMATED.update(home_speakers.ANIMATED)
 ITEMS.update(home_speaker_icons.ITEMS)
@@ -891,7 +894,7 @@ def main():
         if args.only and args.only != name:
             continue
         img = fn(); save_gui(name, img, scaling); tiles.append((name, img))
-    for name, fn in linked_speakers.ENTITY.items():
+    for name, fn in (linked_speakers.ENTITY | digital_mixer.ENTITY).items():
         if args.only and args.only != name:
             continue
         ENTITY_DIR.mkdir(parents=True, exist_ok=True)

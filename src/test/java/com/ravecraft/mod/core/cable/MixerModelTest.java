@@ -36,7 +36,25 @@ class MixerModelTest {
 		assertTrue(mixer.isMixer());
 		assertTrue(mixer.powered());
 		assertEquals(mixer, mixer.withPowered(false));
-		assertEquals(Device.MAX_SOCKETS, mixer.sockets());
+		assertEquals(Device.MAX_SOCKETS, Device.mixer(MixerModel.DIGITAL, Facing4.NORTH).sockets());
 		assertTrue(mixer.kind().isEmpty());
+	}
+
+	@Test
+	void aDigitalBlockAddsAMatrixAfterTheMaster() {
+		MixerModel digital = MixerModel.DIGITAL;
+		assertEquals(9, digital.sockets());
+		assertEquals(4, digital.auxSocket(0));
+		assertEquals(5, digital.masterLeft());
+		assertEquals(7, digital.matrixLeft());
+		assertEquals(15, digital.tableVoies(8));
+		assertEquals(1, digital.matrices());
+		assertEquals(0, MixerModel.ANALOG.matrices());
+		for (int socket = 0; socket < digital.sockets(); socket++) {
+			boolean voieTwo = socket == 2 || socket == 3;
+			boolean masterOut = socket == 5 || socket == 6;
+			assertEquals(!voieTwo, digital.active(socket, true), "Master, socket " + socket);
+			assertEquals(!masterOut, digital.active(socket, false), "other, socket " + socket);
+		}
 	}
 }

@@ -9,8 +9,8 @@ import java.util.List;
  * @param lines one line per socket, in socket order
  */
 public record SocketReport(Setting setting, List<SocketLine> lines) {
-	/** The most sockets a block has. */
-	public static final int MAX_LINES = 5;
+	/** The most sockets a block has at once: those a digital mixer block's role gives it. */
+	public static final int MAX_LINES = 7;
 
 	/**
 	 * Copies the lines.

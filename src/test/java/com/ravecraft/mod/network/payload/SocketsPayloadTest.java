@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadState;
+import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.PeerKind;
@@ -14,6 +15,7 @@ import com.ravecraft.mod.core.sockets.SocketWarning;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
@@ -38,5 +40,21 @@ class SocketsPayloadTest {
 		ByteBuf buf = Unpooled.buffer();
 		SocketsRequestPayload.CODEC.encode(buf, payload);
 		assertEquals(payload, SocketsRequestPayload.CODEC.decode(buf));
+	}
+
+	@Test
+	void aBlockWithEverySocketItCanShowFitsThePacket() {
+		for (MixerModel model : MixerModel.values()) {
+			for (boolean master : new boolean[] {true, false}) {
+				List<SocketLine> lines = IntStream.range(0, model.sockets()).filter(socket -> model.active(socket, master))
+						.mapToObj(socket -> new SocketLine(socket, false, new Peer.Free(), Channel.NONE, List.of(),
+								ChannelLoad.NONE)).toList();
+				SocketsPayload payload = new SocketsPayload(new BlockPos(1, 2, 3),
+						List.of(new SocketReport(Setting.STEREO, lines)));
+				ByteBuf buf = Unpooled.buffer();
+				SocketsPayload.CODEC.encode(buf, payload);
+				assertEquals(payload, SocketsPayload.CODEC.decode(buf));
+			}
+		}
 	}
 }

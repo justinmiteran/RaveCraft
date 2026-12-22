@@ -2,6 +2,7 @@ package com.ravecraft.mod.client;
 
 import com.ravecraft.mod.client.audio.render.Acoustics;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
+import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.network.payload.CablePendingPayload;
 import com.ravecraft.mod.network.payload.NetworkViewPayload;
 import java.util.Optional;
@@ -51,6 +52,7 @@ final class ClientEvents {
 		acoustics.renderer().clientTick(client);
 		acoustics.occlusion().tick(client.level);
 		acoustics.reverb().tick(client.level);
+		acoustics.meters().fall(MeterScale.DECAY);
 		session.ifPresent(s -> {
 			s.meshRefresh().tick(client.level);
 			s.networkView().tick(client);

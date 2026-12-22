@@ -65,17 +65,21 @@ record SocketColumn(String id, RearPlan.Group group, int index, int x, int y) {
 		return group.sockets().size() > 1;
 	}
 
-	/** A group's name over its plate, whose rim tells what its sockets are: steel in, copper out, green for an Aux. */
+	/**
+	 * A group's name over its plate, whose rim tells what its sockets are: steel in, copper out, green for an Aux, turquoise for
+	 * a Matrix. An Aux's and a Matrix's name take their colour too.
+	 */
 	static void plate(GuiGraphicsExtractor graphics, Font font, int x, int y, RearPlan.Group group) {
 		int w = group.sockets().size() > 1 ? PAIR_W : SINGLE_W;
 		int rim = switch (group.kind()) {
 			case INPUTS, VOIE -> STEEL;
 			case OUTPUTS, MASTER -> SpeakerSprites.COPPER;
 			case AUX -> VoieStrip.GREEN;
+			case MATRIX -> VoieStrip.TURQUOISE;
 		};
 		Component name = Component.translatable(KEY + group.kind().id(), group.number());
-		graphics.text(font, name, x + (w - font.width(name) + 1) / 2, y,
-				group.kind() == RearPlan.Kind.AUX ? VoieStrip.GREEN : TEXT, true);
+		boolean coloured = group.kind() == RearPlan.Kind.AUX || group.kind() == RearPlan.Kind.MATRIX;
+		graphics.text(font, name, x + (w - font.width(name) + 1) / 2, y, coloured ? rim : TEXT, true);
 		int top = y + PLATE_DY;
 		graphics.fill(x, top, x + w, top + PLATE_H, darker(rim));
 		graphics.fill(x, top, x + w - 1, top + PLATE_H - 1, rim);

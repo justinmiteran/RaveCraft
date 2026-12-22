@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.device.CableEnd;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;

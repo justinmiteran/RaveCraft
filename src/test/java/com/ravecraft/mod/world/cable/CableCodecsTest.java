@@ -8,7 +8,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;

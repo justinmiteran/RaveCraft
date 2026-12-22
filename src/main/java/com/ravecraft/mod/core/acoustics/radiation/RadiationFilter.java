@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.acoustics.radiation;
 
-import com.ravecraft.mod.core.acoustics.Decibels;
-import com.ravecraft.mod.core.acoustics.Shelf;
+import com.ravecraft.mod.core.audio.dsp.Decibels;
+import com.ravecraft.mod.core.audio.dsp.Shelf;
 
 /**
  * Gives a stream's mono PCM the bass, mids and highs heard from the listener's direction: the gain of the mids, then a

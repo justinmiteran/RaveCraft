@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.radiation;
 
-import com.ravecraft.mod.core.acoustics.Decibels;
+import com.ravecraft.mod.core.audio.dsp.Decibels;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntToDoubleFunction;

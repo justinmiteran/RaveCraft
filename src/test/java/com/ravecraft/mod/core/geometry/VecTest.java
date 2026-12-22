@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.acoustics;
+package com.ravecraft.mod.core.geometry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

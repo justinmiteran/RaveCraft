@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.debug.view;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 
 /** Where a segment enters a block, by the slab method. */
 public final class BlockEntry {

@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.mixer;
 
-import com.ravecraft.mod.core.acoustics.Biquad;
+import com.ravecraft.mod.core.audio.dsp.Biquad;
 import java.util.List;
 import java.util.stream.IntStream;
 

@@ -16,7 +16,7 @@ import static com.ravecraft.mod.gametest.CableGestureGameTest.socket;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.Segment;

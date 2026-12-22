@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
-import com.ravecraft.mod.core.acoustics.Decibels;
+import com.ravecraft.mod.core.audio.dsp.Decibels;
 
 /** The gain a stream plays at once its occlusion is applied. */
 public final class OcclusionGate {

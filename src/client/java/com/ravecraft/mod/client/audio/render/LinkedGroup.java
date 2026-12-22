@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;

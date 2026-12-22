@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;

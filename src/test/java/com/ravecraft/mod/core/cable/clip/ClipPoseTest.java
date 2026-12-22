@@ -2,7 +2,7 @@ package com.ravecraft.mod.core.cable.clip;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import org.junit.jupiter.api.Test;
 

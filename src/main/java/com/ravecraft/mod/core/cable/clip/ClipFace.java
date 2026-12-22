@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.cable.clip;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 
 /** The face of a block a clip is fixed to. */
 public enum ClipFace {

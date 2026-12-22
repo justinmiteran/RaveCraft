@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.debug.view;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

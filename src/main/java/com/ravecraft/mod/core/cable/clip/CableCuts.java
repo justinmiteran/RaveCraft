@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.cable.clip;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import java.util.ArrayList;
 import java.util.Collections;

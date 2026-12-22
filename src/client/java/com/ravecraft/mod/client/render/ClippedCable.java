@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipPose;
 import com.ravecraft.mod.core.cable.shape.ClippedCurve;

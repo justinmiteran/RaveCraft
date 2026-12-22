@@ -6,7 +6,7 @@ import static com.ravecraft.mod.client.debug.GizmoLines.oneDecimal;
 import static com.ravecraft.mod.client.debug.GizmoLines.text;
 import static com.ravecraft.mod.client.debug.GizmoLines.vec3;
 
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.debug.view.BlockEntry;
 import com.ravecraft.mod.core.acoustics.debug.view.Crossing;
 import com.ravecraft.mod.core.acoustics.debug.view.Detour;

@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.audio.mix;
 
-import com.ravecraft.mod.core.acoustics.Biquad;
+import com.ravecraft.mod.core.audio.dsp.Biquad;
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.EqCurve;
 import com.ravecraft.mod.core.mixer.VoieProcessing;

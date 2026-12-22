@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;

@@ -18,7 +18,9 @@ public enum Mute {
 	LOOP("loop"),
 	/** Behind more mixer tables in a row than a path crosses, see {@link MixPaths#MAX_HOPS}. */
 	TOO_MANY_TABLES("too_many_tables"),
-	/** No signal reaches it: no media player, a player that is off, or an unused output. */
+	/** Behind a media player that is off. */
+	PLAYER_OFF("player_off"),
+	/** No signal reaches it: no media player, or an unused output. */
 	NO_PLAYER("no_player");
 
 	private final String id;

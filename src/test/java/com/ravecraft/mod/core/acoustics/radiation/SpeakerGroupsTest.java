@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.cable.signal.HopOut;
+import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
@@ -63,13 +64,27 @@ class SpeakerGroupsTest {
 		RoutedPath voie2 = new RoutedPath(OutputChannel.LEFT,
 				List.of(new Hop(mixer, 1, 0, false, HopOut.MASTER_L, mixer, 0, 0, List.of())));
 		SpeakerPlace one = new SpeakerPlace(new DevicePos(0, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
-				List.of(voie1));
+				List.of(voie1), ProcessorBand.NONE);
 		SpeakerPlace two = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
-				List.of(voie2));
+				List.of(voie2), ProcessorBand.NONE);
 		SpeakerPlace twin = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
-				List.of(voie1));
+				List.of(voie1), ProcessorBand.NONE);
 		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(one, two))));
 		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(one, twin))));
+	}
+
+	@Test
+	void differentBandsDoNotGroup() {
+		DevicePos processor = new DevicePos(5, 0, 0);
+		ProcessorBand one = new ProcessorBand(processor, 0, 100, 0, 0, false, false);
+		ProcessorBand two = new ProcessorBand(processor, 1, 100, 0, 0, false, false);
+		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(banded(0, one), banded(1, two)))));
+		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(banded(0, one), banded(1, one)))));
+		assertEquals(one, SpeakerGroups.of(List.of(banded(0, one))).get(0).band());
+	}
+
+	private static SpeakerPlace banded(int x, ProcessorBand band) {
+		return new SpeakerPlace(new DevicePos(x, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0, List.of(), band);
 	}
 
 	@Test

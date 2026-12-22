@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.dsp.Limiter;
 import com.ravecraft.mod.core.processor.ProcessorOutput;
 import com.ravecraft.mod.core.processor.ProcessorSource;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 import org.junit.jupiter.api.Test;
 
 class ProcessorBandTest {
@@ -38,5 +39,12 @@ class ProcessorBandTest {
 		assertEquals(band, ProcessorBand.NONE.then(band));
 		assertEquals(band, band.then(ProcessorBand.NONE));
 		assertFalse(band.mono());
+	}
+
+	@Test
+	void aMonoBandPlaysBothChannels() {
+		ProcessorBand mono = new ProcessorBand(new DevicePos(0, 0, 0), 0, 0, 100, 0, false, true);
+		assertEquals(OutputChannel.BOTH, mono.channel(OutputChannel.LEFT));
+		assertEquals(OutputChannel.RIGHT, ProcessorBand.NONE.channel(OutputChannel.RIGHT));
 	}
 }

@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.cable.signal;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.processor.ProcessorOutput;
 import com.ravecraft.mod.core.processor.ProcessorSource;
+import com.ravecraft.mod.core.speaker.OutputChannel;
 
 /**
  * What the system processors on a signal's way let through to a speaker.
@@ -17,7 +18,7 @@ import com.ravecraft.mod.core.processor.ProcessorSource;
  */
 public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int highCutHz, int limitDb, boolean limiting,
 		boolean mono) {
-	/** No processor crossed: the full band, no limiter. */
+	/** No processor crossed: the full band, no limiter. Its position is a placeholder: read {@code processor()} only when {@code present()}. */
 	public static final ProcessorBand NONE = new ProcessorBand(new DevicePos(0, 0, 0), -1, ProcessorOutput.CUT_OFF,
 			ProcessorOutput.CUT_OFF, 0, false, false);
 
@@ -41,6 +42,16 @@ public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int h
 	 */
 	public boolean present() {
 		return output >= 0;
+	}
+
+	/**
+	 * The channel a speaker behind this band plays.
+	 *
+	 * @param channel the channel it would play without a processor
+	 * @return both channels when the output mixes both inputs, else {@code channel}
+	 */
+	public OutputChannel channel(OutputChannel channel) {
+		return mono ? OutputChannel.BOTH : channel;
 	}
 
 	/**

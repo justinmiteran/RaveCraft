@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.cable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,7 +41,7 @@ class DeviceTest {
 	void anAmpHasFourSockets() {
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
 		assertEquals(4, amp.sockets());
-		assertTrue(amp.isAmplifier());
+		assertInstanceOf(Device.Amplifier.class, amp);
 		assertFalse(amp.isPlayer());
 		assertEquals(Optional.empty(), amp.kind());
 		assertTrue(amp.powered());

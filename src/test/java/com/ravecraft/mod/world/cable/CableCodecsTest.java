@@ -22,6 +22,7 @@ import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Facing4;
 import com.ravecraft.mod.core.cable.Mute;
 import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.Signals;
 import com.ravecraft.mod.core.cable.SocketRef;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
@@ -65,7 +66,7 @@ class CableCodecsTest {
 		CableGraph read = decoded(encoded(graph));
 		assertEquals(graph.devices(), read.devices());
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
-		assertEquals(List.of(at(2), at(4)), read.systems().flow(at(0)).output(0));
+		assertEquals(List.of(at(2), at(4)), new Signals(read).flow(at(0)).output(0));
 		assertEquals(Optional.of(PLAYER), read.device(at(0)));
 	}
 
@@ -87,7 +88,7 @@ class CableCodecsTest {
 		graph.connect(end(0, 0, PLAYER), end(2, 0, Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.WEST)), ORANGE,
 				CableLimits.DEFAULT);
 		CableGraph read = decoded(encoded(graph));
-		assertEquals(Mute.NO_AMP, read.systems().flow(at(0)).mute(at(2)));
+		assertEquals(Mute.NO_AMP, new Signals(read).flow(at(0)).mute(at(2)));
 	}
 
 	@Test
@@ -124,7 +125,7 @@ class CableCodecsTest {
 			}
 		}
 		CableGraph read = decoded(json);
-		assertEquals(List.of(at(2)), read.systems().flow(at(0)).output(0));
+		assertEquals(List.of(at(2)), new Signals(read).flow(at(0)).output(0));
 		assertEquals(Set.of(at(0), at(2)), read.devices().keySet());
 	}
 

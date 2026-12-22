@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
 import com.ravecraft.mod.core.cable.Flow;
+import com.ravecraft.mod.core.cable.Signals;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -129,9 +130,9 @@ final class CableChanges {
 			CableGraph graph = network.graph();
 			List<DevicePos> players = graph.systems().players(system.iterator().next()).stream()
 					.filter(pos -> graph.device(pos).filter(Device::powered).isPresent()).toList();
-			Flow flow = Flow.merge(players.stream().map(graph.systems()::flow).toList());
+			Flow flow = Flow.merge(players.stream().map(new Signals(graph)::flow).toList());
 			Flow playing = Flow.merge(players.stream().filter(network.devices()::isPlaying)
-					.map(graph.systems()::flow).toList());
+					.map(new Signals(graph)::flow).toList());
 			return new Lights(Set.copyOf(players), Set.copyOf(flow.speakers()), playing.ampsWithSignal(0),
 					playing.ampsWithSignal(1));
 		}

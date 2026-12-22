@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 class SignalFlowTest {
 	private static final DevicePos PLAYER = at(0);
-	private final CableStore store = new CableStore();
+	private final CableGraph graph = new CableGraph();
+	private final CableStore store = graph.store();
 
 	private static DevicePos at(int x) {
 		return new DevicePos(x, 0, 0);
@@ -51,7 +52,7 @@ class SignalFlowTest {
 	}
 
 	private Flow flow() {
-		return SignalFlow.from(store, PLAYER);
+		return SignalFlow.from(graph, PLAYER);
 	}
 
 	/** Player at 0, amp at 2 on output 0, a passive top at 4 on its output A. */
@@ -165,7 +166,7 @@ class SignalFlowTest {
 		bookshelf(2);
 		bookshelf(4);
 		cable(2, 1, 4, 0);
-		assertEquals(List.of(), SignalFlow.from(store, at(2)).fed());
+		assertEquals(List.of(), SignalFlow.from(graph, at(2)).fed());
 	}
 
 	@Test

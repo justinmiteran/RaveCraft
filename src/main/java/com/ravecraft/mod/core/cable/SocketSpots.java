@@ -62,15 +62,18 @@ public final class SocketSpots {
 	 * @return the centre of the socket
 	 */
 	public static Vec of(Device device, DevicePos pos, int socket) {
-		if (device instanceof Device.Amplifier) {
-			return turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
-		}
-		if (device instanceof Device.Mixer mixer) {
-			return turned(device.facing(), pos, MIXER_X[socket], mixerY(mixer.model(), socket), MIXER_Z);
-		}
-		Spots spots = device.kind().map(SocketSpots::speaker).orElse(PLAYER);
+		return switch (device) {
+			case Device.Amplifier _ -> turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
+			case Device.Mixer mixer -> turned(device.facing(), pos, MIXER_X[socket], mixerY(mixer.model(), socket), MIXER_Z);
+			case Device.Speaker speaker -> twoSockets(speaker(speaker.model()), device.facing(), pos, socket);
+			case Device.MediaPlayer _ -> twoSockets(PLAYER, device.facing(), pos, socket);
+		};
+	}
+
+	/** Where socket 0 or 1 of a speaker or a player is. */
+	private static Vec twoSockets(Spots spots, Facing4 facing, DevicePos pos, int socket) {
 		double x = socket == 0 ? spots.x0 : spots.x1;
-		return turned(device.facing(), pos, x, spots.y, spots.z);
+		return turned(facing, pos, x, spots.y, spots.z);
 	}
 
 	/** How high a mixer socket sits, in pixels. */

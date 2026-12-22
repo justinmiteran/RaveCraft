@@ -21,7 +21,8 @@ class AmpLoadsTest {
 	private static final DevicePos AMP = at(2);
 	private static final SocketRef OUT_A = new SocketRef(AMP, 2);
 	private static final SocketRef OUT_B = new SocketRef(AMP, 3);
-	private final CableStore store = new CableStore();
+	private final CableGraph graph = new CableGraph();
+	private final CableStore store = graph.store();
 
 	private static DevicePos at(int x) {
 		return new DevicePos(x, 0, 0);
@@ -49,7 +50,7 @@ class AmpLoadsTest {
 	}
 
 	private Map<SocketRef, ChannelLoad> load() {
-		Flow flow = SignalFlow.from(store, PLAYER);
+		Flow flow = SignalFlow.from(graph, PLAYER);
 		return AmpLoads.of(flow, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS);
 	}
 
@@ -105,7 +106,7 @@ class AmpLoadsTest {
 		cable(second, 0, mixer, 2);
 		cable(master, 5, AMP, 0);
 		cable(AMP, 2, at(4), 0);
-		Flow merged = Flow.merge(List.of(SignalFlow.from(store, PLAYER), SignalFlow.from(store, second)));
+		Flow merged = Flow.merge(List.of(SignalFlow.from(graph, PLAYER), SignalFlow.from(graph, second)));
 		assertEquals(load(), AmpLoads.of(merged, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS));
 	}
 }

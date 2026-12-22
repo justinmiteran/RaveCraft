@@ -37,8 +37,6 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	private static final String TRIPS_KEY = "trips";
 	private static final String LOAD_A_KEY = "load_a";
 	private static final String LOAD_B_KEY = "load_b";
-	/** The socket of output A; output B follows. */
-	private static final int OUTPUT_A = 2;
 
 	private AmpSettings settings = AmpSettings.DEFAULT;
 	private AmpTrips trips = AmpTrips.NONE;
@@ -174,7 +172,7 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	 * @return the first device of its chain, empty when nothing is plugged in
 	 */
 	public Optional<DevicePos> fedBy(int channel) {
-		return cables().stream().filter(cable -> !cable.loose() && cable.socket() == OUTPUT_A + channel)
+		return cables().stream().filter(cable -> !cable.loose() && cable.socket() == Device.Amplifier.OUTPUT_A + channel)
 				.map(CableView::otherEnd).findFirst();
 	}
 

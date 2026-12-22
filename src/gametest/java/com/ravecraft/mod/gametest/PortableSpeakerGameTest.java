@@ -1,9 +1,12 @@
 package com.ravecraft.mod.gametest;
 
+import com.mojang.datafixers.util.Pair;
 import com.ravecraft.mod.block.AudioSourceBlock;
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.core.queue.QueueEntry;
+import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -18,8 +21,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -292,6 +297,19 @@ public class PortableSpeakerGameTest {
 		ItemStack picked = h.getBlockState(pos).getCloneItemStack(h.getLevel(), h.absolutePos(pos), false);
 		h.assertValueEqual(picked.get(DataComponents.DYED_COLOR), lime, "picked colour");
 		h.assertTrue(!picked.has(ModDataComponents.SPEAKER), "plain pick does not copy the speaker identity");
+		h.succeed();
+	}
+
+	@GameTest
+	public void aHeldSpeakerIsShownWithoutItsQueue(GameTestHelper h) {
+		QueueEntry entry = new QueueEntry(UUID.randomUUID(), UUID.randomUUID(), "Alex", "Song");
+		SpeakerData data = SpeakerData.create().withQueue(SpeakerQueue.EMPTY.add(List.of(entry)));
+		ItemStack held = new ItemStack(ModBlocks.PORTABLE_SPEAKER);
+		held.set(ModDataComponents.SPEAKER, data);
+		ItemStack seen = new ClientboundSetEquipmentPacket(1, List.of(Pair.of(EquipmentSlot.MAINHAND, held)))
+				.getSlots().getFirst().getSecond();
+		h.assertValueEqual(seen.get(ModDataComponents.SPEAKER), data.withQueue(SpeakerQueue.EMPTY), "what others get");
+		h.assertValueEqual(held.get(ModDataComponents.SPEAKER), data, "what the holder keeps");
 		h.succeed();
 	}
 }

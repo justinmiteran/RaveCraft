@@ -2,6 +2,7 @@ package com.ravecraft.mod.item;
 
 import com.ravecraft.mod.block.SpeakerBlock;
 import com.ravecraft.mod.component.SpeakerData;
+import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -73,6 +74,23 @@ public class SpeakerItem extends BlockItem {
 			ClientSide.of(level).speakerScreens().open(data.id(), stack.getHoverName(), null);
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * The stack other players get of the one a player holds: they only see the speaker, and its queue may hold hundreds
+	 * of titles.
+	 *
+	 * @param held the stack held or worn
+	 * @return the same stack when it carries no queue, else a copy without it
+	 */
+	public static ItemStack asSeenByOthers(ItemStack held) {
+		SpeakerData data = held.get(ModDataComponents.SPEAKER);
+		if (data == null || data.queue().entries().isEmpty()) {
+			return held;
+		}
+		ItemStack seen = held.copy();
+		seen.set(ModDataComponents.SPEAKER, data.withQueue(SpeakerQueue.EMPTY));
+		return seen;
 	}
 
 	/** A player carrying the speaker hosts it: reported every tick, so it keeps playing from them. */

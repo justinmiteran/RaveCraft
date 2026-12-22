@@ -13,7 +13,7 @@ class AuxSeatsTest {
 	private static final int OFF = DbStep.OFF;
 
 	private static List<Integer> remap(List<Integer> sends, AuxSeats.Seat voie, Map<AuxSeats.Seat, Integer> index) {
-		return AuxSeats.remap(sends, voie, index, 1).subList(0, 3);
+		return AuxSeats.remap(VoieSettings.DEFAULT.withSends(sends).sends(), voie, index, 1).subList(0, 3);
 	}
 
 	@Test
@@ -32,6 +32,14 @@ class AuxSeatsTest {
 	void aSplitTableRenumbersItsRightPieceFromZero() {
 		Map<AuxSeats.Seat, Integer> index = Map.of(new AuxSeats.Seat(M, 2), 0, new AuxSeats.Seat(M, 3), 1);
 		assertEquals(List.of(-1, -2, OFF), remap(List.of(OFF, OFF, -1, -2), new AuxSeats.Seat(M, 3), index));
+	}
+
+	@Test
+	void effectsMoveTwoByTwo() {
+		List<Integer> sends = VoieSettings.DEFAULT.withEffects(List.of(-4, -8)).effectDb();
+		Map<AuxSeats.Seat, Integer> index = Map.of(new AuxSeats.Seat(M, 0), 1);
+		assertEquals(VoieSettings.DEFAULT.withEffects(List.of(OFF, OFF, -4, -8)).effectDb(),
+				AuxSeats.remap(sends, new AuxSeats.Seat(M, 0), index, 2));
 	}
 
 	@Test

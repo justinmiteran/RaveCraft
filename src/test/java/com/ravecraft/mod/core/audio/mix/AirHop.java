@@ -21,7 +21,7 @@ final class AirHop {
 		float[] wet = new float[MixRig.N];
 		dry.apply(samples, MixRig.N, HopGain.of(with.voie(), hop, with.aux(), with.master()));
 		if (hop.out() != HopOut.AUX) {
-			sent.apply(send, MixRig.N, HopGain.reverb(with.voie(), hop, with.master()));
+			sent.apply(send, MixRig.N, HopGain.effect(with, hop, 0, with.master().returnDb()));
 			reverb.process(send, wet, MixRig.N, with.master().reverb());
 		}
 		for (int i = 0; i < MixRig.N; i++) {

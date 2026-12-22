@@ -10,7 +10,7 @@ import java.util.List;
 
 class LogStepsTest {
 	static List<LogSteps> scales() {
-		return List.of(LogSteps.CUT, LogSteps.HZ, LogSteps.Q, LogSteps.RATIO, LogSteps.RELEASE);
+		return List.of(LogSteps.CUT, LogSteps.HZ, LogSteps.Q, LogSteps.RATIO, LogSteps.RELEASE, LogSteps.TIME);
 	}
 
 	@ParameterizedTest
@@ -29,6 +29,7 @@ class LogStepsTest {
 		assertOnAStep(LogSteps.RATIO, Compressor.DEFAULT.ratioTenths());
 		assertOnAStep(LogSteps.RELEASE, Compressor.DEFAULT.releaseMs());
 		assertOnAStep(LogSteps.RELEASE, Limiter.DEFAULT.releaseMs());
+		assertOnAStep(LogSteps.TIME, EffectSettings.fresh(1).timeMs());
 		for (EqBand band : VoieProcessing.DEFAULT.bands()) {
 			assertOnAStep(LogSteps.HZ, band.hz());
 			assertOnAStep(LogSteps.Q, band.qHundredths());

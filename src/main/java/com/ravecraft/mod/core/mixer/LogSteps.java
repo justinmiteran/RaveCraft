@@ -28,6 +28,10 @@ public record LogSteps(int min, int max, int count, List<Integer> marks) {
 	public static final LogSteps RELEASE = new LogSteps(Compressor.MIN_RELEASE, Compressor.MAX_RELEASE, 48,
 			List.of(Compressor.DEFAULT.releaseMs()));
 
+	/** A delay's time, in milliseconds. */
+	public static final LogSteps TIME = new LogSteps(EffectSettings.MIN_TIME, EffectSettings.MAX_TIME, 96,
+			List.of(EffectSettings.FRESH_TIME));
+
 	/**
 	 * The value of a step.
 	 *

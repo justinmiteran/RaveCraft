@@ -49,7 +49,7 @@ class OutputProcessingTest {
 				new Limiter(true, -8, 300)), set);
 		MatrixSettings matrix = MatrixSettings.DEFAULT.withLevel(-1).withMaster(-2).withAux(1, -4).withAux(9, -5);
 		assertEquals(new MatrixSettings(-1, -2, List.of(DbStep.OFF, -4)), matrix);
-		assertEquals(new AuxSettings(-3, false, set),
+		assertEquals(new AuxSettings(-3, false, set, List.of()),
 				AuxSettings.DEFAULT.withLevel(-3).withPreFader(false).withProcessing(set));
 	}
 }

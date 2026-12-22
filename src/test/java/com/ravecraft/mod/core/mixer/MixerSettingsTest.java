@@ -13,7 +13,7 @@ class MixerSettingsTest {
 	@Test
 	void clampsEveryField() {
 		VoieSettings voie = new VoieSettings(99, false, 40, -40, 16, 50, List.of(99), false, 99, 99,
-				VoieProcessing.DEFAULT);
+				VoieProcessing.DEFAULT, List.of(99));
 		assertEquals(20, voie.gainDb());
 		assertEquals(15, voie.lowDb());
 		assertEquals(-15, voie.midDb());
@@ -23,6 +23,9 @@ class MixerSettingsTest {
 		assertEquals(VoieSettings.MAX_SENDS, voie.sends().size());
 		assertEquals(DbStep.OFF, voie.sends().get(1));
 		assertEquals(DbStep.MAX, voie.faderDb());
+		assertEquals(VoieSettings.MAX_EFFECTS, voie.effectDb().size());
+		assertEquals(DbStep.MAX, voie.effectDb().getFirst());
+		assertEquals(DbStep.OFF, voie.effectDb().get(1));
 		assertEquals(DbStep.OFF, AuxSettings.DEFAULT.withLevel(-200).levelDb());
 		assertEquals(DbStep.MAX, MasterSettings.DEFAULT.withLevel(50).levelDb());
 	}
@@ -37,7 +40,7 @@ class MixerSettingsTest {
 	@Test
 	void fitPadsAndCuts() {
 		MixerSettings three = new MixerSettings(List.of(VoieSettings.DEFAULT, VoieSettings.DEFAULT.withFader(-5),
-				VoieSettings.DEFAULT), List.of(), List.of(), MasterSettings.DEFAULT);
+				VoieSettings.DEFAULT), List.of(), List.of(), MasterSettings.DEFAULT, List.of());
 		MixerSettings fitted = three.fit(MixerModel.ANALOG);
 		assertEquals(2, fitted.voies().size());
 		assertEquals(-5, fitted.voies().get(1).faderDb());
@@ -70,6 +73,32 @@ class MixerSettingsTest {
 	}
 
 	@Test
+	void fitGivesEachModelItsEffects() {
+		EffectSettings hall = EffectSettings.fresh(0).withReverb(ReverbType.HALL);
+		VoieSettings voie = VoieSettings.DEFAULT.withEffect(3, -6);
+		AuxSettings aux = AuxSettings.DEFAULT.withEffect(3, -6);
+		MixerSettings saved = new MixerSettings(List.of(voie), List.of(aux), List.of(), MasterSettings.DEFAULT,
+				List.of(hall));
+		MixerSettings digital = saved.fit(MixerModel.DIGITAL);
+		assertEquals(List.of(hall, EffectSettings.fresh(1)), digital.effects());
+		assertEquals(-6, digital.voies().getFirst().effectDb().get(3));
+		assertEquals(-6, digital.auxes().getFirst().effectDb().get(3));
+		MixerSettings analog = saved.fit(MixerModel.ANALOG);
+		assertEquals(List.of(), analog.effects());
+		assertEquals(VoieSettings.DEFAULT, analog.voies().getFirst());
+		assertEquals(AuxSettings.DEFAULT, analog.auxes().getFirst());
+	}
+
+	@Test
+	void anEffectOutOfRangeIsIgnored() {
+		MixerSettings digital = MixerSettings.defaults(MixerModel.DIGITAL);
+		assertEquals(digital, digital.withEffect(2, EffectSettings.fresh(0)));
+		assertEquals(EffectSettings.fresh(0), digital.withEffect(1, EffectSettings.fresh(0)).effects().get(1));
+		assertEquals(VoieSettings.DEFAULT, VoieSettings.DEFAULT.withEffect(VoieSettings.MAX_EFFECTS, 0));
+		assertEquals(AuxSettings.DEFAULT, AuxSettings.DEFAULT.withEffect(-1, 0));
+	}
+
+	@Test
 	void withMethodsReplaceOneField() {
 		MixerSettings settings = MixerSettings.DEFAULT.withVoie(1, VoieSettings.DEFAULT.withSend(3, -10).withMute(true))
 				.withAux(0, AuxSettings.DEFAULT.withLevel(-3)).withMaster(MasterSettings.DEFAULT.withLevel(-7));
@@ -84,7 +113,8 @@ class MixerSettingsTest {
 	void settingsKeepAtMostEightVoiesAndAux() {
 		MixerSettings big = new MixerSettings(Collections.nCopies(12, VoieSettings.DEFAULT),
 				Collections.nCopies(12, AuxSettings.DEFAULT), Collections.nCopies(12, MatrixSettings.DEFAULT),
-				MasterSettings.DEFAULT);
+				MasterSettings.DEFAULT, Collections.nCopies(12, EffectSettings.fresh(0)));
+		assertEquals(8, big.effects().size());
 		assertEquals(8, big.voies().size());
 		assertEquals(8, big.auxes().size());
 		assertEquals(8, big.matrices().size());

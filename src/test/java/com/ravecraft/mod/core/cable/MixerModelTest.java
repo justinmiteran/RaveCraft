@@ -50,6 +50,8 @@ class MixerModelTest {
 		assertEquals(15, digital.tableVoies(8));
 		assertEquals(1, digital.matrices());
 		assertEquals(0, MixerModel.ANALOG.matrices());
+		assertEquals(2, digital.effects());
+		assertEquals(0, MixerModel.ANALOG.effects());
 		for (int socket = 0; socket < digital.sockets(); socket++) {
 			boolean voieTwo = socket == 2 || socket == 3;
 			boolean masterOut = socket == 5 || socket == 6;

@@ -1,32 +1,34 @@
 package com.ravecraft.mod.client.screen;
 
+import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 
-/** The page of a voie's sends: one per Aux of the table, then the reverb's. */
+/** The page of a voie's sends: one per Aux of the table, then one per effect. */
 final class SendsPage implements DigitalPage {
-	private static final int X = 10;
 	private static final int AUX_Y = 18;
-	private static final int REV_Y = 58;
-	private static final int PITCH = 46;
-	/** Past this many Aux, they close up to fit the panel. */
-	private static final int WIDE = 6;
-	private static final int CLOSE_PITCH = 35;
+	private static final int ONE_Y = 58;
+	private static final int FIRST_Y = 44;
+	private static final int SECOND_Y = 70;
 
 	private final PageKnobs knobs = new PageKnobs();
 
 	/** The page of a voie of the table. */
 	SendsPage(MixerTable table, int voie) {
-		int pitch = table.auxes() > WIDE ? CLOSE_PITCH : PITCH;
+		int pitch = EffectRow.pitch(Math.max(table.auxes(), table.effects()));
 		for (int i = 0; i < table.auxes(); i++) {
 			int aux = i;
 			knobs.put(Component.literal("Aux " + (aux + 1)), (x, y) -> VoieStrip.send(table, voie, aux, x, y),
-					X + aux * pitch, AUX_Y, pitch);
+					EffectRow.X + aux * pitch, AUX_Y, pitch);
 		}
-		knobs.put("rev", (x, y) -> VoieStrip.rev(table, voie, x, y), X, REV_Y, PITCH);
+		PageTarget<VoieSettings> target = new PageTarget<>(() -> table.voie(voie), now -> table.setVoie(voie, now),
+				voie + 1);
+		new EffectRow(pitch, ONE_Y, FIRST_Y, SECOND_Y).put(knobs, table.effects(),
+				effect -> PageKnobs.of(target, EffectRow.level("effect_send", effect, VoieSettings::effectDb,
+						(now, db) -> now.withEffect(effect, db))));
 	}
 
 	@Override

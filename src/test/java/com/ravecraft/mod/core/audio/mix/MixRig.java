@@ -9,8 +9,8 @@ import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.VoieGauge;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Random;
 
 /** The streams, levels and settings a mix reads. */
 final class MixRig implements TableMix.Input, TableMix.Taps {
@@ -20,11 +20,13 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	static final String ROOM = "room";
 
 	final Map<Integer, MixBus> now = new HashMap<>();
-	final Map<Integer, Random> noise = new HashMap<>();
+	/** How many blocks of each session were made. */
+	final Map<Integer, Integer> made = new HashMap<>();
 	final Map<Integer, Float> constant = new HashMap<>();
 	final Map<Integer, Double> levels = new HashMap<>();
 	final Map<Hop, HopSettings> settings = new HashMap<>();
 	final Map<BusKey, MatrixSettings> matrices = new HashMap<>();
+	final Map<BusKey, List<EffectReturn>> returns = new HashMap<>();
 	final Map<BusKey, PeakHold> outs = new HashMap<>();
 	final Map<Integer, VoieGauge> gauges = new HashMap<>();
 	final Map<BusKey, VoieGauge> outGauges = new HashMap<>();
@@ -56,6 +58,12 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 		return matrices.get(key);
 	}
 
+	/** What a test set, else the reverb of an analog table. */
+	@Override
+	public List<EffectReturn> effects(BusKey key) {
+		return returns.containsKey(key) ? returns.get(key) : AnalogRig.effects(settings, key);
+	}
+
 	@Override
 	public PeakHold voie(Hop hop) {
 		return new PeakHold();
@@ -84,14 +92,9 @@ final class MixRig implements TableMix.Input, TableMix.Taps {
 	/** The next block of some sessions: their constant, else noise, at their level. */
 	void feedStreams(int... sessions) {
 		for (int session : sessions) {
-			Random random = noise.computeIfAbsent(session, Random::new);
-			byte[] pcm = new byte[N * 2];
-			for (int i = 0; i < N; i++) {
-				int s = constant.containsKey(session) ? (int) (constant.get(session) * 32768)
-						: random.nextInt(8_000) - 4_000;
-				pcm[2 * i] = (byte) s;
-				pcm[2 * i + 1] = (byte) (s >> 8);
-			}
+			int block = made.merge(session, 1, Integer::sum);
+			byte[] pcm = constant.containsKey(session) ? MixFeeds.constant(constant.get(session), N)
+					: MixFeeds.noise(session, block, N);
 			MixBus bus = new MixBus(N);
 			bus.add(pcm, 1, level(session));
 			now.put(session, bus);

@@ -106,4 +106,14 @@ class MixSignalTest {
 				new BusKey(T1, HopOut.AUX, 0)),
 				MixSignal.buses(List.of(new RoutedPath(OutputChannel.LEFT, List.of(MixFeeds.matrix(T1, 0))))));
 	}
+
+	private static Hop inTable(DevicePos... table) {
+		return new Hop(T1, 0, 0, false, HopOut.MASTER_L, T1, 0, -1, List.of(table));
+	}
+
+	@Test
+	void aLargerTableIsTheSameSignal() {
+		assertEquals(MixSignal.of(List.of(feed(1, inTable(T1), master(T2, 0)))),
+				MixSignal.of(List.of(feed(1, inTable(T2, T1), master(T2, 0)))));
+	}
 }

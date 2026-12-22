@@ -38,7 +38,7 @@ public final class VolumeSlider extends Slider {
 	 * @param serverVolume the volume the server reports
 	 */
 	public void sync(int serverVolume) {
-		if (!held()) {
+		if (!held() && serverVolume != value()) {
 			show(serverVolume);
 		}
 	}

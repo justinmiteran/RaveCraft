@@ -42,4 +42,21 @@ class HopTest {
 		assertEquals(List.of(aux(0, true)), aux(0, true).taps());
 		assertEquals(List.of(master(HopOut.MASTER_L, true)), master(HopOut.MASTER_L, true).taps());
 	}
+
+	private static Hop knowing(Hop hop) {
+		return new Hop(hop.voieBlock(), hop.voie(), hop.side(), hop.monoCopy(), hop.out(), hop.outBlock(),
+				hop.outSlot(), hop.send(), TABLE);
+	}
+
+	@Test
+	void bareForgetsTheTableButForAMatrix() {
+		assertEquals(aux(0, true), knowing(aux(0, true)).bare());
+		assertEquals(master(HopOut.MASTER_L, false), knowing(master(HopOut.MASTER_L, false)).bare());
+		assertEquals(TABLE, matrix(HopOut.MATRIX_L, true).bare().table());
+	}
+
+	@Test
+	void tapsAreBare() {
+		assertEquals(List.of(aux(1, false)), knowing(aux(1, false)).taps());
+	}
 }

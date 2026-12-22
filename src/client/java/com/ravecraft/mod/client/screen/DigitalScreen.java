@@ -86,8 +86,7 @@ public class DigitalScreen extends TableScreen {
 	@Override
 	void addControls() {
 		addTabs();
-		panel = selection.effects() ? new EffectsPage(table())
-				: selection.page().make(table(), meters(), selection.strip());
+		panel = selection.panel(table(), meters(), this::rebuildWidgets);
 		panel.add(this::addRenderableWidget, frame().x() + PAGE_X, frame().y() + PAGE_Y);
 		for (int i = 0; i < shown(); i++) {
 			addStrip(selection.at(table(), scroll() + i), strip(i));

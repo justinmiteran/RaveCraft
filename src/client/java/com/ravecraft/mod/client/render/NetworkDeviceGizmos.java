@@ -91,14 +91,14 @@ final class NetworkDeviceGizmos {
 		}
 	}
 
-	/** The media player, the amplifiers and the silent speakers stay lit whatever is aimed at. */
+	/** The media player, the amplifiers, the processors and the silent speakers stay lit whatever is aimed at. */
 	private static boolean alwaysLit(NetworkView.Entry entry) {
-		return entry.player() || entry.amp() || entry.mute() != Mute.NONE;
+		return entry.player() || entry.amp() || entry.processor() || entry.mute() != Mute.NONE;
 	}
 
 	/**
-	 * Ivory for the media player, violet for an amplifier (red in protection), red for a silent speaker, else its
-	 * output's colour.
+	 * Ivory for the media player, violet for an amplifier (red in protection), yellow for a processor, red for a silent
+	 * speaker, else its output's colour.
 	 */
 	private static int colour(NetworkView.Entry entry) {
 		if (entry.player()) {
@@ -106,6 +106,9 @@ final class NetworkDeviceGizmos {
 		}
 		if (entry.amp()) {
 			return isProtected(entry.pos()) ? NetworkPalette.RED : NetworkPalette.VIOLET;
+		}
+		if (entry.processor()) {
+			return NetworkPalette.YELLOW;
 		}
 		return entry.mute() != Mute.NONE ? NetworkPalette.RED : NetworkPalette.outputColour(entry.place());
 	}

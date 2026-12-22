@@ -3,14 +3,16 @@ package com.ravecraft.mod.core.cable.device;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.AmpTrips;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Optional;
 
 /**
- * A device a cable plugs into: a media player, an amplifier, a mixer or a speaker. The graph remembers it, so a chain still holds while
+ * A device a cable plugs into: a media player, an amplifier, a mixer, a system processor or a speaker. The graph remembers it, so a chain still holds while
  * some of its chunks are unloaded. Each kind of device gives its {@link SocketPlan}.
  */
-public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Device.Mixer, Device.Speaker {
+public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Device.Mixer, Device.Speaker,
+		Device.Processor {
 	/** The most sockets any device has: those of a digital mixer block. */
 	int MAX_SOCKETS = 9;
 
@@ -62,6 +64,17 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	}
 
 	/**
+	 * A system processor.
+	 *
+	 * @param facing where its front looks
+	 * @param settings what is set on it
+	 * @return the device
+	 */
+	static Device processor(Facing4 facing, ProcessorSettings settings) {
+		return new Processor(facing, settings);
+	}
+
+	/**
 	 * A speaker.
 	 *
 	 * @param model its kind
@@ -89,7 +102,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	/**
 	 * Whether this device is on.
 	 *
-	 * @return true for a media player or an amplifier that is on, always true for a mixer, always false for a speaker
+	 * @return true for a media player or an amplifier that is on, always true for a mixer or a processor, always false for a speaker
 	 */
 	boolean powered();
 
@@ -244,6 +257,35 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 		 */
 		public boolean joins(Device other) {
 			return other instanceof Mixer mixer && mixer.model == model && mixer.facing == facing;
+		}
+	}
+
+	/**
+	 * A system processor: sockets 0 and 1 are its inputs A and B, sockets 2 to 5 its outputs 1 to 4. It has no switch and
+	 * is always on.
+	 *
+	 * @param facing where its front looks
+	 * @param settings what is set on it
+	 */
+	record Processor(Facing4 facing, ProcessorSettings settings) implements Device {
+		@Override
+		public SocketPlan plan() {
+			return SocketPlan.PROCESSOR;
+		}
+
+		@Override
+		public Optional<SpeakerKind> kind() {
+			return Optional.empty();
+		}
+
+		@Override
+		public boolean powered() {
+			return true;
+		}
+
+		@Override
+		public Device withPowered(boolean on) {
+			return this;
 		}
 	}
 

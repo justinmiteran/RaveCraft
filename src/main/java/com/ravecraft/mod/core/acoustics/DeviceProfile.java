@@ -45,4 +45,17 @@ public record DeviceProfile(double powerWatts, double sensitivityDb, double bass
 	public DeviceProfile(double powerWatts, double sensitivityDb, double bassCutDb, double bassCutHz) {
 		this(powerWatts, sensitivityDb, bassCutDb, bassCutHz, 0, 0);
 	}
+
+	/**
+	 * This device behind a filter that cuts the band: of each cut, the tighter one.
+	 *
+	 * @param lowCut what the filter cuts below, in hertz, or 0
+	 * @param highCut what the filter cuts above, in hertz, or 0
+	 * @return the profile with the higher low cut and the lower high cut, a 0 cutting nothing; equal to this one when
+	 *     the filter cuts nothing tighter
+	 */
+	public DeviceProfile narrowed(int lowCut, int highCut) {
+		double high = highCut == 0 || highCutHz != 0 && highCutHz <= highCut ? highCutHz : highCut;
+		return new DeviceProfile(powerWatts, sensitivityDb, bassCutDb, bassCutHz, Math.max(lowCutHz, lowCut), high);
+	}
 }

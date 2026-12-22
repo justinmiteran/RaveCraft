@@ -6,6 +6,7 @@ import com.ravecraft.mod.core.cable.device.MixerTables;
 import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.cable.signal.HopOut;
 import com.ravecraft.mod.core.cable.signal.MixPaths;
+import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice.Output;
@@ -44,6 +45,16 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 	private static final StreamCodec<ByteBuf, DevicePos> POS_CODEC =
 			BlockPos.STREAM_CODEC.map(pos -> new DevicePos(pos.getX(), pos.getY(), pos.getZ()),
 					pos -> new BlockPos(pos.x(), pos.y(), pos.z()));
+	private static final StreamCodec<ByteBuf, ProcessorBand> BAND_CODEC = StreamCodec.composite(
+			POS_CODEC, ProcessorBand::processor,
+			ByteBufCodecs.VAR_INT, ProcessorBand::output,
+			ByteBufCodecs.VAR_INT, ProcessorBand::lowCutHz,
+			ByteBufCodecs.VAR_INT, ProcessorBand::highCutHz,
+			ByteBufCodecs.VAR_INT, ProcessorBand::limitDb,
+			ByteBufCodecs.BOOL, ProcessorBand::limiting,
+			ByteBufCodecs.BOOL, ProcessorBand::mono,
+			ByteBufCodecs.DOUBLE, ProcessorBand::gainDb,
+			ProcessorBand::new);
 	private static final StreamCodec<ByteBuf, Hop> HOP_CODEC = StreamCodec.composite(
 			POS_CODEC, Hop::voieBlock,
 			ByteBufCodecs.VAR_INT, Hop::voie,
@@ -68,6 +79,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 			ByteBufCodecs.FLOAT.map(Float::doubleValue, Double::floatValue), Output::gainDb,
 			ByteBufCodecs.FLOAT.map(Float::doubleValue, Double::floatValue), Output::drive,
 			PATH_CODEC.apply(ByteBufCodecs.list(MAX_OUTPUT_PATHS)), Output::paths,
+			BAND_CODEC, Output::band,
 			Output::new);
 
 	public static final Type<StreamOutputsPayload> TYPE = new Type<>(RaveCraft.id("stream_outputs"));
@@ -90,7 +102,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 			int kept = Math.min(Math.min(output.paths().size(), MAX_OUTPUT_PATHS), left);
 			left -= kept;
 			capped.add(kept == output.paths().size() ? output : new Output(output.pos(), output.kind(), output.channel(),
-					output.gainDb(), output.drive(), output.paths().subList(0, kept)));
+					output.gainDb(), output.drive(), output.paths().subList(0, kept), output.band()));
 		}
 		return List.copyOf(capped);
 	}

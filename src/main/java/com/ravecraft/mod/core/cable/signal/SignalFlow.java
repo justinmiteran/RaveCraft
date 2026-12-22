@@ -19,7 +19,9 @@ import java.util.Set;
  * Walks the signal of a media player through its cables, breadth-first, output 0 then output 1. Each socket is
  * entered once, so a loop ends. The player sends a line signal; an amplifier turns the line signal on its inputs
  * into power on its outputs. A mixer passes a line signal on a voie input out of its table's Master and its Aux outputs;
- * a signal that comes back into a table it crossed is a loop, and silences the whole chain. A speaker only reached
+ * a signal that comes back into a table it crossed is a loop, and silences the whole chain, every output of the table
+ * included. A processor passes a line signal on an input out of the outputs that take it, adding their level and
+ * narrowing their band; coming back into it is a loop too, and a muted output silences what it feeds. A speaker only reached
  * through more than {@link MixPaths#MAX_HOPS} tables stays silent. An
  * active speaker sounds on a line signal, a passive one on power; a speaker reached through both its sockets stays
  * silent. Every speaker passes on what it receives.
@@ -53,7 +55,7 @@ final class SignalFlow {
 		if (device != null && device.isPlayer()) {
 			for (int output : device.plan().sockets(Port.PLAYER_OUT)) {
 				SocketRef socket = new SocketRef(player, output);
-				walk.leave(socket, new Signal(Level.LINE, output, 1, 0, socket, Set.of()));
+				walk.leave(socket, new Signal(Level.LINE, output, 1, 0, socket, Set.of(), ProcessorBand.NONE));
 				walk.drain();
 			}
 		}
@@ -106,13 +108,14 @@ final class SignalFlow {
 
 	private void enter(Arrival arrival) {
 		Signal signal = arrival.signal();
-		switch (SignalPassage.of(graph, arrival.socket(), signal.level() != Level.LINE)) {
+		switch (SignalPassage.of(graph, arrival.socket(), signal.level().powered())) {
 			case SignalPassage.Stopped _ -> {
 				// Nothing goes on.
 			}
 			case SignalPassage.Sounded sounded -> sound(arrival, sounded.out());
 			case SignalPassage.Amplified amplified -> amplify(arrival, amplified.channels());
 			case SignalPassage.Mixed mixed -> cross(mixed.route().master(), mixed.route().outputs(), signal);
+			case SignalPassage.Processed processed -> process(arrival, processed.outputs());
 		}
 	}
 
@@ -125,7 +128,7 @@ final class SignalFlow {
 		if (first == null) {
 			Mute mute = verdict(device, signal.level());
 			if (mute == Mute.NONE) {
-				fed.put(pos, new Fed(pos, signal.output(), signal.step(), signal.gainDb(), signal.source()));
+				fed.put(pos, new Fed(pos, signal.output(), signal.step(), signal.gainDb(), signal.source(), signal.band()));
 			} else {
 				muted.put(pos, mute);
 			}
@@ -133,17 +136,18 @@ final class SignalFlow {
 			fed.remove(pos);
 			muted.put(pos, Mute.FED_TWICE);
 		}
-		Signal next = new Signal(signal.level(), signal.output(), signal.step() + 1, signal.gainDb(), signal.source(), signal.tables());
+		Signal next = new Signal(signal.level(), signal.output(), signal.step() + 1, signal.gainDb(), signal.source(), signal.tables(),
+				signal.band());
 		leave(out, next);
 	}
 
 	/** Whether a speaker sounds on a signal of {@code level}. */
 	private static Mute verdict(Device device, Level level) {
-		if (level.stops != Mute.NONE) {
-			return level.stops;
+		if (level.stops() != Mute.NONE) {
+			return level.stops();
 		}
 		boolean passive = device != null && device.kind().map(kind -> kind.passive()).orElse(false);
-		if (passive == (level == Level.POWER)) {
+		if (passive == level.powered()) {
 			return Mute.NONE;
 		}
 		return passive ? Mute.NO_AMP : Mute.ON_AMP;
@@ -152,46 +156,71 @@ final class SignalFlow {
 	/** A line signal on an input goes out of the outputs its mode routes it to. */
 	private void amplify(Arrival arrival, List<AmpRoutes.Channel> channels) {
 		Signal signal = arrival.signal();
-		ampInputs.putIfAbsent(arrival.socket(), signal.output());
+		if (signal.level().stops() == Mute.NONE) {
+			ampInputs.putIfAbsent(arrival.socket(), signal.output());
+		}
 		channels.forEach(channel -> leave(channel.output(), new Signal(
-				Level.after(channel.stops()), signal.output(), signal.step(),
-				signal.gainDb() + channel.gainDb(), channel.output(), signal.tables())));
+				signal.level().amplified(channel.stops()), signal.output(), signal.step(),
+				signal.gainDb() + channel.gainDb(), channel.output(), signal.tables(), signal.band())));
 	}
 
-	/** Leaves by the Master and every Aux, unless the signal already crossed this table. */
+	/**
+	 * Leaves by the Master and every Aux. Coming back into a table it crossed is a loop, and the walk goes on so every
+	 * speaker after the table is known: each socket is entered once, so it still ends.
+	 */
 	private void cross(DevicePos master, List<SocketRef> outputs, Signal signal) {
-		if (signal.tables().contains(master)) {
-			loop = true;
-			return;
-		}
+		loop |= signal.tables().contains(master);
 		Set<DevicePos> tables = new HashSet<>(signal.tables());
 		tables.add(master);
-		tooManyTables |= tables.size() > MixPaths.MAX_HOPS;
+		tooManyTables |= tables.stream().filter(this::isTable).count() > MixPaths.MAX_HOPS;
 		for (SocketRef out : outputs) {
-			leave(out, new Signal(signal.level(), signal.output(), signal.step(), signal.gainDb(), out, Set.copyOf(tables)));
+			leave(out, new Signal(signal.level(), signal.output(), signal.step(), signal.gainDb(), out, Set.copyOf(tables),
+					signal.band()));
+		}
+	}
+
+	/** Whether a device the signal crossed is a mixer table, not a processor. */
+	private boolean isTable(DevicePos pos) {
+		return graph.device(pos).map(Device::isMixer).orElse(true);
+	}
+
+	/**
+	 * Leaves by each output whose source takes the signal, with its level and band; a muted output silences what it
+	 * feeds. Coming back into a processor it crossed is a loop, walked on as through a table. Its input is noted with the
+	 * amplifiers' as getting a signal.
+	 */
+	private void process(Arrival arrival, List<ProcessorRoutes.Output> outputs) {
+		Signal signal = arrival.signal();
+		DevicePos processor = arrival.socket().pos();
+		ampInputs.putIfAbsent(arrival.socket(), signal.output());
+		loop |= signal.tables().contains(processor);
+		Set<DevicePos> crossed = new HashSet<>(signal.tables());
+		crossed.add(processor);
+		for (ProcessorRoutes.Output output : outputs) {
+			leave(output.out(), new Signal(signal.level().muted(output.stops()), signal.output(), signal.step(),
+					signal.gainDb() + output.levelDb(), output.out(), Set.copyOf(crossed), signal.band().then(output.band().after(signal.gainDb()))));
 		}
 	}
 
 	/**
-	 * What travels along a cable: a line signal from a player or a mixer, power from an amplifier, nothing from one off,
-	 * or nothing from a tripped channel.
+	 * What a cable carries: a line signal from a player, a mixer or a processor, or power from an amplifier, and why the
+	 * speakers it reaches stay silent, if they do.
+	 *
+	 * @param powered whether it is power
+	 * @param stops why every speaker it reaches stays silent, or {@link Mute#NONE} when it may sound
 	 */
-	private enum Level {
-		LINE(Mute.NONE), POWER(Mute.NONE), OFF(Mute.AMP_OFF), PROTECTED(Mute.PROTECTED);
+	private record Level(boolean powered, Mute stops) {
+		/** A line signal that may sound. */
+		static final Level LINE = new Level(false, Mute.NONE);
 
-		/** Why every speaker it reaches stays silent, or {@link Mute#NONE} when it may sound. */
-		private final Mute stops;
-
-		Level(Mute stops) {
-			this.stops = stops;
+		/** What an amplifier channel sends out: power, silent for the first reason on its way. */
+		Level amplified(Mute channel) {
+			return new Level(true, stops == Mute.NONE ? channel : stops);
 		}
 
-		/** What an amplifier channel sends out on a line signal, given why it would stop. */
-		static Level after(Mute stops) {
-			if (stops == Mute.NONE) {
-				return POWER;
-			}
-			return stops == Mute.AMP_OFF ? OFF : PROTECTED;
+		/** What a processor output sends out: the same signal, silent for the first reason on its way. */
+		Level muted(Mute output) {
+			return new Level(powered, stops == Mute.NONE ? output : stops);
 		}
 	}
 
@@ -203,9 +232,11 @@ final class SignalFlow {
 	 * @param step the rank the next speaker takes on that output
 	 * @param gainDb the gain of the amplifiers on its way
 	 * @param source the output socket it last left
-	 * @param tables the Masters of the mixer tables it crossed
+	 * @param tables the Masters of the mixer tables and the processors it crossed
+	 * @param band what the processors it crossed let through
 	 */
-	private record Signal(Level level, int output, int step, double gainDb, SocketRef source, Set<DevicePos> tables) {
+	private record Signal(Level level, int output, int step, double gainDb, SocketRef source, Set<DevicePos> tables,
+			ProcessorBand band) {
 	}
 
 	/**

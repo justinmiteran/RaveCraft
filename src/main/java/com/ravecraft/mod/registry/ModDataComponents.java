@@ -4,11 +4,13 @@ import com.mojang.serialization.Codec;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.component.AmpCodecs;
 import com.ravecraft.mod.component.MixerCodecs;
+import com.ravecraft.mod.component.ProcessorCodecs;
 import com.ravecraft.mod.component.SceneCodecs;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.Scenes;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,7 +18,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 
 /**
  * Data components: a speaker's data, whether a linked speaker has its grille, an amplifier's settings, a
- * mixer's settings and scenes.
+ * mixer's settings and scenes, a system processor's settings.
  */
 public final class ModDataComponents {
 	public static final DataComponentType<SpeakerData> SPEAKER = Registry.register(
@@ -43,6 +45,15 @@ public final class ModDataComponents {
 			DataComponentType.<AmpSettings>builder()
 					.persistent(AmpCodecs.SETTINGS)
 					.networkSynchronized(AmpCodecs.SETTINGS_STREAM)
+					.build());
+
+	/** What is set on a system processor, kept by its item. */
+	public static final DataComponentType<ProcessorSettings> PROCESSOR_SETTINGS = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			RaveCraft.id("processor_settings"),
+			DataComponentType.<ProcessorSettings>builder()
+					.persistent(ProcessorCodecs.SETTINGS)
+					.networkSynchronized(ProcessorCodecs.SETTINGS_STREAM)
 					.build());
 
 	/** What is set on a mixer block, kept by its item. */

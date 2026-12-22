@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.block.SpeakerBlock;
+import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -42,7 +43,8 @@ final class HostPointing {
 			output.mute();
 			return;
 		}
-		output.place(at, kind, pointing, volumeOf(host), host.powered(), profile);
+		output.place(at, kind, pointing, volumeOf(host), host.powered());
+		output.tone(profile, ProcessorBand.NONE);
 	}
 
 	/**

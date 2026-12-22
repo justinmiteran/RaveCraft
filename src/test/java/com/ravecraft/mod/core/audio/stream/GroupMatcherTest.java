@@ -11,6 +11,7 @@ import com.ravecraft.mod.core.audio.stream.GroupMatcher.Result;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.cable.signal.HopOut;
+import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
@@ -34,6 +35,19 @@ class GroupMatcherTest {
 		Result result = GroupMatcher.match(List.of(new Numbered(3, row.get(0), false)), row);
 		assertEquals(List.of(new Numbered(3, row.get(0), false)), result.now());
 		assertTrue(result.left().isEmpty());
+	}
+
+	@Test
+	void aChangedBandIsNotTheSameGroup() {
+		ProcessorBand cut = new ProcessorBand(new DevicePos(5, 0, 0), 0, 100, 0, 0, false, false, 0);
+		List<Group> before = groups(at(0, 0, 0), at(1, 0, 0));
+		List<Group> now = groups(banded(0, cut), banded(1, cut));
+		Result result = GroupMatcher.match(List.of(new Numbered(3, before.get(0), false)), now);
+		assertEquals(List.of(new Numbered(4, now.get(0), true)), result.now());
+	}
+
+	private static SpeakerPlace banded(int x, ProcessorBand band) {
+		return new SpeakerPlace(new DevicePos(x, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0, 0, List.of(), band);
 	}
 
 	@Test
@@ -100,7 +114,7 @@ class GroupMatcherTest {
 	}
 
 	private static SpeakerPlace with(SpeakerPlace place, RoutedPath path) {
-		return new SpeakerPlace(place.pos(), place.kind(), place.channel(), 0, 0, List.of(path));
+		return new SpeakerPlace(place.pos(), place.kind(), place.channel(), 0, 0, List.of(path), ProcessorBand.NONE);
 	}
 
 	@Test

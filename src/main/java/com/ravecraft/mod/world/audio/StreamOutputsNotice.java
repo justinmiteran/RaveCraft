@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -26,9 +27,10 @@ public record StreamOutputsNotice(UUID speakerId, ResourceKey<Level> dimension, 
 	 * @param gainDb the gain of the amplifiers feeding it, in decibels
 	 * @param drive the load of its amplifier channel over what it can deliver; 0 without amplifier, above 1 it clips
 	 * @param paths the ways the signal reaches it through mixer tables; empty when no table is crossed
+	 * @param band what the system processors on its way let through
 	 */
 	public record Output(BlockPos pos, SpeakerKind kind, OutputChannel channel, double gainDb, double drive,
-			List<RoutedPath> paths) {
+			List<RoutedPath> paths, ProcessorBand band) {
 		/**
 		 * Keeps an immutable copy of the position.
 		 *
@@ -38,6 +40,7 @@ public record StreamOutputsNotice(UUID speakerId, ResourceKey<Level> dimension, 
 		 * @param gainDb the gain of the amplifiers feeding it
 		 * @param drive its overload
 		 * @param paths its paths through mixer tables
+		 * @param band the band of its processors
 		 */
 		public Output {
 			pos = pos.immutable();

@@ -10,6 +10,12 @@ import com.ravecraft.mod.core.acoustics.reverb.Chorus;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.SendRoute;
 import com.ravecraft.mod.core.audio.StreamFormat;
+import com.ravecraft.mod.core.audio.mix.Dynamics;
+import com.ravecraft.mod.core.audio.mix.PeakLimiter;
+import com.ravecraft.mod.core.audio.mix.Peaks;
+import com.ravecraft.mod.core.cable.signal.ProcessorBand;
+import com.ravecraft.mod.core.dsp.Decibels;
+import com.ravecraft.mod.core.dsp.Limiter;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -34,6 +40,18 @@ final class OutputVoice {
 	private RadiationFilter radiationFilter = new RadiationFilter(StreamFormat.SAMPLE_RATE);
 	private OcclusionFilter occlusionFilter = new OcclusionFilter(StreamFormat.SAMPLE_RATE);
 	private Chorus chorus = new Chorus(StreamFormat.SAMPLE_RATE);
+	/** The limiter of the processor output it plays behind, and its settings, rebuilt only when the band changes. */
+	private PeakLimiter limiter = new PeakLimiter(StreamFormat.SAMPLE_RATE);
+	private ProcessorBand band = ProcessorBand.NONE;
+	private Limiter limit = Limiter.DEFAULT;
+	/** The amplitude a sample of 1 stands for at the processor output the limiter sits on. */
+	private double unit = 1;
+	/** Sized to the block on first use, so the limiter allocates nothing per block. */
+	private float[] peaks = new float[0];
+	private float[] gains = new float[0];
+	private double reductionDb;
+	/** The peak of the last block as its processor output sends it: after the band, the gain and the limiter. */
+	private float sentPeak;
 
 	/** Whether it plays the sum of a mixer table. */
 	boolean onTable() {
@@ -60,12 +78,31 @@ final class OutputVoice {
 		return source != null && source.started();
 	}
 
-	/** Builds the equalizer of {@code profile}, unless it already has it. */
-	void configure(DeviceProfile profile) {
-		if (eq == null || eqProfile != profile) {
+	/**
+	 * Builds the equalizer of {@code profile} and the limiter of {@code processor}, unless it already has them. Both
+	 * are compared by value: the client thread makes a new, equal profile each tick.
+	 */
+	void configure(DeviceProfile profile, ProcessorBand processor) {
+		if (eq == null || !profile.equals(eqProfile)) {
 			eq = new Equalizer(StreamFormat.SAMPLE_RATE, profile);
 			eqProfile = profile;
 		}
+		if (!processor.equals(band)) {
+			band = processor;
+			// shortcut: the release is saved and sent but not in the band, so every limiter uses the default; upgrade by adding it to ProcessorBand.
+			limit = new Limiter(processor.limiting(), processor.limitDb(), Limiter.DEFAULT.releaseMs());
+			unit = Decibels.toAmplitude(processor.gainDb());
+		}
+	}
+
+	/** How far its limiter turned the last block down, in dB; 0 when it has none. */
+	double reductionDb() {
+		return reductionDb;
+	}
+
+	/** The peak its processor output sent with the last block; the block's own peak when it plays behind none. */
+	float sentPeak() {
+		return sentPeak;
 	}
 
 	/** Forgets what its filters heard, before it gets a source again. */
@@ -73,11 +110,12 @@ final class OutputVoice {
 		radiationFilter = new RadiationFilter(StreamFormat.SAMPLE_RATE);
 		occlusionFilter = new OcclusionFilter(StreamFormat.SAMPLE_RATE);
 		chorus = new Chorus(StreamFormat.SAMPLE_RATE);
+		limiter = new PeakLimiter(StreamFormat.SAMPLE_RATE);
 		eq = null;
 	}
 
 	/**
-	 * Runs one block in place through the equalizer, the soft clip of the amplifier, the filter of the listener's
+	 * Runs one block in place through the equalizer, the limiter of its processor, the soft clip of the amplifier, the filter of the listener's
 	 * direction, the occlusion low-pass, then the underwater chorus when given.
 	 *
 	 * @param samples the block
@@ -90,9 +128,30 @@ final class OutputVoice {
 		if (eq != null) {
 			eq.process(samples, samples.length);
 		}
+		limit(samples);
+		sentPeak = Peaks.of(samples) * (float) unit;
 		SoftClip.process(samples, samples.length, drive);
 		radiationFilter.process(samples, samples.length, radiation);
 		occlusionFilter.process(samples, samples.length, highLossDb);
 		chorus.process(samples, samples.length, fluid);
+	}
+
+	/** Turns the block down to the limiter's threshold; skipped while the limiter is off and at rest. */
+	private void limit(float[] samples) {
+		if (limiter.idle(limit)) {
+			reductionDb = 0;
+			return;
+		}
+		int count = samples.length;
+		if (peaks.length < count) {
+			peaks = new float[count];
+			gains = new float[count];
+		}
+		for (int i = 0; i < count; i++) {
+			peaks[i] = Math.abs(samples[i]);
+		}
+		limiter.gains(peaks, count, limit, unit, gains);
+		Dynamics.apply(gains, samples, count);
+		reductionDb = limiter.reductionDb();
 	}
 }

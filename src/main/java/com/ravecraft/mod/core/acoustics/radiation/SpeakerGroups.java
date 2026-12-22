@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.acoustics.radiation;
 
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
@@ -73,6 +74,15 @@ public final class SpeakerGroups {
 		 */
 		public double drive() {
 			return anchor().drive();
+		}
+
+		/**
+		 * What the system processors let through to every member.
+		 *
+		 * @return the band
+		 */
+		public ProcessorBand band() {
+			return anchor().band();
 		}
 
 		/**
@@ -229,13 +239,13 @@ public final class SpeakerGroups {
 		return usable ? found : null;
 	}
 
-	/** Whether two speakers play the same model, channel, gain, drive and paths, so they may join. */
+	/** Whether two speakers play the same model, channel, gain, drive, band and paths, so they may join. */
 	private static boolean playsLike(SpeakerPlace a, SpeakerPlace b) {
 		return a.kind() == b.kind() && a.channel() == b.channel() && sameLevel(a, b) && a.paths().equals(b.paths());
 	}
 
-	/** Whether two speakers get the same amplifier gain and drive. */
+	/** Whether two speakers get the same amplifier gain and drive, through the same processor band. */
 	private static boolean sameLevel(SpeakerPlace a, SpeakerPlace b) {
-		return Double.compare(a.gainDb(), b.gainDb()) == 0 && Double.compare(a.drive(), b.drive()) == 0;
+		return Double.compare(a.gainDb(), b.gainDb()) == 0 && Double.compare(a.drive(), b.drive()) == 0 && a.band().equals(b.band());
 	}
 }

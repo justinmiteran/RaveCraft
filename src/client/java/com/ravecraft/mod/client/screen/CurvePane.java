@@ -13,7 +13,8 @@ final class CurvePane {
 	private static final int OUTLINE = 0xFF050709;
 	private static final int COLUMNS = 4;
 	private static final int LEVELS_W = 220;
-	private static final int MARK = 0xFF5A646C;
+	/** The colour of the numbers on a pane. */
+	static final int MARK = 0xFF5A646C;
 	private static final int MARK_INSET = 3;
 	private static final double FLOOR_DB = -60;
 	/** A pane's outline on both sides, and the last column. */
@@ -39,12 +40,42 @@ final class CurvePane {
 			graphics.fill(x + w * i / COLUMNS, y + 1, x + w * i / COLUMNS + 1, y + h - 1, GRID);
 		}
 		graphics.fill(x + 1, y + h / 2, x + w - 1, y + h / 2 + 1, GRID);
+		curve(graphics, new int[] {x, y, w, h}, height, VoieStrip.TURQUOISE);
+	}
+
+	/**
+	 * Draws a curve on a pane already drawn.
+	 *
+	 * @param graphics where to draw
+	 * @param area the pane's left edge, top, width and height, outline included
+	 * @param height the curve's height in each column, as {@link #draw} takes it
+	 * @param color the curve's colour
+	 */
+	static void curve(GuiGraphicsExtractor graphics, int[] area, IntToDoubleFunction height, int color) {
+		int x = area[0];
+		int y = area[1];
+		int w = area[2];
+		int h = area[3];
 		int last = row(height.applyAsDouble(0), h);
 		for (int i = 0; i < w - 2; i++) {
 			int row = row(height.applyAsDouble(i), h);
-			graphics.fill(x + 1 + i, y + Math.min(last, row), x + 2 + i, y + Math.max(last, row) + 1,
-					VoieStrip.TURQUOISE);
+			graphics.fill(x + 1 + i, y + Math.min(last, row), x + 2 + i, y + Math.max(last, row) + 1, color);
 			last = row;
+		}
+	}
+
+	/**
+	 * Draws a vertical line of the grid across a pane, dashed or not.
+	 *
+	 * @param graphics where to draw
+	 * @param x the line's column
+	 * @param y the pane's top
+	 * @param h the pane's height, outline included
+	 * @param dashed whether it is dashed
+	 */
+	static void line(GuiGraphicsExtractor graphics, int x, int y, int h, boolean dashed) {
+		for (int row = y + 1; row < y + h - 1; row += dashed ? 2 : h) {
+			graphics.fill(x, row, x + 1, dashed ? row + 1 : y + h - 1, dashed ? MARK : GRID);
 		}
 	}
 

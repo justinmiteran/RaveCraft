@@ -29,6 +29,12 @@ public interface ClientSide {
 		}
 
 		@Override
+		public ProcessorScreens processorScreens() {
+			return (pos, title) -> {
+			};
+		}
+
+		@Override
 		public MachineLoops machineLoops() {
 			return (level, pos, machine, loop) -> {
 			};
@@ -70,6 +76,13 @@ public interface ClientSide {
 	 * @return the screens
 	 */
 	MixerScreens mixerScreens();
+
+	/**
+	 * Opens the system processors' screens.
+	 *
+	 * @return the screens
+	 */
+	ProcessorScreens processorScreens();
 
 	/**
 	 * Plays the loops of the working machines.

@@ -48,6 +48,7 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 		ModBlocks.sources().forEach(block -> speaker(block, ModDataComponents.SPEAKER));
 		ModBlocks.linkedSpeakers().forEach(block -> speaker(block, ModDataComponents.GRILLE));
 		AmpBlocks.all().forEach(block -> speaker(block, ModDataComponents.AMP_SETTINGS));
+		speaker(AmpBlocks.SYSTEM_PROCESSOR, ModDataComponents.PROCESSOR_SETTINGS);
 		MixerBlocks.all().forEach(block -> speaker(block, ModDataComponents.MIXER_SETTINGS, ModDataComponents.MIXER_SCENES));
 		dropSelf(ModBlocks.SPEAKER_TRUSS);
 		add(ModBlocks.SPEAKER_TRIPOD, tripod(ModBlocks.SPEAKER_TRIPOD));

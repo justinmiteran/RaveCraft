@@ -23,7 +23,11 @@ import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.cable.signal.Mute;
 import com.ravecraft.mod.core.cable.signal.Signals;
+import com.ravecraft.mod.core.dsp.Limiter;
 import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.core.processor.ProcessorOutput;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
+import com.ravecraft.mod.core.processor.ProcessorSource;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.Optional;
@@ -68,6 +72,35 @@ class CableCodecsTest {
 		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
 		assertEquals(List.of(at(2), at(4)), new Signals(read).flow(at(0)).output(0));
 		assertEquals(Optional.of(PLAYER), read.device(at(0)));
+	}
+
+	@Test
+	void aProcessorSurvivesARoundTrip() {
+		ProcessorSettings settings = ProcessorSettings.DEFAULT.with(2,
+				new ProcessorOutput(ProcessorSource.BOTH, 120, 8000, -6, true, new Limiter(true, -12, 300)));
+		Device processor = Device.processor(Facing4.EAST, settings);
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, processor), ORANGE, CableLimits.DEFAULT);
+		graph.connect(end(2, 4, processor), end(4, 0, SHELF), Segment.NO_COLOR, CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(Optional.of(processor), read.device(at(2)));
+		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+	}
+
+	@Test
+	void aProcessorWithCorruptOutputsStaysAFreshProcessor() {
+		Device processor = Device.processor(Facing4.EAST, ProcessorSettings.DEFAULT.with(0,
+				ProcessorSettings.DEFAULT.output(0).withGain(-6)));
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, processor), ORANGE, CableLimits.DEFAULT);
+		JsonElement json = encoded(graph);
+		for (JsonElement device : json.getAsJsonObject().getAsJsonArray("devices")) {
+			JsonObject settings = device.getAsJsonObject().getAsJsonObject("processor");
+			if (settings != null) {
+				settings.getAsJsonArray("outputs").remove(0);
+			}
+		}
+		assertEquals(Optional.of(Device.processor(Facing4.EAST, ProcessorSettings.DEFAULT)), decoded(json).device(at(2)));
 	}
 
 	@Test

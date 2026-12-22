@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.ravecraft.mod.core.dsp.Limiter;
 import org.junit.jupiter.api.Test;
 
 class LevelCurveTest {

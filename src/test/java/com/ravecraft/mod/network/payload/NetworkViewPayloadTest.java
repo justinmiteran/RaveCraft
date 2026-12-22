@@ -38,11 +38,11 @@ class NetworkViewPayloadTest {
 	void viewRoundTrips() {
 		List<NetworkView.Entry> devices = List.of(
 				new NetworkView.Entry(new BlockPos(1, 64, 2), "block.ravecraft.media_player", 0, true,
-						ChainPlace.NONE, false, Mute.NONE),
+						ChainPlace.NONE, false, true, Mute.NONE),
 				new NetworkView.Entry(new BlockPos(3, 64, 2), "block.ravecraft.compact_amplifier", 0, false,
-						ChainPlace.NONE, true, Mute.NONE),
+						ChainPlace.NONE, true, false, Mute.NONE),
 				new NetworkView.Entry(new BlockPos(-5, 65, 9), "block.ravecraft.molded_top", 0, false,
-						ChainPlace.NONE, false, Mute.NO_AMP));
+						ChainPlace.NONE, false, false, Mute.NO_AMP));
 		List<Clip> clips = List.of(new Clip(new DevicePos(3, 64, -9), ClipFace.WEST, new Vec(2.9375, 64.5, -8.5)),
 				new Clip(new DevicePos(4, 65, -9), ClipFace.DOWN, new Vec(4.5, 64.9375, -8.25)));
 		List<NetworkSnapshot.Wire> wires = List.of(
@@ -50,7 +50,7 @@ class NetworkViewPayloadTest {
 						new ChainPlace(2, 1)),
 				new NetworkSnapshot.Wire(new Vec(1.5, 64.5, 2.5), List.of(), Optional.empty(), Segment.NO_COLOR,
 						ChainPlace.NONE));
-		NetworkSnapshot.Summary summary = new NetworkSnapshot.Summary(true, 1, 1, 1, 1, 12, false);
+		NetworkSnapshot.Summary summary = new NetworkSnapshot.Summary(true, 1, 1, 2, 1, 1, 12, false);
 		roundTrip(new NetworkViewPayload(Optional.of(new NetworkView(devices, wires, summary))));
 	}
 
@@ -59,10 +59,10 @@ class NetworkViewPayloadTest {
 		List<NetworkView.Entry> devices = new ArrayList<>();
 		for (int i = 0; i <= NetworkSnapshot.MAX_DEVICES; i++) {
 			devices.add(new NetworkView.Entry(new BlockPos(i, 64, 0), "block.ravecraft.molded_top", i, false,
-					ChainPlace.NONE, false, Mute.NONE));
+					ChainPlace.NONE, false, false, Mute.NONE));
 		}
 		NetworkViewPayload payload = new NetworkViewPayload(Optional.of(new NetworkView(devices, List.of(),
-				new NetworkSnapshot.Summary(false, 65, 0, 0, 0, 0, true))));
+				new NetworkSnapshot.Summary(false, 65, 0, 0, 0, 0, 0, true))));
 		assertThrows(EncoderException.class, () -> NetworkViewPayload.CODEC.encode(Unpooled.buffer(), payload));
 	}
 }

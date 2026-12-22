@@ -8,6 +8,7 @@ import com.ravecraft.mod.network.payload.MixerScenePayload;
 import com.ravecraft.mod.network.payload.MixerSettingsPayload;
 import com.ravecraft.mod.network.payload.NetworkViewPayload;
 import com.ravecraft.mod.network.payload.NowPlayingPayload;
+import com.ravecraft.mod.network.payload.ProcessorSettingsPayload;
 import com.ravecraft.mod.network.payload.QueueAddPayload;
 import com.ravecraft.mod.network.payload.RelayedChunkPayload;
 import com.ravecraft.mod.network.payload.SessionEndPayload;
@@ -39,6 +40,7 @@ public final class ModPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(AmplifierSettingsPayload.TYPE, AmplifierSettingsPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MixerSettingsPayload.TYPE, MixerSettingsPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MixerScenePayload.TYPE, MixerScenePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ProcessorSettingsPayload.TYPE, ProcessorSettingsPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SocketsRequestPayload.TYPE, SocketsRequestPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StreamResultPayload.TYPE, StreamResultPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(StreamStartedPayload.TYPE, StreamStartedPayload.CODEC);

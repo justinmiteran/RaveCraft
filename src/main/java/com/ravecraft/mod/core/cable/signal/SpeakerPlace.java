@@ -14,9 +14,10 @@ import java.util.List;
  * @param gainDb the gain of the amplifiers feeding it, in decibels; 0 without amplifier
  * @param drive the load of its amplifier channel over what it can deliver; 0 without amplifier, above 1 it clips
  * @param paths the ways the signal reaches it through mixer tables; empty when no table is crossed
+ * @param band what the system processors on its way let through
  */
 public record SpeakerPlace(DevicePos pos, SpeakerKind kind, OutputChannel channel, double gainDb, double drive,
-		List<RoutedPath> paths) {
+		List<RoutedPath> paths, ProcessorBand band) {
 	/**
 	 * Copies the paths.
 	 *
@@ -26,13 +27,14 @@ public record SpeakerPlace(DevicePos pos, SpeakerKind kind, OutputChannel channe
 	 * @param gainDb the gain of the amplifiers feeding it
 	 * @param drive its overload
 	 * @param paths its paths through mixer tables
+	 * @param band the band of its processors
 	 */
 	public SpeakerPlace {
 		paths = List.copyOf(paths);
 	}
 
 	/**
-	 * A speaker no mixer table feeds.
+	 * A speaker no mixer table or processor feeds.
 	 *
 	 * @param pos its block
 	 * @param kind its model
@@ -41,7 +43,7 @@ public record SpeakerPlace(DevicePos pos, SpeakerKind kind, OutputChannel channe
 	 * @param drive its overload
 	 */
 	public SpeakerPlace(DevicePos pos, SpeakerKind kind, OutputChannel channel, double gainDb, double drive) {
-		this(pos, kind, channel, gainDb, drive, List.of());
+		this(pos, kind, channel, gainDb, drive, List.of(), ProcessorBand.NONE);
 	}
 
 	/**

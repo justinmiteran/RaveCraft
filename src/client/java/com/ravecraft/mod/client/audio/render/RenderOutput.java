@@ -13,6 +13,7 @@ import com.ravecraft.mod.core.audio.mix.OutputTwins;
 import com.ravecraft.mod.core.audio.mix.Peaks;
 import com.ravecraft.mod.core.speaker.OutputKey;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
@@ -57,6 +58,8 @@ final class RenderOutput {
 	volatile SpeakerAxis axis = SpeakerAxis.GROUND;
 	volatile SpeakerKind kind = SpeakerKind.PORTABLE;
 	volatile DeviceProfile profile = DeviceProfile.PORTABLE;
+	/** What the processor it plays behind lets through; its cuts are already in {@code profile}. */
+	volatile ProcessorBand band = ProcessorBand.NONE;
 	/** The centres of its speaker blocks (empty: it is heard from x, y, z alone), how many, and the group's shape. */
 	volatile List<Vec> members = List.of();
 	volatile int count = 1;
@@ -93,6 +96,10 @@ final class RenderOutput {
 	volatile boolean sounding;
 	/** Written on the audio thread: the peak of its last block queued, before its amplifier (for the amplifier's meter). */
 	private volatile float peak;
+	/** Written on the audio thread: the peak its processor output sent with its last block (for the processor's meter). */
+	private volatile float sent;
+	/** Written on the audio thread: how far its processor's limiter turned its last block down, in dB. */
+	volatile double reductionDb;
 	/** Client thread only: {@code heardGain} as the scheduler read it before sorting, stable during the sort. */
 	double sortGain;
 
@@ -157,16 +164,25 @@ final class RenderOutput {
 	}
 
 	/** Client thread: where it plays from and how, for the audio thread. */
-	void place(Vec3 at, SpeakerKind soundKind, SpeakerAxis pointing, double hostVolume, boolean hostPowered,
-			DeviceProfile kindProfile) {
+	void place(Vec3 at, SpeakerKind soundKind, SpeakerAxis pointing, double hostVolume, boolean hostPowered) {
 		x = at.x;
 		y = at.y;
 		z = at.z;
 		powered = hostPowered;
 		axis = pointing;
 		kind = soundKind;
-		profile = kindProfile;
 		volume = hostVolume;
+	}
+
+	/**
+	 * Client thread: the tone it plays with, for the audio thread.
+	 *
+	 * @param kindProfile the profile of its kind of speaker
+	 * @param processor the processor band it plays behind, whose cuts narrow that profile
+	 */
+	void tone(DeviceProfile kindProfile, ProcessorBand processor) {
+		band = processor;
+		profile = kindProfile.narrowed(processor.lowCutHz(), processor.highCutHz());
 	}
 
 	/**
@@ -265,6 +281,11 @@ final class RenderOutput {
 		return sounding ? playing().peak : 0;
 	}
 
+	/** The peak its processor output sends now, after the band, the gain and the limiter; 0 while it holds no source. */
+	float sent() {
+		return sounding ? playing().sent : 0;
+	}
+
 	/**
 	 * Audio thread: shapes one block and writes it as PCM into {@code out}, cleared and flipped: float samples when
 	 * its source takes them, else 16-bit ones. Several streams may add up beyond full scale, which float samples keep.
@@ -278,6 +299,8 @@ final class RenderOutput {
 	void block(float[] samples, ByteBuffer out, double highLoss, @Nullable FluidReverb fluid, int streams) {
 		peak = Peaks.of(samples);
 		voice.shape(samples, drive, radiation, highLoss, fluid);
+		reductionDb = voice.reductionDb();
+		sent = voice.sentPeak();
 		out.clear();
 		if (voice.source != null && voice.source.floats()) {
 			for (float sample : samples) {

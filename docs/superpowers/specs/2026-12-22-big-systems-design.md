@@ -1,0 +1,172 @@
+# Grands systèmes : chaîne de diffusion et line array — design
+
+Sous-projet « Gamme d'enceintes et amplification », tranche 3 ([SPEC](../../SPEC.md)). Suite de l'ampli ([2026-12-09-amplifier-design.md](2026-12-09-amplifier-design.md)), de la limite de puissance ([2026-12-10-amp-power-limit-design.md](2026-12-10-amp-power-limit-design.md)) et de la table de mixage ([2026-12-14-mixing-console-design.md](2026-12-14-mixing-console-design.md)).
+
+## 1. But
+
+Aujourd'hui, on monte un système de soirée : lecteur ou table, un ou deux amplis, des têtes et des caissons. La coupure entre têtes et caissons est figée dans chaque modèle, et un ampli n'a que deux canaux. Après cette tranche, le joueur câble un vrai système de festival :
+
+- un **processeur de diffusion** répartit le signal en bandes, règle le gain de chaque sortie et la limite pour protéger les amplis ;
+- un **répartiteur de ligne** envoie un signal vers plusieurs amplis ;
+- un **ampli de festival** à 4 canaux alimente les gros modèles ;
+- un **line array** (modules accrochés en colonne sous un bumper, ou posés sur un caisson) couvre une grande zone, chaque module visant sa propre distance selon son angle ;
+- un **caisson de festival** donne les basses.
+
+Le **soundsystem de rave** (caissons et têtes à pavillon, empilés en mur) vient après, avec sa propre petite spec.
+
+Critères de réussite :
+
+- un processeur entre une table et deux amplis : les caissons ne jouent que sous 100 Hz, les têtes au-dessus, on l'entend en jeu et on le voit sur les vumètres du processeur ;
+- un seuil de limiteur bien réglé garde un ampli surchargé sous 100 % : plus de saturation ni de protection ;
+- une colonne de 8 modules en courbe (angles qui s'ouvrent vers le bas) : le son reste fort et régulier en marchant de 10 à 150 blocs face à la scène ; la même colonne droite (tous les angles à 0°) porte plus loin mais le devant est plus faible ;
+- le joueur comprend son système sans lire la spec : testeur, popup « Prises », écrans avec vraies valeurs.
+
+## 2. Décisions
+
+| # | Question | Choix |
+|---|---|---|
+| G1 | Ce que la tranche ajoute | Nouveaux modèles géants (A) et chaîne de diffusion (C) ; les groupes actuels servent à les assembler |
+| G2 | Familles de modèles | Line array (festival) puis soundsystem (rave), dans deux branches successives |
+| G3 | Blocs de la chaîne | Processeur de diffusion, répartiteur de ligne, ampli de festival |
+| G4 | Protection | Un limiteur sur chaque sortie du processeur |
+| G5 | Pose du line array | Suspendu sous un bumper avec un angle par module, ou posé au sol sur un caisson (D) |
+| G6 | Effet de l'angle | Par module (B) : chaque module vise sa zone, la colonne reste une seule source ; pas de calcul d'interférences |
+| G7 | Ordre | Processeur, puis répartiteur et ampli de festival, puis line array (approche 1) |
+| G8 | Release | La `v0.3.0` sort après la vérification en jeu de la tranche 2 ; aucune PR de cette tranche n'est fusionnée avant |
+
+## 3. Processeur de diffusion
+
+Un bloc de rack, posé et orienté comme un ampli, entre la source (table, lecteur) et les amplis.
+
+### 3.1 Prises
+
+- 2 entrées, A (point orange) et B (point bleu), sans trait.
+- 4 sorties, 1 à 4, sans point, avec un trait **violet** : nouvelle couleur « sortie de processeur », ajoutée à la charte des prises de `CLAUDE.md`, sur le bloc comme dans la popup.
+- Un câble sur une sortie transporte le canal choisi par sa source : gauche (A), droite (B) ou mono (A+B).
+
+### 3.2 Réglages d'une sortie
+
+| Réglage | Valeurs | Défaut |
+|---|---|---|
+| Source | A, B, A+B | A pour 1 et 3, B pour 2 et 4 |
+| Coupe-bas | désactivé, 20 à 500 Hz (pas logarithmiques) | désactivé |
+| Coupe-haut | désactivé, 1 à 20 kHz | désactivé |
+| Gain | −∞ (fader en bas) à +6 dB | 0 dB |
+| Mute | oui, non | non |
+| Seuil du limiteur | −30 à 0 dB, ou désactivé | désactivé |
+
+Deux préréglages remplissent une sortie en un clic : « Têtes » (coupe-bas 100 Hz, coupe-haut désactivé) et « Caissons » (source A+B, coupe-haut 100 Hz, coupe-bas désactivé). Ils ne sont pas gardés : la sortie garde seulement les valeurs.
+
+Les filtres ont une pente de 24 dB par octave, comme les coupures des modèles.
+
+### 3.3 Où vivent les réglages, où agit le son
+
+- `core` : un record `ProcessorSettings` (4 `ProcessorOutput`), qui borne chaque valeur à sa construction, et ses codecs dans `component`. Les réglages vivent dans le bloc et dans son objet, comme ceux de l'ampli.
+- Un paquet du client (`ProcessorSettingsPayload`) passe par le budget « curseurs » de `PacketLimits` et par la vérification de portée et de chargement, comme `AmplifierNetwork`.
+- **Le son** est traité côté client, dans le rendu en bus (`MixBus`), comme les traitements de la console numérique : filtres avec le code de `EqCurve`, limiteur avec le code de `Limiter`. Le témoin du limiteur et le vumètre d'une sortie montrent la vraie réduction et le vrai niveau.
+- **Les coupures figées des modèles** (`lowCutHz`, `highCutHz`) restent : elles disent ce que le haut-parleur sait jouer. Le filtre du processeur s'ajoute par-dessus.
+
+### 3.4 La charge des amplis
+
+La charge d'un canal d'ampli se calcule aujourd'hui sur la puissance des enceintes et le gain (`PowerLoad`), pas sur le signal. Le processeur entre dans ce calcul, en `core` :
+
+- le gain de sortie du processeur multiplie le niveau qui arrive à l'ampli ;
+- le seuil du limiteur plafonne ce niveau : niveau pris en compte = min(niveau, seuil) ;
+- un mute ou une sortie sans source donne une charge nulle.
+
+Le calcul reste fait sur événement (réglage, câble, mode, marche), jamais par tick. Un seuil bien réglé garde donc vraiment le canal sous 100 %.
+
+### 3.5 Écran, testeur, popup
+
+- Écran : 4 colonnes, une par sortie : source, petite courbe de filtre, gain, seuil du limiteur avec son témoin, vumètre ; boutons des préréglages ; bouton « Prises » commun. Bulles d'aide sur chaque réglage, comme l'écran de la table.
+- Testeur : le processeur est un maillon du système, avec sa couleur. Une enceinte derrière une sortie coupée est muette pour la raison « Sortie du processeur coupée ».
+- Popup « Prises » : l'infobulle d'une sortie donne sa bande (« 100 Hz – 20 kHz »), sa source et la charge de l'ampli derrière.
+
+## 4. Répartiteur de ligne
+
+- Petit bloc passif, sans écran ni réglage : 1 entrée, 4 sorties qui recopient le signal reçu, avec son canal (gauche, droite ou mono). Une paire stéréo demande deux répartiteurs.
+- Prises : entrée sans trait ; sorties avec un trait **blanc**, nouvelle couleur « recopie », ajoutée à la charte.
+- Dans `core.cable.signal`, c'est un maillon qui passe le signal sans le changer ; il ne change ni le son ni la charge.
+- Les limites actuelles des systèmes (nombre d'enceintes, recherche de chemins bornée) s'appliquent : un répartiteur ne permet pas un système sans fin.
+
+## 5. Ampli de festival
+
+- Nouvelle entrée de `AmpModel` : `FESTIVAL`, 4 canaux à 2 500 W.
+- Deux paires, A-B et C-D, chacune avec son mode (stéréo, parallèle, bridge). En bridge, la paire donne 5 000 W sur sa première sortie.
+- 4 entrées, 4 sorties, un gain et un témoin de protection par canal, un interrupteur.
+- `AmpModel` gagne un nombre de canaux ; le code de charge, de saturation et de protection passe de « deux canaux » à « les canaux du modèle ». Les deux amplis actuels gardent leur comportement exact.
+- Écran : celui de l'ampli de tournée, avec 4 faders et un sélecteur de mode par paire.
+- Pas de délai, pas de matrice de routage : le processeur sert à router.
+
+## 6. Line array
+
+### 6.1 Les blocs
+
+Tous passifs : ils ne sonnent que derrière un ampli.
+
+- **Module de line array** : boîte large et plate, 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale.
+- **Caisson de festival** : double 18", le plus de basses du mod. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
+- **Bumper** : cadre d'accroche, posé sous la face inférieure d'un bloc solide.
+
+### 6.2 Colonnes
+
+- **Suspendue** : des modules posés l'un sous l'autre sous un bumper. Un module ne se pose sous rien d'autre qu'un bumper ou un module.
+- **Au sol** : des modules posés l'un sur l'autre sur un caisson de festival (extension de `StackRules`).
+- Au plus 16 modules par colonne.
+- Les modules d'une colonne sont reliés en interne : on branche seulement le module le plus proche du point d'accroche (le haut d'une colonne suspendue, le bas d'une colonne au sol), qui a les prises d'entrée. Les autres modules n'ont pas de prise.
+
+### 6.3 L'angle
+
+- Un clic droit sur un module ouvre l'écran **« Colonne »** : un curseur d'angle par module, en crans de 0, 1, 2, 3, 5, 7 et 10°, et un schéma de côté de la courbe et de la zone couverte.
+- L'angle d'un module est son écart avec le module précédent. Un module visé par le testeur montre son angle cumulé.
+- Les angles sont gardés dans chaque module (état du bloc pour le modèle 3D incliné, données du block entity pour le reste) ; un module cassé puis reposé revient à 0°.
+- Le paquet de l'écran passe par le budget « commandes » et la vérification de portée.
+
+### 6.4 Le son par module
+
+- Chaque module a son motif de directivité (`RadiationPattern`), orienté selon l'angle cumulé de la colonne : le haut vise loin, le bas vise près.
+- La colonne reste **une seule source sonore**, comme un groupe aujourd'hui. Pour chaque auditeur, le gain de chaque bande est la somme des contributions des modules (en puissance), calculée en `core` (classe testée en JUnit).
+- Le motif de la colonne est recalculé seulement quand elle change (angle, module posé ou cassé, câble, réglages acoustiques), hors du fil de rendu, comme les motifs de groupe (`GroupPatterns`).
+- Pas de calcul d'interférences entre modules.
+
+### 6.5 Visuels
+
+Chaque bloc (module, caisson, bumper, processeur, répartiteur, ampli de festival) passe par 3 ou 4 propositions rendues, choisies par l'utilisateur avant d'être dessinées pour de bon. Les textures suivent les règles de `CLAUDE.md` (exemples vanilla, faces par côté, dossiers par famille).
+
+## 7. Chiffres de départ
+
+Réglables dans le fichier des profils (`config/ravecraft/server.json5`) comme les modèles actuels ; ajustés en jeu.
+
+| Bloc | Puissance | Portée visée | Bande |
+|---|---|---|---|
+| Module de line array | 1 000 W | ~200 blocs dans l'axe pour une colonne de 8 | 70 Hz – 20 kHz |
+| Caisson de festival | 2 500 W | ~150 blocs | 30 – 120 Hz |
+| Ampli de festival | 4 × 2 500 W, ou 2 × 5 000 W en bridge | | |
+
+## 8. Progression et recettes
+
+- Module, caisson de festival, bumper et ampli de festival : palier 4. Leurs recettes demandent les composants les plus avancés du mod et un nouveau composant de palier 4, défini dans le plan.
+- Processeur et répartiteur : palier 3, car ils servent aussi aux têtes actuelles.
+- Recettes avec tags `c:` vérifiés à la source, objets ajoutés à `ConventionTagsTest`, traductions `en_us` et `fr_fr`, onglet créatif.
+
+## 9. Cas limites
+
+- Le bloc support d'un bumper disparaît : le bumper tombe en objet, la colonne aussi ; les câbles deviennent des bouts libres, comme aujourd'hui.
+- Un module cassé au milieu d'une colonne : deux colonnes ; celle qui garde le module branché sonne, l'autre est muette, raison « Colonne coupée » dans le testeur.
+- Processeur sans entrée, ou sortie sans source : sorties muettes, vumètres immobiles.
+- Monde existant : rien ne change sans les nouveaux blocs.
+- Paquets des écrans : quotas, portée, chunk chargé, valeurs bornées à la réception.
+
+## 10. Découpage en PR
+
+1. `feat/system-processor` : processeur (bloc, réglages, son, charge, écran, testeur, popup), couleur violette dans la charte.
+2. `feat/festival-amp` : répartiteur et ampli de festival, couleur blanche dans la charte.
+3. `feat/line-array` : module, caisson de festival, bumper, colonnes, angles, son par module.
+4. Plus tard, avec sa propre spec : soundsystem de rave.
+
+Chaque PR a son plan, ses tests et sa vérification en jeu. Aucune n'est fusionnée avant la `v0.3.0`.
+
+## 11. Tests
+
+- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle cumulé ; somme des modules par auditeur ; règles de pose des colonnes (bumper, sol, 16 au plus, coupure).
+- GameTests : lecteur → processeur → ampli de festival → colonne ; colonne coupée ; bumper qui perd son support ; réglages du processeur et angles gardés dans l'objet ; paquets hors de portée refusés.

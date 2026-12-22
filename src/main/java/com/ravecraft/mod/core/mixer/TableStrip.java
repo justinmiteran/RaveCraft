@@ -20,6 +20,8 @@ public record TableStrip(Kind kind, int index) {
 		MATRIX,
 		/** A DCA, which belongs to the table and to no block. */
 		DCA,
+		/** An effect. */
+		EFFECT,
 		/** The Master. */
 		MASTER
 	}

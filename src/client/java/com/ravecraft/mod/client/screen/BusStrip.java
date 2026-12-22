@@ -43,7 +43,7 @@ final class BusStrip {
 	private static final int REV_HEAD_Y = 3;
 	private static final int NOTCH_Y = 14;
 	private static final int NOTCH_X = 6;
-	static final int NOTCH_W = MASTER_W - 2 * NOTCH_X;
+	private static final int NOTCH_W = MASTER_W - 2 * NOTCH_X;
 	private static final int TYPE_Y = 25;
 	private static final int RETURN_Y = 36;
 	private static final MixerKnob.Role RETURN = new MixerKnob.Role(VoieStrip.VIOLET, DbStep.SCALE);
@@ -111,11 +111,15 @@ final class BusStrip {
 	 * @param at where the strip is
 	 */
 	static void addDca(Consumer<AbstractWidget> sink, MixerTable table, int dca, Place at) {
-		sink.accept(new AmpFader(at.x() + DCA_FADER_X, at.y() + AUX_FADER_Y, at.h() - DCA_FADER_LESS,
-				table.master().dcaDb().get(dca),
+		sink.accept(lone(at, table.master().dcaDb().get(dca),
 				db -> MixerText.lines("dca", new Object[] {dca + 1, MixerText.db(db)}),
-				db -> table.setMaster(table.master().withDca(dca, db)))
-				.scaled(DbStep.SCALE).tipped());
+				db -> table.setMaster(table.master().withDca(dca, db))));
+	}
+
+	/** The fader of a strip that has no meter, in its middle. */
+	static AmpFader lone(Place at, int db, IntFunction<Component> tip, IntConsumer set) {
+		return new AmpFader(at.x() + DCA_FADER_X, at.y() + AUX_FADER_Y, at.h() - DCA_FADER_LESS, db, tip, set)
+				.scaled(DbStep.SCALE).tipped();
 	}
 
 	/**
@@ -133,7 +137,7 @@ final class BusStrip {
 	}
 
 	/** The slider of a reverb's type. */
-	static MixerNotch reverbType(int x, int y, ReverbType now, Consumer<ReverbType> set) {
+	private static MixerNotch reverbType(int x, int y, ReverbType now, Consumer<ReverbType> set) {
 		MixerNotch.Look reverb = new MixerNotch.Look(ReverbType.values().length, VoieStrip.VIOLET,
 				step -> MixerText.tip("reverb", new Object[] {reverbName(ReverbType.byIndex(step))}));
 		return new MixerNotch(x, y, NOTCH_W, reverb, now.ordinal(), step -> set.accept(ReverbType.byIndex(step)));

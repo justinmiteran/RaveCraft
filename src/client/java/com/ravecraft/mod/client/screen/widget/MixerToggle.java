@@ -19,6 +19,8 @@ public final class MixerToggle extends AbstractButton {
 	/** The button's height. */
 	public static final int HEIGHT = 12;
 	private static final int TEXT_H = 8;
+	private static final int TEXT = 0xFFFFFFFF;
+	private static final int IDLE = 0xFFA0A0A0;
 
 	private final Look look;
 	private final Consumer<Boolean> onChange;
@@ -60,6 +62,16 @@ public final class MixerToggle extends AbstractButton {
 		onChange.accept(on);
 	}
 
+	/**
+	 * Shows a state set elsewhere, without reporting it.
+	 *
+	 * @param next the state
+	 */
+	public void show(boolean next) {
+		on = next;
+		show();
+	}
+
 	private void show() {
 		setMessage(on ? look.in() : look.out());
 		setTooltip(look.tip().apply(on));
@@ -73,7 +85,8 @@ public final class MixerToggle extends AbstractButton {
 		}
 		Font font = Minecraft.getInstance().font;
 		Component text = getMessage();
-		graphics.text(font, text, getX() + (width - font.width(text) + 1) / 2, getY() + (height - TEXT_H) / 2, 0xFFFFFFFF, true);
+		graphics.text(font, text, getX() + (width - font.width(text) + 1) / 2, getY() + (height - TEXT_H) / 2,
+				active ? TEXT : IDLE, true);
 	}
 
 	@Override

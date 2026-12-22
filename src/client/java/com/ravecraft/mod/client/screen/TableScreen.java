@@ -66,6 +66,11 @@ abstract class TableScreen extends PopupScreen {
 	/** Places the window on the screen, whose scale is now set. */
 	abstract Frame place();
 
+	/** What the title may take, up to the sockets button. */
+	int titleRoom() {
+		return frame.w() - BUTTON - 2 * TITLE_X;
+	}
+
 	/** How many strips do not fit: as far as the wheel scrolls. */
 	abstract int hidden();
 
@@ -193,7 +198,7 @@ abstract class TableScreen extends PopupScreen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		if (table != null) {
-			graphics.text(font, SpeakerSprites.fit(font, title.getString(), frame.w() - BUTTON - 2 * TITLE_X),
+			graphics.text(font, SpeakerSprites.fit(font, title.getString(), titleRoom()),
 					frame.x() + TITLE_X, frame.y() + TITLE_Y, SpeakerSprites.LABEL, false);
 			front(graphics);
 		}

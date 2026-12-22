@@ -70,7 +70,7 @@ class SocketsLangTest {
 		List<String> keys = new ArrayList<>();
 		for (String control : List.of("gain", "low_cut", "high", "mid", "low", "send", "balance", "mute", "fader", "aux",
 				"pre_fader", "master", "rev", "pfl", "reverb", "return", "cut", "gate", "gate_threshold", "gate_depth", "comp",
-				"comp_threshold", "ratio", "attack", "release", "makeup", "band_freq", "band_gain", "band_q", "shelf",
+				"comp_threshold", "ratio", "attack", "release", "makeup", "band", "band_freq", "band_gain", "band_q", "shelf",
 				"limiter", "limiter_threshold", "limiter_release", "matrix", "matrix_master", "matrix_aux",
 				"effect_send", "effect_return", "effect_aux", "delay_time", "delay_repeats", "dca", "dca_voie",
 				"scene.recall", "scene.save", "scene.replace")) {
@@ -80,10 +80,12 @@ class SocketsLangTest {
 		for (String word : List.of("voie", "on", "off", "silent", "centre", "left", "right", "pre", "post", "l", "r",
 				"reverb.room", "reverb.hall", "reverb.plate", "open", "closed", "label.low_cut", "label.gain",
 				"label.cut", "label.balance", "label.threshold", "label.depth", "label.gate", "label.comp", "label.ratio",
-				"label.attack", "label.release", "label.shelf", "label.freq", "label.q", "label.rev", "label.return",
+				"label.attack", "label.release", "label.shelf", "label.freq", "label.q",
 				"label.limiter", "strip.voie", "strip.aux", "strip.matrix", "strip.master",
-				"matrix_title", "label.effect", "label.reverb", "label.delay", "label.tap", "label.time", "label.repeats",
+				"matrix_title", "label.effect", "label.reverb", "label.reverb_short", "label.type", "label.seconds", "label.band", "label.reduction",
+				"label.effect_long", "effect_title", "label.delay", "label.tap", "label.time", "label.repeats",
 				"effect_reverb.hint", "effect_delay.hint", "tap.hint", "label.dca_voies", "scene", "scene.empty",
+				"scene.free", "fold", "unfold", "label.yes", "label.no",
 				"scene.rename")) {
 			keys.add("screen.ravecraft.mixer." + word);
 		}

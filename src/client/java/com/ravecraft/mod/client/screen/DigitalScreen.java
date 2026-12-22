@@ -1,12 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
-import static com.ravecraft.mod.client.screen.DigitalLayout.BANK_H;
 import static com.ravecraft.mod.client.screen.DigitalLayout.BANK_SHOWN;
 import static com.ravecraft.mod.client.screen.DigitalLayout.BANK_X;
-import static com.ravecraft.mod.client.screen.DigitalLayout.BANK_Y;
-import static com.ravecraft.mod.client.screen.DigitalLayout.PAGE_TITLE;
-import static com.ravecraft.mod.client.screen.DigitalLayout.PAGE_X;
-import static com.ravecraft.mod.client.screen.DigitalLayout.PAGE_Y;
 import static com.ravecraft.mod.client.screen.DigitalLayout.WINDOW_H;
 import static com.ravecraft.mod.client.screen.DigitalLayout.WINDOW_W;
 import static com.ravecraft.mod.client.screen.MixerLayout.MASTER_W;
@@ -25,13 +20,17 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A digital mixer table's screen. At the top, a page of the chosen strip, or the table's effects or scenes; at the bottom, the
- * strips of a layer, voies, Aux and Matrices or DCA, and the Master. Pressing a strip chooses it.
+ * A digital mixer table's screen. At the top, the layers and a dark screen with a page of the
+ * chosen strip, or the table's scenes; at the bottom, the strips of the layer and the Master. Pressing a
+ * strip chooses it. The dark screen folds away, to give its height to the faders.
  */
 public class DigitalScreen extends TableScreen {
-	private static final int TITLE = 0xFFFFFFFF;
+	private static final int GROUND = 0xFF141418;
+	private static final int EDGE = 0xFF000000;
+	private static final int INNER = 0xFF46464E;
 
 	private final StripSelection selection = new StripSelection();
+	/** The page the screen shows, null while it is folded. */
 	private @Nullable DigitalPage panel;
 
 	/**
@@ -76,18 +75,39 @@ public class DigitalScreen extends TableScreen {
 	}
 
 	private Place strip(int shownIndex) {
-		return new Place(frame().x() + BANK_X + shownIndex * MixerLayout.PITCH, frame().y() + BANK_Y, BANK_H);
+		return new Place(frame().x() + BANK_X + shownIndex * MixerLayout.PITCH, frame().y() + bankY(),
+				DigitalLayout.bankH(selection.folded(), hidden() > 0));
+	}
+
+	private int bankY() {
+		return DigitalLayout.bankY(selection.folded());
 	}
 
 	private Place master() {
-		return new Place(frame().x() + DigitalLayout.MASTER_X, frame().y() + BANK_Y, BANK_H);
+		return new Place(frame().x() + DigitalLayout.MASTER_X, frame().y() + bankY(),
+				DigitalLayout.masterH(selection.folded()));
+	}
+
+	@Override
+	int titleRoom() {
+		return DigitalLayout.TITLE_W;
+	}
+
+	private int screenX() {
+		return frame().x() + DigitalLayout.SCREEN_X;
+	}
+
+	private int screenY() {
+		return frame().y() + DigitalLayout.SCREEN_Y;
 	}
 
 	@Override
 	void addControls() {
 		addTabs();
-		panel = selection.panel(table(), meters(), this::rebuildWidgets);
-		panel.add(this::addRenderableWidget, frame().x() + PAGE_X, frame().y() + PAGE_Y);
+		panel = selection.folded() ? null : selection.panel(table(), meters(), this::rebuildWidgets);
+		if (panel != null) {
+			panel.add(this::addRenderableWidget, screenX(), screenY());
+		}
 		for (int i = 0; i < shown(); i++) {
 			addStrip(selection.at(table(), scroll() + i), strip(i));
 		}
@@ -109,24 +129,25 @@ public class DigitalScreen extends TableScreen {
 			case VOIE -> BankStrip.add(this::addRenderableWidget, table(), pfl(), strip.index(), at);
 			case AUX -> BusStrip.addAux(this::addRenderableWidget, table(), strip.index(), at);
 			case DCA -> BusStrip.addDca(this::addRenderableWidget, table(), strip.index(), at);
+			case EFFECT -> EffectStrip.add(this::addRenderableWidget, table(), strip.index(), at);
 			case MATRIX -> BusStrip.addMatrix(this::addRenderableWidget, table(), strip.index(), at);
 			case MASTER -> BusStrip.addMaster(this::addRenderableWidget, table(), at);
 		}
 	}
 
-	/** Adds the buttons on the left: the chosen strip's pages when it has some, then the layers. */
+	/** Adds the layers at the top, then the head of the screen. */
 	private void addTabs() {
-		if (selection.paged()) {
-			int y = PAGE_Y;
-			for (StripPage each : StripPage.of(selection.strip().kind())) {
-				tab(each.text(), y, each == selection.page(), () -> selection.show(each));
-				y += DigitalLayout.PAGE_TAB_PITCH;
-			}
-		}
 		for (StripSelection.Layer each : StripSelection.Layer.values()) {
-			int y = BANK_Y + each.ordinal() * DigitalLayout.LAYER_TAB_PITCH;
-			tab(each.text(), y, selection.lit(each), () -> open(each));
+			MixerToggle.Look look = new MixerToggle.Look(each.text(), each.text(), VoieStrip.COPPER, in -> null);
+			MixerToggle tab = new MixerToggle(frame().x() + DigitalLayout.LAYER_X + each.ordinal() * DigitalLayout.LAYER_PITCH,
+					frame().y() + DigitalLayout.LAYER_Y, DigitalLayout.LAYER_W, look, selection.lit(each), in -> {
+						open(each);
+						rebuildWidgets();
+					});
+			tab.setHeight(DigitalLayout.LAYER_H);
+			addRenderableWidget(tab);
 		}
+		ScreenHead.add(this::addRenderableWidget, selection, screenX(), screenY(), this::rebuildWidgets);
 	}
 
 	private void open(StripSelection.Layer layer) {
@@ -134,34 +155,32 @@ public class DigitalScreen extends TableScreen {
 		scrollTo(selection.strip().place(table().auxes()) - BANK_SHOWN / 2);
 	}
 
-	/** Adds a button on the left that chooses what is shown. */
-	private void tab(Component name, int y, boolean on, Runnable choose) {
-		MixerToggle.Look look = new MixerToggle.Look(name, name, VoieStrip.COPPER, in -> null);
-		MixerToggle tab = new MixerToggle(frame().x() + DigitalLayout.TAB_X, frame().y() + y, DigitalLayout.TAB_W, look,
-				on, in -> {
-					choose.run();
-					rebuildWidgets();
-				});
-		tab.setHeight(DigitalLayout.TAB_H);
-		addRenderableWidget(tab);
-	}
-
-	/** Pressing a strip chooses it; the control under the mouse works on the same press. */
+	/**
+	 * Pressing a strip chooses it; the control under the mouse works on the same press, unless the choice folded the
+	 * screen: the strips moved, and the press would land elsewhere on a fader.
+	 */
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (!popupOpen() && table() != null) {
-			TableStrip pressed = stripAt(event.x(), event.y());
-			if (!pressed.equals(selection.strip())) {
-				selection.choose(table(), pressed);
-				rebuildWidgets();
-			}
+		if (!popupOpen() && table() != null && choose(stripAt(event.x(), event.y()))) {
+			return true;
 		}
 		boolean used = super.mouseClicked(event, doubleClick);
 		// the press of a button that made the controls again leaves the focus on that button, now gone: give it to the name
 		if (panel != null && panel.focus() != null && getFocused() != null && !children().contains(getFocused())) {
 			setFocused(panel.focus());
 		}
-		return used;
+		return used || panel != null && panel.click(event.x() - screenX(), event.y() - screenY());
+	}
+
+	/** Chooses a strip; true when that folded the screen. */
+	private boolean choose(TableStrip pressed) {
+		if (pressed.equals(selection.strip())) {
+			return false;
+		}
+		boolean folded = selection.folded();
+		selection.choose(table(), pressed);
+		rebuildWidgets();
+		return folded != selection.folded();
 	}
 
 	/** The strip there, or the chosen one when none is. */
@@ -183,16 +202,25 @@ public class DigitalScreen extends TableScreen {
 
 	@Override
 	void back(GuiGraphicsExtractor graphics) {
-		AmpPanel.recessed(graphics, frame().x() + PAGE_X, frame().y() + PAGE_Y, DigitalLayout.PAGE_W,
-				DigitalLayout.PAGE_H);
+		boolean wheels = panel != null && panel.wheels();
+		int x = screenX();
+		int y = screenY();
+		int open = wheels ? DigitalLayout.SCREEN_H : DigitalLayout.SCREEN_TALL;
+		int h = panel == null ? DigitalLayout.SCREEN_FOLDED : open;
+		graphics.fill(x, y, x + DigitalLayout.SCREEN_W, y + h, EDGE);
+		graphics.fill(x + 1, y + 1, x + DigitalLayout.SCREEN_W - 1, y + h - 1, INNER);
+		graphics.fill(x + 2, y + 2, x + DigitalLayout.SCREEN_W - 2, y + h - 2, GROUND);
+		if (wheels) {
+			AmpPanel.recessed(graphics, x, y + DigitalLayout.WHEELS_Y, DigitalLayout.SCREEN_W, DigitalLayout.WHEELS_H);
+		}
 	}
 
 	@Override
 	void front(GuiGraphicsExtractor graphics) {
-		if (selection.paged()) {
-			pageTitle(graphics);
+		ScreenHead.draw(graphics, font, table(), selection, screenX(), screenY());
+		if (panel != null) {
+			panel.draw(graphics, font, screenX(), screenY());
 		}
-		panel.draw(graphics, font, frame().x() + PAGE_X, frame().y() + PAGE_Y);
 		for (int i = 0; i < shown(); i++) {
 			drawStrip(graphics, selection.at(table(), scroll() + i), strip(i));
 		}
@@ -203,27 +231,24 @@ public class DigitalScreen extends TableScreen {
 
 	/** Draws a strip, framed when it is the one whose page shows. */
 	private void drawStrip(GuiGraphicsExtractor graphics, TableStrip strip, Place at) {
+		drawContents(graphics, strip, at);
+		if (!selection.wholeTable() && strip.equals(selection.strip())) {
+			BankStrip.frame(graphics, at, strip.equals(TableStrip.MASTER) ? MASTER_W : STRIP_W);
+		}
+	}
+
+	/** Draws what a strip shows, by its kind. */
+	private void drawContents(GuiGraphicsExtractor graphics, TableStrip strip, Place at) {
 		switch (strip.kind()) {
 			case VOIE -> BankStrip.draw(graphics, font, table(), meters(), strip.index(), at);
 			case AUX -> BusStrip.aux(graphics, font, table(), meters(), strip.index(), at);
 			case DCA -> BusStrip.dca(graphics, font, table(), strip.index(), at);
+			case EFFECT -> EffectStrip.draw(graphics, font, table(), strip.index(), at);
 			case MATRIX -> BusStrip.matrix(graphics, font, table(), meters(), strip.index(), at);
 			case MASTER -> {
 				BusStrip.masterPanel(graphics, at);
 				BusStrip.master(graphics, font, table(), meters(), at);
 			}
 		}
-		if (!selection.wholeTable() && strip.equals(selection.strip())) {
-			BankStrip.frame(graphics, at, strip.equals(TableStrip.MASTER) ? MASTER_W : STRIP_W);
-		}
-	}
-
-	private void pageTitle(GuiGraphicsExtractor graphics) {
-		int x = frame().x() + PAGE_X + PAGE_TITLE;
-		int y = frame().y() + PAGE_Y + PAGE_TITLE;
-		TableStrip strip = selection.strip();
-		Component name = MixerText.title(strip);
-		graphics.text(font, name, x, y, MixerText.color(strip.kind()), false);
-		graphics.text(font, selection.page().text(), x + font.width(name) + PAGE_TITLE + 2, y, TITLE, false);
 	}
 }

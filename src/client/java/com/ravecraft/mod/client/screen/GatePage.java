@@ -1,7 +1,6 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
-import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.Gate;
 import com.ravecraft.mod.core.mixer.LevelCurve;
@@ -14,16 +13,11 @@ import net.minecraft.client.gui.components.AbstractWidget;
 
 /** The page of a voie's gate: its curve, its settings, and whether it is open now. */
 final class GatePage implements DigitalPage {
-	private static final int CURVE_X = 4;
-	private static final int ROW_Y = 16;
-	private static final int CURVE = 76;
-	private static final int TOGGLE_X = 92;
-	private static final int TOGGLE_W = 50;
-	private static final int STATE_X = 150;
-	private static final int TEXT_Y = 18;
-	private static final int KNOBS_X = 88;
-	private static final int KNOBS_Y = 42;
-	private static final int CELL = 66;
+	/** The light and word that tell whether the gate is open. */
+	private static final int STATE_X = 239;
+	private static final int STATE_Y = 38;
+	private static final int LIGHT = 12;
+	private static final int WORD_X = 18;
 	private static final int CLOSED = 0xFF96969E;
 	private static final PageKnobs.Control<VoieProcessing> THRESHOLD = new PageKnobs.Control<>("gate_threshold",
 			VoieStrip.COPPER, SliderScale.steps(Gate.MIN_THRESHOLD, 0), step -> new Object[] {MixerText.decibels(step)},
@@ -36,7 +30,7 @@ final class GatePage implements DigitalPage {
 	private final MixerMeters meters;
 	private final int voie;
 	private final PageTarget<VoieProcessing> target;
-	private final PageKnobs knobs = new PageKnobs();
+	private final WheelRow wheels = new WheelRow();
 
 	/** The page of a voie of the table. */
 	GatePage(MixerTable table, MixerMeters meters, int voie) {
@@ -44,8 +38,10 @@ final class GatePage implements DigitalPage {
 		this.meters = meters;
 		this.voie = voie;
 		this.target = PageTarget.voie(table, voie);
-		knobs.put("threshold", PageKnobs.of(target, THRESHOLD), KNOBS_X, KNOBS_Y, CELL)
-				.put("depth", PageKnobs.of(target, DEPTH), KNOBS_X + CELL, KNOBS_Y, CELL);
+		wheels.put("threshold", target, THRESHOLD, now -> MixerText.decibels(now.gate().thresholdDb()))
+				.put("depth", target, DEPTH, now -> MixerText.decibels(-now.gate().depthDb()))
+				.toggle(PageKnobs.toggle("gate", "gate", VoieStrip.COPPER, target.name()), gate().on(),
+						on -> target.change(now -> now.withGate(now.gate().withOn(on))));
 	}
 
 	private Gate gate() {
@@ -53,23 +49,28 @@ final class GatePage implements DigitalPage {
 	}
 
 	@Override
+	public boolean wheels() {
+		return true;
+	}
+
+	@Override
 	public void add(Consumer<AbstractWidget> sink, int x, int y) {
-		sink.accept(new MixerToggle(x + TOGGLE_X, y + ROW_Y, TOGGLE_W,
-				PageKnobs.toggle("gate", "gate", VoieStrip.COPPER, target.name()), gate().on(),
-				on -> target.change(now -> now.withGate(now.gate().withOn(on)))));
-		knobs.add(sink, x, y);
+		wheels.add(sink, x, y);
 	}
 
 	@Override
 	public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
 		Gate gate = gate();
-		CurvePane.levels(graphics, x + CURVE_X, y + ROW_Y, CURVE, in -> LevelCurve.gate(gate, in));
+		CurvePane.levels(graphics, font, x, y, in -> LevelCurve.gate(gate, in));
 		if (gate.on()) {
 			TableStrip strip = new TableStrip(TableStrip.Kind.VOIE, voie);
 			boolean open = meters.open(table.block(strip), table.slot(strip));
-			graphics.text(font, MixerText.text(open ? "open" : "closed"), x + STATE_X, y + TEXT_Y,
-					open ? VoieStrip.GREEN : CLOSED, false);
+			int color = open ? VoieStrip.GREEN : CLOSED;
+			int left = x + STATE_X;
+			int top = y + STATE_Y;
+			graphics.fill(left, top, left + LIGHT, top + LIGHT, color);
+			graphics.text(font, MixerText.text(open ? "open" : "closed"), left + WORD_X, top + 2, color, false);
 		}
-		knobs.draw(graphics, font, x, y);
+		wheels.draw(graphics, font, x, y);
 	}
 }

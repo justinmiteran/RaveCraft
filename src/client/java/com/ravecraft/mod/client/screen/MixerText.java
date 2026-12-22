@@ -42,6 +42,7 @@ final class MixerText {
 			case AUX -> Component.literal("Aux " + (strip.index() + 1));
 			case MATRIX -> text("matrix_title", strip.index() + 1);
 			case DCA -> Component.literal("DCA " + (strip.index() + 1));
+			case EFFECT -> text("effect_title", strip.index() + 1);
 			case MASTER -> Component.literal("Master");
 		};
 	}
@@ -53,6 +54,7 @@ final class MixerText {
 			case AUX -> VoieStrip.GREEN;
 			case MATRIX -> VoieStrip.TURQUOISE;
 			case DCA -> VoieStrip.STEEL;
+			case EFFECT -> VoieStrip.VIOLET;
 			case MASTER -> WHITE;
 		};
 	}
@@ -60,6 +62,11 @@ final class MixerText {
 	/** A level in decibels, signed, or the word for silent. */
 	static Component db(int db) {
 		return db <= DbStep.OFF ? text("silent") : Component.literal(signed(db) + " dB");
+	}
+
+	/** A level in a wheel's glass: as under a fader, with its unit. */
+	static Component level(int db) {
+		return Component.literal(db <= DbStep.OFF ? shortDb(db) : signed(db) + " dB");
 	}
 
 	/** A gain in decibels, signed, however low. */

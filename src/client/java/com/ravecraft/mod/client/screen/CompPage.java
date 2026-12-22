@@ -1,7 +1,6 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
-import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.Compressor;
 import com.ravecraft.mod.core.mixer.LevelCurve;
@@ -15,16 +14,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 
 /** The page of a voie's compressor: its curve, its settings, and how far it turns the voie down now. */
 final class CompPage implements DigitalPage {
-	private static final int PANE_X = 4;
-	private static final int ROW_Y = 16;
-	private static final int TOGGLE_X = 96;
-	private static final int TOGGLE_W = 70;
-	private static final int DB_X = 174;
-	private static final int TEXT_Y = 18;
-	private static final int KNOBS_X = 92;
-	private static final int LEVELS_Y = 38;
-	private static final int TIMES_Y = 66;
-	private static final int CELL = 62;
 	private static final PageKnobs.Control<VoieProcessing> THRESHOLD = new PageKnobs.Control<>("comp_threshold",
 			VoieStrip.COPPER, SliderScale.steps(Compressor.MIN_THRESHOLD, 0), step -> new Object[] {MixerText.decibels(step)},
 			voie -> voie.comp().thresholdDb(), (voie, step) -> voie.withComp(voie.comp().withThreshold(step)));
@@ -47,7 +36,7 @@ final class CompPage implements DigitalPage {
 	private final MixerMeters meters;
 	private final int voie;
 	private final PageTarget<VoieProcessing> target;
-	private final PageKnobs knobs = new PageKnobs();
+	private final WheelRow wheels = new WheelRow();
 
 	/** The page of a voie of the table. */
 	CompPage(MixerTable table, MixerMeters meters, int voie) {
@@ -55,11 +44,13 @@ final class CompPage implements DigitalPage {
 		this.meters = meters;
 		this.voie = voie;
 		this.target = PageTarget.voie(table, voie);
-		knobs.put("threshold", PageKnobs.of(target, THRESHOLD), KNOBS_X, LEVELS_Y, CELL)
-				.put("ratio", PageKnobs.of(target, RATIO), KNOBS_X + CELL, LEVELS_Y, CELL)
-				.put("gain", PageKnobs.of(target, MAKEUP), KNOBS_X + 2 * CELL, LEVELS_Y, CELL)
-				.put("attack", PageKnobs.of(target, ATTACK), KNOBS_X, TIMES_Y, CELL)
-				.put("release", PageKnobs.of(target, RELEASE), KNOBS_X + CELL, TIMES_Y, CELL);
+		wheels.put("threshold", target, THRESHOLD, now -> MixerText.decibels(now.comp().thresholdDb()))
+				.put("ratio", target, RATIO, now -> MixerText.ratio(now.comp().ratioTenths()))
+				.put("attack", target, ATTACK, now -> MixerText.ms(now.comp().attackMs()))
+				.put("release", target, RELEASE, now -> MixerText.ms(now.comp().releaseMs()))
+				.put("gain", target, MAKEUP, now -> MixerText.decibels(now.comp().makeupDb()))
+				.toggle(PageKnobs.toggle("comp", "comp", VoieStrip.COPPER, target.name()), comp().on(),
+						on -> target.change(now -> now.withComp(now.comp().withOn(on))));
 	}
 
 	private Compressor comp() {
@@ -67,11 +58,13 @@ final class CompPage implements DigitalPage {
 	}
 
 	@Override
+	public boolean wheels() {
+		return true;
+	}
+
+	@Override
 	public void add(Consumer<AbstractWidget> sink, int x, int y) {
-		sink.accept(new MixerToggle(x + TOGGLE_X, y + ROW_Y, TOGGLE_W,
-				PageKnobs.toggle("comp", "comp", VoieStrip.COPPER, target.name()), comp().on(),
-				on -> target.change(now -> now.withComp(now.comp().withOn(on)))));
-		knobs.add(sink, x, y);
+		wheels.add(sink, x, y);
 	}
 
 	@Override
@@ -79,10 +72,8 @@ final class CompPage implements DigitalPage {
 		Compressor comp = comp();
 		TableStrip strip = new TableStrip(TableStrip.Kind.VOIE, voie);
 		int reduction = Math.round(meters.reductionDb(table.block(strip), table.slot(strip)));
-		ReductionPane.draw(graphics, x + PANE_X, y + ROW_Y, in -> LevelCurve.comp(comp, in), reduction);
-		if (comp.on()) {
-			graphics.text(font, MixerText.decibels(-reduction), x + DB_X, y + TEXT_Y, VoieStrip.COPPER, false);
-		}
-		knobs.draw(graphics, font, x, y);
+		CurvePane.levels(graphics, font, x, y, in -> LevelCurve.comp(comp, in));
+		ReductionPane.draw(graphics, font, x + ReductionPane.X, y + ReductionPane.Y, reduction, comp.on());
+		wheels.draw(graphics, font, x, y);
 	}
 }

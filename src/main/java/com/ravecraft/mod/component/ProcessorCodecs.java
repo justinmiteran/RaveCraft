@@ -24,10 +24,10 @@ public final class ProcessorCodecs {
 			ProcessingCodecs.LIMITER.optionalFieldOf("limiter", Limiter.DEFAULT).forGetter(ProcessorOutput::limiter))
 			.apply(i, ProcessorOutput::new));
 
-	/** What is set on a processor, as saved in its block and its item. */
+	/** What is set on a processor, as saved in its block and its item; outputs that cannot be read come back fresh. */
 	public static final Codec<ProcessorSettings> SETTINGS = RecordCodecBuilder.create(i -> i.group(
 			OUTPUT.listOf(ProcessorSettings.OUTPUTS, ProcessorSettings.OUTPUTS)
-					.optionalFieldOf("outputs", ProcessorSettings.DEFAULT.outputs())
+					.lenientOptionalFieldOf("outputs", ProcessorSettings.DEFAULT.outputs())
 					.forGetter(ProcessorSettings::outputs))
 			.apply(i, ProcessorSettings::new));
 

@@ -88,6 +88,22 @@ class CableCodecsTest {
 	}
 
 	@Test
+	void aProcessorWithCorruptOutputsStaysAFreshProcessor() {
+		Device processor = Device.processor(Facing4.EAST, ProcessorSettings.DEFAULT.with(0,
+				ProcessorSettings.DEFAULT.output(0).withGain(-6)));
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, processor), ORANGE, CableLimits.DEFAULT);
+		JsonElement json = encoded(graph);
+		for (JsonElement device : json.getAsJsonObject().getAsJsonArray("devices")) {
+			JsonObject settings = device.getAsJsonObject().getAsJsonObject("processor");
+			if (settings != null) {
+				settings.getAsJsonArray("outputs").remove(0);
+			}
+		}
+		assertEquals(Optional.of(Device.processor(Facing4.EAST, ProcessorSettings.DEFAULT)), decoded(json).device(at(2)));
+	}
+
+	@Test
 	void anAmplifierSurvivesARoundTrip() {
 		AmpSettings settings = new AmpSettings(false, AmpMode.PARALLEL, -6, AmpSettings.GAIN_OFF);
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.EAST, settings);

@@ -89,6 +89,7 @@ final class OutputVoice {
 		}
 		if (!processor.equals(band)) {
 			band = processor;
+			// shortcut: the release is saved and sent but not in the band, so every limiter uses the default; upgrade by adding it to ProcessorBand.
 			limit = new Limiter(processor.limiting(), processor.limitDb(), Limiter.DEFAULT.releaseMs());
 			unit = Decibels.toAmplitude(processor.gainDb());
 		}

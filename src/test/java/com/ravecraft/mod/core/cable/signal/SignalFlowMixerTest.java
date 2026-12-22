@@ -176,6 +176,23 @@ class SignalFlowMixerTest {
 	}
 
 	@Test
+	void aTableLoopSilencesEveryOutputOfTheTable() {
+		player();
+		mixer(10);
+		bookshelf(4);
+		bookshelf(6);
+		cable(0, 0, 10, 0);
+		cable(10, MASTER_L, 10, 1);
+		cable(10, MASTER_R, 4, 0);
+		cable(10, AUX, 6, 0);
+		Flow flow = flow();
+		assertTrue(flow.loop());
+		assertEquals(List.of(), flow.fed());
+		assertEquals(Mute.LOOP, flow.mute(at(4)));
+		assertEquals(Mute.LOOP, flow.mute(at(6)));
+	}
+
+	@Test
 	void chainedTablesPass() {
 		player();
 		mixer(10);

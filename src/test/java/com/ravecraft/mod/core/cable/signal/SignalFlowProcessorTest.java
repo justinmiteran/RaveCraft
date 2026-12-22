@@ -32,6 +32,7 @@ class SignalFlowProcessorTest {
 	private static final int OUT_1 = 2;
 	private static final int OUT_2 = 3;
 	private static final int OUT_3 = 4;
+	private static final int OUT_4 = 5;
 	private final CableGraph graph = new CableGraph();
 	private final GraphFixture store = new GraphFixture(graph);
 
@@ -139,6 +140,43 @@ class SignalFlowProcessorTest {
 		Flow flow = SignalFlow.from(graph, PLAYER);
 		assertTrue(flow.loop());
 		assertEquals(Mute.LOOP, flow.mute(at(6)));
+	}
+
+	@Test
+	void aLoopSilencesEveryOutputOfTheProcessor() {
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		processor(UnaryOperator.identity());
+		for (int x = 10; x <= 16; x += 2) {
+			store.putDevice(at(x), Device.speaker(SpeakerKind.BOOKSHELF, Facing4.NORTH));
+		}
+		cable(0, 0, 2, IN_A);
+		cable(2, OUT_1, 10, 0);
+		cable(10, 1, 2, IN_B);
+		cable(2, OUT_2, 12, 0);
+		cable(2, OUT_3, 14, 0);
+		cable(2, OUT_4, 16, 0);
+		Flow flow = SignalFlow.from(graph, PLAYER);
+		assertTrue(flow.loop());
+		assertEquals(List.of(), flow.fed());
+		for (int x = 10; x <= 16; x += 2) {
+			assertEquals(Mute.LOOP, flow.mute(at(x)), "speaker at " + x);
+		}
+	}
+
+	@Test
+	void aLoopLeavesASpeakerOutsideItAlone() {
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		processor(UnaryOperator.identity());
+		store.putDevice(at(10), Device.speaker(SpeakerKind.BOOKSHELF, Facing4.NORTH));
+		DevicePos other = at(20);
+		store.putDevice(other, Device.player(Facing4.NORTH, true));
+		store.putDevice(at(22), Device.speaker(SpeakerKind.BOOKSHELF, Facing4.NORTH));
+		cable(0, 0, 2, IN_A);
+		cable(2, OUT_1, 10, 0);
+		cable(10, 1, 2, IN_B);
+		cable(20, 0, 22, 0);
+		assertEquals(Mute.NO_PLAYER, SignalFlow.from(graph, PLAYER).mute(at(22)));
+		assertEquals(Mute.NONE, SignalFlow.from(graph, other).mute(at(22)));
 	}
 
 	@Test

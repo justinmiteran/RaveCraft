@@ -49,7 +49,7 @@ public class MixerSettingsGameTest {
 		h.setBlock(pos, MixerBlocks.ANALOG.defaultBlockState().setValue(MixerBlock.FACING, Direction.NORTH));
 	}
 
-	private static void digital(GameTestHelper h, BlockPos pos) {
+	static void digital(GameTestHelper h, BlockPos pos) {
 		h.setBlock(pos.below(), Blocks.STONE);
 		h.setBlock(pos, MixerBlocks.DIGITAL.defaultBlockState().setValue(MixerBlock.FACING, Direction.NORTH));
 	}

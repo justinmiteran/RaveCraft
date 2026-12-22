@@ -251,4 +251,25 @@ class TableMixTest {
 		rig.mix.take(ROOM, 2, out);
 		assertArrayEquals(played.get(2), out);
 	}
+
+	@Test
+	void aDcaMovesWithoutAClick() {
+		assertArrayEquals(lowered(new HopSettings(FLAT.withFader(DbStep.OFF), AuxSettings.DEFAULT, MasterSettings.DEFAULT)),
+				lowered(new HopSettings(FLAT, AuxSettings.DEFAULT, MasterSettings.DEFAULT, List.of(DbStep.OFF), 0)), CLOSE);
+	}
+
+	/** The block in which a steady voie takes new settings. */
+	private static float[] lowered(HopSettings next) {
+		MixRig rig = new MixRig();
+		rig.constant.put(1, 0.5f);
+		rig.set(master(T1, 0), FLAT);
+		rig.mix.wire(Map.of(ROOM, List.of(feed(1, master(T1, 0)))));
+		rig.feedStreams(1);
+		rig.play(0);
+		rig.settings.put(master(T1, 0), next);
+		rig.feedStreams(1);
+		float[] played = rig.play(1).clone();
+		assertTrue(played[0] > 0.4f && played[N - 1] < 0.01f);
+		return played;
+	}
 }

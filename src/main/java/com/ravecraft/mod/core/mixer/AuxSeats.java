@@ -1,10 +1,12 @@
 package com.ravecraft.mod.core.mixer;
 
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.MixerModel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * Keeps each level on the same Aux or effect when its table changes. A level is numbered by the place of that Aux's or
@@ -22,6 +24,27 @@ public final class AuxSeats {
 	 * @param index its place in the table, from the left, from 0
 	 */
 	public record Seat(DevicePos master, int index) {
+	}
+
+	/**
+	 * The settings of a block whose table changed: what its voies, Aux and Matrices take from an Aux or an effect follows
+	 * it.
+	 *
+	 * @param settings the settings of the block
+	 * @param from its old seat
+	 * @param newIndex the new place of each block of the table, by its old seat; a block not there has gone
+	 * @param model the model of the table
+	 * @return the new settings
+	 */
+	public static MixerSettings reseat(MixerSettings settings, Seat from, Map<Seat, Integer> newIndex, MixerModel model) {
+		UnaryOperator<List<Integer>> auxes = levels -> remap(levels, from, newIndex, model.auxes());
+		UnaryOperator<List<Integer>> effects = model.effects() == 0 ? levels -> levels
+				: levels -> remap(levels, from, newIndex, model.effects());
+		return new MixerSettings(settings.voies().stream().map(voie -> voie.withSends(auxes.apply(voie.sends()))
+				.withEffects(effects.apply(voie.effectDb()))).toList(),
+				settings.auxes().stream().map(aux -> aux.withEffects(effects.apply(aux.effectDb()))).toList(),
+				settings.matrices().stream().map(matrix -> matrix.withAuxes(auxes.apply(matrix.auxDb()))).toList(),
+				settings.master(), settings.effects());
 	}
 
 	/**

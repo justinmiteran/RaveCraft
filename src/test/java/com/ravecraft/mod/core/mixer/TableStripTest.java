@@ -34,4 +34,13 @@ class TableStripTest {
 		assertEquals(voie(3), voie(3).follow(-1, 2, 8), "its block is gone");
 		assertEquals(voie(1), voie(3).follow(-1, 2, 2));
 	}
+
+	@Test
+	void aDcaStaysWhenTheTableChanges() {
+		TableStrip dca = new TableStrip(TableStrip.Kind.DCA, 2);
+		for (int block = -1; block < 8; block++) {
+			assertEquals(dca, dca.follow(block, 4, 4), "the Master is now the block " + block);
+		}
+		assertEquals(2, dca.place(3));
+	}
 }

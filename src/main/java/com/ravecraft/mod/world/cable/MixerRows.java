@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.cable.MixerTables;
 import com.ravecraft.mod.core.mixer.AuxSeats;
 import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.Scenes;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Keeps the Master of each mixer table in the world up to date: unplugs the sockets a block loses, and hands the Master
- * settings to the block that takes the role. Stateless.
+ * settings and the scenes to the block that takes the role. Stateless.
  */
 public final class MixerRows {
 	private MixerRows() {
@@ -63,18 +64,43 @@ public final class MixerRows {
 		for (MixerTables.Table table : MixerTables.rowOf(CableDevice.pos(pos),
 				CableDevice.facing(state.getValue(MixerBlock.FACING)),
 				at -> fuses(state, level.getBlockState(CableDevice.blockPos(at))))) {
-			Optional<MasterSettings> handed = previousMaster(level, table, fresh);
+			Optional<MixerBlockEntity> handing = previousMaster(level, table, fresh);
 			handMasterCables(level, table);
 			for (DevicePos block : table.blocks()) {
 				BlockPos at = CableDevice.blockPos(block);
 				boolean master = block.equals(table.master());
 				boolean gained = setMaster(level, at, master) || at.equals(fresh);
 				if (master && gained) {
-					handOver(level, at, handed.orElse(null), at.equals(fresh));
+					handOver(level, table, handing.orElse(null), at.equals(fresh));
 				}
 			}
+			gatherScenes(level, table);
 			reseat(level, table);
 		}
+	}
+
+	/**
+	 * Brings the scenes left on another block to a Master that has none. Two tables joined by the block between them keep
+	 * the Master of the right one, so no role changes hands, while the scenes may be on the left one.
+	 */
+	private static void gatherScenes(ServerLevel level, MixerTables.Table table) {
+		if (!(level.getBlockEntity(CableDevice.blockPos(table.master())) instanceof MixerBlockEntity master)
+				|| !master.scenes().none()) {
+			return;
+		}
+		for (DevicePos block : table.blocks()) {
+			if (level.getBlockEntity(CableDevice.blockPos(block)) instanceof MixerBlockEntity from
+					&& !from.scenes().none()) {
+				master.setScenes(from.scenes().pushed(distance(table, block)));
+				from.setScenes(Scenes.EMPTY);
+				return;
+			}
+		}
+	}
+
+	/** How many blocks stand between a block and the Master, the Master included. */
+	private static int distance(MixerTables.Table table, DevicePos block) {
+		return table.blocks().size() - 1 - table.indexOf(block);
 	}
 
 	/** Renumbers the sends of the table's blocks when their places changed, so that each stays on its Aux. */
@@ -99,26 +125,33 @@ public final class MixerRows {
 	}
 
 	/**
-	 * Gives the block that took the Master role the settings of the block that held it. A block that comes back to the
-	 * role with nobody to hand it over (a table split) starts from the defaults; one just placed keeps its item's.
+	 * Gives the block that took the Master role the settings and the scenes of the block that held it. A block that comes
+	 * back to the role with nobody to hand it over (a table split) starts from the defaults; one just placed keeps its
+	 * item's.
 	 */
-	private static void handOver(ServerLevel level, BlockPos master, @Nullable MasterSettings handed, boolean fresh) {
-		if (handed == null && fresh) {
+	private static void handOver(ServerLevel level, MixerTables.Table table, @Nullable MixerBlockEntity from,
+			boolean fresh) {
+		if (from == null && fresh
+				|| !(level.getBlockEntity(CableDevice.blockPos(table.master())) instanceof MixerBlockEntity entity)) {
 			return;
 		}
-		if (level.getBlockEntity(master) instanceof MixerBlockEntity entity) {
-			entity.takeMaster(handed == null ? MasterSettings.DEFAULT : handed);
+		if (from == null) {
+			entity.takeMaster(MasterSettings.DEFAULT, Scenes.EMPTY);
+			return;
 		}
+		entity.takeMaster(from.settings().master(),
+				from.scenes().pushed(distance(table, CableDevice.pos(from.getBlockPos()))));
+		from.setScenes(Scenes.EMPTY);
 	}
 
-	/** The Master settings of a block of the table still holding the role it no longer has, if any. */
-	private static Optional<MasterSettings> previousMaster(ServerLevel level, MixerTables.Table table,
+	/** The block of the table still holding the role it no longer has, if any. */
+	private static Optional<MixerBlockEntity> previousMaster(ServerLevel level, MixerTables.Table table,
 			@Nullable BlockPos fresh) {
 		for (DevicePos block : table.blocks()) {
 			BlockPos at = CableDevice.blockPos(block);
 			if (!block.equals(table.master()) && !at.equals(fresh) && level.getBlockState(at).getValue(MixerBlock.MASTER)
 					&& level.getBlockEntity(at) instanceof MixerBlockEntity entity) {
-				return Optional.of(entity.settings().master());
+				return Optional.of(entity);
 			}
 		}
 		return Optional.empty();

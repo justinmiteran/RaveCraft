@@ -174,6 +174,22 @@ Réglages des effets de la console numérique :
 - Délai : le premier écho arrive un temps plus tard, à plein niveau ; chacun des suivants garde du précédent le pourcentage de répétitions.
 - Tempo tapé : le temps est la moyenne des 4 derniers écarts. Plus de 2 s sans appuyer, et le compte recommence ; un seul appui ne change rien.
 
+DCA de la console numérique :
+
+- 4 par table, chacun de −∞ à +10 dB, à 0 dB au départ. Pas de bouton de coupure : le bas du fader coupe.
+- Une voie entre dans autant de DCA qu'on veut. Leurs niveaux s'ajoutent en décibels à son fader, qui ne bouge pas ; un seul DCA coupé la rend muette.
+- Un DCA agit là où le fader agit : Master, Aux en Post, départs vers les effets et vumètre de la voie. Les Aux en Pre et le PFL l'ignorent.
+
+Scènes de la console numérique :
+
+- 8 mémoires par table. Une scène garde tous les réglages de chaque bloc, du Master et des DCA, mais ni les câbles ni le PFL.
+- Nom de 16 caractères au plus ; sans nom, la fenêtre montre « Scène 5 ». Enregistrer de nouveau dans une mémoire garde son nom.
+- Enregistrer dans une mémoire pleine demande un second appui (« Remplacer ? »). Rappeler agit tout de suite, comme sur une vraie console.
+- Les blocs d'une scène se comptent depuis le Master, à droite : après l'ajout ou le retrait d'un bloc, chacun retrouve ses réglages, et ses départs leurs Aux et leurs effets. Un bloc que la scène ne connaît pas garde les siens.
+- Les scènes suivent le rôle Master. Une table coupée en deux les garde du côté de l'ancien bloc Master. Un bloc posé qui prend le rôle apporte celles de son objet seulement si la table n'en a aucune. Deux tables réunies gardent les scènes du Master de droite ; s'il n'en a pas, il prend celles de l'autre.
+- En créatif, casser un bloc qui garde des scènes fait tomber son objet, comme une boîte de Shulker pleine.
+- Pas de passage en fondu d'une scène à l'autre, ni de voies protégées d'un rappel, ni de copie vers une autre table.
+
 ### 4.3 La pré-écoute (PFL)
 
 Seul le joueur qui a **l'écran de la table ouvert** entend les voies en PFL, dans son casque : sans spatialisation, par-dessus le son de la salle, prises avant le fader. Les autres joueurs n'entendent rien de différent. Fermer l'écran coupe le PFL. Le PFL n'est pas sauvegardé.
@@ -228,7 +244,8 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 ## 6. Sauvegarde
 
 - Chaque bloc garde les réglages de **ses** voies, Aux, Matrices et effets. Le bloc Master garde le Master, les DCA et les scènes.
-- Un bloc cassé garde ses réglages dans l'objet, comme l'enceinte.
+- Un bloc cassé garde ses réglages dans l'objet, comme l'enceinte. L'objet du bloc Master garde aussi les scènes.
+- Les scènes sont à part des réglages : jusqu'à 64 blocs de réglages, trop lourds pour partir à chaque bouton tourné. Le serveur les garde, les enregistre et les rappelle sur une petite demande ; les joueurs ne reçoivent que le nom de chaque mémoire et si elle est pleine.
 
 ## 7. Découpage
 
@@ -242,8 +259,8 @@ Une sortie de table se branche sur l'entrée d'un ampli comme une sortie de lect
 | ✅ `feat/digital-block` | Bloc de la console numérique : modèle, fusion, Master, prises, recette |
 | ✅ `feat/digital-channel` | Une voie numérique : coupe-bas réglable, porte de bruit, compresseur, égaliseur paramétrique, et l'écran |
 | ✅ `feat/digital-outputs` | Égaliseur et limiteur du Master et des Aux, Matrices |
-| `feat/digital-effects` | 2 effets par bloc, dont le délai à tempo tapé, et leurs retours dans les Aux |
-| `feat/digital-scenes` | DCA et scènes |
+| ✅ `feat/digital-effects` | 2 effets par bloc, dont le délai à tempo tapé, et leurs retours dans les Aux |
+| ✅ `feat/digital-scenes` | DCA et scènes |
 
 La console numérique, prévue d'abord en une seule PR (`feat/digital-console`), est découpée en six, chacune avec son plan.
 
@@ -263,6 +280,8 @@ Bloc numérique choisi : faders à plat devant, écran relevé à 45° derrière
 
 L'écran du bloc montre de **vraies valeurs** : le niveau de chaque voie et des deux côtés du Master, tel que le joueur l'entend, et la courbe du vrai égaliseur de chaque voie (grave, médium, aigu : le point le plus fort de chaque zone). Sans signal, les vumètres restent éteints. L'icône d'inventaire est à plat.
 
-Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur, et Retours pour un Aux ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA. La fenêtre ne montre que ce qui marche : Voies, Bus (les Aux) et Effets depuis `feat/digital-channel`, les pages des sorties et les Matrices (dans la couche Bus, après les Aux) depuis `feat/digital-outputs`, les 2 effets par bloc depuis `feat/digital-effects` ; les DCA et les scènes arrivent avec `feat/digital-scenes`.
+Écran de la console numérique choisi : **une page par traitement**. En haut, la page de la tranche choisie (voie : Entrée, Gate, Comp, EQ, Envois ; Aux et Master : EQ, Limiteur, et Retours pour un Aux ; Matrice : Sources) ; en bas, les tranches de la couche choisie (Voies, Bus, DCA) et le Master, toujours visible ; les onglets Effets et Scènes ont leur page. Les tranches reprennent celles de la table analogique : numéro en cuivre et voyant, M et P sur les voies seulement, Pre/Post dans la tranche Aux, G et D sur le Master, curseur à 3 crans pour la réverbération. Couleurs ajoutées : turquoise pour la Matrice, gris clair pour les DCA. La fenêtre ne montre que ce qui marche : Voies, Bus (les Aux) et Effets depuis `feat/digital-channel`, les pages des sorties et les Matrices (dans la couche Bus, après les Aux) depuis `feat/digital-outputs`, les 2 effets par bloc depuis `feat/digital-effects` , les DCA et les scènes depuis `feat/digital-scenes` : toutes les couches y sont.
 
 Pages des effets : « Effets » montre deux effets côte à côte (Réverb ou Délai, puis les réglages de celui qui est choisi, et « Tap » pour un délai), avec « < 1 / 3 > » quand la table a plusieurs blocs. La page « Envois » d'une voie met les Aux sur une ligne et les effets dessous, sur deux lignes au-delà de 8. La page « Retours » d'un Aux règle ce qu'il joue de chaque effet.
+
+Page d'un DCA : un bouton par voie, en cuivre quand elle est dans le groupe ; les 4 faders sont en bas. Page « Scènes » : les 8 mémoires (numéro et nom, « 5 - » quand elle est vide), puis Rappeler, Enregistrer et Renommer pour celle qui est choisie. Sur une mémoire vide, seul Enregistrer marche. Sur une mémoire pleine, Enregistrer devient « Remplacer ? » en rouge, jusqu'au second appui ou à un autre choix. Renommer met un champ de texte et OK à la place des boutons ; Entrée valide. Maquette : `pages_scenes.png`, dans `art/proposals/digital-mixer/`.

@@ -24,6 +24,7 @@
 			"com.ravecraft.mod.gametest.AmpPowerGameTest",
 			"com.ravecraft.mod.gametest.MixerBlockGameTest",
 			"com.ravecraft.mod.gametest.MixerSettingsGameTest",
+			"com.ravecraft.mod.gametest.MixerScenesGameTest",
 			"com.ravecraft.mod.gametest.SocketsGameTest",
 			"com.ravecraft.mod.gametest.LinkedSpeakerGameTest",
 			"com.ravecraft.mod.gametest.HomeSpeakerGameTest",

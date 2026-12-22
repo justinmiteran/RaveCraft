@@ -5,14 +5,19 @@ import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.Scenes;
 import com.ravecraft.mod.world.cable.CableCodecs;
 import com.ravecraft.mod.world.cable.MixerCodecs;
+import com.ravecraft.mod.world.cable.SceneCodecs;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 
-/** Data components: a speaker's data, whether a linked speaker has its grille, an amplifier's settings. */
+/**
+ * Data components: a speaker's data, whether a linked speaker has its grille, an amplifier's settings, a
+ * mixer's settings and scenes.
+ */
 public final class ModDataComponents {
 	public static final DataComponentType<SpeakerData> SPEAKER = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
@@ -47,6 +52,15 @@ public final class ModDataComponents {
 			DataComponentType.<MixerSettings>builder()
 					.persistent(MixerCodecs.SETTINGS)
 					.networkSynchronized(MixerCodecs.SETTINGS_STREAM)
+					.build());
+
+	/** The scenes of a digital mixer table, kept by the item of its Master block; absent when there are none. */
+	public static final DataComponentType<Scenes> MIXER_SCENES = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			RaveCraft.id("mixer_scenes"),
+			DataComponentType.<Scenes>builder()
+					.persistent(SceneCodecs.SCENES)
+					.networkSynchronized(SceneCodecs.SCENES_STREAM)
 					.build());
 
 	private ModDataComponents() {

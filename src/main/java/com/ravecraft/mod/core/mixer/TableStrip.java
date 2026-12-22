@@ -18,6 +18,8 @@ public record TableStrip(Kind kind, int index) {
 		AUX,
 		/** A Matrix. */
 		MATRIX,
+		/** A DCA, which belongs to the table and to no block. */
+		DCA,
 		/** The Master. */
 		MASTER
 	}
@@ -49,9 +51,12 @@ public record TableStrip(Kind kind, int index) {
 	 * @param block where its block is now, or a negative number when it is gone
 	 * @param perBlock how many strips of its kind a block holds
 	 * @param count how many the table holds
-	 * @return the strip, or the nearest one when it is gone
+	 * @return the strip, or the nearest one when it is gone; a DCA never moves
 	 */
 	public TableStrip follow(int block, int perBlock, int count) {
+		if (kind == Kind.DCA) {
+			return this;
+		}
 		int now = block < 0 ? index : block * perBlock + index % perBlock;
 		return new TableStrip(kind, Math.min(now, count - 1));
 	}

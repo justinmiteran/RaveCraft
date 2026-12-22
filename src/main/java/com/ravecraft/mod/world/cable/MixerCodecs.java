@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.ravecraft.mod.core.mixer.AuxSeats;
 import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.EffectKind;
 import com.ravecraft.mod.core.mixer.EffectSettings;
 import com.ravecraft.mod.core.mixer.MasterSettings;
@@ -47,13 +48,15 @@ public final class MixerCodecs {
 			Codec.INT.listOf().optionalFieldOf("effects", AuxSettings.DEFAULT.effectDb()).forGetter(AuxSettings::effectDb))
 			.apply(i, AuxSettings::new));
 
-	private static final Codec<MasterSettings> MASTER = RecordCodecBuilder.create(i -> i.group(
+	/** The Master section, as saved with its block or in a scene. */
+	static final Codec<MasterSettings> MASTER = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("level", MasterSettings.DEFAULT.levelDb()).forGetter(MasterSettings::levelDb),
 			Codec.STRING.xmap(ReverbType::byId, ReverbType::id)
 					.optionalFieldOf("reverb", MasterSettings.DEFAULT.reverb()).forGetter(MasterSettings::reverb),
 			Codec.INT.optionalFieldOf("return", MasterSettings.DEFAULT.returnDb()).forGetter(MasterSettings::returnDb),
 			ProcessingCodecs.OUTPUT.optionalFieldOf("processing", OutputProcessing.DEFAULT)
-					.forGetter(MasterSettings::processing))
+					.forGetter(MasterSettings::processing),
+			Codec.INT.listOf().optionalFieldOf("dca", MasterSettings.DEFAULT.dcaDb()).forGetter(MasterSettings::dcaDb))
 			.apply(i, MasterSettings::new));
 
 	private static final Codec<MatrixSettings> MATRIX = RecordCodecBuilder.create(i -> i.group(
@@ -103,11 +106,13 @@ public final class MixerCodecs {
 			EFFECT_LEVELS, VoieSettings::effectDb,
 			VoieSettings::new);
 
-	private static final StreamCodec<ByteBuf, MasterSettings> MASTER_STREAM = StreamCodec.composite(
+	/** The Master section, as sent. */
+	static final StreamCodec<ByteBuf, MasterSettings> MASTER_STREAM = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, MasterSettings::levelDb,
 			ByteBufCodecs.VAR_INT.map(ReverbType::byIndex, ReverbType::ordinal), MasterSettings::reverb,
 			ByteBufCodecs.VAR_INT, MasterSettings::returnDb,
 			ProcessingCodecs.OUTPUT_STREAM, MasterSettings::processing,
+			ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Dca.COUNT)), MasterSettings::dcaDb,
 			MasterSettings::new);
 
 	private static final StreamCodec<ByteBuf, AuxSettings> AUX_STREAM = StreamCodec.composite(

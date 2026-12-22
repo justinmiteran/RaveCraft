@@ -6,13 +6,14 @@ import com.ravecraft.mod.core.cable.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSeats;
 import com.ravecraft.mod.core.mixer.MasterSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
+import com.ravecraft.mod.core.mixer.Scenes;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.cable.MixerCodecs;
+import com.ravecraft.mod.world.cable.SceneCodecs;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentGetter;
@@ -27,12 +28,14 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A mixer block: the cables plugged into it and its settings, kept by its item. Its table and its Master come from its
+ * A mixer block: the cables plugged into it, its settings and its scenes, kept by its item. Its table and its Master come from its
  * neighbours.
  */
 public class MixerBlockEntity extends BlockEntity implements CableDevice {
 	private static final String SETTINGS_KEY = "settings";
 	private static final String SEAT_KEY = "seat";
+	private static final String SCENES_KEY = "scenes";
+	private static final String LABELS_KEY = "scene_labels";
 	private List<CableView> cables = List.of();
 	/** Already its model's, as a client reads them before the block's data arrives. */
 	private MixerSettings settings = MixerSettings.defaults(model());
@@ -40,6 +43,10 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 	private boolean masterHanded;
 	/** Where the block sat when its sends were last numbered; none until its table is first worked out. */
 	private AuxSeats.@Nullable Seat seat;
+	/** The scenes of its table, while it is the Master; always empty on a client. */
+	private Scenes scenes = Scenes.EMPTY;
+	/** What a client received of them; null on the server. */
+	private @Nullable List<Scenes.Label> labels;
 
 	/**
 	 * A mixer block's entity.
@@ -67,6 +74,10 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 	 */
 	public void apply(MixerSettings value) {
 		settings = value.fit(model());
+		changed();
+	}
+
+	private void changed() {
 		setChanged();
 		if (level != null) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -74,13 +85,45 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 	}
 
 	/**
-	 * Takes the Master settings of the block that held the role.
+	 * Takes the Master settings and the scenes of the block that held the role.
 	 *
 	 * @param master the Master settings handed over
+	 * @param handed the scenes handed over; when there are none, the block keeps its own
 	 */
-	public void takeMaster(MasterSettings master) {
+	public void takeMaster(MasterSettings master, Scenes handed) {
+		if (!handed.none()) {
+			scenes = handed;
+		}
 		apply(settings.withMaster(master));
 		masterHanded = true;
+	}
+
+	/**
+	 * The scenes of the block's table.
+	 *
+	 * @return them; none on a client, or on a block that is not the Master
+	 */
+	public Scenes scenes() {
+		return scenes;
+	}
+
+	/**
+	 * Changes the scenes, saves them and sends their names to the clients.
+	 *
+	 * @param value the new scenes
+	 */
+	public void setScenes(Scenes value) {
+		scenes = value;
+		changed();
+	}
+
+	/**
+	 * What a window shows of the scenes.
+	 *
+	 * @return one label per memory
+	 */
+	public List<Scenes.Label> sceneLabels() {
+		return labels == null ? scenes.labels() : labels;
 	}
 
 	/**
@@ -106,17 +149,15 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 			setChanged();
 			return;
 		}
-		UnaryOperator<List<Integer>> auxes = levels -> AuxSeats.remap(levels, old, newIndex, model().auxes());
-		UnaryOperator<List<Integer>> effects = model().effects() == 0 ? levels -> levels
-				: levels -> AuxSeats.remap(levels, old, newIndex, model().effects());
-		apply(new MixerSettings(settings.voies().stream().map(voie -> voie.withSends(auxes.apply(voie.sends()))
-				.withEffects(effects.apply(voie.effectDb()))).toList(),
-				settings.auxes().stream().map(aux -> aux.withEffects(effects.apply(aux.effectDb()))).toList(),
-				settings.matrices().stream().map(matrix -> matrix.withAuxes(auxes.apply(matrix.auxDb()))).toList(),
-				settings.master(), settings.effects()));
+		apply(AuxSeats.reseat(settings, old, newIndex, model()));
 	}
 
-	private MixerModel model() {
+	/**
+	 * The model of the block.
+	 *
+	 * @return its model
+	 */
+	public MixerModel model() {
 		return getBlockState().getBlock() instanceof MixerBlock block ? block.model() : MixerModel.ANALOG;
 	}
 
@@ -141,6 +182,7 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		super.saveAdditional(output);
 		output.store(SETTINGS_KEY, MixerCodecs.SETTINGS, settings);
 		output.storeNullable(SEAT_KEY, MixerCodecs.SEAT, seat);
+		output.storeNullable(SCENES_KEY, SceneCodecs.SCENES, scenes.none() ? null : scenes);
 	}
 
 	@Override
@@ -149,6 +191,8 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		cables = CableDevice.received(input);
 		settings = input.read(SETTINGS_KEY, MixerCodecs.SETTINGS).orElse(MixerSettings.DEFAULT).fit(model());
 		seat = input.read(SEAT_KEY, MixerCodecs.SEAT).orElse(null);
+		scenes = input.read(SCENES_KEY, SceneCodecs.SCENES).orElse(Scenes.EMPTY);
+		labels = input.read(LABELS_KEY, SceneCodecs.LABELS).orElse(null);
 	}
 
 	@Override
@@ -157,18 +201,23 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		MixerSettings carried = components.getOrDefault(ModDataComponents.MIXER_SETTINGS, MixerSettings.DEFAULT);
 		settings = (masterHanded ? carried.withMaster(settings.master()) : carried).fit(model());
 		masterHanded = false;
+		if (scenes.none()) {
+			scenes = components.getOrDefault(ModDataComponents.MIXER_SCENES, Scenes.EMPTY);
+		}
 	}
 
 	@Override
 	protected void collectImplicitComponents(DataComponentMap.Builder components) {
 		super.collectImplicitComponents(components);
 		components.set(ModDataComponents.MIXER_SETTINGS, settings);
+		components.set(ModDataComponents.MIXER_SCENES, scenes.none() ? null : scenes);
 	}
 
 	@Override
 	public void removeComponentsFromTag(ValueOutput output) {
 		output.discard(SETTINGS_KEY);
 		output.discard(SEAT_KEY);
+		output.discard(SCENES_KEY);
 	}
 
 	@Override
@@ -178,6 +227,13 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		return CableDevice.send(this, saveCustomOnly(registries));
+		CompoundTag tag = CableDevice.send(this, saveCustomOnly(registries));
+		if (!scenes.none()) {
+			// shortcut: the scenes are written, then left out, each time a fader of the Master block moves; write the rest
+			// alone if servers feel it
+			tag.remove(SCENES_KEY);
+			tag.store(LABELS_KEY, SceneCodecs.LABELS, scenes.labels());
+		}
+		return tag;
 	}
 }

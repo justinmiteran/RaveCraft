@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
+import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.TableStrip;
 import java.util.EnumMap;
 import java.util.Locale;
@@ -16,15 +17,17 @@ import org.jspecify.annotations.Nullable;
 final class StripSelection {
 	private final Map<Layer, Chosen> chosen = new EnumMap<>(Map.of(
 			Layer.VOIES, new Chosen(new TableStrip(TableStrip.Kind.VOIE, 0), null),
-			Layer.BUS, new Chosen(new TableStrip(TableStrip.Kind.AUX, 0), null)));
+			Layer.BUS, new Chosen(new TableStrip(TableStrip.Kind.AUX, 0), null),
+			Layer.DCA, new Chosen(new TableStrip(TableStrip.Kind.DCA, 0), null)));
 	private final Map<TableStrip.Kind, StripPage> pages = new EnumMap<>(TableStrip.Kind.class);
 	private final EffectsView effects = new EffectsView();
+	private final ScenesView scenes = new ScenesView();
 	private Layer layer = Layer.VOIES;
 	private boolean master;
 
 	/** What the left buttons at the bottom choose. */
 	enum Layer {
-		VOIES, BUS, EFFECTS;
+		VOIES, BUS, DCA, EFFECTS, SCENES;
 
 		Component text() {
 			return MixerText.text("layer." + name().toLowerCase(Locale.ROOT));
@@ -35,9 +38,9 @@ final class StripSelection {
 	private record Chosen(TableStrip strip, @Nullable BlockPos block) {
 	}
 
-	/** The layer whose strips show: the effects keep the voies under them. */
+	/** The layer whose strips show: the effects and the scenes keep the voies under them. */
 	private Layer bank() {
-		return layer == Layer.BUS ? Layer.BUS : Layer.VOIES;
+		return wholeTable() ? Layer.VOIES : layer;
 	}
 
 	/** Finds the chosen strips again in a table that may have changed. */
@@ -52,9 +55,10 @@ final class StripSelection {
 	void open(Layer opened) {
 		layer = opened;
 		master = false;
+		scenes.cancel();
 	}
 
-	/** Chooses a strip of the layer, or the Master, whose pages take the place of the effects. */
+	/** Chooses a strip of the layer, or the Master, whose pages take the place of the effects or the scenes. */
 	void choose(MixerTable table, TableStrip strip) {
 		master = strip.kind() == TableStrip.Kind.MASTER;
 		if (master) {
@@ -69,9 +73,14 @@ final class StripSelection {
 		return master ? TableStrip.MASTER : chosen.get(bank()).strip();
 	}
 
-	/** Whether the panel holds the table's effects, not a strip's page. */
-	boolean effects() {
-		return layer == Layer.EFFECTS;
+	/** Whether the panel holds something of the whole table, its effects or its scenes, and no strip's page. */
+	boolean wholeTable() {
+		return layer == Layer.EFFECTS || layer == Layer.SCENES;
+	}
+
+	/** Whether the chosen strip has pages to choose from; a DCA has a single one. */
+	boolean paged() {
+		return !wholeTable() && strip().kind() != TableStrip.Kind.DCA;
 	}
 
 	/** Whether a layer's button is lit: none is while the Master is chosen. */
@@ -81,13 +90,20 @@ final class StripSelection {
 
 	/** How many strips the layer has, the Master aside. */
 	int strips(MixerTable table) {
-		return bank() == Layer.BUS ? table.auxes() + table.matrices() : table.voies();
+		return switch (bank()) {
+			case BUS -> table.auxes() + table.matrices();
+			case DCA -> Dca.COUNT;
+			default -> table.voies();
+		};
 	}
 
 	/** The layer's strip at a place. */
 	TableStrip at(MixerTable table, int place) {
-		return bank() == Layer.BUS ? TableStrip.bus(place, table.auxes())
-				: new TableStrip(TableStrip.Kind.VOIE, place);
+		return switch (bank()) {
+			case BUS -> TableStrip.bus(place, table.auxes());
+			case DCA -> new TableStrip(TableStrip.Kind.DCA, place);
+			default -> new TableStrip(TableStrip.Kind.VOIE, place);
+		};
 	}
 
 	/** The chosen strip's page: the one last shown for its kind, or the first. */
@@ -97,7 +113,11 @@ final class StripSelection {
 
 	/** What the panel holds; {@code rebuild} makes the screen's controls again. */
 	DigitalPage panel(MixerTable table, MixerMeters meters, Runnable rebuild) {
-		return effects() ? new EffectsPage(table, effects, rebuild) : page().make(table, meters, strip());
+		if (wholeTable()) {
+			return layer == Layer.EFFECTS ? new EffectsPage(table, effects, rebuild)
+					: new ScenesPage(table, scenes, rebuild);
+		}
+		return paged() ? page().make(table, meters, strip()) : new DcaPage(table, strip().index());
 	}
 
 	/** Shows a page of the chosen strip. */

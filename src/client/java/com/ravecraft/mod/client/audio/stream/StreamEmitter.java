@@ -159,7 +159,10 @@ public final class StreamEmitter {
 		/** Converts {@code read} bytes of decoded PCM and sends each chunk they complete. */
 		void push(byte[] buffer, int read) throws InterruptedException {
 			byte[] pcm = Pcm16.toLayout(buffer, read, format.channels(), layout);
-			short[] samples = resampler.process(Pcm16.toShorts(pcm, pcm.length), pcm.length / 2);
+			frame(resampler.process(Pcm16.toShorts(pcm, pcm.length), pcm.length / 2));
+		}
+
+		private void frame(short[] samples) throws InterruptedException {
 			framer.push(samples, samples.length);
 			for (short[] frame = framer.poll(); frame != null; frame = framer.poll()) {
 				add(frame);
@@ -182,6 +185,7 @@ public final class StreamEmitter {
 
 		/** Sends the last frames, then waits until real time caught up with what was sent. */
 		void finish() throws InterruptedException {
+			frame(resampler.flush());
 			short[] tail = framer.flush();
 			if (tail != null && !skipper.skip()) {
 				chunk.add(encoder.encode(tail));

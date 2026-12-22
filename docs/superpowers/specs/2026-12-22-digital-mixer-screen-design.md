@@ -22,11 +22,11 @@ Critères de réussite :
 | E2 | Faders | Un **repli** de l'écran. Les molettes à droite de l'écran (faders de 101 px) ont été dessinées, puis écartées |
 | E3 | EQ | Une bande à la fois, choisie par une molette ou par un clic sur la courbe |
 | E4 | Envois, Retours, Sources | Tous les niveaux en barres ; les molettes règlent un groupe de 6 |
-| E5 | Effets | Un onglet par effet, au lieu de deux effets côte à côte |
+| E5 | Effets | Une **tranche par effet**, choisie comme une voie ; son fader est le retour. Écartés : une rangée d'onglets E1 à E16, des molettes Effet et Genre, un mur de petits écrans, des flèches |
 
 Non retenus, faute de besoin : tirer un point de l'EQ ou une barre à la souris, retenir le repli après la fermeture de la fenêtre.
 
-Maquettes : `art/proposals/digital-mixer-redesign/C-1-voies.png` à `C-6-repli.png` (écrans C1 à C29), refaites par `pages_c.py`. Ce dossier est local, hors de git.
+Maquettes : `art/proposals/digital-mixer-redesign/C-1-voies.png` à `C-6-repli.png` (écrans C1 à C29), et `C-choix-effet.png` pour les effets, refaites par `pages_c.py` et `fx_choice.py`. Ce dossier est local, hors de git.
 
 ## 3. La fenêtre
 
@@ -58,6 +58,15 @@ Une rangée de 6 places. Chaque place a une molette et une petite vitre : le nom
 
 Comme aujourd'hui, avec 11 tranches visibles. Appuyer sur une tranche la choisit ; la tranche choisie est encadrée. Quand le Master est choisi, aucune couche n'est allumée.
 
+| Couche | Tranches |
+|---|---|
+| Voies, Scènes | Les voies |
+| Bus | Les Aux, puis les Matrices |
+| DCA | Les 4 DCA |
+| Effets | Les effets de la table |
+
+La tranche d'un effet porte son numéro en violet (« Eff 1 », puis « Ef 10 » pour tenir dans la largeur), son genre dessous (« Rév. » ou « Délai »), le fader de son retour et sa valeur. Elle n'a pas de vumètre : la console ne mesure pas le niveau d'un effet.
+
 ## 4. Les pages
 
 | Tranche | Page | Écran | Molettes et interrupteur |
@@ -71,12 +80,14 @@ Comme aujourd'hui, avec 11 tranches visibles. Appuyer sur une tranche la choisit
 | Aux | Retours | Une barre par effet | Le groupe de 6 encadré |
 | Matrice | Sources | Une barre pour le Master, puis par Aux | Le groupe de 6 encadré |
 | DCA | Voies du groupe | Un bouton par voie, « Oui » ou « Non » | — |
+| Effet, en réverbération | — | La traîne | Type |
+| Effet, en délai | — | Les échos | Temps, Répétitions ; Tap |
 
 **EQ.** La courbe de l'EQ d'une voie montre aussi son coupe-bas, comme aujourd'hui. La molette Bande va de 1 à 4 ; un clic sur un point fait la même chose. Le point de la bande choisie est encadré. « Plateau » est grisé pour les bandes 2 et 3, qui n'en ont pas. La bande choisie est la même pour toutes les tranches tant que la fenêtre est ouverte.
 
 **Barres.** Les niveaux sont rangés par groupes fixes de 6 ; le dernier peut être plus petit. Un clic sur une barre, ou la molette de la souris au-dessus de l'écran, passe à un autre groupe. Chaque page retient le sien tant que la fenêtre est ouverte ; si la table perd des blocs, on revient au dernier groupe qui existe. Au-delà de 18 barres, elles se resserrent et leur étiquette n'est que le numéro : la couleur dit si c'est un Aux (vert) ou un effet (violet).
 
-**Effets.** Un onglet par effet, E1 à E16, puis à droite de l'écran « Réverb » et « Délai ». Molettes : Type et Retour pour une réverbération ; Temps, Répétitions et Retour pour un délai, avec le bouton « Tap ». Type a 3 crans : Salle, Hall, Plaque. Changer d'effet remet le Tap à zéro, comme aujourd'hui quand on change de paire.
+**Effets.** À la place des onglets de pages, « Réverb » et « Délai » donnent son genre à l'effet choisi ; appuyer sur le genre qu'il a déjà ne change rien. Type a 3 crans : Salle, Hall, Plaque. Le retour se règle au fader de la tranche. Choisir un autre effet remet le Tap à zéro, comme aujourd'hui quand on change de paire. L'effet choisi suit son bloc quand la table change, comme une voie.
 
 L'écran d'un effet montre son vrai comportement, sur une durée fixe :
 - **délai**, sur 2 s : le son en blanc, puis un trait par écho. Le premier écho revient entier, chacun des suivants garde la part « Répétitions », comme dans `DelayLine` ;
@@ -87,8 +98,9 @@ L'écran d'un effet montre son vrai comportement, sur une durée fixe :
 ## 5. Le repli
 
 - La flèche replie l'écran sur une ligne ; un second clic le rouvre.
-- Replié, la ligne garde le nom et les onglets de la tranche, ou les onglets des effets. Aucun onglet n'est allumé.
-- Cliquer sur un onglet rouvre l'écran sur cette page ou cet effet.
+- Replié, la ligne garde le nom et les onglets de la tranche. Aucun onglet n'est allumé.
+- Cliquer sur un onglet rouvre l'écran sur cette page.
+- Pour un effet, « Réverb » et « Délai » sont des réglages et non des pages : replié, son genre n'est qu'un texte. Un clic ne peut donc pas changer le son par erreur ; seule la flèche rouvre l'écran.
 - Choisir une tranche ou une autre couche ne rouvre pas l'écran.
 - Scènes n'a pas de flèche et s'affiche toujours ouverte. En la quittant, on retrouve l'état d'avant.
 - La fenêtre s'ouvre toujours avec l'écran déplié.
@@ -103,6 +115,7 @@ Dans `core`, en Java pur et testé :
 |---|---|
 | `LevelGroups` (nouvelle) | Groupes de 6 : combien, lequel contient un niveau, lequel reste après un changement de taille |
 | `EffectTail` (nouvelle) | Hauteurs à dessiner : les échos d'un délai, la traîne d'une réverbération |
+| `TableStrip` | Un genre de tranche de plus, l'effet |
 | `ReverbShape` (sortie de `MixerReverb`) | Le caractère de chaque réverbération, lu par le son et par le dessin : une seule source pour les deux |
 
 Dans `client/screen` :
@@ -115,14 +128,16 @@ Dans `client/screen` :
 | `PageKnobs` | Devient la rangée de 6 places, avec la vitre et la valeur ; toutes les pages l'utilisent |
 | `LevelBars` (nouvelle) | Le contrôle des barres, commun à Envois, Retours et Sources |
 | `EqPage` | Une bande à la fois, points cliquables |
-| `EffectsPage`, `EffectsView` | Un effet au lieu d'une paire |
+| `EffectPage` (remplace `EffectsPage`) | La page d'un effet, comme celle d'une autre tranche |
+| `EffectsView` | Supprimée ; `StripSelection` garde le Tap de l'effet choisi |
+| `BusStrip`, `MixerTable`, `MixerText` | La tranche d'un effet : fader, bloc, nom et couleur |
 | `ReductionPane` | Barre horizontale et valeur |
 | Autres pages | Mêmes réglages, nouvelle disposition |
 | `EffectRow` | Supprimée |
 
 Les pages relisent la table à chaque image, comme aujourd'hui : un réglage changé par un autre joueur se voit tout de suite.
 
-Textes : les nouveaux libellés (valeurs courtes, Bande, Oui et Non, Vide, replier et déplier) vont dans `en_us.json` et `fr_fr.json`. Les clés qui ne servent plus sont retirées.
+Textes : les nouveaux libellés (valeurs courtes, Bande, Oui et Non, Vide, Rév., replier et déplier) vont dans `en_us.json` et `fr_fr.json`. Les clés qui ne servent plus sont retirées.
 
 ## 7. Rien ne disparaît
 
@@ -131,19 +146,21 @@ Textes : les nouveaux libellés (valeurs courtes, Bande, Oui et Non, Vide, repli
 | Boutons des pages et des couches, à gauche | Onglets dans l'écran, couches en haut |
 | 12 molettes d'EQ, 2 plateaux | Molette Bande, puis Freq, Gain, Q et Plateau |
 | Une molette par envoi, retour ou source | Barres, et molettes par groupe de 6 |
-| Deux effets et « < 1 / 3 > » | Un onglet par effet |
+| Deux effets et « < 1 / 3 > » | Une tranche par effet |
+| Molette du retour d'un effet | Fader de sa tranche |
 | Curseur à 3 crans de la réverbération | Molette Type à 3 crans |
-| Tap, retour de chaque effet | Pareil |
+| Tap | Pareil |
 | Tranches : fader, M, P, Pre/Post, vumètres, voyant | Pareil |
 | DCA : voies du groupe et faders | Pareil |
 | 8 scènes : rappeler, enregistrer, remplacer, renommer | Pareil |
 | Infobulles, « Prises », défilement, échelle automatique | Pareil |
 
-Ce qu'on perd en confort : régler deux bandes d'EQ ou deux effets demande un clic de plus entre les deux.
+Ce qu'on perd en confort : régler deux bandes d'EQ ou deux effets demande un clic de plus entre les deux. Les voies ne se voient plus sous la page des effets : elles sont à un clic, sur Voies.
 
 ## 8. Tests
 
 - **JUnit** :
+  - `TableStrip` : un effet suit son bloc quand la table change ;
   - `LevelGroups` : 1, 6, 7 et 24 niveaux, groupe d'un niveau, table qui rétrécit ;
   - `EffectTail` : premier écho entier, part gardée ensuite, 0 et 90 % de répétitions, 20 ms et 2 s ; pré-délai et décroissance de chaque réverbération ;
   - `MixerReverbTest` inchangé et vert : le son de la réverbération ne bouge pas.

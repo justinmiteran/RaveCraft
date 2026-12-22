@@ -22,10 +22,11 @@ final class StripSelection {
 	private final Map<TableStrip.Kind, StripPage> pages = new EnumMap<>(TableStrip.Kind.class);
 	private final EffectsView effects = new EffectsView();
 	private final ScenesView scenes = new ScenesView();
+	private final PageView view = new PageView();
 	private Layer layer = Layer.VOIES;
 	private boolean master;
 
-	/** What the left buttons at the bottom choose. */
+	/** What the buttons at the top choose. */
 	enum Layer {
 		VOIES, BUS, DCA, EFFECTS, SCENES;
 
@@ -73,7 +74,12 @@ final class StripSelection {
 		return master ? TableStrip.MASTER : chosen.get(bank()).strip();
 	}
 
-	/** Whether the panel holds something of the whole table, its effects or its scenes, and no strip's page. */
+	/** What the screen is called when it holds something of the whole table. */
+	Component title() {
+		return layer.text();
+	}
+
+	/** Whether the screen holds something of the whole table, its effects or its scenes, and no strip's page. */
 	boolean wholeTable() {
 		return layer == Layer.EFFECTS || layer == Layer.SCENES;
 	}
@@ -111,13 +117,13 @@ final class StripSelection {
 		return pages.computeIfAbsent(strip().kind(), kind -> StripPage.of(kind).getFirst());
 	}
 
-	/** What the panel holds; {@code rebuild} makes the screen's controls again. */
+	/** What the screen holds; {@code rebuild} makes the window's controls again. */
 	DigitalPage panel(MixerTable table, MixerMeters meters, Runnable rebuild) {
 		if (wholeTable()) {
 			return layer == Layer.EFFECTS ? new EffectsPage(table, effects, rebuild)
 					: new ScenesPage(table, scenes, rebuild);
 		}
-		return paged() ? page().make(table, meters, strip()) : new DcaPage(table, strip().index());
+		return paged() ? page().make(new PageContext(table, meters, view, rebuild), strip()) : new DcaPage(table, strip().index());
 	}
 
 	/** Shows a page of the chosen strip. */

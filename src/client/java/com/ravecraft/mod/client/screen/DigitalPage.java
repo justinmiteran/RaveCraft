@@ -6,16 +6,36 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import org.jspecify.annotations.Nullable;
 
-/** What the digital mixer's panel holds: one treatment of the chosen strip, or the table's effects. */
+/** What the digital mixer's screen holds: one treatment of the chosen strip, or the table's effects. */
 interface DigitalPage {
 	/**
 	 * Adds the page's controls.
 	 *
 	 * @param sink adds a widget to the screen
-	 * @param x the panel's left edge
-	 * @param y the panel's top
+	 * @param x the screen's left edge
+	 * @param y the screen's top
 	 */
 	void add(Consumer<AbstractWidget> sink, int x, int y);
+
+	/**
+	 * Whether the page has a row of wheels under the screen; without one the screen takes that room.
+	 *
+	 * @return true for a page with wheels
+	 */
+	default boolean wheels() {
+		return false;
+	}
+
+	/**
+	 * A press on the screen that no control took.
+	 *
+	 * @param x where, from the screen's left edge
+	 * @param y where, from the screen's top
+	 * @return whether the page used it
+	 */
+	default boolean click(double x, double y) {
+		return false;
+	}
 
 	/**
 	 * The control that takes the keys once the page is added.
@@ -31,8 +51,8 @@ interface DigitalPage {
 	 *
 	 * @param graphics where to draw
 	 * @param font the font
-	 * @param x the panel's left edge
-	 * @param y the panel's top
+	 * @param x the screen's left edge
+	 * @param y the screen's top
 	 */
 	void draw(GuiGraphicsExtractor graphics, Font font, int x, int y);
 }

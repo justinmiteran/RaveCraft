@@ -20,7 +20,6 @@ import org.jspecify.annotations.Nullable;
 /** The page of the table's scenes: its memories, and what to do with the one chosen. */
 final class ScenesPage implements DigitalPage {
 	private static final int X = 4;
-	private static final int TITLE_Y = 4;
 	private static final int W = 71;
 	private static final int PITCH_X = 72;
 	private static final int PER_ROW = 4;
@@ -163,6 +162,6 @@ final class ScenesPage implements DigitalPage {
 
 	@Override
 	public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-		graphics.text(font, MixerText.text("layer.scenes"), x + X, y + TITLE_Y, VoieStrip.STEEL, false);
+		// the screen's head says it all
 	}
 }

@@ -16,8 +16,6 @@ import net.minecraft.network.chat.Component;
  */
 record DcaPage(MixerTable table, int dca) implements DigitalPage {
 	private static final int X = 4;
-	private static final int TITLE_Y = 4;
-	private static final int LABEL_Y = 22;
 	private static final int VOIES_Y = 38;
 	private static final int W = 32;
 	private static final int H = 18;
@@ -46,7 +44,6 @@ record DcaPage(MixerTable table, int dca) implements DigitalPage {
 
 	@Override
 	public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-		graphics.text(font, "DCA " + (dca + 1), x + X, y + TITLE_Y, VoieStrip.STEEL, false);
-		graphics.text(font, MixerText.text("label.dca_voies"), x + X, y + LABEL_Y, VoieStrip.STEEL, false);
+		// the screen's head says it all
 	}
 }

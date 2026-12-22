@@ -366,6 +366,24 @@ def gui_led(on):
     return img
 
 
+# The mixer screens' knob, seen from above: a 9x9 grey cap lit from the top left. The ring of dots and the pointer
+# around and over it follow the value, so the screen draws them.
+KNOB_HIGH, KNOB_MID, KNOB_DARK = (232, 232, 236), (198, 198, 204), (150, 150, 158)
+KNOB_CAP = ("..hhhhh..", ".hhhhhmm.", "hhhmmmmmd", "hhmmmmmmd", "hmmmmmmmd", "hmmmmmmdd",
+            "hmmmmmddd", ".mmdddddd", "..ddddd..")
+
+
+def gui_mixer_knob():
+    """9x9 knob cap: light top left, dark bottom right, cut corners."""
+    img = Image.new("RGBA", (9, 9), (0, 0, 0, 0))
+    tones = {"h": KNOB_HIGH, "m": KNOB_MID, "d": KNOB_DARK}
+    for y, row in enumerate(KNOB_CAP):
+        for x, ch in enumerate(row):
+            if ch in tones:
+                px(img, x, y, tones[ch])
+    return img
+
+
 def nine_slice(w, h, border):
     return {"type": "nine_slice", "width": w, "height": h, "border": border}
 
@@ -381,6 +399,7 @@ GUI = {  # sprite path under textures/gui/sprites -> (fn, gui scaling or None)
     "widget/fader_track": (lambda: gui_progress_track().transpose(Image.Transpose.TRANSPOSE), nine_slice(5, 16, 2)),
     "widget/fader_fill": (lambda: gui_progress_fill().transpose(Image.Transpose.TRANSPOSE), nine_slice(3, 16, 1)),
     "widget/fader_knob": (lambda: gui_progress_knob().transpose(Image.Transpose.TRANSPOSE), None),
+    "widget/mixer_knob": (gui_mixer_knob, None),
     **{f"icon/{n}": ((lambda n=n: gui_icon(n)), None) for n in ICON_GLYPHS},
     "icon/led_on": (lambda: gui_led(True), None),
     "icon/led_off": (lambda: gui_led(False), None),

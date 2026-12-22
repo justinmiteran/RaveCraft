@@ -1,5 +1,8 @@
 package com.ravecraft.mod.client.screen.widget;
 
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.RenderPipelines;
+import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.controls.SliderScale;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -22,12 +25,11 @@ public final class MixerKnob extends Slider {
 	private static final int[][] DOTS = {{1, 10}, {0, 7}, {1, 3}, {3, 1}, {6, 0}, {9, 1}, {11, 3}, {12, 7}, {11, 10}};
 	/** Where the pointer ends inside the body, for each dot. */
 	private static final int[][] TIPS = {{1, 7}, {0, 4}, {1, 1}, {2, 0}, {4, 0}, {6, 0}, {7, 1}, {8, 4}, {7, 7}};
-	private static final String[] BODY = {"..hhhhh..", ".hhhhhmm.", "hhhmmmmmd", "hhmmmmmmd", "hmmmmmmmd", "hmmmmmmdd",
-		"hmmmmmddd", ".mmdddddd", "..ddddd.."};
-	private static final int HIGH = 0xFFE8E8EC;
-	private static final int MID = 0xFFC6C6CC;
 	private static final int DARK = 0xFF96969E;
 	private static final int POINTER = 0xFF2E2E34;
+	/** The knob's cap, a sprite drawn inside the ring of dots. */
+	private static final Identifier CAP = RaveCraft.id("widget/mixer_knob");
+	private static final int CAP_SIZE = 9;
 	private static final int BODY_DX = 2;
 	private static final int CENTRE = 6;
 	private static final double DIM = 0.38;
@@ -111,28 +113,8 @@ public final class MixerKnob extends Slider {
 		for (int i = 0; i < DOTS.length; i++) {
 			dot(graphics, x + DOTS[i][0], y + DOTS[i][1], i <= lit ? role.color() : dim(role.color()));
 		}
-		for (int row = 0; row < BODY.length; row++) {
-			bodyRow(graphics, x + BODY_DX, y + BODY_DX + row, BODY[row]);
-		}
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CAP, x + BODY_DX, y + BODY_DX, CAP_SIZE, CAP_SIZE);
 		pointer(graphics, x + CENTRE, y + CENTRE, x + BODY_DX + TIPS[lit][0], y + BODY_DX + TIPS[lit][1]);
-	}
-
-	/** One row of the body, drawn in runs of one tone. */
-	private static void bodyRow(GuiGraphicsExtractor graphics, int x, int y, String row) {
-		int start = 0;
-		for (int i = 1; i <= row.length(); i++) {
-			if (i == row.length() || row.charAt(i) != row.charAt(start)) {
-				run(graphics, x + start, x + i, y, row.charAt(start));
-				start = i;
-			}
-		}
-	}
-
-	/** A run of one tone of the body; '.' is outside it. */
-	private static void run(GuiGraphicsExtractor graphics, int from, int to, int y, char tone) {
-		if (tone != '.') {
-			graphics.fill(from, y, to, y + 1, tone == 'h' ? HIGH : tone == 'm' ? MID : DARK);
-		}
 	}
 
 	/** A one-pixel line from the centre to the tip, a step at a time. */

@@ -1,7 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.block.AudioSourceBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
@@ -60,6 +58,6 @@ public final class CableSockets {
 	}
 
 	private static boolean stereo(BlockState state) {
-		return AudioSourceBlock.showsStereo(state);
+		return PlayerBlock.showsStereo(state);
 	}
 }

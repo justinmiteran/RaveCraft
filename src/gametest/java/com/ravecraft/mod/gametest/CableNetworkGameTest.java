@@ -1,8 +1,6 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.clip.Segment;
@@ -17,14 +15,15 @@ import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.core.cable.signal.Signals;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableDrops;
 import com.ravecraft.mod.world.cable.CableGraphCodec;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import com.ravecraft.mod.world.cable.CableSystemChanged;
+import com.ravecraft.mod.world.cable.CableView;
 import com.ravecraft.mod.world.cable.SocketSpeaker;
 import java.util.List;
 import java.util.Optional;
@@ -88,7 +87,7 @@ public class CableNetworkGameTest {
 	/** How many cables of {@code color} lie around. */
 	static int dropped(GameTestHelper h, int color) {
 		return h.getEntities(EntityTypes.ITEM, TOP, REACH).stream().map(ItemEntity::getItem)
-				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color)
+				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && CableDrops.color(stack) == color)
 				.mapToInt(ItemStack::getCount).sum();
 	}
 
@@ -258,8 +257,8 @@ public class CableNetworkGameTest {
 
 	@GameTest
 	public void aCableKeepsItsColourAsAnItem(GameTestHelper h) {
-		h.assertValueEqual(AudioCableItem.color(CableDrops.stack(RED)), RED, "red cable");
-		h.assertValueEqual(AudioCableItem.color(CableDrops.stack(Segment.NO_COLOR)), Segment.NO_COLOR, "undyed cable");
+		h.assertValueEqual(CableDrops.color(CableDrops.stack(RED)), RED, "red cable");
+		h.assertValueEqual(CableDrops.color(CableDrops.stack(Segment.NO_COLOR)), Segment.NO_COLOR, "undyed cable");
 		h.succeed();
 	}
 

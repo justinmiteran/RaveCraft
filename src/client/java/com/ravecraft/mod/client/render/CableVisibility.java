@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.render;
 
-import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.world.cable.CableView;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;

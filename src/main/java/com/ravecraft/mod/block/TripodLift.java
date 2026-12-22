@@ -1,10 +1,9 @@
-package com.ravecraft.mod.world.cable;
+package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.block.TripodBlock;
 import com.ravecraft.mod.core.speaker.Tripod;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.world.cable.CableNetwork;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;

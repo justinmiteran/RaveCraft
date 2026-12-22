@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.audio;
 
-import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.HostTracker;
 import java.util.HashMap;
@@ -51,7 +50,7 @@ public final class SpeakerHosts {
 	/** Follows speaker blocks and item entities as they load and unload. */
 	public static void init() {
 		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
-			if (blockEntity instanceof SpeakerBlockEntity speaker) {
+			if (blockEntity instanceof PlacedSpeaker speaker) {
 				of(level.getServer()).placed(speaker);
 			}
 		});
@@ -82,7 +81,7 @@ public final class SpeakerHosts {
 	 *
 	 * @param speaker the speaker
 	 */
-	public void placed(SpeakerBlockEntity speaker) {
+	public void placed(PlacedSpeaker speaker) {
 		if (!(speaker.getLevel() instanceof ServerLevel level)) {
 			return;
 		}
@@ -109,7 +108,7 @@ public final class SpeakerHosts {
 	 *
 	 * @param speaker the speaker
 	 */
-	public void removed(SpeakerBlockEntity speaker) {
+	public void removed(PlacedSpeaker speaker) {
 		if (!(speaker.getLevel() instanceof ServerLevel level)) {
 			return;
 		}

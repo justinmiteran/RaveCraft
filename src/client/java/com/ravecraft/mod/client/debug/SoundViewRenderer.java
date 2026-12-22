@@ -3,8 +3,9 @@ package com.ravecraft.mod.client.debug;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.client.ClientParts;
 import com.ravecraft.mod.client.audio.render.SoundViewSnapshots;
-import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.client.options.SoundViewLayers;
 import com.ravecraft.mod.core.acoustics.debug.view.SoundViewMode;
+import com.ravecraft.mod.core.geometry.Vec;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.Minecraft;
@@ -29,7 +30,7 @@ public final class SoundViewRenderer {
 
 	/** Never throws: an exception out of level extraction would crash the client. */
 	private void emit() {
-		SoundViewMode mode = SoundViewEntries.mode();
+		SoundViewMode mode = SoundViewLayers.mode();
 		if (mode == SoundViewMode.NONE) {
 			return;
 		}
@@ -49,7 +50,7 @@ public final class SoundViewRenderer {
 	/** The listener's room on the HUD, while the rooms layer is on. */
 	private void hud(GuiGraphicsExtractor graphics) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (!SoundViewEntries.mode().rooms() || minecraft.level == null) {
+		if (!SoundViewLayers.mode().rooms() || minecraft.level == null) {
 			return;
 		}
 		try {

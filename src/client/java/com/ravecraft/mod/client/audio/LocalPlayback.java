@@ -6,6 +6,7 @@ import com.ravecraft.mod.client.audio.stream.StreamEmitter;
 import com.ravecraft.mod.client.library.Library;
 import com.ravecraft.mod.client.library.OffThread;
 import com.ravecraft.mod.client.library.TrackInfos;
+import com.ravecraft.mod.client.library.TrackTableStore;
 import com.ravecraft.mod.core.audio.tags.TrackInfo;
 import com.ravecraft.mod.core.library.AudioFiles;
 import com.ravecraft.mod.core.queue.QueueEntry;

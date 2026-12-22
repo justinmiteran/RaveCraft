@@ -2,9 +2,9 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.client.audio.occlusion.WorldAcousticGrid;
-import com.ravecraft.mod.client.debug.SoundViewEntries;
 import com.ravecraft.mod.client.options.OcclusionQuality;
 import com.ravecraft.mod.client.options.RaveCraftOptions;
+import com.ravecraft.mod.client.options.SoundViewLayers;
 import com.ravecraft.mod.core.acoustics.RetryCooldown;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
 import com.ravecraft.mod.core.acoustics.reverb.Echo;
@@ -87,7 +87,7 @@ public final class ReverbScheduler {
 		AcousticSettings settings = acoustics.renderer().settings();
 		ReverbSettings reverb = settings.reverb();
 		WorldAcousticGrid grid = acoustics.occlusion().grid();
-		boolean showRooms = level != null && SoundViewEntries.mode().rooms();
+		boolean showRooms = level != null && SoundViewLayers.mode().rooms();
 		toggleRooms(showRooms);
 		if (!active(level, grid, reverb)) {
 			silence();

@@ -1,8 +1,6 @@
 package com.ravecraft.mod.gametest;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.Segment;
@@ -12,9 +10,11 @@ import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.core.cable.network.NetworkSnapshot;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.NetworkNames;
 import com.ravecraft.mod.world.cable.NetworkSelections;
 import com.ravecraft.mod.world.cable.PendingCables;

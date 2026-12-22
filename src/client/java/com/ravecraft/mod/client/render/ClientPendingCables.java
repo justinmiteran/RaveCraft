@@ -1,8 +1,8 @@
 package com.ravecraft.mod.client.render;
 
-import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.network.payload.CablePendingPayload;
+import com.ravecraft.mod.world.cable.CableView;
 import com.ravecraft.mod.world.cable.LocalCableClips;
 import com.ravecraft.mod.world.cable.LocalCables;
 import com.ravecraft.mod.world.cable.PendingStart;

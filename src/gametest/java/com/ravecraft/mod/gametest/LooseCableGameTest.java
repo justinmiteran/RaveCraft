@@ -1,15 +1,15 @@
 package com.ravecraft.mod.gametest;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.Lay;
 import com.ravecraft.mod.core.cable.clip.LooseCable;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.PendingCables;
 import java.util.ArrayList;
 import java.util.List;

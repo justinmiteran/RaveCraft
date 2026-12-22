@@ -1,4 +1,4 @@
-package com.ravecraft.mod.world.cable;
+package com.ravecraft.mod.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;

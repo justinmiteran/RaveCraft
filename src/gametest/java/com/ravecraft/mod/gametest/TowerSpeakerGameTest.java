@@ -2,26 +2,26 @@ package com.ravecraft.mod.gametest;
 
 import static com.ravecraft.mod.gametest.Clicks.click;
 
-import com.ravecraft.mod.block.TowerSpeakerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
+import com.ravecraft.mod.world.TallSpeaker;
 import com.ravecraft.mod.world.acoustics.BlockAcoustics;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerOutput;
+import com.ravecraft.mod.world.cable.CableDevice;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -161,10 +161,10 @@ public class TowerSpeakerGameTest {
 		h.setBlock(POS, tower().defaultBlockState()
 				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
 		BlockPos at = h.absolutePos(POS);
-		h.assertValueEqual(TowerSpeakerBlock.base(h.getLevel(), at), at, "base of an orphan upper half");
+		h.assertValueEqual(TallSpeaker.base(h.getLevel(), at), at, "base of an orphan upper half");
 		place(h, OTHER);
 		BlockPos upper = h.absolutePos(OTHER.above());
-		h.assertValueEqual(TowerSpeakerBlock.base(h.getLevel(), upper), upper.below(), "base of an upper half");
+		h.assertValueEqual(TallSpeaker.base(h.getLevel(), upper), upper.below(), "base of an upper half");
 		h.succeed();
 	}
 

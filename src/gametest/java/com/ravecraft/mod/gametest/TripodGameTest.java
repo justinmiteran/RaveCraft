@@ -2,7 +2,7 @@ package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.TripodBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.block.TripodLift;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.clip.Segment;
@@ -10,7 +10,7 @@ import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.speaker.Tripod;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
-import com.ravecraft.mod.world.cable.TripodLift;
+import com.ravecraft.mod.world.cable.CableDevice;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;

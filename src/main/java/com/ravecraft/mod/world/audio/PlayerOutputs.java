@@ -1,13 +1,11 @@
 package com.ravecraft.mod.world.audio;
 
-import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.OutputChannel;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import com.ravecraft.mod.world.cable.SocketSpeaker;
 import java.util.ArrayList;
@@ -20,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 /** The loaded speakers of each media player, kept until its cables, speakers or power change. Server thread. */
 final class PlayerOutputs {
@@ -79,20 +76,16 @@ final class PlayerOutputs {
 		List<SpeakerOutput> outputs = new ArrayList<>();
 		for (SocketSpeaker placed : CableNetwork.get(level).loadedSpeakers(pos)) {
 			boolean audible = placed.gainDb() != Double.NEGATIVE_INFINITY;
-			if (audible && level.getBlockEntity(placed.pos()) instanceof LinkedSpeakerBlockEntity linked) {
+			if (audible && level.getBlockEntity(placed.pos()) instanceof LinkedSpeaker linked) {
 				OutputChannel channel = OutputChannel.of(layout, placed.socket(), linked.kind());
 				List<RoutedPath> paths = placed.paths().stream().map(path -> path.route(layout, linked.kind())).toList();
-				outputs.add(new SpeakerOutput(centre(linked), Optional.of(placed.pos()), linked.kind(), channel,
+				outputs.add(new SpeakerOutput(linked.soundCentre(), Optional.of(placed.pos()), linked.kind(), channel,
 						placed.gainDb(), placed.drive(), paths));
 			}
 		}
 		return List.copyOf(outputs);
 	}
 
-	private static Vec3 centre(LinkedSpeakerBlockEntity speaker) {
-		return speaker.getBlockState().getBlock() instanceof LinkedSpeakerBlock block
-				? block.soundCentre(speaker.getBlockPos()) : Vec3.atCenterOf(speaker.getBlockPos());
-	}
 
 	/** The system of player {@code id} changed: its speakers are looked up again when next asked. */
 	void changed(UUID id) {

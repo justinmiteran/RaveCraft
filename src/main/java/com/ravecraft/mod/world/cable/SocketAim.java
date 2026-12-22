@@ -1,12 +1,10 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.block.MixerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
+import com.ravecraft.mod.core.geometry.Vec;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
@@ -41,7 +39,7 @@ final class SocketAim {
 
 	/** The socket of {@code device} that the point {@code hit} lands on, if any. */
 	static OptionalInt aimed(BlockGetter level, Device device, BlockPos pos, Vec3 hit) {
-		boolean master = level.getBlockState(pos).getValueOrElse(MixerBlock.MASTER, false);
+		boolean master = level.getBlockState(pos).getValueOrElse(TableBlock.MASTER, false);
 		return SocketSpots.aimed(device, CableDevice.pos(pos), new Vec(hit.x, hit.y, hit.z), master);
 	}
 

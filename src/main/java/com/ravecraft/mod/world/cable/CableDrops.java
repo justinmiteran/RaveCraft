@@ -10,9 +10,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.phys.Vec3;
 
-/** Gives a cable back as an item. */
+/** Cables as items: their colour, and how they are given back. */
 public final class CableDrops {
+	private static final int RGB = 0xFFFFFF;
+
 	private CableDrops() {
+	}
+
+	/**
+	 * The colour of a cable.
+	 *
+	 * @param stack the cable
+	 * @return its colour as 0xRRGGBB, or {@link Segment#NO_COLOR} when it was never dyed
+	 */
+	public static int color(ItemStack stack) {
+		DyedItemColor dye = stack.get(DataComponents.DYED_COLOR);
+		return dye == null ? Segment.NO_COLOR : dye.rgb() & RGB;
 	}
 
 	/**

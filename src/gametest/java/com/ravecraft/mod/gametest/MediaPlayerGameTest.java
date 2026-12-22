@@ -3,7 +3,6 @@ package com.ravecraft.mod.gametest;
 import static com.ravecraft.mod.gametest.SharedQueueGameTest.leave;
 import static com.ravecraft.mod.gametest.SharedQueueGameTest.online;
 
-import com.ravecraft.mod.block.AudioSourceBlock;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.cable.device.Device;
@@ -16,6 +15,7 @@ import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.audio.CarriedSpeakers;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
+import com.ravecraft.mod.world.cable.PlayerBlock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,11 +69,11 @@ public class MediaPlayerGameTest {
 	@GameTest
 	public void rearMarksTheOutputsOnlyInStereo(GameTestHelper h) {
 		powered(h);
-		h.assertBlockProperty(POS, AudioSourceBlock.STEREO, false);
+		h.assertBlockProperty(POS, PlayerBlock.STEREO, false);
 		player(h).setLayout(ChannelLayout.STEREO);
-		h.assertBlockProperty(POS, AudioSourceBlock.STEREO, true);
+		h.assertBlockProperty(POS, PlayerBlock.STEREO, true);
 		player(h).setLayout(ChannelLayout.MONO);
-		h.assertBlockProperty(POS, AudioSourceBlock.STEREO, false);
+		h.assertBlockProperty(POS, PlayerBlock.STEREO, false);
 		h.succeed();
 	}
 

@@ -5,8 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -17,7 +19,7 @@ final class MachineLoopSound extends AbstractTickableSoundInstance {
 	private static final float VOLUME = 0.5F;
 	private final Level level;
 	private final BlockPos pos;
-	private final MachineBlock machine;
+	private final Block machine;
 	private final Runnable onStop;
 
 	/**
@@ -25,11 +27,12 @@ final class MachineLoopSound extends AbstractTickableSoundInstance {
 	 *
 	 * @param level the client level the machine is in
 	 * @param pos the machine's position
-	 * @param machine the machine's block, whose effects give the loop
+	 * @param machine the machine's block
+	 * @param loop the sound of its work
 	 * @param onStop run once when the loop stops
 	 */
-	MachineLoopSound(Level level, BlockPos pos, MachineBlock machine, Runnable onStop) {
-		super(machine.effects().sound(), SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
+	MachineLoopSound(Level level, BlockPos pos, Block machine, SoundEvent loop, Runnable onStop) {
+		super(loop, SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
 		this.level = level;
 		this.pos = pos;
 		this.machine = machine;

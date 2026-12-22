@@ -1,10 +1,8 @@
 package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.Pixels;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.LooseCable;
@@ -12,11 +10,13 @@ import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.CableDevice;
+import com.ravecraft.mod.world.cable.CableDrops;
 import com.ravecraft.mod.world.cable.PendingCables;
 import java.util.List;
 import java.util.Optional;
@@ -70,7 +70,7 @@ public class LooseCableSocketGameTest {
 
 	private static int carried(ServerPlayer player, int color) {
 		return player.getInventory().getNonEquipmentItems().stream()
-				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color)
+				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && CableDrops.color(stack) == color)
 				.mapToInt(ItemStack::getCount).sum();
 	}
 

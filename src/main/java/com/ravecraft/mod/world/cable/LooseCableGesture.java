@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.clip.CableSettle;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipHit;
@@ -12,7 +11,6 @@ import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.core.cable.graph.LayEdits;
 import com.ravecraft.mod.core.cable.graph.LooseAim;
-import com.ravecraft.mod.item.AudioCableItem;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -46,7 +44,7 @@ public final class LooseCableGesture {
 		if (color.isEmpty()) {
 			return InteractionResult.PASS;
 		}
-		if (color.get() != AudioCableItem.color(stack)) {
+		if (color.get() != CableDrops.color(stack)) {
 			return CableRefusals.refuse(player, "other_color");
 		}
 		if (!startLoaded(player, network.graph(), aimed.get())) {

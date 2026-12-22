@@ -1,27 +1,22 @@
 package com.ravecraft.mod.item;
 
-import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableClipGesture;
+import com.ravecraft.mod.world.cable.CableDrops;
 import com.ravecraft.mod.world.cable.CableGesture;
 import com.ravecraft.mod.world.cable.LocalCables;
 import com.ravecraft.mod.world.cable.LooseCableGesture;
 import com.ravecraft.mod.world.cable.PendingCables;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 /** A cable between two devices: one click on each lays it. It takes a dye. */
 public class AudioCableItem extends Item {
-	private static final int RGB = 0xFFFFFF;
-
 	/**
 	 * An audio cable.
 	 *
@@ -29,17 +24,6 @@ public class AudioCableItem extends Item {
 	 */
 	public AudioCableItem(Properties properties) {
 		super(properties);
-	}
-
-	/**
-	 * The colour of a cable.
-	 *
-	 * @param stack the cable
-	 * @return its colour as 0xRRGGBB, or {@link Segment#NO_COLOR} when it was never dyed
-	 */
-	public static int color(ItemStack stack) {
-		DyedItemColor dye = stack.get(DataComponents.DYED_COLOR);
-		return dye == null ? Segment.NO_COLOR : dye.rgb() & RGB;
 	}
 
 	/**
@@ -93,7 +77,7 @@ public class AudioCableItem extends Item {
 			return InteractionResult.FAIL;
 		}
 		boolean clipsOnClient = !(player instanceof ServerPlayer)
-				&& (cables.started(player, color(context.getItemInHand())) || aimsAClip(context, cables));
+				&& (cables.started(player, CableDrops.color(context.getItemInHand())) || aimsAClip(context, cables));
 		return clipsOnClient ? InteractionResult.SUCCESS : InteractionResult.PASS;
 	}
 

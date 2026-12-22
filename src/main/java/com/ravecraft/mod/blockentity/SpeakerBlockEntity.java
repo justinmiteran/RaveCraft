@@ -10,13 +10,18 @@ import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
+import com.ravecraft.mod.world.audio.PlacedSpeaker;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerPlayback;
 import com.ravecraft.mod.world.audio.SpeakerWatchers;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.CableView;
+import com.ravecraft.mod.world.cable.PlayerBlock;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentGetter;
@@ -37,7 +42,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A placed speaker of any kind: its data (id, settings, queue), its fabric colour and its name. */
-public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, CableDevice {
+public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, CableDevice, PlacedSpeaker {
 	public static final String KEY = "speaker";
 	private static final String COLOR_KEY = "color";
 	private static final String NAME_KEY = "CustomName";
@@ -59,40 +64,23 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 		super(ModBlockEntities.SPEAKER, pos, state);
 	}
 
-	/**
-	 * The kind of speaker, read from its block; a portable one if the block is somehow not a speaker.
-	 *
-	 * @return the speaker kind, empty for a media player
-	 */
+	@Override
 	public Optional<SpeakerKind> kind() {
 		return getBlockState().getBlock() instanceof SpeakerBlock block ? Optional.of(block.kind()) : Optional.empty();
 	}
 
-	/**
-	 * The speaker's id, settings and queue.
-	 *
-	 * @return the speaker's data
-	 */
+	@Override
 	public SpeakerData data() {
 		return data;
 	}
 
-	/**
-	 * Replaces the speaker's data and marks the block entity changed.
-	 *
-	 * @param data the new data
-	 */
+	@Override
 	public void setData(SpeakerData data) {
 		this.data = data;
 		setChanged();
 	}
 
-	/**
-	 * Sets the volume and sends it to everyone tracking the chunk: listeners read it from their own copy of the
-	 * block entity (gain and range). Unlike queue changes, which only go to the screen's watchers.
-	 *
-	 * @param volume the new volume
-	 */
+	@Override
 	public void setVolume(int volume) {
 		setData(data.withSettings(data.settings().withVolume(volume)));
 		if (level != null && !level.isClientSide()) {
@@ -100,17 +88,12 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 		}
 	}
 
-	/**
-	 * Sets the channel layout and sends it to everyone tracking the chunk: the network tester reads it from the
-	 * client's copy of the block entity. A media player also shows it on its rear.
-	 *
-	 * @param layout the new layout
-	 */
+	@Override
 	public void setLayout(ChannelLayout layout) {
 		setData(data.withSettings(data.settings().withLayout(layout)));
 		if (level != null && !level.isClientSide()) {
 			BlockState state = getBlockState();
-			BlockState shown = AudioSourceBlock.showingLayout(state, layout);
+			BlockState shown = PlayerBlock.showingLayout(state, layout);
 			if (shown != state) {
 				level.setBlock(worldPosition, shown, Block.UPDATE_CLIENTS);
 			}
@@ -131,6 +114,11 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 	@Override
 	public List<CableView> cables() {
 		return CableDevice.cables(this, cables);
+	}
+
+	@Override
+	public Optional<UUID> playerId() {
+		return kind().isPresent() ? Optional.empty() : Optional.of(data.id());
 	}
 
 	@Override
@@ -161,7 +149,7 @@ public class SpeakerBlockEntity extends BlockEntity implements FabricTinted, Cab
 		}
 	}
 
-	/** Flips the power state, keeping the block's POWERED property in sync. */
+	@Override
 	public void togglePower() {
 		data = data.withSettings(data.settings().togglePower());
 		if (level != null) {

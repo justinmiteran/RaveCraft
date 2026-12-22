@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.core.amp.TripTimer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -84,7 +83,7 @@ public final class AmpTripService {
 	private boolean done(Channel key, TripTimer timer, long now, List<Runnable> trips) {
 		ServerLevel level = server.getLevel(key.dimension());
 		if (level == null || !CableChanges.loaded(level, key.pos())
-				|| !(level.getBlockEntity(key.pos()) instanceof AmplifierBlockEntity amp)) {
+				|| !(level.getBlockEntity(key.pos()) instanceof PlacedAmplifier amp)) {
 			return true;
 		}
 		if (!timer.due(now)) {

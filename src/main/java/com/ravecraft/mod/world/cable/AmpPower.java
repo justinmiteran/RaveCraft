@@ -1,7 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.cable.device.DevicePos;
@@ -53,7 +51,7 @@ final class AmpPower {
 	static void apply(ServerLevel level, Set<DevicePos> system, Map<SocketRef, ChannelLoad> loads) {
 		AmpTripService trips = AmpTripService.of(level.getServer());
 		for (DevicePos pos : system) {
-			if (CableChanges.blockEntity(level, CableDevice.blockPos(pos)) instanceof AmplifierBlockEntity amp) {
+			if (CableChanges.blockEntity(level, CableDevice.blockPos(pos)) instanceof PlacedAmplifier amp) {
 				apply(level, amp, loads, trips);
 			}
 		}
@@ -63,7 +61,7 @@ final class AmpPower {
 		return new SocketRef(pos, SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, channel, Side.NONE));
 	}
 
-	private static void apply(ServerLevel level, AmplifierBlockEntity amp, Map<SocketRef, ChannelLoad> loads,
+	private static void apply(ServerLevel level, PlacedAmplifier amp, Map<SocketRef, ChannelLoad> loads,
 			AmpTripService trips) {
 		DevicePos pos = CableDevice.pos(amp.getBlockPos());
 		amp.loads(loads.getOrDefault(output(pos, 0), ChannelLoad.NONE), loads.getOrDefault(output(pos, 1), ChannelLoad.NONE));

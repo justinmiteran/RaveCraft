@@ -1,17 +1,17 @@
 package com.ravecraft.mod.client;
 
-import com.ravecraft.mod.block.AmplifierScreens;
-import com.ravecraft.mod.block.MachineLoops;
 import com.ravecraft.mod.block.MixerBlock;
-import com.ravecraft.mod.block.MixerScreens;
-import com.ravecraft.mod.block.SpeakerScreens;
 import com.ravecraft.mod.client.audio.render.Acoustics;
 import com.ravecraft.mod.client.screen.AmplifierScreen;
 import com.ravecraft.mod.client.screen.DigitalScreen;
 import com.ravecraft.mod.client.screen.MixerScreen;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.world.AmplifierScreens;
 import com.ravecraft.mod.world.ClientSide;
+import com.ravecraft.mod.world.MachineLoops;
+import com.ravecraft.mod.world.MixerScreens;
+import com.ravecraft.mod.world.SpeakerScreens;
 import com.ravecraft.mod.world.cable.LocalCables;
 import net.minecraft.client.Minecraft;
 

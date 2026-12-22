@@ -1,14 +1,11 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.block.TowerSpeakerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
-import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.TallSpeaker;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -36,7 +33,7 @@ public final class CableGesture {
 	 * @return what the click did; a pass when no cable plugs into that block
 	 */
 	public static InteractionResult use(Player player, ItemStack stack, BlockPos clicked, Vec3 hit) {
-		BlockPos pos = TowerSpeakerBlock.base(player.level(), clicked);
+		BlockPos pos = TallSpeaker.base(player.level(), clicked);
 		if (SocketAim.device(player.level(), pos).isEmpty()) {
 			return InteractionResult.PASS;
 		}
@@ -103,7 +100,7 @@ public final class CableGesture {
 		if (device.isEmpty()) {
 			return InteractionResult.PASS;
 		}
-		int color = AudioCableItem.color(stack);
+		int color = CableDrops.color(stack);
 		OptionalInt socket = SocketAim.free(CableNetwork.get(player.level()).graph(), player.level(), device.get(), pos, hit);
 		Optional<PendingCables.Start> start = PendingCables.of(player.level().getServer()).held(player).filter(started -> started.color() == color
 				&& started.level().equals(player.level().dimension()));
@@ -177,7 +174,7 @@ public final class CableGesture {
 	 * @return success when a cable is unplugged, else pass
 	 */
 	public static InteractionResult unplugClick(Player player, BlockPos clicked, Vec3 hit) {
-		BlockPos pos = TowerSpeakerBlock.base(player.level(), clicked);
+		BlockPos pos = TallSpeaker.base(player.level(), clicked);
 		if (!unplugs(player, pos, hit)) {
 			return InteractionResult.PASS;
 		}

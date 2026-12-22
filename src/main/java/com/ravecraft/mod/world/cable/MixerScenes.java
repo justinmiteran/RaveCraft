@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.Scene;
@@ -26,7 +25,7 @@ public final class MixerScenes {
 	 * @return whether it was saved
 	 */
 	public static boolean save(ServerLevel level, BlockPos pos, int memory) {
-		List<MixerBlockEntity> table = table(level, pos);
+		List<PlacedMixer> table = table(level, pos);
 		if (table.isEmpty() || memory < 0 || memory >= Scenes.COUNT) {
 			return false;
 		}
@@ -44,7 +43,7 @@ public final class MixerScenes {
 	 * @return whether it held a scene
 	 */
 	public static boolean recall(ServerLevel level, BlockPos pos, int memory) {
-		List<MixerBlockEntity> table = table(level, pos);
+		List<PlacedMixer> table = table(level, pos);
 		if (table.isEmpty() || !table.getLast().scenes().get(memory).filled()) {
 			return false;
 		}
@@ -65,7 +64,7 @@ public final class MixerScenes {
 	 * @return whether it held a scene
 	 */
 	public static boolean rename(ServerLevel level, BlockPos pos, int memory, String name) {
-		List<MixerBlockEntity> table = table(level, pos);
+		List<PlacedMixer> table = table(level, pos);
 		if (table.isEmpty() || !table.getLast().scenes().get(memory).filled()) {
 			return false;
 		}
@@ -74,15 +73,15 @@ public final class MixerScenes {
 		return true;
 	}
 
-	private static List<MixerSettings> settings(List<MixerBlockEntity> table) {
-		return table.stream().map(MixerBlockEntity::settings).toList();
+	private static List<MixerSettings> settings(List<PlacedMixer> table) {
+		return table.stream().map(PlacedMixer::settings).toList();
 	}
 
 	/** The blocks of a digital table, left to right, the Master last; none for another one, or when one is missing. */
-	private static List<MixerBlockEntity> table(ServerLevel level, BlockPos pos) {
+	private static List<PlacedMixer> table(ServerLevel level, BlockPos pos) {
 		List<BlockPos> blocks = MixerRows.tableBlocks(level, pos);
-		List<MixerBlockEntity> entities = blocks.stream().map(level::getBlockEntity)
-				.filter(MixerBlockEntity.class::isInstance).map(MixerBlockEntity.class::cast)
+		List<PlacedMixer> entities = blocks.stream().map(level::getBlockEntity)
+				.filter(PlacedMixer.class::isInstance).map(PlacedMixer.class::cast)
 				.filter(entity -> entity.model() == MixerModel.DIGITAL).toList();
 		return entities.size() == blocks.size() ? entities : List.of();
 	}

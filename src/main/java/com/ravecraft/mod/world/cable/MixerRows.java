@@ -1,8 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.block.MixerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.MixerModel;
@@ -16,10 +13,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -27,6 +27,8 @@ import org.jspecify.annotations.Nullable;
  * settings and the scenes to the block that takes the role. Stateless.
  */
 public final class MixerRows {
+	private static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
+
 	private MixerRows() {
 	}
 
@@ -39,7 +41,7 @@ public final class MixerRows {
 	 */
 	public static void placed(ServerLevel level, BlockPos pos, MixerModel model) {
 		BlockState state = level.getBlockState(pos);
-		CableNetwork.get(level).devices().placed(pos, Device.mixer(model, CableDevice.facing(state.getValue(MixerBlock.FACING))));
+		CableNetwork.get(level).devices().placed(pos, Device.mixer(model, CableDevice.facing(state.getValue(FACING))));
 		refresh(level, pos, pos);
 	}
 
@@ -58,13 +60,13 @@ public final class MixerRows {
 	/** As {@link #refresh(ServerLevel, BlockPos)}; {@code fresh}, when not null, is a block just placed. */
 	private static void refresh(ServerLevel level, BlockPos pos, @Nullable BlockPos fresh) {
 		BlockState state = level.getBlockState(pos);
-		if (!(state.getBlock() instanceof MixerBlock)) {
+		if (!(state.getBlock() instanceof TableBlock)) {
 			return;
 		}
 		for (MixerTables.Table table : MixerTables.rowOf(CableDevice.pos(pos),
-				CableDevice.facing(state.getValue(MixerBlock.FACING)),
+				CableDevice.facing(state.getValue(FACING)),
 				at -> fuses(state, level.getBlockState(CableDevice.blockPos(at))))) {
-			Optional<MixerBlockEntity> handing = previousMaster(level, table, fresh);
+			Optional<PlacedMixer> handing = previousMaster(level, table, fresh);
 			handMasterCables(level, table);
 			for (DevicePos block : table.blocks()) {
 				BlockPos at = CableDevice.blockPos(block);
@@ -84,12 +86,12 @@ public final class MixerRows {
 	 * the Master of the right one, so no role changes hands, while the scenes may be on the left one.
 	 */
 	private static void gatherScenes(ServerLevel level, MixerTables.Table table) {
-		if (!(level.getBlockEntity(CableDevice.blockPos(table.master())) instanceof MixerBlockEntity master)
+		if (!(level.getBlockEntity(CableDevice.blockPos(table.master())) instanceof PlacedMixer master)
 				|| !master.scenes().none()) {
 			return;
 		}
 		for (DevicePos block : table.blocks()) {
-			if (level.getBlockEntity(CableDevice.blockPos(block)) instanceof MixerBlockEntity from
+			if (level.getBlockEntity(CableDevice.blockPos(block)) instanceof PlacedMixer from
 					&& !from.scenes().none()) {
 				master.setScenes(from.scenes().pushed(distance(table, block)));
 				from.setScenes(Scenes.EMPTY);
@@ -105,9 +107,9 @@ public final class MixerRows {
 
 	/** Renumbers the sends of the table's blocks when their places changed, so that each stays on its Aux. */
 	private static void reseat(ServerLevel level, MixerTables.Table table) {
-		List<MixerBlockEntity> entities = table.blocks().stream()
+		List<PlacedMixer> entities = table.blocks().stream()
 				.map(block -> level.getBlockEntity(CableDevice.blockPos(block)))
-				.filter(MixerBlockEntity.class::isInstance).map(MixerBlockEntity.class::cast).toList();
+				.filter(PlacedMixer.class::isInstance).map(PlacedMixer.class::cast).toList();
 		if (entities.size() != table.blocks().size()) {
 			return;
 		}
@@ -129,10 +131,10 @@ public final class MixerRows {
 	 * back to the role with nobody to hand it over (a table split) starts from the defaults; one just placed keeps its
 	 * item's.
 	 */
-	private static void handOver(ServerLevel level, MixerTables.Table table, @Nullable MixerBlockEntity from,
+	private static void handOver(ServerLevel level, MixerTables.Table table, @Nullable PlacedMixer from,
 			boolean fresh) {
 		if (from == null && fresh
-				|| !(level.getBlockEntity(CableDevice.blockPos(table.master())) instanceof MixerBlockEntity entity)) {
+				|| !(level.getBlockEntity(CableDevice.blockPos(table.master())) instanceof PlacedMixer entity)) {
 			return;
 		}
 		if (from == null) {
@@ -145,12 +147,12 @@ public final class MixerRows {
 	}
 
 	/** The block of the table still holding the role it no longer has, if any. */
-	private static Optional<MixerBlockEntity> previousMaster(ServerLevel level, MixerTables.Table table,
+	private static Optional<PlacedMixer> previousMaster(ServerLevel level, MixerTables.Table table,
 			@Nullable BlockPos fresh) {
 		for (DevicePos block : table.blocks()) {
 			BlockPos at = CableDevice.blockPos(block);
-			if (!block.equals(table.master()) && !at.equals(fresh) && level.getBlockState(at).getValue(MixerBlock.MASTER)
-					&& level.getBlockEntity(at) instanceof MixerBlockEntity entity) {
+			if (!block.equals(table.master()) && !at.equals(fresh) && level.getBlockState(at).getValue(TableBlock.MASTER)
+					&& level.getBlockEntity(at) instanceof PlacedMixer entity) {
 				return Optional.of(entity);
 			}
 		}
@@ -166,10 +168,10 @@ public final class MixerRows {
 	 */
 	public static List<BlockPos> tableBlocks(BlockGetter level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
-		if (!(state.getBlock() instanceof MixerBlock)) {
+		if (!(state.getBlock() instanceof TableBlock)) {
 			return List.of();
 		}
-		return MixerTables.tableOf(CableDevice.pos(pos), CableDevice.facing(state.getValue(MixerBlock.FACING)),
+		return MixerTables.tableOf(CableDevice.pos(pos), CableDevice.facing(state.getValue(FACING)),
 				at -> fuses(state, level.getBlockState(CableDevice.blockPos(at))))
 				.blocks().stream().map(CableDevice::blockPos).toList();
 	}
@@ -182,17 +184,17 @@ public final class MixerRows {
 	 * @return whether they join
 	 */
 	public static boolean fuses(BlockState state, BlockState other) {
-		return other.is(state.getBlock()) && other.getValue(MixerBlock.FACING) == state.getValue(MixerBlock.FACING);
+		return other.is(state.getBlock()) && other.getValue(FACING) == state.getValue(FACING);
 	}
 
 	/** Moves the Master outputs' cables of a block that is losing the role to the table's new Master. */
 	private static void handMasterCables(ServerLevel level, MixerTables.Table table) {
 		BlockPos master = CableDevice.blockPos(table.master());
-		MixerModel model = ((MixerBlock) level.getBlockState(master).getBlock()).model();
+		MixerModel model = ((TableBlock) level.getBlockState(master).getBlock()).model();
 		CableDevices devices = CableNetwork.get(level).devices();
 		for (DevicePos block : table.blocks()) {
 			BlockPos at = CableDevice.blockPos(block);
-			if (!at.equals(master) && level.getBlockState(at).getValue(MixerBlock.MASTER)) {
+			if (!at.equals(master) && level.getBlockState(at).getValue(TableBlock.MASTER)) {
 				IntStream.range(0, model.plan().size()).filter(socket -> model.active(socket, true) && !model.active(socket, false))
 						.forEach(socket -> devices.moveSocket(at, master, socket));
 			}
@@ -202,11 +204,11 @@ public final class MixerRows {
 	/** Gives or takes the Master role, and unplugs the sockets the block no longer has; true when the role changed. */
 	private static boolean setMaster(ServerLevel level, BlockPos pos, boolean master) {
 		BlockState state = level.getBlockState(pos);
-		if (state.getValue(MixerBlock.MASTER) == master) {
+		if (state.getValue(TableBlock.MASTER) == master) {
 			return false;
 		}
-		level.setBlock(pos, state.setValue(MixerBlock.MASTER, master), Block.UPDATE_CLIENTS);
-		MixerModel model = ((MixerBlock) state.getBlock()).model();
+		level.setBlock(pos, state.setValue(TableBlock.MASTER, master), Block.UPDATE_CLIENTS);
+		MixerModel model = ((TableBlock) state.getBlock()).model();
 		CableDevices devices = CableNetwork.get(level).devices();
 		for (int socket = 0; socket < model.plan().size(); socket++) {
 			if (model.active(socket, !master) && !model.active(socket, master)) {

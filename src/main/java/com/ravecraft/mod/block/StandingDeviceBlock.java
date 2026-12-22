@@ -1,6 +1,9 @@
 package com.ravecraft.mod.block;
 
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.world.cable.DeviceBlock;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -24,20 +27,28 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * sit in water, is outlined by its shape turned to its facing, and drops when what it stands on no longer holds it
  * ({@link #canSurvive}).
  */
-public abstract class StandingDeviceBlock extends FacingEntityBlock implements SimpleWaterloggedBlock {
+public abstract class StandingDeviceBlock extends FacingEntityBlock implements SimpleWaterloggedBlock, DeviceBlock {
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
 	private final Map<Direction, VoxelShape> shapes;
+	private final Predicate<Device> device;
 
 	/**
 	 * A device outlined by {@code north} when it faces north.
 	 *
 	 * @param properties the block's properties
 	 * @param north its outline when it faces north
+	 * @param device which devices of the cable graph it stands for
 	 */
-	protected StandingDeviceBlock(BlockBehaviour.Properties properties, VoxelShape north) {
+	protected StandingDeviceBlock(BlockBehaviour.Properties properties, VoxelShape north, Predicate<Device> device) {
 		super(properties);
 		this.shapes = Shapes.rotateHorizontal(north);
+		this.device = device;
+	}
+
+	@Override
+	public boolean isDevice(Device other) {
+		return device.test(other);
 	}
 
 	/**

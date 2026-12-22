@@ -2,6 +2,7 @@ package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
+import com.ravecraft.mod.component.AmpCodecs;
 import com.ravecraft.mod.core.amp.AmpLight;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
@@ -16,9 +17,10 @@ import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
-import com.ravecraft.mod.world.cable.AmpCodecs;
-import com.ravecraft.mod.world.cable.CableCodecs;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.CableView;
+import com.ravecraft.mod.world.cable.PlacedAmplifier;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -35,7 +37,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** A placed amplifier: its settings, kept by its item, and the cables plugged into it. */
-public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
+public class AmplifierBlockEntity extends BlockEntity implements CableDevice, PlacedAmplifier {
 	private static final String SETTINGS_KEY = "settings";
 	private static final String TRIPS_KEY = "trips";
 	private static final String LOAD_A_KEY = "load_a";
@@ -89,35 +91,20 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 		return trips;
 	}
 
-	/**
-	 * Trips the protection of a channel: its speakers fall silent until the amplifier is switched off and on.
-	 *
-	 * @param channel 0 for channel A, 1 for channel B
-	 */
+	@Override
 	public void trip(int channel) {
 		trips = trips.with(channel);
 		changed();
 	}
 
-	/**
-	 * What a channel is asked to deliver; a tripped channel is protected even before its load is computed.
-	 *
-	 * @param channel 0 for channel A, 1 for channel B
-	 * @return its load
-	 */
+	@Override
 	public ChannelLoad load(int channel) {
 		ChannelLoad load = channel == 0 ? loadA : loadB;
 		return trips.channel(channel) && load.state() != LoadState.PROTECTED
 				? PowerLoad.of(0, load.availableWatts(), true) : load;
 	}
 
-	/**
-	 * Remembers what the channels are asked to deliver, and sends it to the clients when it changed. Memory only: the
-	 * cables compute it again as they load.
-	 *
-	 * @param a the load of channel A
-	 * @param b the load of channel B
-	 */
+	@Override
 	public void loads(ChannelLoad a, ChannelLoad b) {
 		if (a.equals(loadA) && b.equals(loadB)) {
 			return;
@@ -129,14 +116,7 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 		}
 	}
 
-	/**
-	 * {@code state} with the LEDs this amplifier shows.
-	 *
-	 * @param state its block's state
-	 * @param signalA whether input A gets a playing signal
-	 * @param signalB whether input B gets a playing signal
-	 * @return the state to show
-	 */
+	@Override
 	public BlockState showingLeds(BlockState state, boolean signalA, boolean signalB) {
 		return state.setValue(AmplifierBlock.LED_A, led(0, signalA)).setValue(AmplifierBlock.LED_B, led(1, signalB));
 	}
@@ -195,14 +175,14 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice {
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
-		output.store(SETTINGS_KEY, CableCodecs.AMP_SETTINGS, settings);
+		output.store(SETTINGS_KEY, AmpCodecs.SETTINGS, settings);
 		output.store(TRIPS_KEY, AmpCodecs.TRIPS, trips);
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		settings = input.read(SETTINGS_KEY, CableCodecs.AMP_SETTINGS).orElse(AmpSettings.DEFAULT);
+		settings = input.read(SETTINGS_KEY, AmpCodecs.SETTINGS).orElse(AmpSettings.DEFAULT);
 		trips = input.read(TRIPS_KEY, AmpCodecs.TRIPS).orElse(AmpTrips.NONE);
 		loadA = input.read(LOAD_A_KEY, AmpCodecs.LOAD).orElse(ChannelLoad.NONE);
 		loadB = input.read(LOAD_B_KEY, AmpCodecs.LOAD).orElse(ChannelLoad.NONE);

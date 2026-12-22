@@ -1,18 +1,12 @@
-package com.ravecraft.mod.blockentity;
+package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.block.AmplifierBlock;
-import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.block.MediaPlayerBlock;
-import com.ravecraft.mod.block.MixerBlock;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.world.ClientSide;
-import com.ravecraft.mod.world.cable.CableCodecs;
-import com.ravecraft.mod.world.cable.CableNetwork;
-import com.ravecraft.mod.world.cable.CableViews;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -39,6 +33,15 @@ public interface CableDevice {
 	 * @return the device, empty when no cable plugs into this block
 	 */
 	Optional<Device> device();
+
+	/**
+	 * The media player this device is.
+	 *
+	 * @return its speaker id, empty for any other device
+	 */
+	default Optional<UUID> playerId() {
+		return Optional.empty();
+	}
 
 	/**
 	 * A horizontal direction, as the core names it.
@@ -83,13 +86,7 @@ public interface CableDevice {
 	 * @return true when the block is of the kind of that device
 	 */
 	static boolean matches(BlockState state, Device device) {
-		return switch (state.getBlock()) {
-			case LinkedSpeakerBlock speaker -> device.kind().equals(Optional.of(speaker.kind()));
-			case AmplifierBlock amp -> device instanceof Device.Amplifier a && a.model() == amp.model();
-			case MediaPlayerBlock _ -> device.isPlayer();
-			case MixerBlock mixer -> device instanceof Device.Mixer m && m.model() == mixer.model();
-			default -> false;
-		};
+		return state.getBlock() instanceof DeviceBlock block && block.isDevice(device);
 	}
 
 	/**

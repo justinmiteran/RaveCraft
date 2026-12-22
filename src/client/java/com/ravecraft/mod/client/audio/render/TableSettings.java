@@ -1,6 +1,5 @@
 package com.ravecraft.mod.client.audio.render;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.audio.mix.EffectReturn;
 import com.ravecraft.mod.core.audio.mix.EffectReturns;
@@ -15,6 +14,7 @@ import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.HashMap;
 import java.util.HashSet;

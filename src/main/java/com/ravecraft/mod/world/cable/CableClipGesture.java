@@ -1,11 +1,9 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.CableSpans;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
-import com.ravecraft.mod.item.AudioCableItem;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.world.ServerParts;
 import java.util.List;
 import java.util.Optional;
@@ -38,7 +36,7 @@ public final class CableClipGesture {
 	 */
 	public static InteractionResult clip(ServerPlayer player, ItemStack stack, BlockPos pos, Direction face,
 			Vec3 hit) {
-		int color = AudioCableItem.color(stack);
+		int color = CableDrops.color(stack);
 		Optional<PendingCables.Start> start = PendingCables.of(player.level().getServer()).held(player).filter(started -> started.color() == color
 				&& started.level().equals(player.level().dimension()));
 		if (start.isEmpty()) {

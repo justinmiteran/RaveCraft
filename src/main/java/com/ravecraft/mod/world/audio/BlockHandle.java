@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.audio;
 
-import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -15,7 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /** A speaker placed as a block. */
-record BlockHandle(ServerLevel level, BlockPos pos, SpeakerBlockEntity speaker) implements SpeakerHandle {
+record BlockHandle(ServerLevel level, BlockPos pos, PlacedSpeaker speaker) implements SpeakerHandle {
 	@Override
 	public UUID id() {
 		return speaker.data().id();

@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -19,7 +18,7 @@ final class CableStock {
 		Stream<ItemStack> held = Stream.concat(player.getInventory().getNonEquipmentItems().stream(),
 				Stream.of(player.getOffhandItem()));
 		Optional<ItemStack> cable = held
-				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color).findFirst();
+				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && CableDrops.color(stack) == color).findFirst();
 		cable.ifPresent(stack -> stack.shrink(1));
 		return cable.isPresent();
 	}
@@ -42,6 +41,6 @@ final class CableStock {
 	/** Whether a player holds a cable of {@code color} in either hand: switching to another item pauses the lay. */
 	static boolean holds(ServerPlayer player, int color) {
 		return Stream.of(player.getMainHandItem(), player.getOffhandItem())
-				.anyMatch(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color);
+				.anyMatch(stack -> stack.is(ModItems.AUDIO_CABLE) && CableDrops.color(stack) == color);
 	}
 }

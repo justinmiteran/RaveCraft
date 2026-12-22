@@ -1,13 +1,13 @@
 package com.ravecraft.mod.client.render;
 
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.shape.CableCurve;
 import com.ravecraft.mod.core.cable.shape.ClippedCurve;
 import com.ravecraft.mod.core.cable.shape.LooseTail;
+import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableGround;
+import com.ravecraft.mod.world.cable.CableView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

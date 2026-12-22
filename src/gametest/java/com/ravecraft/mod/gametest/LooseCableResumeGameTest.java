@@ -14,7 +14,6 @@ import static com.ravecraft.mod.gametest.LooseCableGameTest.sneakInTheAir;
 import static com.ravecraft.mod.gametest.LooseCableGameTest.startWithClips;
 import static com.ravecraft.mod.gametest.LooseCableGameTest.threeClips;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.Lay;
@@ -22,6 +21,7 @@ import com.ravecraft.mod.core.cable.clip.LooseCable;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.PendingCables;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;

@@ -7,8 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
-import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.component.AmpCodecs;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
@@ -24,6 +23,7 @@ import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.cable.signal.Mute;
 import com.ravecraft.mod.core.cable.signal.Signals;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.Optional;
@@ -94,7 +94,7 @@ class CableCodecsTest {
 	@Test
 	void ampSettingsReadTheirDefaults() {
 		JsonObject empty = new JsonObject();
-		assertEquals(AmpSettings.DEFAULT, CableCodecs.AMP_SETTINGS.parse(JsonOps.INSTANCE, empty).getOrThrow());
+		assertEquals(AmpSettings.DEFAULT, AmpCodecs.SETTINGS.parse(JsonOps.INSTANCE, empty).getOrThrow());
 	}
 
 	@Test

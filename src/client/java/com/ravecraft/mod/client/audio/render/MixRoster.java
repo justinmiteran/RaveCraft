@@ -2,7 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.audio.mix.MixMembers;
 import com.ravecraft.mod.core.audio.mix.MixSignal;
-import com.ravecraft.mod.core.cable.RoutedPath;
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

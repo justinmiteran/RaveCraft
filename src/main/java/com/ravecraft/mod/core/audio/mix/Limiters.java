@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
-import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.cable.signal.HopOut;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;

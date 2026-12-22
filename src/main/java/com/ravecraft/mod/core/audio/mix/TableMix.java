@@ -4,7 +4,7 @@ import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Feed;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Stream;
-import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.VoieGauge;

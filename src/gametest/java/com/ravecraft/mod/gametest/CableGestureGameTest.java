@@ -2,9 +2,9 @@ package com.ravecraft.mod.gametest;
 
 import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.core.cable.SocketRef;
-import com.ravecraft.mod.core.cable.SocketSpots;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;

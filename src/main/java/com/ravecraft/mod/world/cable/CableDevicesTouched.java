@@ -1,6 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.Collection;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;

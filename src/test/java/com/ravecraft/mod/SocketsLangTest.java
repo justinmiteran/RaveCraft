@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.ravecraft.mod.core.cable.MixerModel;
-import com.ravecraft.mod.core.cable.Mute;
+import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.cable.signal.Mute;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.PeerKind;
 import com.ravecraft.mod.core.sockets.RearPlan;

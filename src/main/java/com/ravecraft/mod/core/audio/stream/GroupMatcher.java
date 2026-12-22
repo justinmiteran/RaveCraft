@@ -2,9 +2,9 @@ package com.ravecraft.mod.core.audio.stream;
 
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.audio.stream.OutputMatcher.Placed;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.RoutedPath;
-import com.ravecraft.mod.core.cable.SpeakerPlace;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
+import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;

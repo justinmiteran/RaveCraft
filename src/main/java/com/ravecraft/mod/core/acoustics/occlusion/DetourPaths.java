@@ -5,8 +5,8 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
 import org.jspecify.annotations.Nullable;
+
 
 /**
  * The detours worth costing between two ends: waypoints reached losing little around each end (an open door, a

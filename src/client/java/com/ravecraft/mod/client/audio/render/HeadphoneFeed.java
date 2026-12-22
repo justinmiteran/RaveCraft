@@ -5,7 +5,7 @@ import com.ravecraft.mod.core.audio.mix.MixBus;
 import com.ravecraft.mod.core.audio.mix.PflEntries;
 import com.ravecraft.mod.core.audio.stream.PcmBlock;
 import com.ravecraft.mod.core.audio.stream.SessionSync;
-import com.ravecraft.mod.core.cable.RoutedPath;
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Collection;

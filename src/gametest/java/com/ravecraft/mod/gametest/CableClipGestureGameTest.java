@@ -14,13 +14,13 @@ import static com.ravecraft.mod.gametest.CableGestureGameTest.devices;
 import static com.ravecraft.mod.gametest.CableGestureGameTest.pending;
 import static com.ravecraft.mod.gametest.CableGestureGameTest.socket;
 
-import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.blockentity.CableDevice;
+import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.acoustics.Vec;
-import com.ravecraft.mod.core.cable.Clip;
-import com.ravecraft.mod.core.cable.ClipFace;
-import com.ravecraft.mod.core.cable.ConnectResult;
-import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.cable.clip.ClipFace;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.item.AudioCableItem;
 import com.ravecraft.mod.world.cable.LocalCables;
 import com.ravecraft.mod.world.cable.PendingCables;

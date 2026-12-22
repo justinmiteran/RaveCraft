@@ -1,9 +1,9 @@
 package com.ravecraft.mod.client.render;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
-import com.ravecraft.mod.core.cable.NetworkPalette;
+import com.ravecraft.mod.core.cable.network.NetworkPalette;
+import com.ravecraft.mod.core.cable.network.NetworkSummaryText;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
-import com.ravecraft.mod.core.cable.NetworkSummaryText;
 import com.ravecraft.mod.world.cable.NetworkView;
 import java.util.Optional;
 import java.util.StringJoiner;

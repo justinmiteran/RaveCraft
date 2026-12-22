@@ -2,14 +2,13 @@ package com.ravecraft.mod.network.payload;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.ravecraft.mod.world.audio.StreamOutputsNotice;
-
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Hop;
-import com.ravecraft.mod.core.cable.HopOut;
-import com.ravecraft.mod.core.cable.RoutedPath;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.Hop;
+import com.ravecraft.mod.core.cable.signal.HopOut;
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -21,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
+
 
 class StreamOutputsPayloadTest {
 	private static final UUID SPEAKER = UUID.fromString("0c2f7a91-3b5e-4d18-9a6c-7e1b2d3f4a50");

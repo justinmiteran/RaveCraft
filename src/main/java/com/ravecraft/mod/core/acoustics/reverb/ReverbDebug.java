@@ -2,8 +2,8 @@ package com.ravecraft.mod.core.acoustics.reverb;
 
 import java.util.List;
 import java.util.Locale;
-
 import org.jspecify.annotations.Nullable;
+
 
 /** The debug screen (F3) lines describing the listener's space: what was measured and the reverb it gives. */
 public final class ReverbDebug {

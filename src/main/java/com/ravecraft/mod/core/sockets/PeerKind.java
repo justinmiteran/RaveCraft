@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.sockets;
 
-import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Locale;
 

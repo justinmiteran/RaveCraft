@@ -1,11 +1,11 @@
 package com.ravecraft.mod.core.acoustics.debug.view;
 
 import com.ravecraft.mod.core.acoustics.Vec;
+import java.util.List;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.List;
-import org.junit.jupiter.api.Test;
 
 class WaypointTest {
 	private static final Vec SOURCE = new Vec(6.5, 1.5, 0.5);

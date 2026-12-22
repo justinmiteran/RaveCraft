@@ -2,8 +2,8 @@ package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.Bus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.Crossing;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.signal.Hop;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;

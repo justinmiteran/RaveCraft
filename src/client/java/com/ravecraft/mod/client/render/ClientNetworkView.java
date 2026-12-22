@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.render;
 
-import com.ravecraft.mod.world.cable.NetworkView;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.NetworkView;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;

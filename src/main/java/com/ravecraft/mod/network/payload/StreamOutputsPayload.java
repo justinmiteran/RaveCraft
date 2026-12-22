@@ -1,12 +1,12 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Hop;
-import com.ravecraft.mod.core.cable.HopOut;
-import com.ravecraft.mod.core.cable.MixPaths;
-import com.ravecraft.mod.core.cable.MixerTables;
-import com.ravecraft.mod.core.cable.RoutedPath;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.MixerTables;
+import com.ravecraft.mod.core.cable.signal.Hop;
+import com.ravecraft.mod.core.cable.signal.HopOut;
+import com.ravecraft.mod.core.cable.signal.MixPaths;
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice.Output;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;

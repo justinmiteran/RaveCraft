@@ -1,7 +1,7 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

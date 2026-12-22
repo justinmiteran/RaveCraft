@@ -1,6 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;

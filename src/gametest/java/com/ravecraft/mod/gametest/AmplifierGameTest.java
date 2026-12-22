@@ -5,7 +5,7 @@ import static com.ravecraft.mod.gametest.Clicks.click;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
-import com.ravecraft.mod.core.cable.Segment;
+import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.network.AmplifierNetwork;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.ModBlocks;

@@ -1,8 +1,8 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.world.audio.NowPlayingNotice;
 import com.ravecraft.mod.core.queue.QueueEntry;
+import com.ravecraft.mod.world.audio.NowPlayingNotice;
 import io.netty.buffer.ByteBuf;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;

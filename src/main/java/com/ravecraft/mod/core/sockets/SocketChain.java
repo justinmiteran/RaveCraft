@@ -1,10 +1,10 @@
 package com.ravecraft.mod.core.sockets;
 
-import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

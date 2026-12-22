@@ -2,8 +2,8 @@ package com.ravecraft.mod.client.mixin;
 
 import com.ravecraft.mod.client.ClientParts;
 import com.ravecraft.mod.client.audio.render.AcousticRenderer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.sounds.SoundSource;
 import org.spongepowered.asm.mixin.Mixin;

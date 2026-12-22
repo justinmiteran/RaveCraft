@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.mixer;
 
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.MixerModel;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.MixerModel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

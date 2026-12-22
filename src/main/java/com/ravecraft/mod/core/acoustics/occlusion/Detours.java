@@ -1,13 +1,13 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
 import com.ravecraft.mod.core.acoustics.Decibels;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-
 import org.jspecify.annotations.Nullable;
+
+
 
 /**
  * Costs the paths {@link DetourPaths} finds and keeps the best: a detour pays its segments, the extra distance and

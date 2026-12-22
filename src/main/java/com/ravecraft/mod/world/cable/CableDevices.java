@@ -1,14 +1,14 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.cable.CableDrop;
-import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.ClipLoss;
-import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.Removal;
-import com.ravecraft.mod.core.cable.Segment;
-import com.ravecraft.mod.core.cable.SocketRef;
+import com.ravecraft.mod.core.cable.clip.CableDrop;
+import com.ravecraft.mod.core.cable.clip.ClipLoss;
+import com.ravecraft.mod.core.cable.clip.Removal;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.cable.graph.CableGraph;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;

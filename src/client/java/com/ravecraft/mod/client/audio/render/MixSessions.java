@@ -7,7 +7,7 @@ import com.ravecraft.mod.core.audio.mix.MixBus;
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
 import com.ravecraft.mod.core.audio.mix.TableMix;
 import com.ravecraft.mod.core.audio.stream.PcmBlock;
-import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.mixer.MatrixSettings;
 import java.util.ArrayList;
 import java.util.List;

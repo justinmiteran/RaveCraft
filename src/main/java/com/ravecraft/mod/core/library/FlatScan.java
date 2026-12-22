@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
-
 import org.jspecify.annotations.Nullable;
+
 
 /**
  * Walks the chosen folders breadth first for the library index, up to a limit, handing the tracks and playlists it

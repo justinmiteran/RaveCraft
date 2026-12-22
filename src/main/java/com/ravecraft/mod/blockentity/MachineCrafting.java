@@ -1,7 +1,7 @@
 package com.ravecraft.mod.blockentity;
 
-import com.ravecraft.mod.core.machine.MachineProcess;
 import com.ravecraft.mod.core.machine.MachineProcess.TickResult;
+import com.ravecraft.mod.core.machine.MachineProcess;
 import com.ravecraft.mod.menu.MachineMenu;
 import com.ravecraft.mod.recipe.MachineEnergy;
 import com.ravecraft.mod.recipe.MachineKind;

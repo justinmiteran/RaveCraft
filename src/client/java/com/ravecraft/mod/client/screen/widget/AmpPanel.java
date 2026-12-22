@@ -4,7 +4,7 @@ import com.ravecraft.mod.core.amp.AmpMeter;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadGauge;
-import com.ravecraft.mod.core.cable.NetworkPalette;
+import com.ravecraft.mod.core.cable.network.NetworkPalette;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;

@@ -1,8 +1,8 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
 import java.util.Objects;
-
 import org.jspecify.annotations.Nullable;
+
 
 /**
  * Walks a straight segment voxel by voxel (Amanatides–Woo) and adds up what it loses, as {@link OcclusionTracer}

@@ -10,8 +10,8 @@ import static com.ravecraft.mod.core.audio.mix.MixRig.ROOM;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ravecraft.mod.core.audio.mix.MixSignal.BusKey;
-import com.ravecraft.mod.core.cable.Hop;
-import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.cable.signal.Hop;
+import com.ravecraft.mod.core.cable.signal.HopOut;
 import com.ravecraft.mod.core.mixer.AuxSettings;
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.Limiter;

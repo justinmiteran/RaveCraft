@@ -3,7 +3,7 @@ package com.ravecraft.mod.network.payload;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadState;
-import com.ravecraft.mod.core.cable.MixerTables;
+import com.ravecraft.mod.core.cable.device.MixerTables;
 import com.ravecraft.mod.core.sockets.Channel;
 import com.ravecraft.mod.core.sockets.Peer;
 import com.ravecraft.mod.core.sockets.PeerKind;

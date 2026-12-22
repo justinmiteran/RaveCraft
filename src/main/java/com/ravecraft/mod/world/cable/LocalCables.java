@@ -1,8 +1,8 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.cable.ClipHit;
-import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.clip.ClipHit;
+import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,7 +23,7 @@ public interface LocalCables {
 	 * Whether the client's player started a cable of {@code color}.
 	 *
 	 * @param player the client's player
-	 * @param color the colour of the cable in hand, or {@link com.ravecraft.mod.core.cable.Segment#NO_COLOR}
+	 * @param color the colour of the cable in hand, or {@link com.ravecraft.mod.core.cable.clip.Segment#NO_COLOR}
 	 * @return true when the server told this client that the player started such a cable
 	 */
 	default boolean started(Player player, int color) {

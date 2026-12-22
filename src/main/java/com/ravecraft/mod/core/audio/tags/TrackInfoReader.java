@@ -1,8 +1,8 @@
 package com.ravecraft.mod.core.audio.tags;
 
 import com.ravecraft.mod.core.audio.Bytes;
-import com.ravecraft.mod.core.audio.decode.TrackDuration;
 import com.ravecraft.mod.core.audio.decode.TrackDuration.MpegHeader;
+import com.ravecraft.mod.core.audio.decode.TrackDuration;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;

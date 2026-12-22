@@ -3,8 +3,8 @@ package com.ravecraft.mod.core.acoustics.debug;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
+
 
 class AcousticDebugTest {
 	@Test

@@ -1,0 +1,201 @@
+package com.ravecraft.mod.core.cable.graph;
+
+import com.ravecraft.mod.core.acoustics.Vec;
+import com.ravecraft.mod.core.cable.clip.CableDrop;
+import com.ravecraft.mod.core.cable.clip.CableSpans;
+import com.ravecraft.mod.core.cable.clip.Clip;
+import com.ravecraft.mod.core.cable.clip.LooseCable;
+import com.ravecraft.mod.core.cable.clip.Removal;
+import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketRef;
+import com.ravecraft.mod.core.cable.device.SocketSpots;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+/** Edits a cable graph when a device goes: broken, its cables hang where they can; moved, they follow it. */
+final class DeviceEdits {
+	private DeviceEdits() {
+	}
+
+	/**
+	 * Removes a device. Each cable between two sockets that has clips becomes a loose cable on its other socket,
+	 * hanging from the clip nearest the device; one without clips drops. A loose cable plugged into the device drops.
+	 *
+	 * @param graph the graph
+	 * @param pos the device
+	 * @return the loose cables left and the items that fall
+	 */
+	static Removal remove(CableGraph graph, DevicePos pos) {
+		List<LooseCable> left = new ArrayList<>();
+		List<CableDrop> drops = new ArrayList<>();
+		int sockets = graph.device(pos).map(Device::sockets).orElse(Device.TWO_SOCKETS);
+		for (int socket = 0; socket < sockets; socket++) {
+			Removal one = release(graph, new SocketRef(pos, socket));
+			left.addAll(one.left());
+			drops.addAll(one.drops());
+		}
+		graph.store().removeDevice(pos);
+		return new Removal(left, drops);
+	}
+
+	/**
+	 * Unplugs the cable of one socket: a clipped cable hangs from its far side, and an unclipped one falls, as does a
+	 * loose cable hanging from the socket.
+	 *
+	 * @param graph the cables
+	 * @param near the socket
+	 * @return the loose cable left and the items that fall
+	 */
+	static Removal release(CableGraph graph, SocketRef near) {
+		List<LooseCable> left = new ArrayList<>();
+		List<CableDrop> drops = new ArrayList<>();
+		graph.at(near).ifPresent(segment -> {
+			SocketRef far = segment.other(near);
+			graph.store().unplugSegment(segment);
+			if (segment.clips().isEmpty()) {
+				drops.add(new CableDrop(segment.color(), segment.units()));
+			} else {
+				LooseCable cable = new LooseCable(far, segment.color(), segment.clipsFrom(far));
+				graph.store().plugLoose(cable);
+				left.add(cable);
+			}
+			graph.store().forgetAlone(far.pos());
+		});
+		graph.loose().at(near).ifPresent(cable -> {
+			graph.store().unplugLoose(cable);
+			drops.add(new CableDrop(cable.color(), cable.units()));
+		});
+		graph.store().forgetAlone(near.pos());
+		return new Removal(left, drops);
+	}
+
+	/**
+	 * Whether no cable of a device would stretch past the limit when it moves.
+	 *
+	 * @param graph the graph that holds the device
+	 * @param from where the device is
+	 * @param to where it would go
+	 * @param maxLength the longest span allowed
+	 * @return true when no cable would be too long; a cable already over the limit may still get shorter
+	 */
+	static boolean fits(CableGraph graph, DevicePos from, DevicePos to, double maxLength) {
+		return graph.segments(from).stream().noneMatch(segment -> stretched(graph, segment, from, to, maxLength))
+				&& hanging(graph, from).noneMatch(cable -> firstSpanStretched(graph, cable, from, to, maxLength));
+	}
+
+	private static Stream<LooseCable> hanging(CableGraph graph, DevicePos pos) {
+		return Stream.of(0, 1).flatMap(socket -> graph.loose().at(new SocketRef(pos, socket)).stream());
+	}
+
+	/** Whether the span from the socket of a loose cable to its first clip would get too long, and longer. */
+	private static boolean firstSpanStretched(CableGraph graph, LooseCable cable, DevicePos from, DevicePos to,
+			double maxLength) {
+		Vec first = cable.clips().get(0).spot();
+		Device device = graph.device(from).orElseThrow();
+		double before = SocketSpots.of(device, from, cable.socket().socket()).distance(first);
+		double after = SocketSpots.of(device, to, cable.socket().socket()).distance(first);
+		return after > maxLength && after > before;
+	}
+
+	/** Plugs the loose cables of the device at {@code from} into the same sockets at {@code to}. */
+	static void carryLoose(CableGraph graph, DevicePos from, DevicePos to) {
+		for (LooseCable cable : hanging(graph, from).toList()) {
+			graph.store().unplugLoose(cable);
+			graph.store().plugLoose(new LooseCable(new SocketRef(to, cable.socket().socket()), cable.color(), cable.clips()));
+		}
+	}
+
+	private static boolean stretched(CableGraph graph, Segment segment, DevicePos from, DevicePos to, double maxLength) {
+		double before = touching(graph, segment, from, from, from);
+		double after = touching(graph, moved(segment, from, to), from, to, to);
+		return after > maxLength && after > before;
+	}
+
+	/**
+	 * The longest span of {@code segment} that ends at the device standing at {@code device}, where the device of
+	 * {@code from} stands at {@code to}.
+	 */
+	private static double touching(CableGraph graph, Segment segment, DevicePos from, DevicePos to, DevicePos device) {
+		List<Vec> points = CableSpans.points(spot(graph, segment.a(), from, to), segment.clips(),
+				spot(graph, segment.b(), from, to));
+		int last = points.size() - 1;
+		double longest = 0;
+		if (segment.a().pos().equals(device)) {
+			longest = points.get(0).distance(points.get(1));
+		}
+		if (segment.b().pos().equals(device)) {
+			longest = Math.max(longest, points.get(last - 1).distance(points.get(last)));
+		}
+		return longest;
+	}
+
+	private static Vec spot(CableGraph graph, SocketRef socket, DevicePos from, DevicePos to) {
+		Device device = graph.device(socket.pos().equals(to) ? from : socket.pos()).orElseThrow();
+		return SocketSpots.of(device, socket.pos(), socket.socket());
+	}
+
+	/**
+	 * Moves the cable of one socket to another, when its first span is not stretched past the limit.
+	 *
+	 * @param graph the cables
+	 * @param from the socket that holds the cable
+	 * @param to the free socket it goes to
+	 * @param maxLength the longest span allowed
+	 * @return true when a cable moved
+	 */
+	static boolean moveSocket(CableGraph graph, SocketRef from, SocketRef to, double maxLength) {
+		if (graph.device(to.pos()).isEmpty() || graph.at(to).isPresent() || graph.loose().at(to).isPresent()) {
+			return false;
+		}
+		Optional<Segment> wired = graph.at(from);
+		if (wired.isPresent()) {
+			return moveWired(graph, wired.get(), from, to, maxLength);
+		}
+		return graph.loose().at(from).filter(cable -> moveLoose(graph, cable, to, maxLength)).isPresent();
+	}
+
+	/** Moves the end {@code from} of a cable between two sockets to {@code to}, when it still reaches. */
+	private static boolean moveWired(CableGraph graph, Segment segment, SocketRef from, SocketRef to, double maxLength) {
+		List<Clip> clips = segment.clipsFrom(from);
+		SocketRef far = segment.other(from);
+		Vec next = clips.isEmpty() ? spot(graph, far) : clips.get(0).spot();
+		if (!reaches(graph, from, to, next, maxLength)) {
+			return false;
+		}
+		graph.store().unplugSegment(segment);
+		graph.store().plugSegment(new Segment(to, far, segment.color(), clips));
+		return true;
+	}
+
+	/** Plugs a loose cable into {@code to} instead of its socket, when its first span still reaches. */
+	private static boolean moveLoose(CableGraph graph, LooseCable cable, SocketRef to, double maxLength) {
+		if (!reaches(graph, cable.socket(), to, cable.clips().get(0).spot(), maxLength)) {
+			return false;
+		}
+		graph.store().unplugLoose(cable);
+		graph.store().plugLoose(new LooseCable(to, cable.color(), cable.clips()));
+		return true;
+	}
+
+	/** Whether the span from {@code to} to {@code next} fits, or is no longer than the one from {@code from}. */
+	private static boolean reaches(CableGraph graph, SocketRef from, SocketRef to, Vec next, double maxLength) {
+		double after = spot(graph, to).distance(next);
+		return after <= maxLength || after <= spot(graph, from).distance(next);
+	}
+
+	private static Vec spot(CableGraph graph, SocketRef socket) {
+		return spot(graph, socket, socket.pos(), socket.pos());
+	}
+
+	static Segment moved(Segment segment, DevicePos from, DevicePos to) {
+		return new Segment(moved(segment.a(), from, to), moved(segment.b(), from, to), segment.color(), segment.clips());
+	}
+
+	private static SocketRef moved(SocketRef socket, DevicePos from, DevicePos to) {
+		return socket.pos().equals(from) ? new SocketRef(to, socket.socket()) : socket;
+	}
+}

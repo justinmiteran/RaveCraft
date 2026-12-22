@@ -1,10 +1,10 @@
 package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.block.SpeakerBlock;
+import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerAxis;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
-import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.network.payload.SpeakerHostPayload;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;

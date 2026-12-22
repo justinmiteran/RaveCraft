@@ -1,7 +1,7 @@
 package com.ravecraft.mod.registry;
 
-import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.MachineBlockEntity;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;

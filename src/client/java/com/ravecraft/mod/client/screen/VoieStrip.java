@@ -10,7 +10,7 @@ import com.ravecraft.mod.client.screen.widget.MixerKnob;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.audio.mix.PflEntries;
-import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MeterScale;

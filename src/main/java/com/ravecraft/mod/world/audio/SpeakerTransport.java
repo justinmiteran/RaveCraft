@@ -1,10 +1,10 @@
 package com.ravecraft.mod.world.audio;
 
-import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import com.ravecraft.mod.core.queue.PlayHistory;
 import com.ravecraft.mod.core.queue.QueueEntry;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
+import com.ravecraft.mod.core.speaker.ChannelLayout;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;

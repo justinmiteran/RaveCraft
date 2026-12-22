@@ -1,9 +1,9 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
-import com.ravecraft.mod.world.audio.SpeakerHostNotice;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.world.audio.SpeakerHostNotice;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import java.util.Optional;

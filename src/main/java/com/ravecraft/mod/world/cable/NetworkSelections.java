@@ -1,10 +1,10 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.cable.CableGraph;
-import com.ravecraft.mod.core.cable.Device;
-import com.ravecraft.mod.core.cable.DevicePos;
-import com.ravecraft.mod.core.cable.NetworkSnapshot;
+import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.graph.CableGraph;
+import com.ravecraft.mod.core.cable.network.NetworkSnapshot;
 import com.ravecraft.mod.registry.ModItems;
 import java.util.Collection;
 import java.util.HashMap;

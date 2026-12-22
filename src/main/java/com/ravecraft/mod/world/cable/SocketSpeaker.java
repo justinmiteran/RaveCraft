@@ -1,6 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.core.cable.MixPath;
+import com.ravecraft.mod.core.cable.signal.MixPath;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 

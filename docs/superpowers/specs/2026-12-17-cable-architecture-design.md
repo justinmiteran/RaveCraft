@@ -104,4 +104,4 @@ Un package peut aussi sauter des niveaux (`signal` utilise `device`). Ce découp
 
 1. Correction des deux bugs dans `feat/mixer-settings` (PR 45), remontée jusqu'à la PR 53 : fait.
 2. `refactor/signal-path` : fait, en local.
-3. `refactor/cable-packages`.
+3. `refactor/cable-packages` : fait, en local. Les tests des autres packages remplissent un graphe par `GraphFixture` (sources de test de `cable.graph`), et `NetworkSnapshot` place les prises avec `SocketSpots` : `CableStore` reste caché.

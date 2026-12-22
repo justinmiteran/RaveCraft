@@ -1,7 +1,7 @@
 package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.core.cable.Device;
+import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;

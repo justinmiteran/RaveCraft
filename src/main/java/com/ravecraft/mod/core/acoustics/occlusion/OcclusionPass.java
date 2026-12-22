@@ -1,8 +1,8 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
 import java.util.List;
-
 import org.jspecify.annotations.Nullable;
+
 
 /**
  * One tick of occlusion tracing: the due streams, loudest first, share one voxel budget. A stream whose trace runs out

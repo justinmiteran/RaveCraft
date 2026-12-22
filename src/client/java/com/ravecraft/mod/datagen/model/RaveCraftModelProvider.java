@@ -20,11 +20,14 @@ import net.minecraft.world.level.block.Block;
 /**
  * Blockstates, block models, item models and {@code assets/<modid>/items/*.json}, one family of blocks per class.
  * Custom geometry: design it in Blockbench ({@code art/models}) or {@code tools/textures}, write the JSON to
- * {@code assets/<modid>/models/block/} and reference it from its family.
+ * {@code assets/<modid>/models/block/} and reference it from its family. Textures are named flat here and moved to
+ * their family folder on output ({@link Textures}).
  */
 public class RaveCraftModelProvider extends FabricModelProvider {
 	/** Colour of an undyed grille item, lighter than on a speaker so that its holes show. */
 	private static final int GRILLE_ITEM_COLOR = 0x79797C;
+
+	private final Textures textures;
 
 	/**
 	 * A provider writing to {@code output}.
@@ -33,10 +36,13 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	 */
 	public RaveCraftModelProvider(FabricPackOutput output) {
 		super(output);
+		textures = Textures.of(output);
 	}
 
 	@Override
-	public void generateBlockStateModels(BlockModelGenerators generators) {
+	public void generateBlockStateModels(BlockModelGenerators flat) {
+		BlockModelGenerators generators = new BlockModelGenerators(flat.blockStateOutput, flat.itemModelOutput,
+				textures.relocating(flat.modelOutput));
 		Models models = new Models(generators);
 		new SpeakerModels(models).generate();
 		new LinkedSpeakerModels(models).generate();
@@ -52,7 +58,9 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	}
 
 	@Override
-	public void generateItemModels(ItemModelGenerators generators) {
+	public void generateItemModels(ItemModelGenerators flat) {
+		ItemModelGenerators generators = new ItemModelGenerators(flat.itemModelOutput,
+				textures.relocating(flat.modelOutput));
 		Stream.of(ModItems.materials(), ModItems.components(), List.of(ModItems.BLANK_MOLD, ModItems.NETWORK_TESTER),
 				ModItems.molds()).flatMap(List::stream)
 				.forEach(item -> generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM));

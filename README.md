@@ -39,7 +39,7 @@ Mod Fabric pour **Minecraft 26.3** : du matériel de sonorisation, de DJ et d'é
 | `./gradlew codeQuality` | règles de code (Checkstyle, PMD, tests d'architecture ArchUnit), hors du build ; rapports dans `build/reports/{checkstyle,pmd}/` et `build/reports/tests/architectureTest/` |
 | `./gradlew runDatagen` | régénère blockstates, modèles, loot, tags, recettes (`src/main/generated`, ignoré par git) ; le build le lance si besoin |
 | `./gradlew runClient` | lance le jeu |
-| `python tools/textures/gen_textures.py` | régénère les textures et `art/textures/preview.png` |
+| `python tools/textures/gen_textures.py` | régénère les textures et les aperçus par famille `art/textures/preview/` |
 
 ### Organisation du code
 

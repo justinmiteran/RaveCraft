@@ -1,5 +1,5 @@
 {
 	"textures": {
-		"particle": "ravecraft:block/mangrove_tower_speaker"
+		"particle": "ravecraft:block/speaker/home/mangrove_tower_speaker_side"
 	}
 }

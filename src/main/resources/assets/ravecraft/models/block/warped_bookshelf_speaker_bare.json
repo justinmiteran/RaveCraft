@@ -1,9 +1,12 @@
 {
 	"parent": "minecraft:block/block",
 	"textures": {
-		"particle": "ravecraft:block/warped_bookshelf_speaker",
-		"sheet": "ravecraft:block/warped_bookshelf_speaker",
-		"front": "ravecraft:block/warped_bookshelf_speaker_front"
+		"particle": "ravecraft:block/speaker/home/warped_bookshelf_speaker_side",
+		"back": "ravecraft:block/speaker/home/warped_bookshelf_speaker_back",
+		"parts": "ravecraft:block/speaker/home/warped_bookshelf_speaker_parts",
+		"side": "ravecraft:block/speaker/home/warped_bookshelf_speaker_side",
+		"top": "ravecraft:block/speaker/home/warped_bookshelf_speaker_top",
+		"front": "ravecraft:block/speaker/home/warped_bookshelf_speaker_front"
 	},
 	"elements": [
 		{
@@ -20,57 +23,57 @@
 			"faces": {
 				"north": {
 					"uv": [
-						0.0,
-						0.0,
-						8.0,
-						11.0
+						4.0,
+						5.0,
+						12.0,
+						16.0
 					],
 					"texture": "#front"
 				},
 				"south": {
 					"uv": [
-						3.0,
-						0.25,
+						4.0,
 						5.0,
-						3.0
+						12.0,
+						16.0
 					],
-					"texture": "#sheet"
+					"texture": "#back"
 				},
 				"east": {
 					"uv": [
-						0.25,
-						0.25,
-						2.5,
-						3.0
+						3.0,
+						5.0,
+						12.0,
+						16.0
 					],
-					"texture": "#sheet"
+					"texture": "#side"
 				},
 				"west": {
 					"uv": [
-						0.25,
-						0.25,
-						2.5,
-						3.0
+						3.0,
+						5.0,
+						12.0,
+						16.0
 					],
-					"texture": "#sheet"
+					"texture": "#side"
 				},
 				"up": {
 					"uv": [
-						8.0,
-						0.25,
-						10.0,
-						2.5
+						4.0,
+						4.0,
+						12.0,
+						13.0
 					],
-					"texture": "#sheet"
+					"texture": "#top"
 				},
 				"down": {
 					"uv": [
-						8.0,
-						0.25,
-						10.0,
-						2.5
+						4.0,
+						4.0,
+						12.0,
+						13.0
 					],
-					"texture": "#sheet",
+					"texture": "#top",
 					"cullface": "down"
 				}
 			}

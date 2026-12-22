@@ -19,9 +19,9 @@ import net.minecraft.resources.Identifier;
 public final class AmpFader extends Slider {
 	/** The fader's width: its knob's. */
 	public static final int WIDTH = 9;
-	private static final Identifier TRACK = RaveCraft.id("amplifier/fader_track");
-	private static final Identifier FILL = RaveCraft.id("amplifier/fader_fill");
-	private static final Identifier KNOB = RaveCraft.id("amplifier/fader_knob");
+	private static final Identifier TRACK = RaveCraft.id("widget/fader_track");
+	private static final Identifier FILL = RaveCraft.id("widget/fader_fill");
+	private static final Identifier KNOB = RaveCraft.id("widget/fader_knob");
 	private static final int TRACK_X = 2;
 	private static final int TRACK_W = 5;
 	private static final int FILL_W = 3;

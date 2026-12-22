@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "ravecraft:block/portable_speaker_rubber",
-    "fabric": "ravecraft:block/portable_speaker_fabric",
-    "rubber": "ravecraft:block/portable_speaker_rubber",
-    "radiator": "ravecraft:block/portable_speaker_radiator",
-    "details": "ravecraft:block/portable_speaker_details",
-    "top": "ravecraft:block/portable_speaker_top"
+    "particle": "ravecraft:block/speaker/portable/portable_speaker_rubber",
+    "fabric": "ravecraft:block/speaker/portable/portable_speaker_fabric",
+    "rubber": "ravecraft:block/speaker/portable/portable_speaker_rubber",
+    "radiator": "ravecraft:block/speaker/portable/portable_speaker_radiator",
+    "details": "ravecraft:block/speaker/portable/portable_speaker_details",
+    "top": "ravecraft:block/speaker/portable/portable_speaker_top"
   },
   "elements": [
     {

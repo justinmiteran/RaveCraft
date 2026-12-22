@@ -8,13 +8,15 @@ public record QueueEntry(UUID entryId, UUID owner, String ownerName, String titl
 	public static final long UNKNOWN_DURATION = -1;
 	public static final int MAX_OWNER_NAME = 16;
 	public static final int MAX_TITLE = 128;
+	/** Minecraft's format code prefix: a title sent by a player must not restyle other players' screens. */
+	private static final char FORMAT = '\u00a7';
 
-	/** Cuts the texts to their maximum; a negative duration becomes unknown. */
+	/** Drops format codes and control characters from the title, cuts the texts to their maximum; a negative duration becomes unknown. */
 	public QueueEntry {
 		Objects.requireNonNull(entryId);
 		Objects.requireNonNull(owner);
 		ownerName = truncate(ownerName, MAX_OWNER_NAME);
-		title = truncate(title, MAX_TITLE);
+		title = truncate(plain(title), MAX_TITLE);
 		durationMs = durationMs < 0 ? UNKNOWN_DURATION : durationMs;
 	}
 
@@ -26,6 +28,11 @@ public record QueueEntry(UUID entryId, UUID owner, String ownerName, String titl
 	/** The same entry with its duration set; a negative value means unknown. */
 	public QueueEntry withDuration(long durationMs) {
 		return new QueueEntry(entryId, owner, ownerName, title, durationMs);
+	}
+
+	private static String plain(String text) {
+		return Objects.requireNonNull(text).codePoints().filter(c -> c != FORMAT && !Character.isISOControl(c))
+				.collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
 	}
 
 	private static String truncate(String text, int max) {

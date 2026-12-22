@@ -57,12 +57,14 @@ final class ProcessingCodecs {
 			ByteBufCodecs.BOOL, EqBand::shelf,
 			EqBand::new);
 
-	private static final Codec<Limiter> LIMITER = RecordCodecBuilder.create(i -> i.group(
+	/** A limiter, as saved. */
+	static final Codec<Limiter> LIMITER = RecordCodecBuilder.create(i -> i.group(
 			Codec.BOOL.optionalFieldOf("on", Limiter.DEFAULT.on()).forGetter(Limiter::on),
 			Codec.INT.optionalFieldOf("threshold", Limiter.DEFAULT.thresholdDb()).forGetter(Limiter::thresholdDb),
 			Codec.INT.optionalFieldOf("release", Limiter.DEFAULT.releaseMs()).forGetter(Limiter::releaseMs))
 			.apply(i, Limiter::new));
-	private static final StreamCodec<ByteBuf, Limiter> LIMITER_STREAM = StreamCodec.composite(
+	/** A limiter, as sent. */
+	static final StreamCodec<ByteBuf, Limiter> LIMITER_STREAM = StreamCodec.composite(
 			ByteBufCodecs.BOOL, Limiter::on,
 			ByteBufCodecs.VAR_INT, Limiter::thresholdDb,
 			ByteBufCodecs.VAR_INT, Limiter::releaseMs,

@@ -31,7 +31,8 @@ public final class ProcessorCodecs {
 					.forGetter(ProcessorSettings::outputs))
 			.apply(i, ProcessorSettings::new));
 
-	private static final StreamCodec<ByteBuf, ProcessorOutput> OUTPUT_STREAM = StreamCodec.composite(
+	/** One output, as sent: the record clamps what a forged packet carries. */
+	public static final StreamCodec<ByteBuf, ProcessorOutput> OUTPUT_STREAM = StreamCodec.composite(
 			ByteBufCodecs.idMapper(i -> ProcessorSource.values()[Math.floorMod(i, ProcessorSource.values().length)],
 					ProcessorSource::ordinal),
 			ProcessorOutput::source,

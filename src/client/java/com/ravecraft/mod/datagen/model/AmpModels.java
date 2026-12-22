@@ -74,6 +74,26 @@ final class AmpModels {
 				powered(plain(models.icon(item, ON)), plain(models.icon(item, "")))));
 	}
 
+	/**
+	 * Writes the blockstate and item model of the system processor.
+	 *
+	 * @param block the processor
+	 * @param look the amplifier whose body and back it shows
+	 */
+	void processor(Block block, Block look) {
+		// shortcut: the processor wears an amplifier's models until it is drawn
+		MultiVariant body = Models.variant(Models.model(look));
+		MultiVariant back = Models.variant(Models.model(look, "_back"));
+		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			VariantMutator turn = turn(facing);
+			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing), body.with(turn));
+			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing), back.with(turn));
+		}
+		models.generators().blockStateOutput.accept(parts);
+		models.item(block.asItem(), ItemModelUtils.composite(plain(Models.model(look)), plain(Models.model(look, "_back"))));
+	}
+
 	/** The rotation of a model facing north to {@code facing}. */
 	private static VariantMutator turn(Direction facing) {
 		return switch (facing) {

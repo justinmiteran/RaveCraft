@@ -1,16 +1,20 @@
 package com.ravecraft.mod.registry;
 
 import com.ravecraft.mod.block.AmplifierBlock;
+import com.ravecraft.mod.block.ProcessorBlock;
 import com.ravecraft.mod.core.amp.AmpModel;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
-/** The amplifier blocks, one per {@link AmpModel}, each with an item that keeps its settings. */
+/** The amplifier blocks, one per {@link AmpModel}, and the system processor, each with an item that keeps its settings. */
 public final class AmpBlocks {
 	public static final Block COMPACT = amplifier(AmpModel.COMPACT);
 	public static final Block TOURING = amplifier(AmpModel.TOURING);
+	/** The system processor, which splits and filters a signal before the amplifiers; its item keeps its settings. */
+	public static final Block SYSTEM_PROCESSOR = BlockRegistrar.register("system_processor", ProcessorBlock::new,
+			ModBlockProperties.speaker(), BlockItem::new, new Item.Properties().stacksTo(1));
 
 	private AmpBlocks() {
 	}

@@ -47,7 +47,9 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		new SpeakerModels(models).generate();
 		new LinkedSpeakerModels(models).generate();
 		new MediaPlayerModels(models).generate();
-		AmpBlocks.all().forEach(new AmpModels(models)::amplifier);
+		AmpModels amps = new AmpModels(models);
+		AmpBlocks.all().forEach(amps::amplifier);
+		amps.processor(AmpBlocks.SYSTEM_PROCESSOR, AmpBlocks.COMPACT);
 		MixerBlocks.all().forEach(new MixerModels(models)::mixer);
 		new StandModels(models).generate();
 		StoneModels.generate(generators);

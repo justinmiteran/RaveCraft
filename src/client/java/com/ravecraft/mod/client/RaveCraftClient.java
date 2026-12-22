@@ -69,6 +69,7 @@ public class RaveCraftClient implements ClientModInitializer {
 		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.LINKED_SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.AMPLIFIER, context -> new CableRenderer<>());
+		BlockEntityRenderers.register(ModBlockEntities.PROCESSOR, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.MIXER, context -> new MixerRenderer(
 				ClientParts.of(Minecraft.getInstance()).acoustics().meters()));
 		if (FabricLoader.getInstance().isModLoaded("trinkets")) {

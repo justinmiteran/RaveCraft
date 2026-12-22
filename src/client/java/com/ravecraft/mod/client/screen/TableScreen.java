@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
  * screen follows the table's blocks: placing or breaking one rebuilds it.
  */
 abstract class TableScreen extends PopupScreen {
-	private static final int TITLE_X = 7;
+	private static final int TITLE_X = 8;
 	private static final int TITLE_Y = 6;
 	private static final int BUTTON = 15;
 	private static final int BUTTON_Y = 3;

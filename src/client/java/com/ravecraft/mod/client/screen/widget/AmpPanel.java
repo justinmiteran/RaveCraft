@@ -40,7 +40,6 @@ public final class AmpPanel {
 	private static final int RED_FROM = 19;
 	private static final int[] LIT = {0xFF5AE05A, 0xFFF0D040, 0xFFF04030};
 	private static final int[] DARK = {0xFF1E3A1E, 0xFF3C361A, 0xFF3C1A18};
-	private static final int HOT = 0xFFF0A030;
 	private static final int WIRE_OFF = 0xFF6E6E6E;
 	private static final int JACK = 0xFF141414;
 	private static final int ROW_A = 4;
@@ -140,7 +139,7 @@ public final class AmpPanel {
 						Math.round(load.availableWatts()));
 		int color = switch (gauge) {
 			case GOOD -> LIT[0];
-			case HOT -> HOT;
+			case HOT -> SpeakerSprites.WARNING;
 			case OVER, PROTECTED -> LIT[2];
 		};
 		return List.of(text.copy().withColor(color));
@@ -165,6 +164,21 @@ public final class AmpPanel {
 			int top = bottom - (i + 1) * SEGMENT_PITCH + 1;
 			graphics.fill(x, top, x + METER_W, top + SEGMENT_PITCH - 1, i < lit ? LIT[zone] : DARK[zone]);
 		}
+	}
+
+	/**
+	 * A word in its side's colour, as the socket chart has it: orange for the left or channel A, blue for the right or
+	 * channel B.
+	 *
+	 * @param graphics where to draw
+	 * @param font the font
+	 * @param text the word
+	 * @param x the left edge
+	 * @param y the top
+	 * @param left whether it is the left side
+	 */
+	public static void side(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, boolean left) {
+		graphics.text(font, text, x, y, left ? NetworkPalette.ORANGE : NetworkPalette.BLUE, false);
 	}
 
 	/**

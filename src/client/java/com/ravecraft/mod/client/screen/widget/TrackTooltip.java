@@ -2,11 +2,10 @@ package com.ravecraft.mod.client.screen.widget;
 
 import com.ravecraft.mod.core.audio.tags.TrackInfo;
 import com.ravecraft.mod.core.library.AudioFiles;
+import com.ravecraft.mod.core.ui.NumberText;
 import java.nio.file.Path;
-import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -17,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 /** The tooltip of a library track: its title and duration, and with Shift its path, tags and audio details. */
 final class TrackTooltip {
 	private static final String LOADING = "…";
+	private static final double KILO = 1000;
 
 	private TrackTooltip() {
 	}
@@ -69,19 +69,17 @@ final class TrackTooltip {
 
 	/** The format, bitrate, sample rate and channels of {@code info} that are known. */
 	private static List<Component> technical(TrackInfo info) {
-		NumberFormat numbers = NumberFormat.getInstance(
-				Locale.forLanguageTag(Minecraft.getInstance().getLanguageManager().getSelected().replace('_', '-')));
+		String language = Minecraft.getInstance().getLanguageManager().getSelected();
 		List<Component> tech = new ArrayList<>();
 		if (!info.format().isEmpty()) {
 			tech.add(Component.literal(info.format()));
 		}
 		if (info.bitrateKbps() > 0) {
-			tech.add(Component.translatable(SpeakerSprites.KEY + "track.kbps", numbers.format(info.bitrateKbps())));
+			tech.add(Component.translatable(SpeakerSprites.KEY + "track.kbps", info.bitrateKbps()));
 		}
 		if (info.sampleRateHz() > 0) {
-			NumberFormat khz = (NumberFormat) numbers.clone();
-			khz.setMaximumFractionDigits(1);
-			tech.add(Component.translatable(SpeakerSprites.KEY + "track.khz", khz.format(info.sampleRateHz() / 1000.0)));
+			tech.add(Component.translatable(SpeakerSprites.KEY + "track.khz",
+					NumberText.decimal(info.sampleRateHz() / KILO, 1, language)));
 		}
 		if (info.channels() > 0) {
 			tech.add(switch (info.channels()) {

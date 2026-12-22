@@ -50,6 +50,7 @@ final class ScreenHead {
 		}
 	}
 
+	/** Adds a tab per page of the chosen strip, each with its tooltip. */
 	private static void addTabs(Consumer<AbstractWidget> sink, StripSelection selection, int x, int y,
 			Runnable rebuild) {
 		int left = x + TABS_X;
@@ -59,6 +60,7 @@ final class ScreenHead {
 				selection.show(each);
 				rebuild.run();
 			});
+			tab.setTooltip(each.tip());
 			sink.accept(tab);
 			left += tab.getWidth() + GAP;
 		}

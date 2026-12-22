@@ -1,11 +1,13 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
+import com.ravecraft.mod.client.screen.widget.MixerKnob;
 import com.ravecraft.mod.core.mixer.Dca;
 import com.ravecraft.mod.core.mixer.TableStrip;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -33,6 +35,11 @@ final class StripSelection {
 
 		Component text() {
 			return MixerText.text("layer." + name().toLowerCase(Locale.ROOT));
+		}
+
+		/** Its button's tooltip: its name, then what it shows. */
+		Tooltip tip() {
+			return MixerKnob.tip(text(), MixerText.text("layer." + name().toLowerCase(Locale.ROOT) + ".hint"));
 		}
 	}
 

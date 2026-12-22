@@ -14,6 +14,7 @@ import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.core.mixer.ReverbType;
 import com.ravecraft.mod.core.mixer.TableStrip;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -226,11 +227,8 @@ final class BusStrip {
 	}
 
 	private static void words(GuiGraphicsExtractor graphics, Font font, TableStrip strip, int db, Place at) {
-		String name = switch (strip.kind()) {
-			case AUX -> "Aux ";
-			case MATRIX -> "Mat ";
-			default -> strip.kind().name();
-		} + (strip.index() + 1);
+		String name = MixerText.text("short." + strip.kind().name().toLowerCase(Locale.ROOT), strip.index() + 1)
+				.getString();
 		VoieStrip.centred(graphics, font, name, at.x(), at.y() + 3, MixerText.color(strip.kind()));
 		VoieStrip.centred(graphics, font, MixerText.shortDb(db), at.x(), at.y() + at.h() - 11, TEXT);
 	}
@@ -250,7 +248,8 @@ final class BusStrip {
 	 * @param y the strip's top
 	 */
 	static void reverb(GuiGraphicsExtractor graphics, Font font, MixerTable table, int x, int y) {
-		masterCentred(graphics, font, "Rev", x, y + REV_HEAD_Y, VoieStrip.VIOLET);
+		masterCentred(graphics, font, MixerText.text("label.reverb_short").getString(), x, y + REV_HEAD_Y,
+				VoieStrip.VIOLET);
 		masterCentred(graphics, font, reverbName(table.master().reverb()).getString(), x, y + TYPE_Y, VoieStrip.VIOLET);
 		graphics.fill(x + 3, y + MASTER_RULE_Y, x + MASTER_W - 3, y + MASTER_RULE_Y + 1, RULE);
 	}
@@ -267,9 +266,9 @@ final class BusStrip {
 	static void master(GuiGraphicsExtractor graphics, Font font, MixerTable table, MixerMeters meters, Place at) {
 		int x = at.x();
 		int y = at.y();
-		masterCentred(graphics, font, "Master", x, y + MASTER_NAME_Y, TEXT);
-		graphics.text(font, MixerText.text("l"), x + LEFT_METER_X, y + MASTER_SIDES_Y, VoieStrip.COPPER, false);
-		graphics.text(font, MixerText.text("r"), x + RIGHT_METER_X, y + MASTER_SIDES_Y, VoieStrip.BLUE, false);
+		masterCentred(graphics, font, MixerText.title(TableStrip.MASTER).getString(), x, y + MASTER_NAME_Y, TEXT);
+		AmpPanel.side(graphics, font, MixerText.text("l"), x + LEFT_METER_X, y + MASTER_SIDES_Y, true);
+		AmpPanel.side(graphics, font, MixerText.text("r"), x + RIGHT_METER_X, y + MASTER_SIDES_Y, false);
 		int fader = at.h() - MASTER_FADER_LESS;
 		int segments = fader / PITCH;
 		int bottom = y + MASTER_FADER_Y + fader;
@@ -277,7 +276,7 @@ final class BusStrip {
 				MeterScale.lit(meters.peak(table.block(TableStrip.MASTER), MixerMeters.MASTER_L), segments));
 		AmpPanel.meter(graphics, x + RIGHT_METER_X, bottom, segments,
 				MeterScale.lit(meters.peak(table.block(TableStrip.MASTER), MixerMeters.MASTER_R), segments));
-		masterCentred(graphics, font, MixerText.shortDb(table.master().levelDb()) + " dB", x, y + at.h() - 11, TEXT);
+		masterCentred(graphics, font, MixerText.shortDb(table.master().levelDb()), x, y + at.h() - 11, TEXT);
 	}
 
 	/** The name of a reverb type. */

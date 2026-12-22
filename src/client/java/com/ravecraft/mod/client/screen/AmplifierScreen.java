@@ -40,7 +40,7 @@ public class AmplifierScreen extends PopupScreen {
 	private static final int HEIGHT = 144;
 	private static final int TITLE_X = 8;
 	private static final int TITLE_Y = 6;
-	private static final int POWER_X = 156;
+	private static final int POWER_X = 158;
 	private static final int POWER_Y = 3;
 	private static final int POWER_SIZE = 15;
 	private static final int SOCKETS_X = POWER_X - POWER_SIZE - 2;
@@ -133,7 +133,7 @@ public class AmplifierScreen extends PopupScreen {
 	}
 
 	private String power() {
-		return settings.on() ? "on" : "off";
+		return settings.on() ? "power.off" : "power.on";
 	}
 
 	private Identifier powerIcon() {

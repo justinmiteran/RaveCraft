@@ -138,7 +138,7 @@ public class DigitalScreen extends TableScreen {
 	/** Adds the layers at the top, then the head of the screen. */
 	private void addTabs() {
 		for (StripSelection.Layer each : StripSelection.Layer.values()) {
-			MixerToggle.Look look = new MixerToggle.Look(each.text(), each.text(), VoieStrip.COPPER, in -> null);
+			MixerToggle.Look look = new MixerToggle.Look(each.text(), each.text(), VoieStrip.COPPER, in -> each.tip());
 			MixerToggle tab = new MixerToggle(frame().x() + DigitalLayout.LAYER_X + each.ordinal() * DigitalLayout.LAYER_PITCH,
 					frame().y() + DigitalLayout.LAYER_Y, DigitalLayout.LAYER_W, look, selection.lit(each), in -> {
 						open(each);

@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
+import com.ravecraft.mod.core.ui.NumberText;
 import com.ravecraft.mod.item.LinkedSpeakerItem;
 import com.ravecraft.mod.item.MediaPlayerItem;
 import com.ravecraft.mod.item.SpeakerItem;
@@ -60,7 +61,7 @@ public final class SpeakerTooltip {
 			lines.add(gray("tooltip.ravecraft.speaker.base_short", number(profile.powerWatts()), directivity));
 			lines.add(gray("tooltip.ravecraft.speaker.sensitivity", number(profile.sensitivityDb())));
 			lines.add(gray("tooltip.ravecraft.speaker.bass_cut", number(profile.bassCutDb()),
-					number(profile.bassCutHz())));
+					hz(profile.bassCutHz())));
 			lines.add(gray("tooltip.ravecraft.speaker.volume_range", volume, range));
 			queue.current().flatMap(queue::entry).ifPresent(entry ->
 					lines.add(gray("tooltip.ravecraft.speaker.now_playing", entry.title())));
@@ -92,8 +93,8 @@ public final class SpeakerTooltip {
 
 	/** The band a speaker plays, unless it plays the whole spectrum. */
 	private static Optional<Component> band(DeviceProfile profile) {
-		String low = number(profile.lowCutHz());
-		String high = number(profile.highCutHz());
+		String low = hz(profile.lowCutHz());
+		String high = hz(profile.highCutHz());
 		if (profile.highCutHz() == 0) {
 			return profile.lowCutHz() == 0 ? Optional.empty()
 					: Optional.of(gray("tooltip.ravecraft.speaker.band_above", low));
@@ -137,6 +138,14 @@ public final class SpeakerTooltip {
 	}
 
 	private static String number(double value) {
-		return value == Math.rint(value) ? Long.toString((long) value) : String.format("%.1f", value);
+		return NumberText.decimal(value, 1, language());
+	}
+
+	private static String hz(double value) {
+		return NumberText.frequency(value, language());
+	}
+
+	private static String language() {
+		return Minecraft.getInstance().getLanguageManager().getSelected();
 	}
 }

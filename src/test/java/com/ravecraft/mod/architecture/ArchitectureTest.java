@@ -33,9 +33,8 @@ class ArchitectureTest {
 	 * The packages of the main source set that use each other, in the Minecraft layer. To shorten, never to extend: a
 	 * new pair means the dependency goes the wrong way, or needs an interface.
 	 */
-	private static final Set<String> KNOWN_TWO_WAY = Set.of("block blockentity", "block registry", "block world",
-			"blockentity menu", "blockentity registry", "blockentity world", "item registry", "item world", "menu registry",
-			"registry world");
+	private static final Set<String> KNOWN_TWO_WAY = Set.of("block blockentity", "block registry",
+			"blockentity menu", "blockentity registry", "item registry", "menu registry");
 
 	private static JavaClasses main;
 	private static JavaClasses client;
@@ -100,6 +99,15 @@ class ArchitectureTest {
 		noClasses().that().resideInAPackage(MOD + ".config..")
 				.should().dependOnClassesThat().resideInAnyPackage(MOD + ".world..", MOD + ".network..")
 				.because("the config only reads and writes files: what uses it loads it and sends it")
+				.check(main);
+	}
+
+	@Test
+	void theWorldKnowsNoBlockNorItemClass() {
+		noClasses().that().resideInAPackage(MOD + ".world..")
+				.should().dependOnClassesThat().resideInAnyPackage(MOD + ".block..", MOD + ".blockentity..", MOD + ".item..",
+						MOD + ".menu..")
+				.because("blocks and items use the world's services: the world sees them through interfaces it declares")
 				.check(main);
 	}
 

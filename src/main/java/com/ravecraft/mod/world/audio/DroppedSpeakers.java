@@ -2,7 +2,6 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.HostTracker;
-import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -71,7 +70,7 @@ public final class DroppedSpeakers {
 	/** Places {@code item} as a dropped host; returns true when it met a live placed host and should be retried. */
 	private boolean placeDropped(ServerLevel level, ItemEntity item, boolean retry) {
 		SpeakerData data = item.getItem().get(ModDataComponents.SPEAKER);
-		if (data == null || item.isRemoved() || !(item.getItem().getItem() instanceof SpeakerItem)) {
+		if (data == null || item.isRemoved() || !(item.getItem().getItem() instanceof CarriableSpeaker)) {
 			return false;
 		}
 		HostTracker<SpeakerHost> tracker = parts.hosts().tracker();

@@ -1,13 +1,13 @@
 package com.ravecraft.mod.gametest;
 
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
-import com.ravecraft.mod.item.AudioCableItem;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.CableDevice;
+import com.ravecraft.mod.world.cable.CableDrops;
 import com.ravecraft.mod.world.cable.PendingCables;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -287,7 +287,7 @@ public class CableGestureGameTest {
 
 	static int carried(ServerPlayer player, int color) {
 		return player.getInventory().getNonEquipmentItems().stream()
-				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && AudioCableItem.color(stack) == color)
+				.filter(stack -> stack.is(ModItems.AUDIO_CABLE) && CableDrops.color(stack) == color)
 				.mapToInt(ItemStack::getCount).sum();
 	}
 

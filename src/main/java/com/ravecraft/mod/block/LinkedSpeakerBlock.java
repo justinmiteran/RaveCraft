@@ -63,7 +63,7 @@ public class LinkedSpeakerBlock extends StandingDeviceBlock {
 	 */
 	public LinkedSpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape north,
 			int defaultColor) {
-		super(properties, north);
+		super(properties, north, device -> device.isSpeaker(kind));
 		this.kind = kind;
 		this.defaultColor = defaultColor;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)

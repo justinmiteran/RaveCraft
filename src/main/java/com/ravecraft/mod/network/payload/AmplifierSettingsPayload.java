@@ -1,8 +1,8 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.component.AmpCodecs;
 import com.ravecraft.mod.core.amp.AmpSettings;
-import com.ravecraft.mod.world.cable.CableCodecs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,7 +13,7 @@ public record AmplifierSettingsPayload(BlockPos pos, AmpSettings settings) imple
 	public static final Type<AmplifierSettingsPayload> TYPE = new Type<>(RaveCraft.id("amplifier_settings"));
 	public static final StreamCodec<ByteBuf, AmplifierSettingsPayload> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, AmplifierSettingsPayload::pos,
-			CableCodecs.AMP_SETTINGS_STREAM, AmplifierSettingsPayload::settings,
+			AmpCodecs.SETTINGS_STREAM, AmplifierSettingsPayload::settings,
 			AmplifierSettingsPayload::new);
 
 	@Override

@@ -2,8 +2,10 @@ package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.component.SpeakerData;
-import com.ravecraft.mod.core.speaker.ChannelLayout;
+import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.registry.ModDataComponents;
+import com.ravecraft.mod.world.cable.PlayerBlock;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -32,41 +34,15 @@ import org.jspecify.annotations.Nullable;
 public abstract class AudioSourceBlock extends StandingDeviceBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	/**
-	 * Whether the source plays in stereo, for a block that shows its layout: it adds this property to its state and
-	 * the layout keeps it up to date.
-	 */
-	public static final BooleanProperty STEREO = BooleanProperty.create("stereo");
-
-	/**
 	 * A source, unpowered and facing north by default, outlined by {@code north} when it faces north.
 	 *
 	 * @param properties the block's properties
 	 * @param north its outline facing north
+	 * @param device which devices of the cable graph it stands for
 	 */
-	protected AudioSourceBlock(BlockBehaviour.Properties properties, VoxelShape north) {
-		super(properties, north);
+	protected AudioSourceBlock(BlockBehaviour.Properties properties, VoxelShape north, Predicate<Device> device) {
+		super(properties, north, device);
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, false).setValue(WATERLOGGED, false));
-	}
-
-	/**
-	 * {@code state} showing {@code layout}, if its block shows the layout.
-	 *
-	 * @param state a block state
-	 * @param layout the layout it plays in
-	 * @return the state, stereo or not
-	 */
-	public static BlockState showingLayout(BlockState state, ChannelLayout layout) {
-		return state.hasProperty(STEREO) ? state.setValue(STEREO, layout == ChannelLayout.STEREO) : state;
-	}
-
-	/**
-	 * Whether {@code state} shows a stereo layout.
-	 *
-	 * @param state a block state
-	 * @return true for a source showing stereo
-	 */
-	public static boolean showsStereo(BlockState state) {
-		return state.hasProperty(STEREO) && state.getValue(STEREO);
 	}
 
 	@Override
@@ -80,7 +56,7 @@ public abstract class AudioSourceBlock extends StandingDeviceBlock {
 		if (data == null) {
 			return placed(context).setValue(POWERED, false);
 		}
-		return showingLayout(placed(context).setValue(POWERED, data.settings().powered()), data.settings().layout());
+		return PlayerBlock.showingLayout(placed(context).setValue(POWERED, data.settings().powered()), data.settings().layout());
 	}
 
 	@Override

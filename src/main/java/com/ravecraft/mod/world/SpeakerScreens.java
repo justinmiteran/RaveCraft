@@ -1,4 +1,4 @@
-package com.ravecraft.mod.block;
+package com.ravecraft.mod.world;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;

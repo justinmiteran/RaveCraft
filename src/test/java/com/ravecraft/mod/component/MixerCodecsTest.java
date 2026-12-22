@@ -1,4 +1,4 @@
-package com.ravecraft.mod.world.cable;
+package com.ravecraft.mod.component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

@@ -3,7 +3,6 @@ package com.ravecraft.mod.world.audio;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.speaker.CarryPlace;
 import com.ravecraft.mod.core.speaker.HostTracker;
-import com.ravecraft.mod.item.SpeakerItem;
 import com.ravecraft.mod.registry.ModDataComponents;
 import java.util.HashMap;
 import java.util.Map;
@@ -49,7 +48,7 @@ public final class CarriedSpeakers {
 	 * @param place where it is carried: in a hand, in the inventory or on the back
 	 */
 	public void carried(ServerPlayer player, ItemStack stack, CarryPlace place) {
-		if (!(stack.getItem() instanceof SpeakerItem)) {
+		if (!(stack.getItem() instanceof CarriableSpeaker)) {
 			return;
 		}
 		ServerLevel level = player.level();

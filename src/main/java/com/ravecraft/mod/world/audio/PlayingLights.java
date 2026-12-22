@@ -1,7 +1,7 @@
 package com.ravecraft.mod.world.audio;
 
-import com.ravecraft.mod.block.MediaPlayerBlock;
 import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.PlayerBlock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -46,8 +46,8 @@ final class PlayingLights {
 			return;
 		}
 		BlockState state = spot.level().getBlockState(spot.pos());
-		if (state.getBlock() instanceof MediaPlayerBlock && state.getValue(MediaPlayerBlock.PLAYING) != playing) {
-			spot.level().setBlock(spot.pos(), state.setValue(MediaPlayerBlock.PLAYING, playing), Block.UPDATE_CLIENTS);
+		if (state.getBlock() instanceof PlayerBlock && state.getValue(PlayerBlock.PLAYING) != playing) {
+			spot.level().setBlock(spot.pos(), state.setValue(PlayerBlock.PLAYING, playing), Block.UPDATE_CLIENTS);
 		}
 	}
 }

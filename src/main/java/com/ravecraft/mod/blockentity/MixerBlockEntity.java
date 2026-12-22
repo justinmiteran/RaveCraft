@@ -1,6 +1,8 @@
 package com.ravecraft.mod.blockentity;
 
 import com.ravecraft.mod.block.MixerBlock;
+import com.ravecraft.mod.component.MixerCodecs;
+import com.ravecraft.mod.component.SceneCodecs;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.mixer.AuxSeats;
@@ -9,8 +11,9 @@ import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.Scenes;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
-import com.ravecraft.mod.world.cable.MixerCodecs;
-import com.ravecraft.mod.world.cable.SceneCodecs;
+import com.ravecraft.mod.world.cable.CableDevice;
+import com.ravecraft.mod.world.cable.CableView;
+import com.ravecraft.mod.world.cable.PlacedMixer;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  * A mixer block: the cables plugged into it, its settings and its scenes, kept by its item. Its table and its Master come from its
  * neighbours.
  */
-public class MixerBlockEntity extends BlockEntity implements CableDevice {
+public class MixerBlockEntity extends BlockEntity implements CableDevice, PlacedMixer {
 	private static final String SETTINGS_KEY = "settings";
 	private static final String SEAT_KEY = "seat";
 	private static final String SCENES_KEY = "scenes";
@@ -58,20 +61,12 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		super(ModBlockEntities.MIXER, pos, state);
 	}
 
-	/**
-	 * What is set on this block.
-	 *
-	 * @return its settings
-	 */
+	@Override
 	public MixerSettings settings() {
 		return settings;
 	}
 
-	/**
-	 * Changes the settings, saves them and sends them to the clients.
-	 *
-	 * @param value the new settings, fitted to the block's model
-	 */
+	@Override
 	public void apply(MixerSettings value) {
 		settings = value.fit(model());
 		changed();
@@ -84,12 +79,7 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		}
 	}
 
-	/**
-	 * Takes the Master settings and the scenes of the block that held the role.
-	 *
-	 * @param master the Master settings handed over
-	 * @param handed the scenes handed over; when there are none, the block keeps its own
-	 */
+	@Override
 	public void takeMaster(MasterSettings master, Scenes handed) {
 		if (!handed.none()) {
 			scenes = handed;
@@ -98,20 +88,12 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		masterHanded = true;
 	}
 
-	/**
-	 * The scenes of the block's table.
-	 *
-	 * @return them; none on a client, or on a block that is not the Master
-	 */
+	@Override
 	public Scenes scenes() {
 		return scenes;
 	}
 
-	/**
-	 * Changes the scenes, saves them and sends their names to the clients.
-	 *
-	 * @param value the new scenes
-	 */
+	@Override
 	public void setScenes(Scenes value) {
 		scenes = value;
 		changed();
@@ -126,22 +108,12 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		return labels == null ? scenes.labels() : labels;
 	}
 
-	/**
-	 * Where the block sat when its sends were last numbered.
-	 *
-	 * @return its seat; none for a block whose table was never worked out
-	 */
+	@Override
 	public Optional<AuxSeats.Seat> seat() {
 		return Optional.ofNullable(seat);
 	}
 
-	/**
-	 * Moves the block to a new seat: what its voies, Aux and Matrices take from an Aux or an effect follows it. A block
-	 * without a seat keeps them.
-	 *
-	 * @param at its new seat
-	 * @param newIndex the new place of each block of its table, by its old seat
-	 */
+	@Override
 	public void reseat(AuxSeats.Seat at, Map<AuxSeats.Seat, Integer> newIndex) {
 		AuxSeats.Seat old = seat;
 		seat = at;
@@ -152,11 +124,7 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice {
 		apply(AuxSeats.reseat(settings, old, newIndex, model()));
 	}
 
-	/**
-	 * The model of the block.
-	 *
-	 * @return its model
-	 */
+	@Override
 	public MixerModel model() {
 		return getBlockState().getBlock() instanceof MixerBlock block ? block.model() : MixerModel.ANALOG;
 	}

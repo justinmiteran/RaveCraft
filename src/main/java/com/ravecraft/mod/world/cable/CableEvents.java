@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;

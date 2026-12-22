@@ -1,10 +1,10 @@
 package com.ravecraft.mod.gametest;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
+import com.ravecraft.mod.world.cable.CableDevice;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;

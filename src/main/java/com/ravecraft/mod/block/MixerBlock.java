@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.world.ClientSide;
 import com.ravecraft.mod.world.cable.CableGesture;
 import com.ravecraft.mod.world.cable.MixerRows;
+import com.ravecraft.mod.world.cable.TableBlock;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,7 +21,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
@@ -29,9 +29,7 @@ import org.jspecify.annotations.Nullable;
  * A mixer block. Blocks of the same model side by side, facing the same way, fuse into one table, whose rightmost block
  * seen from the front is the Master: it takes the Master outputs in place of its right voie.
  */
-public class MixerBlock extends StandingDeviceBlock {
-	public static final BooleanProperty MASTER = BooleanProperty.create("master");
-
+public class MixerBlock extends StandingDeviceBlock implements TableBlock {
 	private final MixerModel model;
 
 	/**
@@ -41,17 +39,13 @@ public class MixerBlock extends StandingDeviceBlock {
 	 * @param model which mixer it is
 	 */
 	public MixerBlock(BlockBehaviour.Properties properties, MixerModel model) {
-		super(properties, Block.box(0, 0, 0, 16, model.height(), 16));
+		super(properties, Block.box(0, 0, 0, 16, model.height(), 16), device -> device.isMixer(model));
 		this.model = model;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(MASTER, true)
 				.setValue(WATERLOGGED, false));
 	}
 
-	/**
-	 * Which mixer this block is.
-	 *
-	 * @return its model
-	 */
+	@Override
 	public MixerModel model() {
 		return model;
 	}

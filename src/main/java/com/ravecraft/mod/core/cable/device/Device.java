@@ -127,6 +127,36 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	}
 
 	/**
+	 * Whether this device is a mixer block of a model.
+	 *
+	 * @param model the model
+	 * @return true for a mixer of that model
+	 */
+	default boolean isMixer(MixerModel model) {
+		return this instanceof Mixer mixer && mixer.model() == model;
+	}
+
+	/**
+	 * Whether this device is an amplifier of a model.
+	 *
+	 * @param model the model
+	 * @return true for an amplifier of that model
+	 */
+	default boolean isAmplifier(AmpModel model) {
+		return this instanceof Amplifier amp && amp.model() == model;
+	}
+
+	/**
+	 * Whether this device is a speaker of a kind.
+	 *
+	 * @param model the kind of speaker
+	 * @return true for a speaker of that kind
+	 */
+	default boolean isSpeaker(SpeakerKind model) {
+		return kind().equals(Optional.of(model));
+	}
+
+	/**
 	 * A media player: socket 0 is its left output, socket 1 its right output.
 	 *
 	 * @param facing where its front looks

@@ -19,7 +19,7 @@ public abstract class SpeakerBlock extends AudioSourceBlock {
 	 * @param north its outline facing north
 	 */
 	protected SpeakerBlock(BlockBehaviour.Properties properties, SpeakerKind kind, VoxelShape north) {
-		super(properties, north);
+		super(properties, north, _ -> false);
 		this.kind = kind;
 	}
 

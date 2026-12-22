@@ -2,6 +2,7 @@ package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.blockentity.MachineBlockEntity;
 import com.ravecraft.mod.world.ClientSide;
+import com.ravecraft.mod.world.MachineLoops;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,7 +25,7 @@ public final class MachineSounds {
 	 */
 	public static void clientTick(Level level, BlockPos pos, BlockState state, MachineBlockEntity entity) {
 		if (state.getValue(MachineBlock.LIT) && state.getBlock() instanceof MachineBlock machine) {
-			ClientSide.of(level).machineLoops().working(level, pos, machine);
+			ClientSide.of(level).machineLoops().working(level, pos, machine, machine.effects().sound());
 		}
 	}
 }

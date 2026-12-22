@@ -1,10 +1,9 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.block.TowerSpeakerBlock;
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.ClipCover;
 import com.ravecraft.mod.world.ClientSide;
+import com.ravecraft.mod.world.TallSpeaker;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -47,7 +46,7 @@ public final class ClipGuard {
 	private static List<BlockPos> cells(BlockPlaceContext context) {
 		BlockPos pos = context.getClickedPos();
 		boolean tower = context.getItemInHand().getItem() instanceof BlockItem item
-				&& item.getBlock() instanceof TowerSpeakerBlock;
+				&& item.getBlock() instanceof TallSpeaker;
 		return tower ? List.of(pos, pos.above()) : List.of(pos);
 	}
 }

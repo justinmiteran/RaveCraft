@@ -54,4 +54,19 @@ class DeviceTest {
 				SpeakerKind.MOLDED_SUB),
 				EnumSet.allOf(SpeakerKind.class).stream().filter(SpeakerKind::passive).collect(Collectors.toSet()));
 	}
+
+	@Test
+	void aDeviceIsOnlyOfItsOwnModel() {
+		Device mixer = Device.mixer(MixerModel.DIGITAL, Facing4.NORTH);
+		assertTrue(mixer.isMixer(MixerModel.DIGITAL));
+		assertFalse(mixer.isMixer(MixerModel.ANALOG));
+		assertFalse(mixer.isAmplifier(AmpModel.COMPACT));
+		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
+		assertTrue(amp.isAmplifier(AmpModel.COMPACT));
+		assertFalse(amp.isAmplifier(AmpModel.TOURING));
+		assertFalse(amp.isSpeaker(SpeakerKind.TOWER));
+		Device tower = Device.speaker(SpeakerKind.TOWER, Facing4.NORTH);
+		assertTrue(tower.isSpeaker(SpeakerKind.TOWER));
+		assertFalse(tower.isSpeaker(SpeakerKind.BOOKSHELF));
+	}
 }

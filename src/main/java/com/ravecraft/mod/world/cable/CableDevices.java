@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.clip.CableDrop;
 import com.ravecraft.mod.core.cable.clip.ClipLoss;
 import com.ravecraft.mod.core.cable.clip.Removal;

@@ -1,9 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
@@ -23,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jspecify.annotations.Nullable;
 
@@ -149,8 +146,8 @@ final class CableChanges {
 		for (DevicePos pos : system) {
 			BlockPos block = CableDevice.blockPos(pos);
 			light(level, block, pos, lights);
-			if (blockEntity(level, block) instanceof SpeakerBlockEntity player && player.kind().isEmpty()) {
-				listener.accept(player.data().id());
+			if (blockEntity(level, block) instanceof CableDevice device) {
+				device.playerId().ifPresent(listener);
 			}
 		}
 	}
@@ -163,9 +160,9 @@ final class CableChanges {
 		}
 		BlockState state = chunk.getBlockState(block);
 		BlockState lit = state;
-		if (state.getBlock() instanceof LinkedSpeakerBlock) {
-			lit = state.setValue(LinkedSpeakerBlock.LIT, lights.lit(pos));
-		} else if (chunk.getBlockEntity(block) instanceof AmplifierBlockEntity amp) {
+		if (state.getBlock() instanceof DeviceBlock && state.hasProperty(BlockStateProperties.LIT)) {
+			lit = state.setValue(BlockStateProperties.LIT, lights.lit(pos));
+		} else if (chunk.getBlockEntity(block) instanceof PlacedAmplifier amp) {
 			lit = amp.showingLeds(state, lights.signalA().contains(pos), lights.signalB().contains(pos));
 		}
 		if (lit != state) {

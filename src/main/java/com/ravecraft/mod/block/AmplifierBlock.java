@@ -46,7 +46,7 @@ public class AmplifierBlock extends StandingDeviceBlock {
 	 * @param model which amplifier it is
 	 */
 	public AmplifierBlock(BlockBehaviour.Properties properties, AmpModel model) {
-		super(properties, Block.box(0, 0, 2, 16, 8, 15));
+		super(properties, Block.box(0, 0, 2, 16, 8, 15), device -> device.isAmplifier(model));
 		this.model = model;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, true)
 				.setValue(LED_A, AmpLed.OFF).setValue(LED_B, AmpLed.OFF).setValue(MODE, AmpRear.STEREO)

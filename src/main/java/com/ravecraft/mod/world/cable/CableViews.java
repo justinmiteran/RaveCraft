@@ -1,8 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.blockentity.CableView;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.LooseCable;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.Device;
@@ -10,6 +7,7 @@ import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
+import com.ravecraft.mod.core.geometry.Vec;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;

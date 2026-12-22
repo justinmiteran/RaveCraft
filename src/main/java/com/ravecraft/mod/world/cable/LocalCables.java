@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableView;
 import com.ravecraft.mod.core.cable.clip.ClipHit;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.List;

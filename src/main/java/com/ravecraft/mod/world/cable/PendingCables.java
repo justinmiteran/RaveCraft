@@ -1,13 +1,12 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.Lay;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.core.cable.graph.LayEdits;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.world.ServerParts;
 import java.util.ArrayList;
 import java.util.HashMap;

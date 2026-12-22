@@ -1,7 +1,6 @@
 package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.core.speaker.Tripod;
-import com.ravecraft.mod.world.cable.TripodLift;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

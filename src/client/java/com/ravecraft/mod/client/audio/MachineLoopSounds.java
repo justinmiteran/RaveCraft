@@ -1,14 +1,15 @@
 package com.ravecraft.mod.client.audio;
 
-import com.ravecraft.mod.block.MachineBlock;
-import com.ravecraft.mod.block.MachineLoops;
+import com.ravecraft.mod.world.MachineLoops;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Plays one loop per working machine: started the first tick a machine works, and again whenever the sound engine
@@ -26,14 +27,14 @@ public final class MachineLoopSounds implements MachineLoops {
 	 * @param machine the machine's block
 	 */
 	@Override
-	public void working(Level level, BlockPos pos, MachineBlock machine) {
+	public void working(Level level, BlockPos pos, Block machine, SoundEvent loop) {
 		SoundManager sounds = Minecraft.getInstance().getSoundManager();
 		MachineLoopSound current = playing.get(pos);
 		if (current != null && sounds.isActive(current)) {
 			return;
 		}
 		BlockPos key = pos.immutable();
-		MachineLoopSound sound = new MachineLoopSound(level, key, machine, () -> playing.remove(key));
+		MachineLoopSound sound = new MachineLoopSound(level, key, machine, loop, () -> playing.remove(key));
 		playing.put(key, sound);
 		sounds.play(sound);
 	}

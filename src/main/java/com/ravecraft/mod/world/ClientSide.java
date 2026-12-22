@@ -1,9 +1,5 @@
 package com.ravecraft.mod.world;
 
-import com.ravecraft.mod.block.AmplifierScreens;
-import com.ravecraft.mod.block.MachineLoops;
-import com.ravecraft.mod.block.MixerScreens;
-import com.ravecraft.mod.block.SpeakerScreens;
 import com.ravecraft.mod.world.cable.LocalCables;
 import net.minecraft.world.level.Level;
 
@@ -34,7 +30,7 @@ public interface ClientSide {
 
 		@Override
 		public MachineLoops machineLoops() {
-			return (level, pos, machine) -> {
+			return (level, pos, machine, loop) -> {
 			};
 		}
 

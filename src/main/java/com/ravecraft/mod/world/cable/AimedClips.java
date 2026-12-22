@@ -1,7 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.ClipHit;
 import com.ravecraft.mod.core.cable.clip.ClipLoss;
@@ -9,6 +7,7 @@ import com.ravecraft.mod.core.cable.clip.Cut;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.ClipEdits;
+import com.ravecraft.mod.core.geometry.Vec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

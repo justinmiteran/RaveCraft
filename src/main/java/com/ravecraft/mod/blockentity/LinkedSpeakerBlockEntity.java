@@ -6,6 +6,9 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.audio.LinkedSpeaker;
+import com.ravecraft.mod.world.cable.CableDevice;
+import com.ravecraft.mod.world.cable.CableView;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,10 +28,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** A placed top or sub: the colour of its grille and its name. */
-public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinted, CableDevice {
+public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinted, CableDevice, LinkedSpeaker {
 	private static final String COLOR_KEY = "color";
 	private static final String NAME_KEY = "CustomName";
 
@@ -47,11 +51,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 		super(ModBlockEntities.LINKED_SPEAKER, pos, state);
 	}
 
-	/**
-	 * The kind of speaker, read from its block.
-	 *
-	 * @return the speaker kind
-	 */
+	@Override
 	public SpeakerKind kind() {
 		return getBlockState().getBlock() instanceof LinkedSpeakerBlock block ? block.kind() : SpeakerKind.RUBBER_TOP;
 	}
@@ -64,6 +64,12 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 	@Override
 	public int fabricColor() {
 		return color != null ? color.rgb() : defaultColor();
+	}
+
+	@Override
+	public Vec3 soundCentre() {
+		return getBlockState().getBlock() instanceof LinkedSpeakerBlock block
+				? block.soundCentre(worldPosition) : Vec3.atCenterOf(worldPosition);
 	}
 
 	private int defaultColor() {

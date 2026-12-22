@@ -1,4 +1,4 @@
-package com.ravecraft.mod.block;
+package com.ravecraft.mod.world;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;

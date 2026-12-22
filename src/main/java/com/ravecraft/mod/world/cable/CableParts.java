@@ -1,6 +1,5 @@
 package com.ravecraft.mod.world.cable;
 
-import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.world.ServerParts;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;

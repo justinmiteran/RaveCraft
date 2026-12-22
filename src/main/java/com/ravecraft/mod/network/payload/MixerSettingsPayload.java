@@ -1,8 +1,8 @@
 package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.component.MixerCodecs;
 import com.ravecraft.mod.core.mixer.MixerSettings;
-import com.ravecraft.mod.world.cable.MixerCodecs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.StreamCodec;

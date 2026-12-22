@@ -3,7 +3,6 @@ package com.ravecraft.mod.gametest;
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
-import com.ravecraft.mod.block.MediaPlayerBlock;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.cable.clip.Segment;
@@ -12,8 +11,9 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
-import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.audio.SpeakerCommands;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
+import com.ravecraft.mod.world.cable.PlayerBlock;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -111,17 +111,17 @@ public class AmpSignalGameTest {
 		ServerPlayer owner = Clicks.player(h);
 		h.runAfterDelay(SETTLE, () -> {
 			h.assertFalse(signalA(h), "no signal while stopped");
-			h.assertBlockProperty(PLAYER, MediaPlayerBlock.PLAYING, false);
+			h.assertBlockProperty(PLAYER, PlayerBlock.PLAYING, false);
 			CarriedSpeakerGameTest.play(h, owner, id);
 		});
 		h.runAfterDelay(2 * SETTLE, () -> {
 			h.assertTrue(signalA(h), "a signal while it plays");
-			h.assertBlockProperty(PLAYER, MediaPlayerBlock.PLAYING, true);
+			h.assertBlockProperty(PLAYER, PlayerBlock.PLAYING, true);
 			SpeakerCommands.command(owner, id, Command.PAUSE);
 		});
 		h.runAfterDelay(3 * SETTLE, () -> {
 			h.assertFalse(signalA(h), "no signal once paused");
-			h.assertBlockProperty(PLAYER, MediaPlayerBlock.PLAYING, false);
+			h.assertBlockProperty(PLAYER, PlayerBlock.PLAYING, false);
 			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
 		});
 	}

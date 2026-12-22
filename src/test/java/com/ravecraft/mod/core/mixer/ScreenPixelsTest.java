@@ -46,7 +46,9 @@ class ScreenPixelsTest {
 
 	@Test
 	void theCurveFollowsTheEqualizer() {
-		VoieSettings settings = VoieSettings.DEFAULT.withLow(15).withHigh(-15);
+		VoieProcessing fresh = VoieProcessing.DEFAULT;
+		VoieSettings settings = VoieSettings.DEFAULT.withProcessing(fresh.withBand(0, EqBand.fresh(0).withGain(15))
+				.withBand(3, EqBand.fresh(3).withGain(-15)));
 		List<Pixel> pixels = ScreenPixels.of(new Voie(settings, 0), SILENT);
 		assertEquals(List.of(9), rows(pixels, 14));
 		assertEquals(List.of(6), rows(pixels, 13));

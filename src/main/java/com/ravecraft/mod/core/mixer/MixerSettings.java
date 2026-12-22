@@ -36,13 +36,14 @@ public record MixerSettings(List<VoieSettings> voies, List<AuxSettings> auxes, M
 	}
 
 	/**
-	 * These settings padded with defaults or cut to a model's voies and Aux.
+	 * These settings padded with defaults or cut to a model's voies and Aux, without the treatments it has no control for.
 	 *
 	 * @param model the model
 	 * @return the fitted settings
 	 */
 	public MixerSettings fit(MixerModel model) {
-		return new MixerSettings(resize(voies, model.voies(), VoieSettings.DEFAULT),
+		List<VoieSettings> fitted = voies.stream().map(voie -> voie.fit(model)).toList();
+		return new MixerSettings(resize(fitted, model.voies(), VoieSettings.DEFAULT),
 				resize(auxes, model.auxes(), AuxSettings.DEFAULT), master);
 	}
 

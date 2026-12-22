@@ -32,6 +32,31 @@ final class MixerText {
 		return db <= DbStep.OFF ? text("silent") : Component.literal(signed(db) + " dB");
 	}
 
+	/** A gain in decibels, signed, however low. */
+	static Component decibels(int db) {
+		return Component.literal(signed(db) + " dB");
+	}
+
+	/** A compressor's ratio, from tenths. */
+	static Component ratio(int tenths) {
+		return Component.literal("%.1f:1".formatted(tenths / 10.0));
+	}
+
+	/** A Q, from hundredths. */
+	static Component q(int hundredths) {
+		return Component.literal("%.2f".formatted(hundredths / 100.0));
+	}
+
+	/** A frequency. */
+	static Component hz(int hz) {
+		return Component.literal(hz + " Hz");
+	}
+
+	/** A time. */
+	static Component ms(int ms) {
+		return Component.literal(ms + " ms");
+	}
+
 	/** A level under a fader: short. */
 	static String shortDb(int db) {
 		return db <= DbStep.OFF ? "-∞" : signed(db);

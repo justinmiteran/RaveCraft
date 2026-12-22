@@ -21,7 +21,9 @@ public final class ScreenPixels {
 	/** From a half's first meter column to its curve's high band; the low one is on the left facing the table. */
 	private static final int CURVE_OFFSET = 3;
 	private static final int FLAT_ROW = 6;
-	private static final float CURVE_ROWS = 3;
+	private static final double CURVE_ROWS = 3;
+	private static final double MIDS_HZ = 200;
+	private static final double HIGHS_HZ = 2_000;
 
 	private ScreenPixels() {
 	}
@@ -31,7 +33,7 @@ public final class ScreenPixels {
 	}
 
 	/**
-	 * A voie: its level on both columns, and its equalizer's curve.
+	 * A voie: its level on both columns, and what its equalizer does most to the bass, the mids and the highs.
 	 *
 	 * @param settings its settings
 	 * @param peak its peak amplitude, 1 at full scale
@@ -95,12 +97,14 @@ public final class ScreenPixels {
 	}
 
 	private static void curve(List<Pixel> pixels, int x, VoieSettings settings) {
-		pixels.add(new Pixel(x + 2, row(settings.lowDb()), CURVE));
-		pixels.add(new Pixel(x + 1, row(settings.midDb()), CURVE));
-		pixels.add(new Pixel(x, row(settings.highDb()), CURVE));
+		EqCurve curve = new EqCurve(settings);
+		pixels.add(new Pixel(x + 2, row(curve.strongest(EqBand.MIN_HZ, MIDS_HZ)), CURVE));
+		pixels.add(new Pixel(x + 1, row(curve.strongest(MIDS_HZ, HIGHS_HZ)), CURVE));
+		pixels.add(new Pixel(x, row(curve.strongest(HIGHS_HZ, EqBand.MAX_HZ)), CURVE));
 	}
 
-	private static int row(int db) {
-		return FLAT_ROW + Math.round(db * CURVE_ROWS / VoieSettings.MAX_EQ);
+	private static int row(double db) {
+		double shown = Math.clamp(db, -VoieSettings.MAX_EQ, VoieSettings.MAX_EQ);
+		return FLAT_ROW + (int) Math.round(shown * CURVE_ROWS / VoieSettings.MAX_EQ);
 	}
 }

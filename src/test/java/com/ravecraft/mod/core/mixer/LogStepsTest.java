@@ -1,0 +1,40 @@
+package com.ravecraft.mod.core.mixer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.List;
+
+class LogStepsTest {
+	static List<LogSteps> scales() {
+		return List.of(LogSteps.CUT, LogSteps.HZ, LogSteps.Q, LogSteps.RATIO, LogSteps.RELEASE);
+	}
+
+	@ParameterizedTest
+	@MethodSource("scales")
+	void everyStepReadsBack(LogSteps scale) {
+		for (int step = 0; step <= scale.count(); step++) {
+			assertEquals(step, scale.step(scale.value(step)), "step " + step);
+		}
+		assertEquals(scale.min(), scale.value(0));
+		assertEquals(scale.max(), scale.value(scale.count()));
+	}
+
+	@Test
+	void aFreshSettingIsOnAStep() {
+		assertOnAStep(LogSteps.CUT, VoieProcessing.DEFAULT.cutHz());
+		assertOnAStep(LogSteps.RATIO, Compressor.DEFAULT.ratioTenths());
+		assertOnAStep(LogSteps.RELEASE, Compressor.DEFAULT.releaseMs());
+		for (EqBand band : VoieProcessing.DEFAULT.bands()) {
+			assertOnAStep(LogSteps.HZ, band.hz());
+			assertOnAStep(LogSteps.Q, band.qHundredths());
+		}
+	}
+
+	private static void assertOnAStep(LogSteps scale, int value) {
+		assertEquals(value, scale.value(scale.step(value)));
+	}
+}

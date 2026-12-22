@@ -72,6 +72,7 @@ final class BusRender implements SignalRender {
 			StripRender strip = left.stream().filter(each -> each.plays(entry.hop(), entry.from())).findFirst()
 					.orElseGet(() -> add(entry));
 			left.remove(strip);
+			strip.sidechain(entry.sidechain());
 		}
 		left.forEach(StripRender::leave);
 	}
@@ -126,7 +127,8 @@ final class BusRender implements SignalRender {
 	 *
 	 * @param hop the crossing
 	 * @param from the signal that enters it
+	 * @param sidechain the gate and compressor of the voie it enters
 	 */
-	record Entry(Hop hop, SignalRender from) {
+	record Entry(Hop hop, SignalRender from, SidechainRender sidechain) {
 	}
 }

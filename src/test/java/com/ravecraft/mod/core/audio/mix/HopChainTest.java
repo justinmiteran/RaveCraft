@@ -7,6 +7,9 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
+import com.ravecraft.mod.core.mixer.EqBand;
+import com.ravecraft.mod.core.mixer.EqCurve;
+import com.ravecraft.mod.core.mixer.VoieProcessing;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 
 class HopChainTest {
@@ -41,6 +44,22 @@ class HopChainTest {
 	@Test
 	void lowCutRemovesBass() {
 		assertTrue(rmsDb(VoieSettings.DEFAULT.withLowCut(true), 30) < -6);
+	}
+
+	@Test
+	void theLowCutFollowsItsFrequency() {
+		VoieSettings cut = VoieSettings.DEFAULT.withLowCut(true).withProcessing(VoieProcessing.DEFAULT.withCutHz(400));
+		assertEquals(-6, rmsDb(cut, 400), 0.5);
+		assertTrue(rmsDb(cut, 200) < -20);
+	}
+
+	@Test
+	void aBandActsOnTheSound() {
+		VoieSettings voie = VoieSettings.DEFAULT
+				.withProcessing(VoieProcessing.DEFAULT.withBand(2, EqBand.fresh(2).withGain(9)));
+		double heard = rmsDb(voie, 1_000);
+		assertTrue(heard > 2, () -> "heard " + heard);
+		assertEquals(new EqCurve(voie).db(1_000), heard, 0.1);
 	}
 
 	@Test

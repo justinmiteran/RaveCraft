@@ -4,9 +4,10 @@ import com.ravecraft.mod.core.cable.Hop;
 import com.ravecraft.mod.core.cable.HopOut;
 import com.ravecraft.mod.core.mixer.PeakHold;
 import com.ravecraft.mod.core.mixer.ReverbType;
+import org.jspecify.annotations.Nullable;
 
 /**
- * One crossing of a table as it plays: its filters, its gains and its meter. It fades in over its first block, and
+ * One crossing of a table as it plays: its filters, its voie's gate and compressor, its gains and its meter. It fades in over its first block, and
  * out over one block once it leaves.
  */
 final class StripRender {
@@ -20,6 +21,7 @@ final class StripRender {
 	/** The settings last read, kept while its block is unloaded. */
 	private HopSettings settings = HopSettings.DEFAULT;
 	private boolean leaving;
+	private @Nullable SidechainRender sidechain;
 
 	/**
 	 * A crossing that starts silent.
@@ -43,6 +45,11 @@ final class StripRender {
 		return !leaving && hop.equals(crossing) && from.equals(signal);
 	}
 
+	/** Follows the gate and the compressor of its voie. */
+	void sidechain(SidechainRender next) {
+		sidechain = next;
+	}
+
 	/** Its next block is its last. */
 	void leave() {
 		leaving = true;
@@ -62,7 +69,12 @@ final class StripRender {
 		settings = read == null ? settings : read;
 		int count = samples.length;
 		from.read(block, input, samples);
-		chain.filter(samples, count, settings.voie());
+		chain.input(samples, count, settings.voie());
+		float[] gains = sidechain == null ? null : sidechain.gains(block, input);
+		if (gains != null) {
+			Dynamics.apply(gains, samples, count);
+		}
+		chain.equalize(samples, count, settings.voie());
 		tap.raise((float) (Peaks.of(samples) * HopGain.fader(settings.voie()) * input.unit()));
 		double gain = HopGain.of(settings.voie(), hop, settings.aux(), settings.master());
 		dry.addTo(samples, bus, count, leaving ? 0 : gain);

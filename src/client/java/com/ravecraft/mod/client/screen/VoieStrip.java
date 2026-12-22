@@ -42,6 +42,7 @@ final class VoieStrip {
 	private static final int MUTE_W = 13;
 	private static final int FADER_X = 6;
 	private static final int METER_X = 18;
+	private static final int SEGMENT = 3;
 	private static final int LED = 5;
 	private static final float SIGNAL = 0.001f;
 
@@ -82,7 +83,7 @@ final class VoieStrip {
 		MixerLayout layout = view.layout();
 		VoieSettings now = table.voie(voie);
 		int n = voie + 1;
-		sink.accept(knob(table, voie, GAIN, now.gainDb(), x + KNOB_X, y + MixerLayout.GAIN));
+		sink.accept(gain(table, voie, x + KNOB_X, y + MixerLayout.GAIN));
 		MixerToggle.Look lowCut = new MixerToggle.Look(Component.literal("80Hz"), Component.literal("80Hz"), COPPER,
 				on -> MixerText.tip("low_cut", new Object[] {MixerText.onOff(on)}, n));
 		sink.accept(new MixerToggle(x + 2, y + MixerLayout.LOW_CUT, STRIP_W - 4, lowCut, now.lowCut(),
@@ -95,16 +96,22 @@ final class VoieStrip {
 			sink.accept(send(table, voie, aux, x + SEND_X + aux % 2 * SEND_PITCH,
 					y + layout.aux() + aux / 2 * MixerLayout.KNOB_PITCH));
 		}
-		sink.accept(knob(table, voie, REV, now.revDb(), x + KNOB_X, y + layout.fx()));
-		sink.accept(knob(table, voie, BALANCE, now.balance(), x + KNOB_X, y + layout.balance()));
+		sink.accept(rev(table, voie, x + KNOB_X, y + layout.fx()));
+		sink.accept(balance(table, voie, x + KNOB_X, y + layout.balance()));
 		buttons(sink, table, voie, x, y + layout.mute(), view.pfl());
-		sink.accept(new AmpFader(x + FADER_X, y + layout.fader(), layout.faderH(), now.faderDb(),
+		sink.accept(fader(table, voie, new Place(x, y + layout.fader(), layout.faderH())));
+	}
+
+	/** A voie's fader, in a strip whose left edge is that of {@code at}. */
+	static AmpFader fader(MixerTable table, int voie, Place at) {
+		int n = voie + 1;
+		return new AmpFader(at.x() + FADER_X, at.y(), at.h(), table.voie(voie).faderDb(),
 				db -> MixerText.lines("fader", new Object[] {n, MixerText.db(db)}, n),
-				db -> table.setVoie(voie, table.voie(voie).withFader(db))).scaled(DbStep.SCALE).tipped());
+				db -> table.setVoie(voie, table.voie(voie).withFader(db))).scaled(DbStep.SCALE).tipped();
 	}
 
 	/** Mute, then PFL beside it; PFL stays on this client and is never sent. */
-	private static void buttons(Consumer<AbstractWidget> sink, MixerTable table, int voie, int x, int y,
+	static void buttons(Consumer<AbstractWidget> sink, MixerTable table, int voie, int x, int y,
 			PflSelection pfl) {
 		int n = voie + 1;
 		MixerToggle.Look mute = new MixerToggle.Look(Component.literal("M"), Component.literal("M"), RED,
@@ -117,6 +124,21 @@ final class VoieStrip {
 				on -> pfl.toggle(table.pflVoie(voie))));
 	}
 
+	/** A voie's input gain. */
+	static MixerKnob gain(MixerTable table, int voie, int x, int y) {
+		return knob(table, voie, GAIN, table.voie(voie).gainDb(), x, y);
+	}
+
+	/** A voie's balance. */
+	static MixerKnob balance(MixerTable table, int voie, int x, int y) {
+		return knob(table, voie, BALANCE, table.voie(voie).balance(), x, y);
+	}
+
+	/** A voie's send to the reverb. */
+	static MixerKnob rev(MixerTable table, int voie, int x, int y) {
+		return knob(table, voie, REV, table.voie(voie).revDb(), x, y);
+	}
+
 	private static MixerKnob knob(MixerTable table, int voie, Control control, int value, int x, int y) {
 		int n = voie + 1;
 		return new MixerKnob(x, y, control.role(), value,
@@ -124,7 +146,8 @@ final class VoieStrip {
 				v -> table.setVoie(voie, control.with().apply(table.voie(voie), v)));
 	}
 
-	private static MixerKnob send(MixerTable table, int voie, int aux, int x, int y) {
+	/** A voie's send to an Aux. */
+	static MixerKnob send(MixerTable table, int voie, int aux, int x, int y) {
 		return new MixerKnob(x, y, SEND, table.voie(voie).sends().get(aux),
 				db -> MixerText.tip("send", new Object[] {aux + 1, MixerText.db(db)}, voie + 1, aux + 1),
 				db -> table.setVoie(voie, table.voie(voie).withSend(aux, db)));
@@ -157,18 +180,32 @@ final class VoieStrip {
 		MixerTable table = view.table();
 		MixerLayout layout = view.layout();
 		float peak = view.meters().peak(table.voieBlock(voie), table.voieSlot(voie));
-		centred(graphics, font, Integer.toString(voie + 1), x, y + 3, COPPER);
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, peak > SIGNAL ? SpeakerSprites.LED_ON
-				: SpeakerSprites.LED_OFF, x + STRIP_W - LED - 2, y + 3, LED, LED);
+		head(graphics, font, voie, peak, x, y);
 		centred(graphics, font, "EQ", x, y + MixerLayout.EQ_HEAD, BLUE);
 		centred(graphics, font, "Aux", x, y + layout.auxHead(), GREEN);
 		centred(graphics, font, "Rev", x, y + layout.fxHead(), VIOLET);
 		graphics.text(font, MixerText.text("l"), x + 3, y + layout.balance() + 3, COPPER, false);
 		graphics.text(font, MixerText.text("r"), x + STRIP_W - 8, y + layout.balance() + 3, BLUE, false);
-		int segments = layout.faderH() / 3;
-		AmpPanel.meter(graphics, x + METER_X, y + layout.fader() + layout.faderH(), segments,
-				MeterScale.lit(peak, segments));
-		centred(graphics, font, MixerText.shortDb(table.voie(voie).faderDb()), x, y + layout.db(), TEXT);
+		meter(graphics, peak, new Place(x, y + layout.fader(), layout.faderH()));
+		level(graphics, font, table.voie(voie), x, y + layout.db());
+	}
+
+	/** A voie's number, and its LED lit while it has a signal. */
+	static void head(GuiGraphicsExtractor graphics, Font font, int voie, float peak, int x, int y) {
+		centred(graphics, font, Integer.toString(voie + 1), x, y + 3, COPPER);
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, peak > SIGNAL ? SpeakerSprites.LED_ON
+				: SpeakerSprites.LED_OFF, x + STRIP_W - LED - 2, y + 3, LED, LED);
+	}
+
+	/** A voie's meter, beside the fader at {@code fader}. */
+	static void meter(GuiGraphicsExtractor graphics, float peak, Place fader) {
+		int segments = fader.h() / SEGMENT;
+		AmpPanel.meter(graphics, fader.x() + METER_X, fader.y() + fader.h(), segments, MeterScale.lit(peak, segments));
+	}
+
+	/** A voie's fader level, under its fader. */
+	static void level(GuiGraphicsExtractor graphics, Font font, VoieSettings voie, int x, int y) {
+		centred(graphics, font, MixerText.shortDb(voie.faderDb()), x, y, TEXT);
 	}
 
 	/** A text centred in a strip. */

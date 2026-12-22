@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from block_model import Face, Model, img, pack, padded, put, write_model, write_source
 from linked_speakers import (BLUE, FRAMES, FRAMETIME, COPPER, COPPER_L, EQ_LOGO, LED_DARK, LED_LIT, ORANGE, SCREEN, SCREEN_EDGE,
-                             STEEL, bouncing_bars, eq_color, front, knob, rubber, socket, steel)
+                             STEEL, bouncing_bars, eq_color, front, jack, knob, rubber, steel)
 import machine_parts
 
 H = 8
@@ -18,8 +18,8 @@ OFF, ON = (False, "off", "off"), (True, "off", "off")
 RED, RED_D = (226, 58, 44), (140, 30, 26)
 # The meter screen of a clipping channel: dark red behind its bars (the user picked it from rendered proposals).
 CLIP_SCREEN, CLIP_EDGE = (70, 16, 14), (46, 10, 9)
-# Rear sockets, texture x of their left column on the 8 px rear, in socket order: inputs A, B on steel, outputs A, B
-# on copper, each B left of its A seen from behind (SocketSpots.AMP_X),
+# Rear sockets, texture x of their left column on the 8 px rear, in socket order: inputs A, B, outputs A, B,
+# each B left of its A seen from behind (SocketSpots.AMP_X),
 # symmetric about the middle.
 SOCKETS_X, SOCKET_Y = (4, 0, 13, 9), 3
 # The dots over in A, in B, out A, out B, per mode (spec 4.3): parallel sends input A to both outputs, bridged only
@@ -42,17 +42,11 @@ def top():
 
 
 def back_face(mode="stereo"):
-    """Inputs A and B on a plain steel plate, outputs A and B on a copper-edged one, 2 px of rubber between them; the
-    dot over each socket tells what the mode routes there: A (orange), B (blue), nothing (grey)."""
+    """Inputs A and B, then outputs A and B over their copper lines; the dot over each socket tells what the mode routes
+    there: A (orange), B (blue), nothing (grey)."""
     i = rubber(16, H, 4)
-    for x0, power in ((0, False), (9, True)):
-        for yy in range(5):
-            for xx in range(7):
-                edge = power and (yy in (0, 4) or xx in (0, 6))
-                put(i, x0 + xx, 2 + yy, COPPER if edge else STEEL[2] if yy == 0 else STEEL[0])
-    for x, dot in zip(SOCKETS_X, MODE_DOTS[mode]):
-        socket(i, x, SOCKET_Y)
-        put(i, x + 1, 1, dot)
+    for k, (x, dot) in enumerate(zip(SOCKETS_X, MODE_DOTS[mode])):
+        jack(i, x, SOCKET_Y, dot, COPPER if k >= 2 else None)
     return i
 
 

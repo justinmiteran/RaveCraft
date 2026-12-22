@@ -6,8 +6,12 @@ import static com.ravecraft.mod.client.screen.MixerLayout.PITCH;
 import static com.ravecraft.mod.client.screen.MixerLayout.SIDE;
 import static com.ravecraft.mod.client.screen.MixerLayout.TOP;
 
+import com.mojang.blaze3d.platform.Window;
 import com.ravecraft.mod.client.audio.render.MixerMeters;
+import com.ravecraft.mod.client.audio.render.PflSelection;
+import com.ravecraft.mod.client.screen.widget.HorizontalBar;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
+import com.ravecraft.mod.core.ScreenScale;
 import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.world.cable.MixerRows;
@@ -27,12 +31,10 @@ public class MixerScreen extends PopupScreen {
 	private static final int TITLE_Y = 6;
 	private static final int BUTTON = 15;
 	private static final int BUTTON_Y = 3;
-	private static final int BAR_H = 3;
-	private static final int BAR_TRACK = 0xFF2A2A30;
-	private static final int BAR_THUMB = 0xFFAFAFB6;
 
 	private final BlockPos pos;
 	private final MixerMeters meters;
+	private final PflSelection pfl;
 	private MixerTable table;
 	private MixerLayout layout;
 	private int scroll;
@@ -42,13 +44,14 @@ public class MixerScreen extends PopupScreen {
 	private int windowW;
 
 	/**
-	 * What the strips draw from: the table, its layout and its meters.
+	 * What the strips draw from: the table, its layout, its meters and the voies listened to.
 	 *
 	 * @param table the table
 	 * @param layout its layout
 	 * @param meters the meters
+	 * @param pfl the voies listened to in the headphones
 	 */
-	record View(MixerTable table, MixerLayout layout, MixerMeters meters) {
+	record View(MixerTable table, MixerLayout layout, MixerMeters meters, PflSelection pfl) {
 	}
 
 	/**
@@ -57,11 +60,13 @@ public class MixerScreen extends PopupScreen {
 	 * @param pos a block of the table
 	 * @param title the title
 	 * @param meters the client's mixer meters
+	 * @param pfl the voies listened to in the headphones, cleared when the screen closes
 	 */
-	public MixerScreen(BlockPos pos, Component title, MixerMeters meters) {
+	public MixerScreen(BlockPos pos, Component title, MixerMeters meters, PflSelection pfl) {
 		super(title);
 		this.pos = pos;
 		this.meters = meters;
+		this.pfl = pfl;
 	}
 
 	/** The scrolling columns: one per voie, then one per two Aux. */
@@ -77,26 +82,39 @@ public class MixerScreen extends PopupScreen {
 		if (table == null || !MixerRows.tableBlocks(minecraft.level, pos).equals(table.blocks())) {
 			table = MixerTable.of(minecraft.level, pos);
 		}
+		scale(ScreenScale.fit(playerScale(), minecraft.getWindow().getHeight(), MixerLayout.leastScreenH(table.auxes())));
 		layout = MixerLayout.of(table.auxes(), height);
 		int room = (width - 2 * SIDE - MASTER_W - 2 * GAP) / PITCH;
 		shown = Math.max(1, Math.min(columns(), room));
 		scroll = Math.clamp(scroll, 0, columns() - shown);
 		windowW = 2 * SIDE + shown * PITCH + 2 * GAP + MASTER_W;
-		int windowH = TOP + layout.height() + MixerLayout.BOTTOM;
 		left = (width - windowW) / 2;
-		top = Math.max(0, (height - windowH) / 2);
+		top = Math.max(0, (height - layout.windowH()) / 2);
 		addRenderableWidget(SocketsPopup.button(left + windowW - BUTTON - 3, top + BUTTON_Y, BUTTON,
-				() -> openPopup(new SocketsPopup(this, pos, title, SocketRear.MIXER))));
+				() -> openPopup(new SocketsPopup(this, pos, title, () -> table.rear()))));
 		for (int i = 0; i < shown; i++) {
 			addColumn(scroll + i, columnX(i));
 		}
 		BusStrip.addMaster(this::addRenderableWidget, table, layout, masterX(), top + TOP);
 	}
 
+	/** The interface scale the player's options ask for. */
+	private int playerScale() {
+		return minecraft.getWindow().calculateScale(minecraft.options.guiScale().get(), minecraft.isEnforceUnicode());
+	}
+
+	/** Draws the interface at {@code scale} while the screen is open: a large table is taller than some screens. */
+	private void scale(int scale) {
+		Window window = minecraft.getWindow();
+		window.setGuiScale(scale);
+		width = window.getGuiScaledWidth();
+		height = window.getGuiScaledHeight();
+	}
+
 	/** Adds the controls of a column: a voie's strip, or up to two Aux. */
 	private void addColumn(int column, int x) {
 		if (column < table.voies()) {
-			VoieStrip.add(this::addRenderableWidget, table, layout, column, x, top + TOP);
+			VoieStrip.add(this::addRenderableWidget, new View(table, layout, meters, pfl), column, x, top + TOP);
 			return;
 		}
 		for (int aux : auxes(column)) {
@@ -151,6 +169,8 @@ public class MixerScreen extends PopupScreen {
 		if (table != null) {
 			table.flush();
 		}
+		pfl.clear();
+		scale(playerScale());
 		super.removed();
 	}
 
@@ -175,7 +195,7 @@ public class MixerScreen extends PopupScreen {
 			return;
 		}
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.WINDOW, left, top, windowW,
-				TOP + layout.height() + MixerLayout.BOTTOM);
+				layout.windowH());
 		for (int i = 0; i < shown; i++) {
 			if (scroll + i < table.voies()) {
 				VoieStrip.back(graphics, layout, columnX(i), top + TOP);
@@ -188,7 +208,7 @@ public class MixerScreen extends PopupScreen {
 		if (table != null) {
 			graphics.text(font, SpeakerSprites.fit(font, title.getString(), windowW - BUTTON - 2 * TITLE_X),
 					left + TITLE_X, top + TITLE_Y, SpeakerSprites.LABEL, false);
-			View view = new View(table, layout, meters);
+			View view = new View(table, layout, meters, pfl);
 			for (int i = 0; i < shown; i++) {
 				front(graphics, view, scroll + i, columnX(i));
 			}
@@ -210,15 +230,8 @@ public class MixerScreen extends PopupScreen {
 
 	/** The scrollbar under the strips, when the table does not fit. */
 	private void bar(GuiGraphicsExtractor graphics) {
-		if (shown >= columns()) {
-			return;
-		}
-		int x = left + SIDE;
-		int w = shown * PITCH + GAP;
-		int y = top + TOP + layout.height() + (MixerLayout.BOTTOM - BAR_H) / 2;
-		graphics.fill(x, y, x + w, y + BAR_H, BAR_TRACK);
-		int thumb = Math.max(BAR_H * 2, w * shown / columns());
-		int at = x + (w - thumb) * scroll / (columns() - shown);
-		graphics.fill(at, y, at + thumb, y + BAR_H, BAR_THUMB);
+		int y = top + TOP + layout.height() + (MixerLayout.BOTTOM - HorizontalBar.HEIGHT) / 2;
+		HorizontalBar.draw(graphics, left + SIDE, y, shown * PITCH + GAP,
+				new HorizontalBar.Columns(columns(), shown, scroll));
 	}
 }

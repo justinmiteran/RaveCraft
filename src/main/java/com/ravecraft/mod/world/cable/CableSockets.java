@@ -5,8 +5,10 @@ import com.ravecraft.mod.blockentity.CableDevice;
 import com.ravecraft.mod.core.cable.CableGraph;
 import com.ravecraft.mod.core.cable.Device;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.sockets.Setting;
 import com.ravecraft.mod.core.sockets.SocketReport;
 import com.ravecraft.mod.core.sockets.SocketReports;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** The sockets of a block in a level, for the sockets popup. */
 public final class CableSockets {
+	private static final SocketReport UNLOADED = new SocketReport(Setting.STEREO, List.of());
 
 	private CableSockets() {
 	}
@@ -38,6 +41,21 @@ public final class CableSockets {
 		boolean stereo = stereo(level.getBlockState(CableDevice.blockPos(player.orElse(at))));
 		return SocketReports.of(graph, graph.systems().systemFlow(at), at, device.get(), stereo,
 				AmpPower.loads(network, level, at));
+	}
+
+	/**
+	 * What the sockets of a device carry, block by block: the whole table of a mixer block, from the left seen from the
+	 * front, or just the block for any other device.
+	 *
+	 * @param level the level
+	 * @param pos the block
+	 * @return a report per block, with no line for a table's block that is not loaded; none when there is no device
+	 */
+	public static List<SocketReport> reports(ServerLevel level, BlockPos pos) {
+		return CableNetwork.get(level).graph().systems().table(CableDevice.pos(pos))
+				.map(table -> table.blocks().stream().map(CableDevice::blockPos)
+						.map(at -> report(level, at).orElse(UNLOADED)).toList())
+				.orElseGet(() -> report(level, pos).stream().toList());
 	}
 
 	private static boolean stereo(BlockState state) {

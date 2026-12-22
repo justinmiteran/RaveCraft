@@ -56,7 +56,7 @@ public class RaveCraftClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(SocketsPayload.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof PopupScreen screen) {
-				screen.sockets(payload.pos(), payload.report());
+				screen.sockets(payload.pos(), payload.blocks());
 			}
 		});
 		BlockColorRegistry.register(List.of(new SpeakerFabricTint()),

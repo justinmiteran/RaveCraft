@@ -1,6 +1,7 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.core.sockets.SocketReport;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -56,14 +57,14 @@ public abstract class PopupScreen extends Screen {
 	}
 
 	/**
-	 * Hands the server's report to the sockets popup, if it is open on that block.
+	 * Hands the server's reports to the sockets popup, if it is open on that block.
 	 *
 	 * @param pos the block
-	 * @param report its sockets
+	 * @param blocks the sockets of each block of its device
 	 */
-	public final void sockets(BlockPos pos, SocketReport report) {
+	public final void sockets(BlockPos pos, List<SocketReport> blocks) {
 		if (popup instanceof SocketsPopup sockets) {
-			sockets.show(pos, report);
+			sockets.show(pos, blocks);
 		}
 	}
 

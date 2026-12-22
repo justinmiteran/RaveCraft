@@ -1,8 +1,10 @@
 package com.ravecraft.mod.network;
 
+import com.ravecraft.mod.core.sockets.SocketReport;
 import com.ravecraft.mod.network.payload.SocketsPayload;
 import com.ravecraft.mod.network.payload.SocketsRequestPayload;
 import com.ravecraft.mod.world.cable.CableSockets;
+import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,14 +30,17 @@ public final class SocketsNetwork {
 	}
 
 	/**
-	 * Sends a player the socket report of a block, if they can reach it.
+	 * Sends a player the socket reports of a block, or of its whole mixer table, if they can reach it.
 	 *
 	 * @param player the asker
 	 * @param pos the block
 	 */
 	public static void answer(ServerPlayer player, BlockPos pos) {
 		if (player.isWithinBlockInteractionRange(pos, REACH_BUFFER) && player.level().isLoaded(pos)) {
-			CableSockets.report(player.level(), pos).ifPresent(report -> Net.send(player, new SocketsPayload(pos, report)));
+			List<SocketReport> reports = CableSockets.reports(player.level(), pos);
+			if (!reports.isEmpty()) {
+				Net.send(player, new SocketsPayload(pos, reports));
+			}
 		}
 	}
 }

@@ -3,7 +3,10 @@ package com.ravecraft.mod.client.screen;
 import com.ravecraft.mod.client.screen.widget.MixerKnob;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.TableStrip;
+import com.ravecraft.mod.core.mixer.VoieProcessing;
+import com.ravecraft.mod.core.ui.NumberText;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
@@ -39,11 +42,11 @@ final class MixerText {
 	static Component title(TableStrip strip) {
 		return switch (strip.kind()) {
 			case VOIE -> text("voie", strip.index() + 1);
-			case AUX -> Component.literal("Aux " + (strip.index() + 1));
+			case AUX -> text("aux_title", strip.index() + 1);
 			case MATRIX -> text("matrix_title", strip.index() + 1);
-			case DCA -> Component.literal("DCA " + (strip.index() + 1));
+			case DCA -> text("dca_title", strip.index() + 1);
 			case EFFECT -> text("effect_title", strip.index() + 1);
-			case MASTER -> Component.literal("Master");
+			case MASTER -> text("master_title");
 		};
 	}
 
@@ -76,17 +79,27 @@ final class MixerText {
 
 	/** A compressor's ratio, from tenths. */
 	static Component ratio(int tenths) {
-		return Component.literal("%.1f:1".formatted(tenths / 10.0));
+		return Component.literal(NumberText.fixed(tenths / 10.0, 1, language()) + ":1");
 	}
 
 	/** A Q, from hundredths. */
 	static Component q(int hundredths) {
-		return Component.literal("%.2f".formatted(hundredths / 100.0));
+		return Component.literal(NumberText.fixed(hundredths / 100.0, 2, language()));
 	}
 
-	/** A frequency. */
+	/** A frequency: in Hz below 1000, in kHz from 1000. */
 	static Component hz(int hz) {
-		return Component.literal(hz + " Hz");
+		return Component.literal(NumberText.frequency(hz, language()));
+	}
+
+	/** The analog mixer's low cut, on its button. */
+	static Component analogCut() {
+		return hz(VoieProcessing.FRESH_CUT);
+	}
+
+	/** A percentage. */
+	static Component percent(int percent) {
+		return text("percent", percent);
 	}
 
 	/** A time. */
@@ -110,6 +123,11 @@ final class MixerText {
 	/** On or off. */
 	static Component onOff(boolean on) {
 		return text(on ? "on" : "off");
+	}
+
+	/** The game's language, which sets the decimal mark. */
+	private static String language() {
+		return Minecraft.getInstance().getLanguageManager().getSelected();
 	}
 
 	private static String signed(int db) {

@@ -32,6 +32,7 @@ import net.minecraft.network.chat.Component;
  */
 final class VoieStrip {
 	static final int COPPER = SpeakerSprites.COPPER;
+	/** The EQ's colour, and only the EQ's: the right side takes the channel blue. */
 	static final int BLUE = 0xFF508CE6;
 	static final int GREEN = 0xFF50BE50;
 	static final int TURQUOISE = 0xFF46BEBE;
@@ -89,7 +90,7 @@ final class VoieStrip {
 		VoieSettings now = table.voie(voie);
 		int n = voie + 1;
 		sink.accept(gain(table, voie, x + KNOB_X, y + MixerLayout.GAIN));
-		MixerToggle.Look lowCut = new MixerToggle.Look(Component.literal("80Hz"), Component.literal("80Hz"), COPPER,
+		MixerToggle.Look lowCut = new MixerToggle.Look(MixerText.analogCut(), MixerText.analogCut(), COPPER,
 				on -> MixerText.tip("low_cut", new Object[] {MixerText.onOff(on)}, n));
 		sink.accept(new MixerToggle(x + 2, y + MixerLayout.LOW_CUT, STRIP_W - 4, lowCut, now.lowCut(),
 				on -> table.setVoie(voie, table.voie(voie).withLowCut(on))));
@@ -119,11 +120,11 @@ final class VoieStrip {
 	static void buttons(Consumer<AbstractWidget> sink, MixerTable table, int voie, int x, int y,
 			PflSelection pfl) {
 		int n = voie + 1;
-		MixerToggle.Look mute = new MixerToggle.Look(Component.literal("M"), Component.literal("M"), RED,
+		MixerToggle.Look mute = new MixerToggle.Look(MixerText.text("mute_short"), MixerText.text("mute_short"), RED,
 				on -> MixerText.tip("mute", new Object[] {MixerText.onOff(on)}, n));
 		sink.accept(new MixerToggle(x + 2, y, MUTE_W, mute, table.voie(voie).mute(),
 				on -> table.setVoie(voie, table.voie(voie).withMute(on))));
-		MixerToggle.Look listen = new MixerToggle.Look(Component.literal("P"), Component.literal("P"), AMBER,
+		MixerToggle.Look listen = new MixerToggle.Look(MixerText.text("pfl_short"), MixerText.text("pfl_short"), AMBER,
 				on -> MixerText.tip("pfl", new Object[] {MixerText.onOff(on)}, n));
 		PflEntries.Voie heard = heard(table, voie);
 		sink.accept(new MixerToggle(x + 4 + MUTE_W, y, MUTE_W, listen, pfl.has(heard),
@@ -194,11 +195,11 @@ final class VoieStrip {
 		MixerLayout layout = view.layout();
 		float peak = peak(table, view.meters(), voie);
 		head(graphics, font, voie, peak, x, y);
-		centred(graphics, font, "EQ", x, y + MixerLayout.EQ_HEAD, BLUE);
-		centred(graphics, font, "Aux", x, y + layout.auxHead(), GREEN);
-		centred(graphics, font, "Rev", x, y + layout.fxHead(), VIOLET);
-		graphics.text(font, MixerText.text("l"), x + 3, y + layout.balance() + 3, COPPER, false);
-		graphics.text(font, MixerText.text("r"), x + STRIP_W - 8, y + layout.balance() + 3, BLUE, false);
+		centred(graphics, font, MixerText.text("page.eq").getString(), x, y + MixerLayout.EQ_HEAD, BLUE);
+		centred(graphics, font, MixerText.text("aux_head").getString(), x, y + layout.auxHead(), GREEN);
+		centred(graphics, font, MixerText.text("label.reverb_short").getString(), x, y + layout.fxHead(), VIOLET);
+		AmpPanel.side(graphics, font, MixerText.text("l"), x + 3, y + layout.balance() + 3, true);
+		AmpPanel.side(graphics, font, MixerText.text("r"), x + STRIP_W - 8, y + layout.balance() + 3, false);
 		meter(graphics, peak, new Place(x, y + layout.fader(), layout.faderH()));
 		level(graphics, font, table.voie(voie), x, y + layout.db());
 	}

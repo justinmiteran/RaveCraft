@@ -14,7 +14,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 /** The page of an effect: its kind in place of the pages' tabs, what it does to a hit, and its settings. */
@@ -43,7 +42,7 @@ final class EffectPage implements DigitalPage {
 			wheels.put("type", target, TYPE, now -> BusStrip.reverbName(now.reverb()));
 		} else {
 			wheels.put("time", target, time(), now -> MixerText.ms(now.timeMs()))
-					.put("repeats", target, REPEATS, now -> Component.literal(now.repeats() + " %"))
+					.put("repeats", target, REPEATS, now -> MixerText.percent(now.repeats()))
 					.button(this::tap);
 		}
 	}

@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -138,7 +139,7 @@ final class ScenesPage implements DigitalPage {
 		name.setValue(view.typed());
 		name.setResponder(view::type);
 		sink.accept(name);
-		sink.accept(Button.builder(Component.literal("OK"), b -> rename()).bounds(x + 2 * PITCH_X, y, W, ACTION_H).build());
+		sink.accept(Button.builder(CommonComponents.GUI_OK, b -> rename()).bounds(x + 2 * PITCH_X, y, W, ACTION_H).build());
 	}
 
 	private void rename() {

@@ -31,9 +31,9 @@ public final class SpeakerScreen extends PopupScreen {
 	private static final int BAND_Y = 17;
 	private static final int CONTROLS_Y = 65;
 	/** The sockets button in the title row, placed like the amplifier's power button. */
-	private static final int SOCKETS_SIZE = 12;
-	private static final int SOCKETS_DX = 7 + SOCKETS_SIZE;
-	private static final int SOCKETS_Y = 4;
+	private static final int SOCKETS_SIZE = 15;
+	private static final int SOCKETS_DX = 3 + SOCKETS_SIZE;
+	private static final int SOCKETS_Y = 3;
 
 	private final SessionParts session;
 	private final ClientParts client;

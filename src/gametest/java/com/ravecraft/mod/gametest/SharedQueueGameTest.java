@@ -152,7 +152,7 @@ public class SharedQueueGameTest {
 	}
 
 	@GameTest
-	public void streamResultRemovesEntryAndAdvances(GameTestHelper h) {
+	public void streamResultKeepsEntryAndAdvances(GameTestHelper h) {
 		BlockPos pos = poweredSpeaker(h);
 		ServerPlayer owner = online(h, 2);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(2));
@@ -160,10 +160,28 @@ public class SharedQueueGameTest {
 		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		int first = sessionId(h, pos);
 		SpeakerPlayback.of(h.getLevel().getServer()).onStreamResult(owner, first);
-		h.assertValueEqual(queue(h).entries().size(), 1, "unreadable entry removed");
+		h.assertValueEqual(queue(h).entries().size(), 2, "unreadable entry kept");
 		h.assertValueEqual(queue(h).current(), Optional.of(second), "next");
 		h.assertTrue(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "still playing");
 		h.assertTrue(sessionId(h, pos) != first, "new session");
+		finish(h, pos, owner);
+	}
+
+	@GameTest
+	public void unreadableTracksAreEachTriedOnceThenPause(GameTestHelper h) {
+		BlockPos pos = poweredSpeaker(h);
+		ServerPlayer owner = online(h, 2);
+		SpeakerPlayback playback = SpeakerPlayback.of(h.getLevel().getServer());
+		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(3));
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
+		for (int i = 0; i < 3; i++) {
+			h.assertTrue(playback.isPlaying(Speakers.idAt(h, pos)), "tries track " + i);
+			playback.onStreamResult(owner, sessionId(h, pos));
+		}
+		h.assertFalse(playback.isPlaying(Speakers.idAt(h, pos)), "stops after one round");
+		h.assertValueEqual(queue(h).entries().size(), 3, "queue kept");
+		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
+		h.assertTrue(playback.isPlaying(Speakers.idAt(h, pos)), "play tries again");
 		finish(h, pos, owner);
 	}
 
@@ -310,13 +328,13 @@ public class SharedQueueGameTest {
 	}
 
 	@GameTest(maxTicks = 300)
-	public void silentOwnerTimesOutAndEntryRemoved(GameTestHelper h) {
+	public void silentOwnerTimesOutAndEntryKept(GameTestHelper h) {
 		BlockPos pos = poweredSpeaker(h);
 		ServerPlayer owner = online(h, 2);
 		SpeakerCommands.add(owner, Speakers.idAt(h, pos), newEntries(1));
 		SpeakerCommands.command(owner, Speakers.idAt(h, pos), Command.PLAY);
 		h.runAfterDelay(220, () -> {
-			h.assertTrue(queue(h).entries().isEmpty(), "silent entry removed");
+			h.assertValueEqual(queue(h).entries().size(), 1, "silent entry kept");
 			h.assertFalse(SpeakerPlayback.of(h.getLevel().getServer()).isPlaying(Speakers.idAt(h, pos)), "paused");
 			finish(h, pos, owner);
 		});

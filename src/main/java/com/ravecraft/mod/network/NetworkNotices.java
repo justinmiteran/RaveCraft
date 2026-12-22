@@ -9,7 +9,7 @@ import com.ravecraft.mod.network.payload.SpeakerHostPayload;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.network.payload.StreamOrderPayload;
 import com.ravecraft.mod.network.payload.StreamOutputsPayload;
-import com.ravecraft.mod.network.payload.TrackRemovedPayload;
+import com.ravecraft.mod.network.payload.TrackSkippedPayload;
 import com.ravecraft.mod.world.audio.AudioNotices;
 import com.ravecraft.mod.world.audio.NowPlayingNotice;
 import com.ravecraft.mod.world.audio.SpeakerHostNotice;
@@ -51,8 +51,8 @@ public final class NetworkNotices implements AudioNotices, CableNotices {
 	}
 
 	@Override
-	public void trackRemoved(ServerPlayer to, String title) {
-		Net.send(to, new TrackRemovedPayload(title));
+	public void trackSkipped(ServerPlayer to, String title) {
+		Net.send(to, new TrackSkippedPayload(title));
 	}
 
 	@Override

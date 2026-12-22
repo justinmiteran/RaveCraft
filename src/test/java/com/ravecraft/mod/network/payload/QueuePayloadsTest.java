@@ -91,9 +91,9 @@ class QueuePayloadsTest {
 	}
 
 	@Test
-	void trackRemovedRoundTrips() {
-		TrackRemovedPayload payload = new TrackRemovedPayload("My Song");
-		assertEquals(payload, roundTrip(TrackRemovedPayload.CODEC, payload));
+	void trackSkippedRoundTrips() {
+		TrackSkippedPayload payload = new TrackSkippedPayload("My Song");
+		assertEquals(payload, roundTrip(TrackSkippedPayload.CODEC, payload));
 	}
 
 	@Test
@@ -125,6 +125,6 @@ class QueuePayloadsTest {
 		assertThrows(RuntimeException.class,
 				() -> QueueAddPayload.CODEC.encode(Unpooled.buffer(), new QueueAddPayload(SPEAKER, entries)));
 		assertThrows(RuntimeException.class,
-				() -> TrackRemovedPayload.CODEC.encode(Unpooled.buffer(), new TrackRemovedPayload("x".repeat(129))));
+				() -> TrackSkippedPayload.CODEC.encode(Unpooled.buffer(), new TrackSkippedPayload("x".repeat(129))));
 	}
 }

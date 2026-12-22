@@ -81,7 +81,7 @@ public final class SpeakerPlayback {
 	}
 
 	/**
-	 * The owner cannot find or read the track of its session: drop it and tell them.
+	 * The owner cannot find or read the track of its session: skip it and tell them.
 	 *
 	 * @param player the owner
 	 * @param sessionId the session
@@ -91,7 +91,7 @@ public final class SpeakerPlayback {
 		if (key.isEmpty() || parts.sessions().close(sessionId, player, false).isEmpty()) {
 			return;
 		}
-		dropUnreadable(key.get(), player);
+		skipUnreadable(key.get(), player);
 	}
 
 	/**
@@ -111,17 +111,17 @@ public final class SpeakerPlayback {
 			Optional<Session<UUID>> session = parts.playing().sessionOf(key).flatMap(id -> parts.sessions().table().byId(id));
 			ServerPlayer owner = session.map(s -> server.getPlayerList().getPlayer(s.owner())).orElse(null);
 			parts.sessions().endAt(key);
-			dropUnreadable(key, owner);
+			skipUnreadable(key, owner);
 		}
 	}
 
-	/** The current track of speaker {@code key} cannot be read: remove it, tell its owner, play the next. */
-	private void dropUnreadable(UUID key, ServerPlayer owner) {
+	/** The current track of speaker {@code key} cannot be read: skip it, tell its owner, play the next. */
+	private void skipUnreadable(UUID key, ServerPlayer owner) {
 		Optional<UUID> entryId = parts.playing().entryOf(key);
 		parts.playing().remove(key);
 		Optional<SpeakerHandle> found = parts.hosts().handle(key);
 		if (entryId.isPresent() && found.isPresent()) {
-			parts.transport().dropUnreadable(found.get(), entryId.get(), owner);
+			parts.transport().skipUnreadable(found.get(), entryId.get(), owner);
 		}
 	}
 
@@ -146,7 +146,7 @@ public final class SpeakerPlayback {
 			if (parts.playing().sessionOf(session.key()).equals(Optional.of(session.id()))) {
 				parts.playing().remove(session.key());
 				parts.hosts().handle(session.key()).ifPresent(speaker ->
-						parts.transport().start(speaker, parts.transport().onlinePlayers(speaker, player)));
+						parts.transport().start(speaker, parts.transport().playable(speaker, player)));
 			}
 		}
 		parts.watchers().markAllDirty();

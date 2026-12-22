@@ -43,6 +43,17 @@ public final class AtomicFiles {
 		}
 	}
 
+	/**
+	 * Copies {@code file} to {@code <name>.bak} next to it, over any older copy.
+	 *
+	 * @param file the file about to be replaced
+	 * @return the copy
+	 */
+	public static Path backup(Path file) throws IOException {
+		Path backup = file.resolveSibling(file.getFileName() + ".bak");
+		return Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+	}
+
 	private static void fill(Path temp, Content content) throws IOException {
 		try (Writer out = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
 			content.write(out);

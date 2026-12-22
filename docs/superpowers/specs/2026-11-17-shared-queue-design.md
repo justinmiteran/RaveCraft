@@ -10,7 +10,7 @@ Remplacer « le joueur qui appuie sur Play diffuse sa propre file locale » (ét
 ### Critères de réussite
 - Deux joueurs ajoutent des morceaux à la même enceinte ; ils s'enchaînent, chacun diffusé depuis le PC de son propriétaire, et tout le monde à portée les entend.
 - Les morceaux d'un joueur déconnecté sont **sautés mais conservés**, grisés ; ils redeviennent jouables quand il revient (D11).
-- Un fichier introuvable ou illisible est **retiré** de la file ; seul son propriétaire est prévenu, par un toast (D12).
+- Un fichier introuvable ou illisible est **sauté mais conservé** dans la file, grisé, et retenté au prochain appui sur lecture ; seul son propriétaire est prévenu, par un toast (D12).
 - Pause puis reprise repartent du bon endroit, à environ 1 s près.
 - La file survit à la casse de l'enceinte, à sa repose et au redémarrage du serveur (en pause).
 - Aucun chemin de fichier ne quitte le PC de son propriétaire.
@@ -25,7 +25,7 @@ Remplacer « le joueur qui appuie sur Play diffuse sa propre file locale » (ét
 | Q4 | **L'état n'est envoyé qu'aux joueurs qui ont l'écran ouvert** | Synchronisation du `BlockEntity` à tous |
 | Q5 | Pas de précédent, d'historique, d'aléatoire, de répétition, de réordonnancement ni de volume dans l'écran : **étape 5** | — |
 | Q6 | Titre = **nom du fichier** sans extension. Artiste et durée : plus tard | Lecture des tags |
-| Q7 | Notification « morceau retiré » = **toast** vanilla, toujours actif ; l'option pour la désactiver arrive avec la configuration (étape 5) | Message dans le chat |
+| Q7 | Notification « morceau ignoré » = **toast** vanilla, toujours actif ; l'option pour la désactiver arrive avec la configuration (étape 5) | Message dans le chat |
 
 ## 3. Architecture
 
@@ -36,7 +36,7 @@ commandes ────── SpeakerCommand ──► Gestionnaire de lecture
 écran ouvert ─── SpeakerWatch ────►   (choisit le suivant, saute
 ◄──────────────── SpeakerState ────    les absents, estime la position) ── StreamOrder(entryId, position) ──►
                                                                    ◄── StreamResult (échec) ──────────── table locale
-                                   ── TrackRemoved ──────────────────────────────────────────────────►   entryId → fichier
+                                   ── TrackSkipped ──────────────────────────────────────────────────►   entryId → fichier
                                                                    ◄── AudioChunk / StreamClose (3a) ──
 ```
 
@@ -70,7 +70,7 @@ Tout joueur **à portée d'interaction** (`isWithinBlockInteractionRange(pos, 1.
 1. **Lecture** : le serveur prend le morceau courant s'il est jouable, sinon le premier jouable après lui (dans l'ordre de la file, en bouclant jusqu'à lui). *Jouable* = son propriétaire est connecté.
 2. Il ouvre une session et envoie à ce propriétaire `StreamOrder(start, sessionId, entryId, positionMs)`.
 3. Le client du propriétaire résout `entryId` dans sa table :
-   - **introuvable ou illisible** (y compris un échec de décodage en cours de route) → `StreamResult(sessionId)`. Le serveur ferme la session, **retire** l'entrée, envoie `TrackRemoved(title)` au propriétaire et passe au suivant ;
+   - **introuvable ou illisible** (y compris un échec de décodage en cours de route) → `StreamResult(sessionId)`. Le serveur ferme la session, **saute** l'entrée (conservée, grisée), envoie `TrackSkipped(title)` au propriétaire et passe au suivant ;
    - sinon il décode, saute jusqu'à `positionMs` sans rien envoyer, puis diffuse.
 4. **Fin naturelle** (`StreamClose(finished)`) : les auditeurs jouent leur tampon (3a), l'entrée **quitte** la file, le suivant démarre.
 5. **Pause** : le serveur ferme la session (coupure nette) et mémorise la position estimée. **Lecture** : nouvelle session depuis cette position.
@@ -87,7 +87,7 @@ Tout joueur **à portée d'interaction** (`isWithinBlockInteractionRange(pos, 1.
 | Enceinte éteinte, cassée, chunk déchargé | Session fermée, pause, position mémorisée. La file reste dans le bloc ou passe dans l'objet |
 | Redémarrage du serveur | File et position restaurées, en pause |
 | Propriétaire loin de l'enceinte ou dans une autre dimension | Il continue de diffuser |
-| Le client ignore un `StreamOrder` (vieux client, table effacée) | Traité comme un échec de lecture : l'entrée est retirée |
+| Le client ignore un `StreamOrder` (vieux client, table effacée) | Traité comme un échec de lecture : l'entrée est sautée |
 | Un joueur ouvre l'écran | Il reçoit l'état complet ; puis à chaque changement, tant que l'écran est ouvert |
 
 ### 4.4 Ce qui disparaît de la 3a
@@ -104,7 +104,7 @@ Tout joueur **à portée d'interaction** (`isWithinBlockInteractionRange(pos, 1.
 | S → C | `SpeakerState` | `pos`, `playing`, `currentEntryId` optionnel, `positionMs`, entrées ≤ 200 de (`entryId`, `ownerName`, `title`, propriétaire connecté) |
 | S → C | `StreamOrder` | `sessionId`, `pos`, démarrer ou arrêter, `entryId`, `positionMs` |
 | C → S | `StreamResult` | `sessionId` (échec de lecture) |
-| S → C | `TrackRemoved` | `title` |
+| S → C | `TrackSkipped` | `title` |
 | — | `AudioChunk`, `RelayedChunk`, `SessionEnd`, `StreamClose` | inchangés (3a) |
 
 ### 5.2 Limites
@@ -128,8 +128,8 @@ Les listes sont plafonnées **avant** l'envoi (piège `ByteBufCodecs.list`) et r
 | Type | Couverture |
 |---|---|
 | **JUnit (`core`)** | `SpeakerQueue` : ajout et plafond, doublon refusé, suivant en sautant les absents, bouclage, tous absents → rien, retrait du courant, vider, pause/position ; `PlaybackClock` ; `TrackTable` : aller-retour, plafond ; codecs des nouveaux paquets (aller-retour, dépassement refusé) ; `SpeakerData` sans champ `queue` se décode |
-| **GameTests** | Ajout et commandes appliqués à portée, refusés hors de portée ; propriétaire absent sauté et conservé ; `StreamResult` retire l'entrée ; casse puis repose conservent la file ; éteindre met en pause et mémorise la position ; fin naturelle passe au suivant |
-| **En jeu** | Deux joueurs (serveur local) : morceaux ajoutés par chacun enchaînés depuis le bon PC ; déconnexion de A (sauté, grisé) puis retour (rejoué) ; fichier renommé retiré avec toast chez son propriétaire seulement ; pause/reprise au bon endroit ; redémarrage du serveur (file restaurée, en pause) |
+| **GameTests** | Ajout et commandes appliqués à portée, refusés hors de portée ; propriétaire absent sauté et conservé ; `StreamResult` saute l'entrée sans la retirer ; casse puis repose conservent la file ; éteindre met en pause et mémorise la position ; fin naturelle passe au suivant |
+| **En jeu** | Deux joueurs (serveur local) : morceaux ajoutés par chacun enchaînés depuis le bon PC ; déconnexion de A (sauté, grisé) puis retour (rejoué) ; fichier renommé sauté et grisé, avec toast chez son propriétaire seulement ; pause/reprise au bon endroit ; redémarrage du serveur (file restaurée, en pause) |
 
 ## 7. Hors périmètre
 - D13 (l'enceinte cassée continue de jouer).

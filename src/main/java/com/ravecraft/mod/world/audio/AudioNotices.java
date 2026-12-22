@@ -41,12 +41,12 @@ public interface AudioNotices {
 	void streamOrder(ServerPlayer to, StreamOrder order);
 
 	/**
-	 * Tells a player that their track was taken off a queue.
+	 * Tells a player that their track was skipped because it could not be read.
 	 *
 	 * @param to the player told
 	 * @param title the track's title
 	 */
-	void trackRemoved(ServerPlayer to, String title);
+	void trackSkipped(ServerPlayer to, String title);
 
 	/**
 	 * Tells a player that the screen of a speaker must close.

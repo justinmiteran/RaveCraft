@@ -31,6 +31,15 @@ class AtomicFilesTest {
 	}
 
 	@Test
+	void backupKeepsACopyNextToTheFile() throws IOException {
+		Path file = Files.writeString(dir.resolve("a.json"), "broken");
+		Path backup = AtomicFiles.backup(file);
+		AtomicFiles.write(file, "new");
+		assertEquals(dir.resolve("a.json.bak"), backup);
+		assertEquals("broken", Files.readString(backup));
+	}
+
+	@Test
 	void aFailedWriteKeepsTheOldFile() throws IOException {
 		Path file = dir.resolve("a.json");
 		AtomicFiles.write(file, "old");

@@ -23,7 +23,7 @@ import com.ravecraft.mod.network.payload.StreamOrderPayload;
 import com.ravecraft.mod.network.payload.StreamOutputsPayload;
 import com.ravecraft.mod.network.payload.StreamResultPayload;
 import com.ravecraft.mod.network.payload.StreamStartedPayload;
-import com.ravecraft.mod.network.payload.TrackRemovedPayload;
+import com.ravecraft.mod.network.payload.TrackSkippedPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
 /** Registers the mod's play payloads on both sides. */
@@ -49,7 +49,7 @@ public final class ModPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(SessionEndPayload.TYPE, SessionEndPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpeakerStatePayload.TYPE, SpeakerStatePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpeakerClosedPayload.TYPE, SpeakerClosedPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(TrackRemovedPayload.TYPE, TrackRemovedPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(TrackSkippedPayload.TYPE, TrackSkippedPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(NowPlayingPayload.TYPE, NowPlayingPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpeakerHostPayload.TYPE, SpeakerHostPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(StreamOutputsPayload.TYPE, StreamOutputsPayload.CODEC);

@@ -23,6 +23,9 @@ public final class ProcessorLevels {
 		float loudest = 0;
 		for (RenderOutput played : renderer.outputs()) {
 			if (behind(played, processor, output)) {
+				// shortcut: the peak is read after the speaker's own equalizer, which runs in the same pass as the
+				// processor's cuts, so the meter shows the band as that speaker plays it; split the equalizer if the
+				// meter must read the processor alone (several speaker kinds on one output).
 				loudest = Math.max(loudest, played.sent());
 			}
 		}

@@ -64,6 +64,33 @@ final class ProcessorStrip {
 		void change(int index, ProcessorOutput value, boolean redraw);
 	}
 
+	/**
+	 * A strip's controls.
+	 *
+	 * @param widgets all of them
+	 * @param presets its two preset toggles
+	 */
+	record Controls(List<AbstractWidget> widgets, Presets presets) {
+	}
+
+	/**
+	 * The two preset toggles of a strip.
+	 *
+	 * @param tops the « Têtes » toggle
+	 * @param subs the « Caissons » toggle
+	 */
+	record Presets(MixerToggle tops, MixerToggle subs) {
+		/**
+		 * Lights each toggle while the output matches its preset: a knob may have moved it off since.
+		 *
+		 * @param output the output now
+		 */
+		void show(ProcessorOutput output) {
+			tops.show(output.with(ProcessorPreset.TOPS).equals(output));
+			subs.show(output.with(ProcessorPreset.SUBS).equals(output));
+		}
+	}
+
 	private ProcessorStrip() {
 	}
 
@@ -76,9 +103,11 @@ final class ProcessorStrip {
 	 * @param y the strip's top
 	 * @return its widgets
 	 */
-	static List<AbstractWidget> widgets(Host host, int index, int x, int y) {
+	static Controls widgets(Host host, int index, int x, int y) {
 		ProcessorOutput now = host.output(index);
-		return List.of(jack(host, index, 0, x + JACK_A_X, y + JACK_Y), jack(host, index, 1, x + JACK_B_X, y + JACK_Y),
+		Presets presets = new Presets(preset(host, index, ProcessorPreset.TOPS, x, y + TOPS_Y),
+				preset(host, index, ProcessorPreset.SUBS, x, y + SUBS_Y));
+		return new Controls(List.of(jack(host, index, 0, x + JACK_A_X, y + JACK_Y), jack(host, index, 1, x + JACK_B_X, y + JACK_Y),
 				knob(x + KNOB_X, knobY(y, 0), SliderScale.steps(ProcessorOutput.GAIN_OFF, ProcessorOutput.MAX_GAIN), now.gain(),
 						v -> ProcessorText.tip("gain", ProcessorText.gainWord(v)),
 						v -> host.change(index, host.output(index).withGain(v), false)),
@@ -95,8 +124,7 @@ final class ProcessorStrip {
 						ProcessorText.text("mute.label"), VoieStrip.RED,
 						on -> ProcessorText.tip("mute", ProcessorText.text(on ? "yes" : "no"))), now.muted(),
 						on -> host.change(index, host.output(index).withMuted(on), false)),
-				preset(host, index, ProcessorPreset.TOPS, x, y + TOPS_Y),
-				preset(host, index, ProcessorPreset.SUBS, x, y + SUBS_Y));
+				presets.tops(), presets.subs()), presets);
 	}
 
 	/**

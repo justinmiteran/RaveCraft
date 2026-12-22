@@ -8,9 +8,9 @@ import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.Port;
 import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.cable.device.SocketPlan;
-import com.ravecraft.mod.core.controls.SendPacer;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.core.processor.ProcessorOutput;
+import com.ravecraft.mod.core.processor.ProcessorSends;
 import com.ravecraft.mod.core.processor.ProcessorSettings;
 import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.ProcessorSettingsPayload;
@@ -42,14 +42,18 @@ public class ProcessorScreen extends PopupScreen implements ProcessorStrip.Host 
 	private static final int PANE_H = 44;
 	private static final int STRIPS_Y = 67;
 	private static final int STRIP_GAP = 2;
-	/** Ticks between two sends of an output: four a second, under what the server allows. */
-	private static final int SEND_TICKS = 5;
+	/** Ticks between two sends, all outputs together: under seven a second, within the server's eight. */
+	private static final int SEND_TICKS = 3;
+	/** Ticks after a send before the block's value of that output shows again: time for the server to answer. */
+	private static final int HOLD_TICKS = 20;
 
 	private final BlockPos pos;
 	private final DevicePos device;
 	private final ProcessorLevels sound;
 	private ProcessorSettings settings;
-	private final List<SendPacer<ProcessorOutput>> pacers = new ArrayList<>();
+	private final ProcessorSends sends = new ProcessorSends(SEND_TICKS, HOLD_TICKS);
+	/** The preset toggles of each strip, lit while their output matches them. */
+	private final List<ProcessorStrip.Presets> presets = new ArrayList<>();
 	/** What each output's meter shows: its last peak, falling each tick. */
 	private final float[] levels = new float[ProcessorSettings.OUTPUTS];
 	private long ticks;
@@ -71,9 +75,6 @@ public class ProcessorScreen extends PopupScreen implements ProcessorStrip.Host 
 		this.settings = Minecraft.getInstance().level != null
 				&& Minecraft.getInstance().level.getBlockEntity(pos) instanceof ProcessorBlockEntity processor
 				? processor.settings() : ProcessorSettings.DEFAULT;
-		for (int i = 0; i < ProcessorSettings.OUTPUTS; i++) {
-			pacers.add(new SendPacer<>(SEND_TICKS));
-		}
 	}
 
 	@Override
@@ -82,8 +83,11 @@ public class ProcessorScreen extends PopupScreen implements ProcessorStrip.Host 
 		top = (height - HEIGHT) / 2;
 		addRenderableWidget(SocketsPopup.button(left + SOCKETS_X, top + BUTTON_Y, BUTTON_SIZE,
 				() -> openPopup(new SocketsPopup(this, pos, title, RearPlan::processor, this::socketNotes))));
+		presets.clear();
 		for (int i = 0; i < ProcessorSettings.OUTPUTS; i++) {
-			ProcessorStrip.widgets(this, i, stripX(i), top + STRIPS_Y).forEach(this::addRenderableWidget);
+			ProcessorStrip.Controls controls = ProcessorStrip.widgets(this, i, stripX(i), top + STRIPS_Y);
+			controls.widgets().forEach(this::addRenderableWidget);
+			presets.add(controls.presets());
 		}
 	}
 
@@ -96,7 +100,7 @@ public class ProcessorScreen extends PopupScreen implements ProcessorStrip.Host 
 	@Override
 	public void change(int index, ProcessorOutput value, boolean redraw) {
 		settings = settings.with(index, value);
-		pacers.get(index).offer(value, ticks).ifPresent(sent -> post(index, sent));
+		sends.offer(index, value, ticks).ifPresent(this::post);
 		if (redraw) {
 			rebuildWidgets();
 		}
@@ -105,28 +109,37 @@ public class ProcessorScreen extends PopupScreen implements ProcessorStrip.Host 
 	@Override
 	public void tick() {
 		super.tick();
-		if (minecraft.level == null || !(minecraft.level.getBlockEntity(pos) instanceof ProcessorBlockEntity)) {
+		if (minecraft.level == null || !(minecraft.level.getBlockEntity(pos) instanceof ProcessorBlockEntity block)) {
 			onClose();
 			return;
 		}
 		ticks++;
+		sends.tick(ticks).ifPresent(this::post);
 		for (int i = 0; i < ProcessorSettings.OUTPUTS; i++) {
-			int index = i;
-			pacers.get(i).tick(ticks).ifPresent(sent -> post(index, sent));
 			levels[i] = Math.max(levels[i] * MeterScale.DECAY, sound.level(device, i));
+		}
+		resync(block.settings());
+	}
+
+	/**
+	 * Shows what the block received, for each output nothing waits on (a dropped send, another player), unless the mouse
+	 * holds a control: rebuilding would drop it.
+	 */
+	private void resync(ProcessorSettings server) {
+		ProcessorSettings merged = sends.resync(settings, server, ticks);
+		if (!merged.equals(settings) && !isDragging()) {
+			settings = merged;
+			rebuildWidgets();
 		}
 	}
 
-	private void post(int index, ProcessorOutput value) {
-		ClientPlayNetworking.send(new ProcessorSettingsPayload(pos, index, value));
+	private void post(ProcessorSends.Send send) {
+		ClientPlayNetworking.send(new ProcessorSettingsPayload(pos, send.output(), send.value()));
 	}
 
 	@Override
 	public void removed() {
-		for (int i = 0; i < ProcessorSettings.OUTPUTS; i++) {
-			int index = i;
-			pacers.get(i).flush().ifPresent(sent -> post(index, sent));
-		}
+		sends.flush().forEach(this::post);
 		super.removed();
 	}
 
@@ -161,6 +174,7 @@ public class ProcessorScreen extends PopupScreen implements ProcessorStrip.Host 
 		for (int i = 0; i < ProcessorSettings.OUTPUTS; i++) {
 			int[] at = {stripX(i), top + STRIPS_Y};
 			double reductionDb = sound.reductionDb(device, i);
+			presets.get(i).show(settings.output(i));
 			ProcessorStripView.draw(graphics, font, at, i, settings.output(i), new ProcessorStripView.Sound(
 					ProcessorCurvePane.color(settings, i), levels[i], reductionDb));
 			List<Component> tip = ProcessorStripView.ledTooltip(at, mouseX, mouseY, reductionDb);

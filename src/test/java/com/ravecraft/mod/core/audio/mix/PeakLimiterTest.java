@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.mixer.Limiter;
+import com.ravecraft.mod.core.dsp.Limiter;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 

@@ -1,0 +1,72 @@
+package com.ravecraft.mod.core.cable.signal;
+
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.processor.ProcessorOutput;
+import com.ravecraft.mod.core.processor.ProcessorSource;
+
+/**
+ * What the system processors on a signal's way let through to a speaker.
+ *
+ * @param processor the last processor crossed
+ * @param output its output the signal left by, from 0; -1 when no processor was crossed
+ * @param lowCutHz what is cut below, or {@link ProcessorOutput#CUT_OFF}
+ * @param highCutHz what is cut above, or {@link ProcessorOutput#CUT_OFF}
+ * @param limitDb the limiter threshold, in decibels
+ * @param limiting whether a limiter is on
+ * @param mono whether the output mixes both inputs
+ */
+public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int highCutHz, int limitDb, boolean limiting,
+		boolean mono) {
+	/** No processor crossed: the full band, no limiter. */
+	public static final ProcessorBand NONE = new ProcessorBand(new DevicePos(0, 0, 0), -1, ProcessorOutput.CUT_OFF,
+			ProcessorOutput.CUT_OFF, 0, false, false);
+
+	/**
+	 * The band of one processor output.
+	 *
+	 * @param processor the processor
+	 * @param output the output, from 0
+	 * @param settings what is set on it
+	 * @return the band
+	 */
+	public static ProcessorBand of(DevicePos processor, int output, ProcessorOutput settings) {
+		return new ProcessorBand(processor, output, settings.lowCutHz(), settings.highCutHz(),
+				settings.limiter().thresholdDb(), settings.limiter().on(), settings.source() == ProcessorSource.BOTH);
+	}
+
+	/**
+	 * Whether a processor was crossed.
+	 *
+	 * @return false for {@link #NONE}
+	 */
+	public boolean present() {
+		return output >= 0;
+	}
+
+	/**
+	 * This band, then another processor after it: the narrowest of both, named after the later one.
+	 *
+	 * @param next the band of the later processor
+	 * @return the highest low cut, the lowest high cut that is not off, the lowest threshold of a limiter that is on,
+	 *     mono if either is
+	 */
+	public ProcessorBand then(ProcessorBand next) {
+		if (!present() || !next.present()) {
+			return present() ? this : next;
+		}
+		int limit = next.limitDb;
+		if (limiting) {
+			limit = next.limiting ? Math.min(limitDb, next.limitDb) : limitDb;
+		}
+		return new ProcessorBand(next.processor, next.output, Math.max(lowCutHz, next.lowCutHz),
+				lowestCut(highCutHz, next.highCutHz), limit, limiting || next.limiting, mono || next.mono);
+	}
+
+	/** The lower of two high cuts, an off one cutting nothing. */
+	private static int lowestCut(int a, int b) {
+		if (a == ProcessorOutput.CUT_OFF || b == ProcessorOutput.CUT_OFF) {
+			return Math.max(a, b);
+		}
+		return Math.min(a, b);
+	}
+}

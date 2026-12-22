@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.audio.mix;
 
-import com.ravecraft.mod.core.mixer.Limiter;
+import com.ravecraft.mod.core.dsp.Limiter;
 import com.ravecraft.mod.core.mixer.VoieGauge;
 import java.util.Arrays;
 import java.util.List;

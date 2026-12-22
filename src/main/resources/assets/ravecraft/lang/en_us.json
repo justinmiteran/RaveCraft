@@ -70,6 +70,7 @@
   "hud.ravecraft.network.mute.protected": "Amp in protection",
   "hud.ravecraft.network.mute.loop": "Loop",
   "hud.ravecraft.network.mute.too_many_tables": "Too many mixers in a row",
+  "hud.ravecraft.network.mute.processor_muted": "Processor output muted",
   "hud.ravecraft.network.length": "%s blocks of cable",
   "hud.ravecraft.network.socket.0": "L",
   "hud.ravecraft.network.socket.1": "R",

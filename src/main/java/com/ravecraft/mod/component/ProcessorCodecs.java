@@ -2,7 +2,7 @@ package com.ravecraft.mod.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.ravecraft.mod.core.mixer.Limiter;
+import com.ravecraft.mod.core.dsp.Limiter;
 import com.ravecraft.mod.core.processor.ProcessorOutput;
 import com.ravecraft.mod.core.processor.ProcessorSettings;
 import com.ravecraft.mod.core.processor.ProcessorSource;

@@ -2,10 +2,10 @@ package com.ravecraft.mod.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.ravecraft.mod.core.dsp.Limiter;
 import com.ravecraft.mod.core.mixer.Compressor;
 import com.ravecraft.mod.core.mixer.EqBand;
 import com.ravecraft.mod.core.mixer.Gate;
-import com.ravecraft.mod.core.mixer.Limiter;
 import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.VoieProcessing;
 import io.netty.buffer.ByteBuf;

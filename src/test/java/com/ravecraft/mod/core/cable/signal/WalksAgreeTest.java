@@ -16,6 +16,7 @@ import com.ravecraft.mod.core.cable.device.Side;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.GraphFixture;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.HashSet;
 import java.util.List;
@@ -118,6 +119,16 @@ class WalksAgreeTest {
 					put(store, 9, mixer(ANALOG));
 					cable(store, 0, 1, 2, 1);
 					cable(store, 2, 3, 9, 0);
+				}),
+				new Case("processor between a Master and an amp", store -> {
+					put(store, 10, mixer(ANALOG));
+					put(store, 12, Device.processor(Facing4.NORTH, ProcessorSettings.DEFAULT));
+					put(store, 2, amp(AmpSettings.DEFAULT, AmpTrips.NONE));
+					put(store, 4, top());
+					cable(store, 0, 0, 10, 0);
+					cable(store, 10, ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT), 12, 0);
+					cable(store, 12, 2, 2, 0);
+					cable(store, 2, 2, 4, 0);
 				}),
 				new Case("two tables", store -> {
 					put(store, 10, mixer(ANALOG));

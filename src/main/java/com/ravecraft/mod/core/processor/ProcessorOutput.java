@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.processor;
 
 import com.ravecraft.mod.core.amp.AmpSettings;
-import com.ravecraft.mod.core.mixer.Limiter;
+import com.ravecraft.mod.core.dsp.Limiter;
 
 /**
  * What is set on one output of a system processor.

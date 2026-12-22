@@ -26,6 +26,9 @@ public final class SocketSpots {
 	private static final double[] AMP_X = {5.5, 1.5, 14.5, 10.5};
 	private static final double AMP_Y = 3.5;
 	private static final double AMP_Z = 15;
+	// A processor, at the amps' height: inputs A and B on the west like the amps', then outputs 1 to 4 from the east, so
+	// that seen from the front A and output 1 come first.
+	private static final double[] PROCESSOR_X = {4.5, 1.5, 14.5, 12, 9.5, 7};
 	// A mixer block, by socket: voie 1 L and R, voie 2 L and R, Aux, Master L and R, Matrix L and R. As on the player, each L
 	// sits east of its R, on the left seen from the front; the Master outputs take the place of voie 2. The voies and the
 	// Master are on the top row, the Aux and the Matrix on the low one.
@@ -64,6 +67,7 @@ public final class SocketSpots {
 	public static Vec of(Device device, DevicePos pos, int socket) {
 		return switch (device) {
 			case Device.Amplifier _ -> turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
+			case Device.Processor _ -> turned(device.facing(), pos, PROCESSOR_X[socket], AMP_Y, AMP_Z);
 			case Device.Mixer mixer -> turned(device.facing(), pos, MIXER_X[socket], mixerY(mixer.model(), socket), MIXER_Z);
 			case Device.Speaker speaker -> twoSockets(speaker(speaker.model()), device.facing(), pos, socket);
 			case Device.MediaPlayer _ -> twoSockets(PLAYER, device.facing(), pos, socket);

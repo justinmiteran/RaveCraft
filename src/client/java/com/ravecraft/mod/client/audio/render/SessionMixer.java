@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.mix.MixBus;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +27,7 @@ final class SessionMixer {
 	private static final Comparator<RenderOutput> BY_KEY = Comparator.comparing((RenderOutput output) -> output.key);
 
 	private final float[] scratch = new float[BLOCK_SAMPLES];
+	private final float[] pathScratch = new float[BLOCK_SAMPLES];
 	private final ByteBuffer pcm = BufferUtils.createByteBuffer(BLOCK_SAMPLES * 2);
 	/** Where each block is summed before an output takes its channel. */
 	private final MixBus bus = new MixBus(BLOCK_SAMPLES);
@@ -152,7 +154,7 @@ final class SessionMixer {
 	 *
 	 * @return the samples written
 	 */
-	// shortcut: re-sums the block for each output; sum once per mix when a mix has several streams (feat/analog-mixer)
+	// shortcut: re-sums the block for each output; sum once per mix when a mix has several streams (feat/digital-console)
 	private int blockFor(BlockRing ring, RenderOutput output) {
 		PcmBlock block = ring.block(output.nextBlock);
 		if (block == null) {
@@ -162,8 +164,35 @@ final class SessionMixer {
 		output.nextBlock++;
 		bus.clear();
 		bus.add(block.pcm(), block.channels(), 1);
-		bus.take(output.channel, scratch);
+		List<PathRender> paths = output.paths.renders();
+		if (paths.isEmpty()) {
+			bus.take(output.channel, scratch);
+		} else {
+			mixPaths(paths, bus.frames());
+		}
 		return bus.frames();
+	}
+
+	/**
+	 * Sums into {@code scratch} the stream's channel of each path, run through its hops; then each Master meter takes
+	 * the sum of the paths ending on it.
+	 */
+	// shortcut: a meter keeps the loudest stream's sum, not the sum of streams; exact once streams share a bus in
+	// feat/digital-console
+	private void mixPaths(List<PathRender> paths, int frames) {
+		Arrays.fill(scratch, 0, frames, 0f);
+		// Indexed, not an iterator: no allocation on the audio thread (the list is an immutable random-access copy).
+		for (int p = 0; p < paths.size(); p++) {
+			PathRender path = paths.get(p);
+			bus.take(path.path.start(), pathScratch);
+			path.process(pathScratch, frames);
+			for (int i = 0; i < frames; i++) {
+				scratch[i] += pathScratch[i];
+			}
+		}
+		for (int p = 0; p < paths.size(); p++) {
+			paths.get(p).commit();
+		}
 	}
 
 	/**

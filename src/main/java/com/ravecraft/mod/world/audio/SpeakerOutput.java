@@ -2,6 +2,8 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
+import com.ravecraft.mod.core.cable.RoutedPath;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -15,11 +17,13 @@ import net.minecraft.world.phys.Vec3;
  * @param channel the channel of the stream it plays
  * @param gainDb the gain of the amplifiers feeding it, in decibels; 0 without amplifier
  * @param drive the load of its amplifier channel over what it can deliver; 0 without amplifier, above 1 it clips
+ * @param paths the ways the signal reaches it through mixer tables; empty when no table is crossed
  */
 public record SpeakerOutput(Vec3 position, Optional<BlockPos> block, SpeakerKind kind,
-		OutputChannel channel, double gainDb, double drive) {
-	/** Keeps an immutable copy of the block position. */
+		OutputChannel channel, double gainDb, double drive, List<RoutedPath> paths) {
+	/** Keeps an immutable copy of the block position and of the paths. */
 	public SpeakerOutput {
 		block = block.map(BlockPos::immutable);
+		paths = List.copyOf(paths);
 	}
 }

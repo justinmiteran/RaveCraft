@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.core.acoustics.Vec;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.cable.RoutedPath;
 import com.ravecraft.mod.core.cable.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -50,6 +53,23 @@ class SpeakerGroupsTest {
 		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(full, lowered))));
 		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(full, same))));
 		assertEquals(-6.0, SpeakerGroups.of(List.of(lowered)).get(0).gainDb());
+	}
+
+	@Test
+	void differentPathsDoNotGroup() {
+		DevicePos mixer = new DevicePos(5, 0, 0);
+		RoutedPath voie1 = new RoutedPath(OutputChannel.LEFT,
+				List.of(new Hop(mixer, 0, 0, false, HopOut.MASTER_L, mixer, 0, 0)));
+		RoutedPath voie2 = new RoutedPath(OutputChannel.LEFT,
+				List.of(new Hop(mixer, 1, 0, false, HopOut.MASTER_L, mixer, 0, 0)));
+		SpeakerPlace one = new SpeakerPlace(new DevicePos(0, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
+				List.of(voie1));
+		SpeakerPlace two = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
+				List.of(voie2));
+		SpeakerPlace twin = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
+				List.of(voie1));
+		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(one, two))));
+		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(one, twin))));
 	}
 
 	@Test

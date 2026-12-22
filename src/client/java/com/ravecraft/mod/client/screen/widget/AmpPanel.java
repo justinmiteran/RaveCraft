@@ -10,7 +10,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
 /**
  * The painted parts of the amplifier's screen: its recessed panels, a channel's meter and load gauge, and the routing
@@ -58,9 +57,10 @@ public final class AmpPanel {
 	 * @param fed whether the channel carries a signal
 	 * @param gain the channel's gain
 	 * @param gainText the gain, as text
-	 * @param load the channel's load, which the meter follows
+	 * @param load the channel's load, which scales the meter
+	 * @param level the peak of the music the channel amplifies, from 0 to 1
 	 */
-	public record Strip(int channel, boolean fed, int gain, Component gainText, ChannelLoad load) {
+	public record Strip(int channel, boolean fed, int gain, Component gainText, ChannelLoad load, float level) {
 	}
 
 	/**
@@ -81,8 +81,8 @@ public final class AmpPanel {
 	}
 
 	/**
-	 * A channel strip's letter, LED, level meter and gain, the fader aside. The meter follows the channel's load, as
-	 * {@link AmpMeter} says.
+	 * A channel strip's letter, LED, level meter and gain, the fader aside. The meter follows the music, as {@link AmpMeter}
+	 * says.
 	 *
 	 * @param graphics where to draw
 	 * @param font the font
@@ -98,10 +98,8 @@ public final class AmpPanel {
 				true);
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, fed ? SpeakerSprites.LED_ON : SpeakerSprites.LED_OFF,
 				x + LED_DX, y + 1, LED, LED);
-		double t = Util.getMillis() / 1000.0;
-		double wave = 0.75 + 0.25 * Math.abs(Math.sin(t * (4.0 + 1.3 * channel) + channel * 1.7));
-		meter(graphics, x + METER_DX, y + FADER_DY + FADER_H, AmpMeter.litSegments(strip.load(), strip.gain(), fed, wave, SEGMENTS,
-				RED_FROM));
+		meter(graphics, x + METER_DX, y + FADER_DY + FADER_H, AmpMeter.litSegments(strip.load(), strip.gain(), fed,
+				strip.level(), SEGMENTS, RED_FROM));
 		int centre = x + GAIN_CENTRE;
 		graphics.text(font, gainText, centre - font.width(gainText) / 2, y + LABEL_DY, SpeakerSprites.TEXT, true);
 	}
@@ -149,8 +147,21 @@ public final class AmpPanel {
 	}
 
 	private static void meter(GuiGraphicsExtractor graphics, int x, int bottom, int lit) {
-		for (int i = 0; i < SEGMENTS; i++) {
-			int zone = i >= RED_FROM ? 2 : i >= YELLOW_FROM ? 1 : 0;
+		meter(graphics, x, bottom, SEGMENTS, lit);
+	}
+
+	/**
+	 * A level meter of 3 px segments from the bottom up: green, then yellow for the last three and red for the top one.
+	 *
+	 * @param graphics where to draw
+	 * @param x the left edge
+	 * @param bottom the bottom edge
+	 * @param segments the segments
+	 * @param lit how many are lit
+	 */
+	public static void meter(GuiGraphicsExtractor graphics, int x, int bottom, int segments, int lit) {
+		for (int i = 0; i < segments; i++) {
+			int zone = i >= segments - (SEGMENTS - RED_FROM) ? 2 : i >= segments - (SEGMENTS - YELLOW_FROM) ? 1 : 0;
 			int top = bottom - (i + 1) * SEGMENT_PITCH + 1;
 			graphics.fill(x, top, x + METER_W, top + SEGMENT_PITCH - 1, i < lit ? LIT[zone] : DARK[zone]);
 		}

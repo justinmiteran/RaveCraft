@@ -8,7 +8,9 @@ package com.ravecraft.mod.client.audio.render;
 public final class Acoustics {
 	private final SpeakerRadiation radiation = new SpeakerRadiation();
 	private final SoundViewSnapshots snapshots = new SoundViewSnapshots();
-	private final AcousticRenderer renderer = new AcousticRenderer(radiation);
+	private final MixerMeters meters = new MixerMeters();
+	private final AcousticRenderer renderer = new AcousticRenderer(radiation, meters);
+	private final AmpLevels ampLevels = new AmpLevels(renderer);
 	private final OcclusionScheduler occlusion = new OcclusionScheduler(this);
 	private final ReverbScheduler reverb = new ReverbScheduler(this);
 	private final AcousticDebugInfo debugInfo = new AcousticDebugInfo(this);
@@ -37,12 +39,30 @@ public final class Acoustics {
 	}
 
 	/**
+	 * The meters of the mixer tables heard.
+	 *
+	 * @return the meters
+	 */
+	public MixerMeters meters() {
+		return meters;
+	}
+
+	/**
 	 * The speakers' audio output.
 	 *
 	 * @return the renderer
 	 */
 	public AcousticRenderer renderer() {
 		return renderer;
+	}
+
+	/**
+	 * The levels the amplifiers' meters follow.
+	 *
+	 * @return the levels
+	 */
+	public AmpLevels ampLevels() {
+		return ampLevels;
 	}
 
 	/**

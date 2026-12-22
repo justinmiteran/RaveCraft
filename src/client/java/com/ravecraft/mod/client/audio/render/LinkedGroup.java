@@ -51,7 +51,7 @@ final class LinkedGroup {
 		for (StreamOutputsNotice.Output output : now.outputs()) {
 			BlockPos pos = output.pos();
 			places.add(new SpeakerPlace(new DevicePos(pos.getX(), pos.getY(), pos.getZ()), output.kind(), output.channel(),
-					output.gainDb(), output.drive()));
+					output.gainDb(), output.drive(), output.paths()));
 		}
 		return SpeakerGroups.of(places);
 	}

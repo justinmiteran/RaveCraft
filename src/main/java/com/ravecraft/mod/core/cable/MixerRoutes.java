@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Where a signal entering a mixer block goes, every setting at unity: out of its table's Master, and silence out of every Aux. */
+/** Where a signal entering a mixer block goes: out of its table's Master, and out of every Aux, left to right. */
 final class MixerRoutes {
 	private MixerRoutes() {
 	}
@@ -65,7 +65,7 @@ final class MixerRoutes {
 	 *
 	 * @param master the table's Master block
 	 * @param masterOuts the Master outputs it leaves by
-	 * @param auxes the Aux outputs of the table, which send silence
+	 * @param auxes the Aux outputs of the table, left to right
 	 */
 	record Route(DevicePos master, List<SocketRef> masterOuts, List<SocketRef> auxes) {
 		/**
@@ -78,6 +78,17 @@ final class MixerRoutes {
 		Route {
 			masterOuts = List.copyOf(masterOuts);
 			auxes = List.copyOf(auxes);
+		}
+
+		/**
+		 * Every output the signal leaves by: the Master ones, then the Aux.
+		 *
+		 * @return the outputs
+		 */
+		List<SocketRef> outputs() {
+			List<SocketRef> all = new ArrayList<>(masterOuts);
+			all.addAll(auxes);
+			return all;
 		}
 	}
 }

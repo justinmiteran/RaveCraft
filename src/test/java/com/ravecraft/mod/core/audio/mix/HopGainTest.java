@@ -1,0 +1,81 @@
+package com.ravecraft.mod.core.audio.mix;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import com.ravecraft.mod.core.cable.DevicePos;
+import com.ravecraft.mod.core.cable.Hop;
+import com.ravecraft.mod.core.cable.HopOut;
+import com.ravecraft.mod.core.mixer.AuxSettings;
+import com.ravecraft.mod.core.mixer.DbStep;
+import com.ravecraft.mod.core.mixer.MasterSettings;
+import com.ravecraft.mod.core.mixer.VoieSettings;
+
+class HopGainTest {
+	private static final DevicePos AT = new DevicePos(0, 0, 0);
+	private static final AuxSettings PRE = AuxSettings.DEFAULT;
+	private static final AuxSettings POST = new AuxSettings(0, false);
+	private static final VoieSettings SENDING = VoieSettings.DEFAULT.withSend(0, 0);
+
+	private static Hop hop(int side, boolean mono, HopOut out) {
+		return new Hop(AT, 0, side, mono, out, AT, 0, out == HopOut.AUX ? 0 : -1);
+	}
+
+	private static double gain(VoieSettings voie, Hop hop, AuxSettings aux) {
+		return HopGain.of(voie, hop, aux, MasterSettings.DEFAULT);
+	}
+
+	@Test
+	void preFaderAuxIgnoresFader() {
+		Hop aux = hop(0, false, HopOut.AUX);
+		double open = gain(SENDING, aux, PRE);
+		assertTrue(open > 0);
+		assertEquals(open, gain(SENDING.withFader(DbStep.OFF), aux, PRE), 1e-12);
+	}
+
+	@Test
+	void postFaderAuxFollowsFader() {
+		assertEquals(0, gain(SENDING.withFader(DbStep.OFF), hop(0, false, HopOut.AUX), POST));
+	}
+
+	@Test
+	void muteKeepsPreFaderAux() {
+		VoieSettings muted = SENDING.withMute(true);
+		Hop aux = hop(0, false, HopOut.AUX);
+		assertEquals(0, gain(muted, hop(0, false, HopOut.MASTER_L), PRE));
+		assertEquals(0, gain(muted, aux, POST));
+		assertEquals(gain(SENDING, aux, PRE), gain(muted, aux, PRE), 1e-12);
+	}
+
+	@Test
+	void balanceFullLeftSilencesMasterRight() {
+		VoieSettings left = VoieSettings.DEFAULT.withBalance(-10);
+		assertEquals(0, gain(left, hop(1, false, HopOut.MASTER_R), PRE));
+		assertEquals(1, gain(left, hop(0, false, HopOut.MASTER_L), PRE), 1e-12);
+	}
+
+	@Test
+	void monoCopyFeedsBothMasters() {
+		assertEquals(1, gain(VoieSettings.DEFAULT, hop(0, true, HopOut.MASTER_L), PRE), 1e-12);
+		assertEquals(1, gain(VoieSettings.DEFAULT, hop(0, true, HopOut.MASTER_R), PRE), 1e-12);
+	}
+
+	@Test
+	void noSendIsSilent() {
+		assertEquals(0, gain(VoieSettings.DEFAULT, hop(0, false, HopOut.AUX), PRE));
+	}
+
+	@Test
+	void faderIsSilentWhenMuted() {
+		assertEquals(0, HopGain.fader(VoieSettings.DEFAULT.withMute(true)));
+	}
+
+	@Test
+	void faderFollowsTheFaderAlone() {
+		VoieSettings voie = VoieSettings.DEFAULT.withFader(-6);
+		assertEquals(DbStep.amplitude(-6), HopGain.fader(voie), 1e-9);
+		assertEquals(HopGain.fader(voie), HopGain.fader(voie.withBalance(-VoieSettings.MAX_BALANCE)), 1e-9);
+	}
+}

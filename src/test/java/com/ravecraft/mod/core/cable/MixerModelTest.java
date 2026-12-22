@@ -24,6 +24,13 @@ class MixerModelTest {
 	}
 
 	@Test
+	void aTableHasTwoVoiesPerBlockLessTheMastersRight() {
+		assertEquals(1, MixerModel.ANALOG.tableVoies(1));
+		assertEquals(3, MixerModel.ANALOG.tableVoies(2));
+		assertEquals(15, MixerModel.ANALOG.tableVoies(8));
+	}
+
+	@Test
 	void aMixerIsAlwaysOnAndHasNoKind() {
 		Device mixer = Device.mixer(MixerModel.ANALOG, Facing4.NORTH);
 		assertTrue(mixer.isMixer());

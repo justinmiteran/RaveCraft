@@ -117,7 +117,7 @@ public final class SpeakerScreen extends PopupScreen {
 	/** Opens the sockets popup of the placed media player. */
 	private void openSockets() {
 		if (placed != null && !popupOpen()) {
-			openPopup(new SocketsPopup(this, placed, title, false));
+			openPopup(new SocketsPopup(this, placed, title, SocketRear.PLAYER));
 		}
 	}
 

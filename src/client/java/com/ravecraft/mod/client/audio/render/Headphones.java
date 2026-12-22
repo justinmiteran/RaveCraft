@@ -25,7 +25,7 @@ final class Headphones {
 	void render(RenderSession session, @Nullable RenderOutput reference, StepMix mix) {
 		HeadphoneFeed feed = feeds.get(session);
 		if (feed != null) {
-			feed.render(session.ring, reference, mix);
+			feed.render(session, reference, mix);
 		}
 	}
 

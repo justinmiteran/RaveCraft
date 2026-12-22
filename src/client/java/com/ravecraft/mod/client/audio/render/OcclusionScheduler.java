@@ -189,7 +189,7 @@ public final class OcclusionScheduler {
 
 	/** Whether the stream plays and the listener is within its range. */
 	static boolean isAudible(AcousticSettings settings, RenderOutput stream, Vec3 ear) {
-		if (!stream.powered || stream.volume <= 0) {
+		if (stream.tracedVolume() <= 0) {
 			return false;
 		}
 		// The distance its gain is weighed at: to its nearest speaker.
@@ -198,6 +198,6 @@ public final class OcclusionScheduler {
 
 	/** How far {@code stream} carries. */
 	static double range(AcousticSettings settings, RenderOutput stream) {
-		return Propagation.range(settings, stream.profile, stream.volume, stream.count);
+		return Propagation.range(settings, stream.profile, stream.tracedVolume(), stream.count);
 	}
 }

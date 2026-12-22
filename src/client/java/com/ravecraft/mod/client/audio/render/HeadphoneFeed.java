@@ -3,7 +3,6 @@ package com.ravecraft.mod.client.audio.render;
 import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.mix.MixBus;
 import com.ravecraft.mod.core.audio.mix.PflEntries;
-import com.ravecraft.mod.core.audio.stream.BlockRing;
 import com.ravecraft.mod.core.audio.stream.PcmBlock;
 import com.ravecraft.mod.core.audio.stream.SessionSync;
 import com.ravecraft.mod.core.cable.RoutedPath;
@@ -20,9 +19,9 @@ import org.lwjgl.BufferUtils;
 
 /**
  * The headphones of one session: the voies the player listens to (PFL), before their faders, in step with the
- * session's speakers. The client thread builds the signals; the audio thread plays them on a source at the head.
+ * speakers of its mix. The client thread builds the signals; the audio thread plays them on a source at the head.
  */
-// shortcut: silent while no speaker of the session sounds; give it its own clock if players ask for PFL with no room
+// shortcut: silent while no speaker of the mix sounds; give it its own clock if players ask for PFL with no room
 // sound
 final class HeadphoneFeed {
 	private static final int BLOCK_SAMPLES = StreamFormat.CHUNK_SAMPLES;
@@ -37,6 +36,8 @@ final class HeadphoneFeed {
 
 	/** Audio thread only. */
 	private @Nullable AlSource source;
+	/** The mix whose blocks it plays: it joins anew when its session changes mix, and so block numbers. */
+	private @Nullable RenderMix joined;
 	private long nextBlock;
 	private double fade;
 	private final MixBus bus = new MixBus(BLOCK_SAMPLES);
@@ -55,7 +56,7 @@ final class HeadphoneFeed {
 	 */
 	void read(ClientLevel level, Collection<RenderOutput> outputs, Set<PflEntries.Voie> selected) {
 		Set<RoutedPath> union = new LinkedHashSet<>();
-		outputs.forEach(output -> union.addAll(output.paths.told()));
+		outputs.forEach(output -> union.addAll(output.paths()));
 		List<RoutedPath> paths = List.copyOf(union);
 		if (!paths.equals(builtPaths) || !selected.equals(builtFor)) {
 			renders = PflEntries.of(paths, selected).stream().map(PflRender::new).toList();
@@ -69,11 +70,11 @@ final class HeadphoneFeed {
 	 * Audio thread: plays the signals in step with {@code reference}, or stops with nothing to play or no speaker
 	 * sounding.
 	 *
-	 * @param ring the session's blocks
-	 * @param reference a playing output of the session, null when none plays
+	 * @param session the session
+	 * @param reference a playing output of its mix, null when none plays
 	 * @param mix what this step renders with
 	 */
-	void render(BlockRing ring, @Nullable RenderOutput reference, StepMix mix) {
+	void render(RenderSession session, @Nullable RenderOutput reference, StepMix mix) {
 		List<PflRender> now = renders;
 		if (now.isEmpty() || reference == null) {
 			close();
@@ -85,57 +86,56 @@ final class HeadphoneFeed {
 				return;
 			}
 		}
-		if (!source.started() || source.stopped()) {
-			join(ring, reference, now);
+		if (!source.started() || source.stopped() || joined != reference.mix) {
+			join(session, reference, now);
 		} else {
-			fill(ring, now);
+			fill(session, now);
 		}
 		fade = Math.min(1, fade + mix.dt() / RenderOutput.FADE_IN_MS);
 		source.gain((float) (mix.volume() * fade));
 	}
 
-	/** Starts at the sample {@code reference} plays, as the session's late outputs do; it fades in. */
-	private void join(BlockRing ring, RenderOutput reference, List<PflRender> now) {
-		AlSource playing = Objects.requireNonNull(reference.source);
+	/** Starts at the sample {@code reference} plays, as the late outputs do; it fades in. */
+	private void join(RenderSession session, RenderOutput reference, List<PflRender> now) {
+		AlSource playing = Objects.requireNonNull(reference.voice.source);
 		AlSource own = Objects.requireNonNull(source);
 		for (int attempt = 0; attempt < JOIN_TRIES; attempt++) {
-			long first = reference.nextBlock - playing.pendingBlocks();
+			long first = reference.voice.nextBlock - playing.pendingBlocks();
 			SessionSync.Join at = SessionSync.join(first, playing.sampleOffset(), BLOCK_SAMPLES);
 			own.stopAndClear();
 			nextBlock = at.block();
-			fill(ring, now);
+			fill(session, now);
 			own.sampleOffset(at.sampleOffset());
 			AlSource.playAll(List.of(own));
-			if (reference.nextBlock - playing.pendingBlocks() == first) {
+			if (reference.voice.nextBlock - playing.pendingBlocks() == first) {
 				break;
 			}
 		}
+		joined = reference.mix;
 		fade = 0;
 	}
 
 	/** Queues the next blocks while the source has room. */
-	private void fill(BlockRing ring, List<PflRender> now) {
+	private void fill(RenderSession session, List<PflRender> now) {
 		AlSource own = Objects.requireNonNull(source);
 		while (own.wantsBlock()) {
-			PcmBlock block = ring.block(nextBlock);
-			if (block == null) {
-				nextBlock = ring.oldest();
-				block = Objects.requireNonNull(ring.block(nextBlock));
-			}
+			PcmBlock block = session.block(nextBlock);
 			nextBlock++;
 			bus.clear();
-			bus.add(block.pcm(), block.channels(), 1);
-			int frames = bus.frames();
-			mix(now, frames);
-			interleave(frames);
-			own.queue(pcm, true);
+			// None before the session joined its mix: silence.
+			if (block != null) {
+				bus.add(block.pcm(), block.channels(), 1);
+			}
+			mix(now, bus.frames());
+			interleave();
+			own.queue(pcm);
 		}
 	}
 
 	/** Sums each signal into its ear. */
 	private void mix(List<PflRender> now, int frames) {
-		Arrays.fill(left, 0, frames, 0f);
-		Arrays.fill(right, 0, frames, 0f);
+		Arrays.fill(left, 0f);
+		Arrays.fill(right, 0f);
 		// Indexed, not an iterator: no allocation on the audio thread.
 		for (int r = 0; r < now.size(); r++) {
 			PflRender render = now.get(r);
@@ -150,9 +150,9 @@ final class HeadphoneFeed {
 	}
 
 	/** Writes the two ears as 16-bit interleaved stereo into {@link #pcm}. */
-	private void interleave(int frames) {
+	private void interleave() {
 		pcm.clear();
-		for (int i = 0; i < frames; i++) {
+		for (int i = 0; i < BLOCK_SAMPLES; i++) {
 			putSample(left[i]);
 			putSample(right[i]);
 		}

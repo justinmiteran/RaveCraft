@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
 import org.lwjgl.openal.EXTEfx;
+import org.lwjgl.openal.EXTFloat32;
 import org.lwjgl.openal.EXTSourceRadius;
 
 /**
@@ -28,6 +29,8 @@ final class AlSource {
 	private final int filter;
 	/** Whether the driver has AL_EXT_SOURCE_RADIUS (OpenAL Soft does): without it, no blur of direction. */
 	private final boolean radius;
+	/** The format of every block it queues: one queue cannot mix two. */
+	private final int format;
 	private final Deque<Integer> free = new ArrayDeque<>();
 	/** Whether it played since it was last cleared. */
 	private boolean started;
@@ -38,11 +41,12 @@ final class AlSource {
 	private final int[] sendSlots = new int[SENDS];
 	private final float[] sendGains = new float[SENDS];
 
-	private AlSource(int source, int[] buffers, int filter, boolean radius) {
+	private AlSource(int source, int[] buffers, int filter, boolean radius, int format) {
 		this.source = source;
 		this.buffers = buffers;
 		this.filter = filter;
 		this.radius = radius;
+		this.format = format;
 		for (int buffer : buffers) {
 			free.add(buffer);
 		}
@@ -52,7 +56,8 @@ final class AlSource {
 	 * A new source, or null when the driver has none left.
 	 *
 	 * @param efx whether it gets a low-pass filter
-	 * @param atHead whether it plays at the listener's head (headphones) rather than in the world
+	 * @param atHead whether it plays at the listener's head, in 16-bit stereo (headphones), rather than in the world,
+	 *     in mono, with float samples when the driver has them
 	 */
 	static @Nullable AlSource create(boolean efx, boolean atHead) {
 		// The AL error state is shared with vanilla's sound thread: check the names themselves instead.
@@ -73,8 +78,10 @@ final class AlSource {
 		AL10.alSourcei(source, AL10.AL_LOOPING, AL10.AL_FALSE);
 		int filter = efx ? Efx.createLowpass() : 0;
 		boolean radius = AL10.alIsExtensionPresent("AL_EXT_SOURCE_RADIUS");
+		int worldFormat = AL10.alIsExtensionPresent("AL_EXT_FLOAT32") ? EXTFloat32.AL_FORMAT_MONO_FLOAT32
+				: AL10.AL_FORMAT_MONO16;
 		AL10.alGetError();
-		return new AlSource(source, buffers, filter, radius);
+		return new AlSource(source, buffers, filter, radius, atHead ? AL10.AL_FORMAT_STEREO16 : worldFormat);
 	}
 
 	/** {@link #BUFFERS} new buffers, or null, none kept, when the driver could not make them all. */
@@ -179,11 +186,15 @@ final class AlSource {
 		return pendingBlocks() < BUFFERS;
 	}
 
-	/** Queues one block of 16-bit PCM, mono or interleaved stereo; {@link #playAll} starts it. */
-	void queue(ByteBuffer pcm, boolean stereo) {
+	/** Whether its blocks are made of float samples, rather than 16-bit ones. */
+	boolean floats() {
+		return format == EXTFloat32.AL_FORMAT_MONO_FLOAT32;
+	}
+
+	/** Queues one block of PCM in its format; {@link #playAll} starts it. */
+	void queue(ByteBuffer pcm) {
 		int buffer = free.removeFirst();
-		AL10.alBufferData(buffer, stereo ? AL10.AL_FORMAT_STEREO16 : AL10.AL_FORMAT_MONO16, pcm,
-				StreamFormat.SAMPLE_RATE);
+		AL10.alBufferData(buffer, format, pcm, StreamFormat.SAMPLE_RATE);
 		AL10.alSourceQueueBuffers(source, buffer);
 	}
 

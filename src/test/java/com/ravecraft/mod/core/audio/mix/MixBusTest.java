@@ -123,4 +123,11 @@ class MixBusTest {
 			assertEquals((l + r) / 2 / SCALE, both[i], STEP);
 		}
 	}
+
+	@Test
+	void addRampsAcrossTheBlock() {
+		MixBus bus = new MixBus(3);
+		bus.add(pcm(16384, 16384, 16384), 1, 0, 1);
+		assertArrayEquals(new float[] {0, 0.25f, 0.5f}, take(bus, OutputChannel.LEFT), STEP);
+	}
 }

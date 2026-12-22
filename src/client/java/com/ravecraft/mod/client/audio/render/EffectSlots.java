@@ -149,13 +149,14 @@ final class EffectSlots {
 			return;
 		}
 		int target = output.reverbSlot;
-		output.route.step(target >= 0 && target < REVERB_SLOTS ? target : SendRoute.LISTENER, dt);
+		SendRoute route = output.voice.route;
+		route.step(target >= 0 && target < REVERB_SLOTS ? target : SendRoute.LISTENER, dt);
 		if (!reverb) {
 			source.detachSends();
 			return;
 		}
-		Efx.Slot slot = reverbSlots[output.route.slot()];
-		source.send(0, slot == null ? 0 : slot.slot(), (float) output.route.gain());
+		Efx.Slot slot = reverbSlots[route.slot()];
+		source.send(0, slot == null ? 0 : slot.slot(), (float) route.gain());
 		if (sends >= 2) {
 			Efx.Slot echo = echoSlot;
 			source.send(1, echo == null ? 0 : echo.slot(), 1f);

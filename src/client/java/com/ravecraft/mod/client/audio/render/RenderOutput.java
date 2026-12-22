@@ -291,7 +291,7 @@ final class RenderOutput {
 	 */
 	void block(float[] samples, ByteBuffer out, double highLoss, @Nullable FluidReverb fluid, int streams) {
 		peak = Peaks.of(samples);
-		voice.shape(samples, drive, ampGain, radiation, highLoss, fluid);
+		voice.shape(samples, drive, radiation, highLoss, fluid);
 		reductionDb = voice.reductionDb();
 		out.clear();
 		if (voice.source != null && voice.source.floats()) {

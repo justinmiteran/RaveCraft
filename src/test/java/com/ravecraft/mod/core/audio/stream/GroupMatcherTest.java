@@ -39,7 +39,7 @@ class GroupMatcherTest {
 
 	@Test
 	void aChangedBandIsNotTheSameGroup() {
-		ProcessorBand cut = new ProcessorBand(new DevicePos(5, 0, 0), 0, 100, 0, 0, false, false);
+		ProcessorBand cut = new ProcessorBand(new DevicePos(5, 0, 0), 0, 100, 0, 0, false, false, 0);
 		List<Group> before = groups(at(0, 0, 0), at(1, 0, 0));
 		List<Group> now = groups(banded(0, cut), banded(1, cut));
 		Result result = GroupMatcher.match(List.of(new Numbered(3, before.get(0), false)), now);

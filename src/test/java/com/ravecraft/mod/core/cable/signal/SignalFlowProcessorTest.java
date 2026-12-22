@@ -103,6 +103,13 @@ class SignalFlowProcessorTest {
 	}
 
 	@Test
+	void anAmpAfterTheProcessorLeavesTheGainAtItsOutput() {
+		UnaryOperator<ProcessorOutput> change = output -> output.withGain(-6)
+				.withLimiter(Limiter.DEFAULT.withOn(true).withThreshold(-10));
+		assertEquals(-6, top(topBehind(OUT_1, change, AmpSettings.DEFAULT.withGainA(-12))).band().gainDb(), 1e-9);
+	}
+
+	@Test
 	void loopThroughProcessorIsSilenced() {
 		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
 		processor(UnaryOperator.identity());

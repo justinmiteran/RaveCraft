@@ -195,7 +195,7 @@ final class SignalFlow {
 		crossed.add(processor);
 		for (ProcessorRoutes.Output output : outputs) {
 			leave(output.out(), new Signal(signal.level().muted(output.stops()), signal.output(), signal.step(),
-					signal.gainDb() + output.levelDb(), output.out(), Set.copyOf(crossed), signal.band().then(output.band())));
+					signal.gainDb() + output.levelDb(), output.out(), Set.copyOf(crossed), signal.band().then(output.band().after(signal.gainDb()))));
 		}
 	}
 

@@ -76,8 +76,8 @@ class SpeakerGroupsTest {
 	@Test
 	void differentBandsDoNotGroup() {
 		DevicePos processor = new DevicePos(5, 0, 0);
-		ProcessorBand one = new ProcessorBand(processor, 0, 100, 0, 0, false, false);
-		ProcessorBand two = new ProcessorBand(processor, 1, 100, 0, 0, false, false);
+		ProcessorBand one = new ProcessorBand(processor, 0, 100, 0, 0, false, false, 0);
+		ProcessorBand two = new ProcessorBand(processor, 1, 100, 0, 0, false, false, 0);
 		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(banded(0, one), banded(1, two)))));
 		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(banded(0, one), banded(1, one)))));
 		assertEquals(one, SpeakerGroups.of(List.of(banded(0, one))).get(0).band());

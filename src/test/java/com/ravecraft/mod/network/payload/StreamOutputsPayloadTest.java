@@ -72,12 +72,20 @@ class StreamOutputsPayloadTest {
 
 	@Test
 	void bandsRoundTrip() {
-		ProcessorBand band = new ProcessorBand(new DevicePos(-7, 64, 9), 3, 0, 18_000, -30, true, true);
+		ProcessorBand band = new ProcessorBand(new DevicePos(-7, 64, 9), 3, 0, 18_000, -30, true, true, -4.5);
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(
 				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0,
 						List.of(), band),
 				new StreamOutputsNotice.Output(new BlockPos(2, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
 						List.of(), ProcessorBand.NONE)));
+		assertEquals(payload, roundTrip(payload));
+	}
+
+	@Test
+	void aSilentBandGainRoundTrips() {
+		ProcessorBand band = new ProcessorBand(new DevicePos(1, 2, 3), 0, 0, 0, -3, true, false, Double.NEGATIVE_INFINITY);
+		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(new StreamOutputsNotice.Output(
+				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0, List.of(), band)));
 		assertEquals(payload, roundTrip(payload));
 	}
 

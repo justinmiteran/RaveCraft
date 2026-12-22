@@ -53,6 +53,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 			ByteBufCodecs.VAR_INT, ProcessorBand::limitDb,
 			ByteBufCodecs.BOOL, ProcessorBand::limiting,
 			ByteBufCodecs.BOOL, ProcessorBand::mono,
+			ByteBufCodecs.DOUBLE, ProcessorBand::gainDb,
 			ProcessorBand::new);
 	private static final StreamCodec<ByteBuf, Hop> HOP_CODEC = StreamCodec.composite(
 			POS_CODEC, Hop::voieBlock,

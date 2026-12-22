@@ -13,6 +13,7 @@ import com.ravecraft.mod.core.audio.StreamFormat;
 import com.ravecraft.mod.core.audio.mix.Dynamics;
 import com.ravecraft.mod.core.audio.mix.PeakLimiter;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
+import com.ravecraft.mod.core.dsp.Decibels;
 import com.ravecraft.mod.core.dsp.Limiter;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -42,6 +43,8 @@ final class OutputVoice {
 	private PeakLimiter limiter = new PeakLimiter(StreamFormat.SAMPLE_RATE);
 	private ProcessorBand band = ProcessorBand.NONE;
 	private Limiter limit = Limiter.DEFAULT;
+	/** The amplitude a sample of 1 stands for at the processor output the limiter sits on. */
+	private double unit = 1;
 	/** Sized to the block on first use, so the limiter allocates nothing per block. */
 	private float[] peaks = new float[0];
 	private float[] gains = new float[0];
@@ -84,6 +87,7 @@ final class OutputVoice {
 		if (!processor.equals(band)) {
 			band = processor;
 			limit = new Limiter(processor.limiting(), processor.limitDb(), Limiter.DEFAULT.releaseMs());
+			unit = Decibels.toAmplitude(processor.gainDb());
 		}
 	}
 
@@ -107,17 +111,15 @@ final class OutputVoice {
 	 *
 	 * @param samples the block
 	 * @param drive the overload of the amplifier, 0 when none
-	 * @param unit the gain of its output, which a sample of 1 stands for at the limiter
 	 * @param radiation what the listener's direction does to the sound
 	 * @param highLossDb the treble loss, in dB
 	 * @param fluid the chorus, or null
 	 */
-	void shape(float[] samples, double drive, double unit, BandGains radiation, double highLossDb,
-			@Nullable FluidReverb fluid) {
+	void shape(float[] samples, double drive, BandGains radiation, double highLossDb, @Nullable FluidReverb fluid) {
 		if (eq != null) {
 			eq.process(samples, samples.length);
 		}
-		limit(samples, unit);
+		limit(samples);
 		SoftClip.process(samples, samples.length, drive);
 		radiationFilter.process(samples, samples.length, radiation);
 		occlusionFilter.process(samples, samples.length, highLossDb);
@@ -125,7 +127,7 @@ final class OutputVoice {
 	}
 
 	/** Turns the block down to the limiter's threshold; skipped while the limiter is off and at rest. */
-	private void limit(float[] samples, double unit) {
+	private void limit(float[] samples) {
 		if (limiter.idle(limit)) {
 			reductionDb = 0;
 			return;

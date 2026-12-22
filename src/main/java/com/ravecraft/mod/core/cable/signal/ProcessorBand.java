@@ -15,12 +15,21 @@ import com.ravecraft.mod.core.speaker.OutputChannel;
  * @param limitDb the limiter threshold, in decibels
  * @param limiting whether a limiter is on
  * @param mono whether the output mixes both inputs
+ * @param gainDb the gain of the signal at that output, before its limiter: what comes in plus the output's gain, in
+ *     decibels; {@link #SILENT_DB} at the lowest
  */
 public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int highCutHz, int limitDb, boolean limiting,
-		boolean mono) {
+		boolean mono, double gainDb) {
+	/** The lowest gain kept, so that a fader at the bottom (negative infinity) stays a finite number. */
+	public static final double SILENT_DB = -200;
 	/** No processor crossed: the full band, no limiter. Its position is a placeholder: read {@code processor()} only when {@code present()}. */
 	public static final ProcessorBand NONE = new ProcessorBand(new DevicePos(0, 0, 0), -1, ProcessorOutput.CUT_OFF,
-			ProcessorOutput.CUT_OFF, 0, false, false);
+			ProcessorOutput.CUT_OFF, 0, false, false, 0);
+
+	/** Keeps the gain finite. */
+	public ProcessorBand {
+		gainDb = Math.max(gainDb, SILENT_DB);
+	}
 
 	/**
 	 * The band of one processor output.
@@ -28,11 +37,22 @@ public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int h
 	 * @param processor the processor
 	 * @param output the output, from 0
 	 * @param settings what is set on it
-	 * @return the band
+	 * @return the band, its gain that of the output alone (see {@link #after})
 	 */
 	public static ProcessorBand of(DevicePos processor, int output, ProcessorOutput settings) {
 		return new ProcessorBand(processor, output, settings.lowCutHz(), settings.highCutHz(),
-				settings.limiter().thresholdDb(), settings.limiter().on(), settings.source() == ProcessorSource.BOTH);
+				settings.limiter().thresholdDb(), settings.limiter().on(), settings.source() == ProcessorSource.BOTH,
+				settings.gainDb());
+	}
+
+	/**
+	 * This band for a signal that comes in with a gain.
+	 *
+	 * @param inDb the gain of the signal entering the processor, in decibels
+	 * @return the band, that gain added to its own
+	 */
+	public ProcessorBand after(double inDb) {
+		return new ProcessorBand(processor, output, lowCutHz, highCutHz, limitDb, limiting, mono, gainDb + inDb);
 	}
 
 	/**
@@ -59,7 +79,7 @@ public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int h
 	 *
 	 * @param next the band of the later processor
 	 * @return the highest low cut, the lowest high cut that is not off, the lowest threshold of a limiter that is on,
-	 *     mono if either is
+	 *     mono if either is, the gain at the later output
 	 */
 	public ProcessorBand then(ProcessorBand next) {
 		if (!present() || !next.present()) {
@@ -70,7 +90,7 @@ public record ProcessorBand(DevicePos processor, int output, int lowCutHz, int h
 			limit = next.limiting ? Math.min(limitDb, next.limitDb) : limitDb;
 		}
 		return new ProcessorBand(next.processor, next.output, Math.max(lowCutHz, next.lowCutHz),
-				lowestCut(highCutHz, next.highCutHz), limit, limiting || next.limiting, mono || next.mono);
+				lowestCut(highCutHz, next.highCutHz), limit, limiting || next.limiting, mono || next.mono, next.gainDb);
 	}
 
 	/** The lower of two high cuts, an off one cutting nothing. */

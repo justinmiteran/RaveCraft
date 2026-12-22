@@ -17,6 +17,12 @@ class DeviceProfileTest {
 	}
 
 	@Test
+	void narrowedKeepsItsOwnHighCutUnlessTheNewOneIsLower() {
+		assertEquals(120, DeviceProfile.RUBBER_SUB.narrowed(0, 5000).highCutHz());
+		assertEquals(80, DeviceProfile.RUBBER_SUB.narrowed(0, 80).highCutHz());
+	}
+
+	@Test
 	void narrowedByNothingIsEqual() {
 		assertEquals(DeviceProfile.RUBBER_TOP, DeviceProfile.RUBBER_TOP.narrowed(0, 0));
 		assertEquals(DeviceProfile.RUBBER_SUB.narrowed(30, 100), DeviceProfile.RUBBER_SUB.narrowed(30, 100));

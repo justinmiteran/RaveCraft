@@ -42,8 +42,23 @@ class ProcessorBandTest {
 	}
 
 	@Test
+	void theGainAtTheOutputAddsWhatComesBeforeAndTheLaterOneWins() {
+		ProcessorBand first = ProcessorBand.of(FIRST, 0, ProcessorOutput.fresh(ProcessorSource.A).withGain(-6)).after(-3);
+		ProcessorBand second = ProcessorBand.of(SECOND, 1, ProcessorOutput.fresh(ProcessorSource.A).withGain(-2)).after(-10);
+		assertEquals(-9, first.gainDb(), 1e-9);
+		assertEquals(-12, first.then(second).gainDb(), 1e-9);
+		assertEquals(0, ProcessorBand.NONE.gainDb());
+	}
+
+	@Test
+	void aSilentGainIsClamped() {
+		ProcessorBand silent = new ProcessorBand(FIRST, 0, 0, 0, 0, false, false, Double.NEGATIVE_INFINITY);
+		assertEquals(ProcessorBand.SILENT_DB, silent.gainDb());
+	}
+
+	@Test
 	void aMonoBandPlaysBothChannels() {
-		ProcessorBand mono = new ProcessorBand(new DevicePos(0, 0, 0), 0, 0, 100, 0, false, true);
+		ProcessorBand mono = new ProcessorBand(new DevicePos(0, 0, 0), 0, 0, 100, 0, false, true, 0);
 		assertEquals(OutputChannel.BOTH, mono.channel(OutputChannel.LEFT));
 		assertEquals(OutputChannel.RIGHT, ProcessorBand.NONE.channel(OutputChannel.RIGHT));
 	}

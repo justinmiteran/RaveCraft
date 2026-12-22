@@ -11,7 +11,8 @@ import math
 import random
 import sys
 
-from block_model import ASSETS, Face, Model, img, pack, padded, put, write_source, write_model
+from folders import block_ref
+from block_model import ASSETS, Face, Model, img, pack, put, write_source, write_model
 from linked_speakers import CONE, COPPER, COPPER_CONE, COPPER_L, GRILLE_Z, LOGO_Z, RUBBER, STEEL, disc, horn, socket
 from materials import vanilla
 
@@ -430,11 +431,11 @@ def split(name):
 @functools.cache
 def sheet(name):
     wood, kind = split(name)
-    return pack([model(wood, kind, True)], veneer(palette(wood)))
+    return pack([model(wood, kind, True), model(wood, kind, False)], veneer(palette(wood)))
 
 
 def grille_texture(name):
-    return padded(model(*split(name), True).named()["grille"])
+    return model(*split(name), True).textures()["grille"]
 
 
 def block_textures():
@@ -450,22 +451,23 @@ GLOWING = [name for name in IDS if split(name)[0] in GLOWING_WOODS]
 
 
 def front(name, frame=None):
-    return padded(model(*split(name), False, frame).named()["front"])
+    return model(*split(name), False, frame).textures()["front"]
 
 
 BLOCKS |= {f"{name}_front": (lambda n=name: front(n)) for name in GLOWING}
 ANIMATED = {f"{name}_front_on": (lambda n=name: [front(n, f) for f in range(LIT_FRAMES)], 5) for name in GLOWING}
 
 
-def main():
+def write_models():
+    """Writes the block models and their Blockbench sources."""
     for name in IDS:
         wood, kind = split(name)
         spots = sheet(name)[1]
         write_model(name, "", model(wood, kind, True), spots)
         write_model(name, "_bare", model(wood, kind, False), spots)
-        write_source(name, model(wood, kind, True), spots, {"sheet": sheet(name)[0], "grille": grille_texture(name)})
+        write_source(name, model(wood, kind, True), spots, sheet(name)[0] | {"grille": grille_texture(name)})
     for wood in WOODS:  # the tower's upper half draws nothing: the lower half holds the whole tower
-        top = {"textures": {"particle": f"ravecraft:block/{wood}_tower_speaker"}}
+        top = {"textures": {"particle": block_ref(f"{wood}_tower_speaker_side")}}
         (ASSETS / f"models/block/{wood}_tower_speaker_top.json").write_text(
             json.dumps(top, indent="\t") + "\n", encoding="utf-8", newline="\n")
     print("wrote the models of", len(IDS), "home speakers")
@@ -487,4 +489,4 @@ def check():
 
 
 if __name__ == "__main__":
-    check() if "--check" in sys.argv else main()
+    check() if "--check" in sys.argv else write_models()

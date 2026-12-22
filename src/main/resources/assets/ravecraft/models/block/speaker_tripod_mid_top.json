@@ -1,8 +1,11 @@
 {
 	"parent": "minecraft:block/block",
 	"textures": {
-		"particle": "ravecraft:block/speaker_tripod",
-		"sheet": "ravecraft:block/speaker_tripod"
+		"particle": "ravecraft:block/stand/speaker_tripod_front",
+		"front": "ravecraft:block/stand/speaker_tripod_front",
+		"parts": "ravecraft:block/stand/speaker_tripod_parts",
+		"parts_2": "ravecraft:block/stand/speaker_tripod_parts_2",
+		"top": "ravecraft:block/stand/speaker_tripod_top"
 	},
 	"elements": [
 		{
@@ -19,39 +22,39 @@
 			"faces": {
 				"north": {
 					"uv": [
-						1.25,
-						0.25,
-						1.75,
-						4.0
+						0.0,
+						0.0,
+						2.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"south": {
 					"uv": [
-						1.25,
-						0.25,
-						1.75,
-						4.0
+						0.0,
+						0.0,
+						2.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"east": {
 					"uv": [
-						1.25,
-						0.25,
-						1.75,
-						4.0
+						0.0,
+						0.0,
+						2.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				},
 				"west": {
 					"uv": [
-						1.25,
-						0.25,
-						1.75,
-						4.0
+						0.0,
+						0.0,
+						2.0,
+						15.0
 					],
-					"texture": "#sheet"
+					"texture": "#front"
 				}
 			}
 		},
@@ -69,48 +72,48 @@
 			"faces": {
 				"north": {
 					"uv": [
-						6.0,
-						4.75,
-						7.0,
-						5.0
+						5.0,
+						3.0,
+						9.0,
+						4.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"south": {
 					"uv": [
-						6.0,
-						4.75,
-						7.0,
-						5.0
+						5.0,
+						3.0,
+						9.0,
+						4.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"east": {
 					"uv": [
-						6.0,
-						4.75,
-						7.0,
-						5.0
+						5.0,
+						3.0,
+						9.0,
+						4.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"west": {
 					"uv": [
-						6.0,
-						4.75,
-						7.0,
-						5.0
+						5.0,
+						3.0,
+						9.0,
+						4.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"up": {
 					"uv": [
-						10.25,
-						0.25,
-						11.25,
-						1.25
+						9.0,
+						6.0,
+						13.0,
+						10.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts"
 				}
 			}
 		},
@@ -128,58 +131,58 @@
 			"faces": {
 				"north": {
 					"uv": [
-						3.5,
-						4.75,
-						5.5,
-						5.0
+						5.0,
+						0.0,
+						13.0,
+						1.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"south": {
 					"uv": [
-						3.5,
-						4.75,
-						5.5,
-						5.0
+						5.0,
+						0.0,
+						13.0,
+						1.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"east": {
 					"uv": [
-						3.5,
-						4.75,
-						5.5,
-						5.0
+						5.0,
+						0.0,
+						13.0,
+						1.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"west": {
 					"uv": [
-						3.5,
-						4.75,
-						5.5,
-						5.0
+						5.0,
+						0.0,
+						13.0,
+						1.0
 					],
-					"texture": "#sheet"
+					"texture": "#parts_2"
 				},
 				"up": {
 					"uv": [
-						3.25,
-						0.25,
-						5.25,
-						2.25
+						4.0,
+						4.0,
+						12.0,
+						12.0
 					],
-					"texture": "#sheet",
+					"texture": "#top",
 					"cullface": "up"
 				},
 				"down": {
 					"uv": [
-						3.25,
-						0.25,
-						5.25,
-						2.25
+						4.0,
+						4.0,
+						12.0,
+						12.0
 					],
-					"texture": "#sheet"
+					"texture": "#top"
 				}
 			}
 		}

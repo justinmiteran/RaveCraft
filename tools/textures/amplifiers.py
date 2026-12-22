@@ -168,12 +168,12 @@ def passive_crossover():
 def block_textures():
     out = {}
     for name, shape in AMPS.items():
-        out[name] = lambda s=shape: pack([s()], rubber)[0]
+        out[name] = lambda s=shape: pack([s(), back()], rubber)[0]
         for mode in MODE_DOTS:
             suffix = "" if mode == "stereo" else f"_{mode}"
-            out[f"{name}_back{suffix}"] = lambda m=mode: padded(back_face(m))
-        out[f"{name}_front"] = lambda s=shape: padded(s(OFF).named()["front"])
-        out[f"{name}_front_on_off_off"] = lambda s=shape: padded(s(ON).named()["front"])
+            out[f"{name}_back{suffix}"] = lambda m=mode: padded(back_face(m), back().spot("back"))
+        out[f"{name}_front"] = lambda s=shape: s(OFF).textures()["front"]
+        out[f"{name}_front_on_off_off"] = lambda s=shape: s(ON).textures()["front"]
     return out
 
 
@@ -187,7 +187,7 @@ def animated_fronts():
                 if a == b == "off":
                     continue
                 out[f"{name}_front_on_{a}_{b}"] = (lambda s=shape, st=(True, a, b):
-                                                   [padded(s(st, t).named()["front"]) for t in range(FRAMES)], FRAMETIME)
+                                                   [s(st, t).textures()["front"] for t in range(FRAMES)], FRAMETIME)
     return out
 
 
@@ -204,15 +204,16 @@ ANIMATED = animated_fronts()
 ITEMS = icons()
 
 
-def main():
+def write_models():
+    """Writes the block models and their Blockbench sources."""
     for name, shape in AMPS.items():
-        sheet, spots = pack([shape()], rubber)
+        sheet, spots = pack([shape(), back()], rubber)
         write_model(name, "", shape(), spots)
         write_model(name, "_back", back(), spots)
         whole = shape().add(back())
-        write_source(name, whole, spots, {"sheet": sheet} | {k: padded(i) for k, i in whole.named().items()})
+        write_source(name, whole, spots, sheet | whole.textures())
     print("wrote the models of", ", ".join(AMPS))
 
 
 if __name__ == "__main__":
-    main()
+    write_models()

@@ -16,8 +16,8 @@ The following **assets** are licensed under the
 These files contain textures by Mojang (© Mojang Studios, used under the
 [Minecraft Usage Guidelines](https://www.minecraft.net/usage-guidelines)) and are **not** covered by CC BY-NC-SA:
 
-- `textures/block/deepslate_neodymium_ore_*.png`: the neodymium grains are drawn on Mojang's `deepslate.png`;
-- `textures/item/neodymium_ingot.png`: a recolour of Mojang's `iron_ingot.png`.
+- `textures/block/material/deepslate_neodymium_ore_*.png`: the neodymium grains are drawn on Mojang's `deepslate.png`;
+- `textures/item/material/neodymium_ingot.png`: a recolour of Mojang's `iron_ingot.png`.
 
 `tools/textures/materials.py` reads both vanilla textures from the local Minecraft jar at generation time; the
 repository holds no other Mojang texture.

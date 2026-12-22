@@ -1,5 +1,5 @@
 {
 	"textures": {
-		"particle": "ravecraft:block/acacia_tower_speaker"
+		"particle": "ravecraft:block/speaker/home/acacia_tower_speaker_side"
 	}
 }

@@ -1,5 +1,5 @@
 {
 	"textures": {
-		"particle": "ravecraft:block/cherry_tower_speaker"
+		"particle": "ravecraft:block/speaker/home/cherry_tower_speaker_side"
 	}
 }

@@ -1,5 +1,5 @@
 {
 	"textures": {
-		"particle": "ravecraft:block/jungle_tower_speaker"
+		"particle": "ravecraft:block/speaker/home/jungle_tower_speaker_side"
 	}
 }

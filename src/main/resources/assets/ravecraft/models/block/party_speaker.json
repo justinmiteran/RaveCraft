@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "grille": "ravecraft:block/party_speaker_grille",
-    "particle": "ravecraft:block/party_speaker_rubber",
-    "rubber": "ravecraft:block/party_speaker_rubber",
-    "panel": "ravecraft:block/party_speaker_panel",
-    "side": "ravecraft:block/party_speaker_side"
+    "grille": "ravecraft:block/speaker/portable/party_speaker_grille",
+    "particle": "ravecraft:block/speaker/portable/party_speaker_rubber",
+    "rubber": "ravecraft:block/speaker/portable/party_speaker_rubber",
+    "panel": "ravecraft:block/speaker/portable/party_speaker_panel",
+    "side": "ravecraft:block/speaker/portable/party_speaker_side"
   },
   "elements": [
     {

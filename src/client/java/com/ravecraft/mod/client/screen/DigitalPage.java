@@ -47,12 +47,14 @@ interface DigitalPage {
 	}
 
 	/**
-	 * Draws the page's labels, curves and levels.
+	 * Draws the page's labels, curves and levels; nothing for a page whose controls say it all.
 	 *
 	 * @param graphics where to draw
 	 * @param font the font
 	 * @param x the screen's left edge
 	 * @param y the screen's top
 	 */
-	void draw(GuiGraphicsExtractor graphics, Font font, int x, int y);
+	default void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
+		// only controls
+	}
 }

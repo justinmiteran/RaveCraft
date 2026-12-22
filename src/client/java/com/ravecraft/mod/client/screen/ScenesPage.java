@@ -1,35 +1,33 @@
 package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
-import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.mixer.Scene;
 import com.ravecraft.mod.core.mixer.Scenes;
 import com.ravecraft.mod.network.payload.MixerScenePayload.Action;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /** The page of the table's scenes: its memories, and what to do with the one chosen. */
 final class ScenesPage implements DigitalPage {
-	private static final int X = 4;
-	private static final int W = 71;
-	private static final int PITCH_X = 72;
+	private static final int X = 6;
+	private static final int W = 102;
+	private static final int PITCH_X = 104;
 	private static final int PER_ROW = 4;
-	private static final int MEMORIES_Y = 16;
-	private static final int MEMORY_H = 21;
-	private static final int PITCH_Y = 23;
-	/** What a memory's text leaves free in its button. */
-	private static final int MARGIN = 6;
-	private static final int ACTIONS_Y = 74;
-	private static final int ACTION_H = 15;
+	private static final int MEMORIES_Y = 20;
+	private static final int MEMORY_H = 36;
+	private static final int PITCH_Y = 38;
+	private static final int ACTIONS_Y = 100;
+	private static final int ACTION_H = 18;
+	private static final int WHITE = 0xFFFFFFFF;
+	private static final int FREE = 0xFF5A5A60;
 
 	private final MixerTable table;
 	private final ScenesView view;
@@ -56,36 +54,28 @@ final class ScenesPage implements DigitalPage {
 		}
 	}
 
-	private MixerToggle memory(int memory, int x, int y) {
+	private ScreenTile memory(int memory, int x, int y) {
 		Scenes.Label label = table.scenes().get(memory);
-		Component text = Component.literal(
-				SpeakerSprites.fit(Minecraft.getInstance().font, words(memory, label), W - MARGIN));
-		MixerToggle button = toggle(text, VoieStrip.COPPER, tip(memory, label), memory == view.memory(),
-				() -> view.choose(memory));
-		button.setRectangle(W, MEMORY_H, x, y);
-		return button;
+		ScreenTile.Look look = new ScreenTile.Look(Component.literal(Integer.toString(memory + 1)), VoieStrip.COPPER, false,
+				words(memory, label), label.filled() ? WHITE : FREE);
+		return new ScreenTile(new ScreenRectangle(x, y, W, MEMORY_H), look, memory == view.memory(),
+				Tooltip.create(tip(memory, label)), () -> {
+					view.choose(memory);
+					rebuild.run();
+				});
 	}
 
-	private static String words(int memory, Scenes.Label label) {
+	private static Component words(int memory, Scenes.Label label) {
 		if (!label.filled()) {
-			return memory + 1 + " -";
+			return MixerText.text("scene.free");
 		}
-		return label.name().isEmpty() ? MixerText.text("scene", memory + 1).getString() : memory + 1 + " " + label.name();
+		return label.name().isEmpty() ? MixerText.text("scene", memory + 1) : Component.literal(label.name());
 	}
 
 	private static Component tip(int memory, Scenes.Label label) {
 		Component detail = label.filled() ? Component.literal(label.name()) : MixerText.text("scene.empty");
 		Component number = MixerText.text("scene", memory + 1);
 		return detail.getString().isEmpty() ? number : number.copy().append("\n").append(detail);
-	}
-
-	/** A button that makes the page again once pressed. */
-	private MixerToggle toggle(Component text, int color, Component tip, boolean on, Runnable press) {
-		Tooltip tooltip = Tooltip.create(tip);
-		return new MixerToggle(0, 0, W, new MixerToggle.Look(text, text, color, in -> tooltip), on, in -> {
-			press.run();
-			rebuild.run();
-		});
 	}
 
 	/** Adds the buttons that recall, save and rename; only the save works on an empty memory. */
@@ -98,9 +88,14 @@ final class ScenesPage implements DigitalPage {
 		recall.active = chosen.filled();
 		sink.accept(recall);
 		String key = view.replacing() ? "scene.replace" : "scene.save";
-		MixerToggle save = toggle(MixerText.text(key), VoieStrip.RED, MixerText.text(key + ".hint"), view.replacing(),
-				() -> save(chosen.filled()));
-		save.setRectangle(W, ACTION_H, x + PITCH_X, y);
+		Component text = MixerText.text(key);
+		Tooltip tip = Tooltip.create(MixerText.text(key + ".hint"));
+		MixerToggle save = new MixerToggle(x + PITCH_X, y, W, new MixerToggle.Look(text, text, VoieStrip.RED, in -> tip),
+				view.replacing(), in -> {
+					save(chosen.filled());
+					rebuild.run();
+				});
+		save.setHeight(ACTION_H);
 		sink.accept(save);
 		Button rename = button("scene.rename", x + 2 * PITCH_X, y, () -> {
 			view.cancel();
@@ -158,10 +153,5 @@ final class ScenesPage implements DigitalPage {
 	@Override
 	public @Nullable AbstractWidget focus() {
 		return name;
-	}
-
-	@Override
-	public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-		// the screen's head says it all
 	}
 }

@@ -7,7 +7,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** A pane of dark glass with a grid and a curve: what a treatment of the digital mixer does to the sound. */
 final class CurvePane {
-	private static final int GLASS = 0xFF0D1216;
+	/** The colour of the glass. */
+	static final int GLASS = 0xFF0D1216;
 	private static final int GRID = 0xFF1E282E;
 	private static final int OUTLINE = 0xFF050709;
 	private static final int COLUMNS = 4;

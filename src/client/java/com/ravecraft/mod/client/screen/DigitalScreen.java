@@ -28,7 +28,6 @@ public class DigitalScreen extends TableScreen {
 	private static final int GROUND = 0xFF141418;
 	private static final int EDGE = 0xFF000000;
 	private static final int INNER = 0xFF46464E;
-	private static final int HEAD = 14;
 
 	private final StripSelection selection = new StripSelection();
 	private @Nullable DigitalPage panel;
@@ -96,16 +95,11 @@ public class DigitalScreen extends TableScreen {
 		return frame().y() + DigitalLayout.SCREEN_Y;
 	}
 
-	/** Where the page starts: those not yet made for the wide screen sit under its head. */
-	private int pageY() {
-		return screenY() + (panel.wheels() ? 0 : HEAD);
-	}
-
 	@Override
 	void addControls() {
 		addTabs();
 		panel = selection.panel(table(), meters(), this::rebuildWidgets);
-		panel.add(this::addRenderableWidget, screenX(), pageY());
+		panel.add(this::addRenderableWidget, screenX(), screenY());
 		for (int i = 0; i < shown(); i++) {
 			addStrip(selection.at(table(), scroll() + i), strip(i));
 		}
@@ -205,7 +199,7 @@ public class DigitalScreen extends TableScreen {
 	@Override
 	void front(GuiGraphicsExtractor graphics) {
 		ScreenHead.draw(graphics, font, selection, screenX(), screenY());
-		panel.draw(graphics, font, screenX(), pageY());
+		panel.draw(graphics, font, screenX(), screenY());
 		for (int i = 0; i < shown(); i++) {
 			drawStrip(graphics, selection.at(table(), scroll() + i), strip(i));
 		}

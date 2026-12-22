@@ -126,7 +126,7 @@ final class StripSelection {
 		}
 		PageContext from = new PageContext(table, meters, view, rebuild);
 		return switch (strip().kind()) {
-			case DCA -> new DcaPage(table, strip().index());
+			case DCA -> new DcaPage(table, strip().index(), rebuild);
 			case EFFECT -> new EffectPage(from, strip());
 			default -> page().make(from, strip());
 		};

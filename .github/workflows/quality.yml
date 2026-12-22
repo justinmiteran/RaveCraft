@@ -1,4 +1,4 @@
-# Check the code rules (Checkstyle + PMD, config/) on every pull request and every push to main or develop.
+# Check the code rules (Checkstyle + PMD, config/, and the ArchUnit package rules) on every pull request and every push to main or develop.
 # Kept apart from the build job: ./gradlew build stays about compiling and testing, ./gradlew codeQuality about rules.
 
 name: code-quality
@@ -27,7 +27,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: code rules (Checkstyle, PMD)
+      - name: code rules (Checkstyle, PMD, ArchUnit)
         run: ./gradlew codeQuality --continue -x runDatagen # the rules read the code only
       # Run page summary: totals, counts per rule, every violation by file; the first 10 also
       # appear as annotations on the pull request diff.

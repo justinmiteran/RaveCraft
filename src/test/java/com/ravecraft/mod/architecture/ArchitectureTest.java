@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.BeforeAll;
@@ -35,6 +36,25 @@ class ArchitectureTest {
 	 */
 	private static final Set<String> KNOWN_TWO_WAY = Set.of("block blockentity", "block registry",
 			"blockentity menu", "blockentity registry", "item registry", "menu registry");
+
+	/**
+	 * What each package of the main source set may use, besides the root package. A new entry is a decision about the
+	 * architecture, to be made in review: prefer an interface declared by the lower package. An entry no longer used
+	 * must go.
+	 */
+	private static final Map<String, String> LAYERS = Map.ofEntries(
+			Map.entry("block", "blockentity component core recipe registry world"),
+			Map.entry("blockentity", "block component core menu recipe registry world"),
+			Map.entry("compat", "core recipe registry world"),
+			Map.entry("component", "core"),
+			Map.entry("config", "core"),
+			Map.entry("item", "block component core registry world"),
+			Map.entry("menu", "block blockentity core recipe registry"),
+			Map.entry("mixin", "item menu network world"),
+			Map.entry("network", "blockentity component config core world"),
+			Map.entry("recipe", "core"),
+			Map.entry("registry", "block blockentity component core item menu recipe"),
+			Map.entry("world", "component config core registry"));
 
 	private static JavaClasses main;
 	private static JavaClasses client;
@@ -112,14 +132,33 @@ class ArchitectureTest {
 	}
 
 	@Test
+	void eachPackageUsesOnlyWhatItsLayerAllows() {
+		Set<String> allowed = new TreeSet<>();
+		LAYERS.forEach((from, targets) -> List.of(targets.split(" ")).forEach(to -> allowed.add(from + " -> " + to)));
+		Set<String> found = new TreeSet<>();
+		uses().forEach(use -> found.add(use.replace(" ", " -> ")));
+		assertEquals(allowed, found);
+	}
+
+	@Test
+	void theWorldFamiliesHaveNoCycles() {
+		slices().matching(MOD + ".world.(*)..")
+				.should().beFreeOfCycles()
+				.because("the cables, the sound and the acoustics of the world must each be understandable alone")
+				.check(main);
+	}
+
+	@Test
+	void theClientFamiliesHaveNoCycles() {
+		slices().matching(MOD + ".client.(*)..")
+				.should().beFreeOfCycles()
+				.because("sound, files, options, debug views and screens are layers: only one of two may use the other")
+				.check(client);
+	}
+
+	@Test
 	void noNewPackagesUseEachOther() {
-		Set<String> uses = new HashSet<>();
-		main.forEach(from -> from.getDirectDependenciesFromSelf().forEach(dependency -> {
-			String to = dependency.getTargetClass().getPackageName();
-			if (to.startsWith(MOD + ".")) {
-				uses.add(family(from.getPackageName()) + " " + family(to));
-			}
-		}));
+		Set<String> uses = uses();
 		Set<String> twoWay = new TreeSet<>();
 		for (String use : uses) {
 			String[] ends = use.split(" ");
@@ -130,9 +169,22 @@ class ArchitectureTest {
 		assertEquals(new TreeSet<>(KNOWN_TWO_WAY), twoWay);
 	}
 
+	/** Which first-level packages of the main source set use which, as {@code "block world"}. */
+	private static Set<String> uses() {
+		Set<String> uses = new HashSet<>();
+		main.forEach(from -> from.getDirectDependenciesFromSelf().forEach(dependency -> {
+			String to = dependency.getTargetClass().getPackageName();
+			boolean amongPackages = to.startsWith(MOD + ".") && !from.getPackageName().equals(MOD);
+			if (amongPackages && !family(to).equals(family(from.getPackageName()))) {
+				uses.add(family(from.getPackageName()) + " " + family(to));
+			}
+		}));
+		return uses;
+	}
+
 	/** The first package name after the mod's: {@code world} for {@code com.ravecraft.mod.world.audio}. */
 	private static String family(String packageName) {
-		return packageName.equals(MOD) ? "mod" : packageName.substring(MOD.length() + 1).split("\\.")[0];
+		return packageName.substring(MOD.length() + 1).split("\\.")[0];
 	}
 
 	@Test

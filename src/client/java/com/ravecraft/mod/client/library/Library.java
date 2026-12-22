@@ -1,6 +1,5 @@
 package com.ravecraft.mod.client.library;
 
-import com.ravecraft.mod.client.audio.TrackTableStore;
 
 /**
  * The player's music library on this client: the chosen folders, their indexes, the info read from the tracks, the

@@ -1,7 +1,7 @@
 package com.ravecraft.mod.client.debug;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.ravecraft.mod.RaveCraft;
+import com.ravecraft.mod.client.options.SoundViewLayers;
 import com.ravecraft.mod.core.acoustics.debug.view.SoundViewMode;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -14,7 +14,6 @@ import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jspecify.annotations.Nullable;
@@ -24,11 +23,6 @@ import org.jspecify.annotations.Nullable;
  * and the F3 + U key that cycles through them: none, paths, rooms, both.
  */
 public final class SoundViewEntries {
-	/** The direct paths, the blocks they lose in and the detours. */
-	public static final Identifier PATHS = RaveCraft.id("sound_paths");
-	/** The room probes: rays, room summary and echo. */
-	public static final Identifier ROOMS = RaveCraft.id("sound_rooms");
-
 	private static final KeyMapping KEY = new KeyMapping("key.ravecraft.debug.soundView", InputConstants.Type.KEYBOARD,
 			InputConstants.KEY_U, KeyMapping.Category.DEBUG);
 
@@ -46,19 +40,9 @@ public final class SoundViewEntries {
 
 	/** Registers both entries and the key. */
 	public static void register() {
-		DebugScreenEntries.register(PATHS, new Layer());
-		DebugScreenEntries.register(ROOMS, new Layer());
+		DebugScreenEntries.register(SoundViewLayers.PATHS, new Layer());
+		DebugScreenEntries.register(SoundViewLayers.ROOMS, new Layer());
 		KeyMappingHelper.registerKeyMapping(KEY);
-	}
-
-	/**
-	 * The layers shown now.
-	 *
-	 * @return the current mode
-	 */
-	public static SoundViewMode mode() {
-		DebugScreenEntryList entries = Minecraft.getInstance().debugEntries;
-		return SoundViewMode.of(entries.isCurrentlyEnabled(PATHS), entries.isCurrentlyEnabled(ROOMS));
 	}
 
 	/**
@@ -67,14 +51,14 @@ public final class SoundViewEntries {
 	 * @return the message naming the new mode
 	 */
 	public static Component cycle() {
-		SoundViewMode current = mode();
+		SoundViewMode current = SoundViewLayers.mode();
 		SoundViewMode next = current.next();
 		DebugScreenEntryList entries = Minecraft.getInstance().debugEntries;
 		if (current.paths() != next.paths()) {
-			entries.setStatus(PATHS, status(entries, next.paths()));
+			entries.setStatus(SoundViewLayers.PATHS, status(entries, next.paths()));
 		}
 		if (current.rooms() != next.rooms()) {
-			entries.setStatus(ROOMS, status(entries, next.rooms()));
+			entries.setStatus(SoundViewLayers.ROOMS, status(entries, next.rooms()));
 		}
 		return Component.translatable("debug.ravecraft.sound_view." + next.name().toLowerCase(Locale.ROOT));
 	}

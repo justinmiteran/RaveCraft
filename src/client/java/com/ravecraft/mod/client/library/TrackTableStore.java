@@ -1,4 +1,4 @@
-package com.ravecraft.mod.client.audio;
+package com.ravecraft.mod.client.library;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

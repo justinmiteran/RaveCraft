@@ -2,8 +2,8 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.client.audio.occlusion.WorldAcousticGrid;
-import com.ravecraft.mod.client.debug.SoundViewEntries;
 import com.ravecraft.mod.client.options.RaveCraftOptions;
+import com.ravecraft.mod.client.options.SoundViewLayers;
 import com.ravecraft.mod.core.acoustics.occlusion.AudibleRoster;
 import com.ravecraft.mod.core.acoustics.occlusion.ListenerPerception;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionPass;
@@ -101,7 +101,7 @@ public final class OcclusionScheduler {
 		AcousticSettings settings = acoustics.renderer().settings();
 		OcclusionSettings occlusion = settings.occlusion();
 		world.refresh(occlusion);
-		boolean showPaths = level != null && SoundViewEntries.mode().paths();
+		boolean showPaths = level != null && SoundViewLayers.mode().paths();
 		if (!showPaths) {
 			acoustics.snapshots().clearPaths();
 		}

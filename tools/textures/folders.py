@@ -13,7 +13,7 @@ FOLDERS = [  # (folder, name prefixes)
     ("speaker/linked", ("rubber_top", "rubber_sub", "molded_top", "molded_sub", "speaker_grille")),
     ("stand", ("speaker_tripod", "speaker_truss")),
     ("player", ("media_player",)),
-    ("amplifier", ("compact_amplifier", "touring_amplifier", "passive_crossover")),
+    ("amplifier", ("compact_amplifier", "touring_amplifier", "system_processor", "passive_crossover")),
     ("mixer", ("analog_mixer", "digital_mixer")),
     ("machine", ("coil_winder", "magnetizer", "etcher", "extruder")),
     ("cable", ("audio_cable",)),

@@ -1,12 +1,13 @@
-"""The compact and touring amplifiers and the passive crossover icon: block textures, icons and, with
-`python tools/textures/amplifiers.py`, the block models and their Blockbench sources. All original; the user picked
-each design from rendered proposals (compact: level meters; touring: copper face with handles; crossover: two coils).
+"""The compact and touring amplifiers, the system processor and the passive crossover icon: block textures, icons and,
+with `python tools/textures/amplifiers.py`, the block models and their Blockbench sources. All original; the user picked
+each design from rendered proposals (compact: level meters; touring: copper face with handles; processor: crossover
+curve, output meters and limiter lights; crossover: two coils).
 Both amps are 8 pixels high, so that two fit in one block of a future rack."""
 from __future__ import annotations
 
 from block_model import Face, Model, img, pack, padded, put, write_model, write_source
-from linked_speakers import (BLUE, FRAMES, FRAMETIME, COPPER, COPPER_L, EQ_LOGO, LED_DARK, LED_LIT, ORANGE, SCREEN, SCREEN_EDGE,
-                             STEEL, bouncing_bars, eq_color, front, jack, knob, rubber, steel)
+from linked_speakers import (BLUE, FRAMES, FRAMETIME, COPPER, COPPER_L, EQ_LOGO, GLOW, GLOW_L, LED_DARK, LED_LIT, ORANGE,
+                             SCREEN, SCREEN_EDGE, STEEL, bouncing_bars, eq_color, front, jack, knob, rubber, steel)
 import machine_parts
 
 H = 8
@@ -124,6 +125,57 @@ def touring_amplifier(state=OFF, frame=0):
 
 
 AMPS = {"compact_amplifier": compact_amplifier, "touring_amplifier": touring_amplifier}
+PROCESSOR = "system_processor"
+AMBER_DARK = (92, 66, 26)
+# Processor rear, texture x of the left column: inputs A, B on the top row, over outputs 3 and 4; outputs 1 to 4 on the
+# low row from the right seen from behind (SocketSpots.PROCESSOR_X).
+PROCESSOR_IN_X, PROCESSOR_IN_Y = (4, 0), 1
+PROCESSOR_OUT_X, PROCESSOR_OUT_Y = (13, 9, 4, 0), 4
+
+
+def processor_back_face():
+    """Inputs A (orange) and B (blue), then the four outputs over their copper lines, on the amps' columns."""
+    i = rubber(16, H, 4)
+    for x, dot in zip(PROCESSOR_IN_X, (ORANGE, BLUE)):
+        jack(i, x, PROCESSOR_IN_Y, dot)
+    for x in PROCESSOR_OUT_X:
+        jack(i, x, PROCESSOR_OUT_Y, None, COPPER)
+    return i
+
+
+def processor_front():
+    """Rubber face: the crossover curve screen with the power LED under it, then four output meters, each over its
+    limiter light. The block has no signal state, so the meters and the limiter lights stay dark: the screen shows them
+    lit."""
+    f = rubber(16, H, 2)
+    for y in range(5):
+        for x in range(6):
+            put(f, 1 + x, 1 + y, SCREEN_EDGE if x == 0 or y == 0 else SCREEN)
+    for k, h in enumerate((1, 3, 4, 3, 1)):
+        for d in range(h):
+            put(f, 2 + k, 5 - d, GLOW_L if d == h - 1 else GLOW)
+    put(f, 1, 6, LED_LIT)
+    for k in range(4):
+        x = 8 + 2 * k
+        for y in range(1, 5):
+            put(f, x, y, LED_DARK)
+        put(f, x, 6, AMBER_DARK)
+    return f
+
+
+def processor_body():
+    return body(processor_front())
+
+
+def processor_back():
+    m = Model()
+    m.cube([0, 0, 15], [16, H, 15], rubber, only=("south",), south=Face(processor_back_face(), "back"))
+    return m
+
+
+def system_processor():
+    """The whole processor: one model, since no state changes its look."""
+    return processor_body().add(processor_back())
 
 
 def icon(shape, state):
@@ -174,6 +226,9 @@ def block_textures():
             out[f"{name}_back{suffix}"] = lambda m=mode: padded(back_face(m), back().spot("back"))
         out[f"{name}_front"] = lambda s=shape: s(OFF).textures()["front"]
         out[f"{name}_front_on_off_off"] = lambda s=shape: s(ON).textures()["front"]
+    out[PROCESSOR] = lambda: pack([system_processor()], rubber)[0]
+    out[f"{PROCESSOR}_front"] = lambda: system_processor().textures()["front"]
+    out[f"{PROCESSOR}_back"] = lambda: system_processor().textures()["back"]
     return out
 
 
@@ -192,7 +247,7 @@ def animated_fronts():
 
 
 def icons():
-    out = {"passive_crossover": passive_crossover}
+    out = {"passive_crossover": passive_crossover, PROCESSOR: lambda: icon(lambda _: processor_body(), None)}
     for name, shape in AMPS.items():
         out[name] = lambda s=shape: icon(s, OFF)
         out[f"{name}_on"] = lambda s=shape: icon(s, ON)
@@ -212,7 +267,10 @@ def write_models():
         write_model(name, "_back", back(), spots)
         whole = shape().add(back())
         write_source(name, whole, spots, sheet | whole.textures())
-    print("wrote the models of", ", ".join(AMPS))
+    sheet, spots = pack([system_processor()], rubber)
+    write_model(PROCESSOR, "", system_processor(), spots)
+    write_source(PROCESSOR, system_processor(), spots, sheet | system_processor().textures())
+    print("wrote the models of", ", ".join([*AMPS, PROCESSOR]))
 
 
 if __name__ == "__main__":

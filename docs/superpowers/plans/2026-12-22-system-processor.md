@@ -14,9 +14,9 @@
 
 - Follow `CLAUDE.md`: Mojang names, `core` in pure Java, no `static` mutable state, Javadoc on every class and public method, cognitive complexity ≤ 15, ≤ 400 lines per file, ≤ 25 methods per class.
 - `./gradlew build` and `./gradlew codeQuality` green before a task is called done (`export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-25.0.5.8-hotspot"` first).
-- Sockets: 2 inputs A (orange dot) and B (blue dot), no line; 4 outputs 1 to 4, no dot, **violet** line, new charter row « Violet : sortie de processeur ».
+- Sockets: 2 inputs A (orange dot) and B (blue dot), no line; 4 outputs 1 to 4, no dot, **copper** line (main outputs, like the player, the amp and the Master; no new charter row).
 - Output defaults: source A for outputs 1 and 3, B for 2 and 4; low cut off; high cut off; gain 0 dB; not muted; limiter off.
-- Ranges: low cut off or 20–500 Hz; high cut off or 1–20 kHz; gain −∞ (fader at bottom) to +6 dB; limiter threshold −30 to 0 dB or off. Filters 24 dB/octave (the speaker equalizer's slope).
+- Ranges: low cut off or 20–500 Hz; high cut off or 20 Hz–20 kHz; gain −∞ (fader at bottom) to +6 dB; limiter threshold −30 to 0 dB or off. Filters 24 dB/octave (the speaker equalizer's slope).
 - Presets (not stored): « Têtes » = low cut 100 Hz, high cut off; « Caissons » = source A+B, high cut 100 Hz, low cut off.
 - Load: level reaching the amp = output gain, capped by the limiter threshold when on; muted output or no source = no load. Computed on events, never per tick.
 - Mute reason for a speaker behind a muted processor output: « Sortie du processeur coupée » / "Processor output muted".
@@ -40,7 +40,7 @@
 - Create: `art/models/system_processor_concepts.bbmodel` (scratch, not committed if the user rejects all)
 
 - [ ] **Step 1:** Extract the closest vanilla references (the amplifier's own textures in `textures/block/amplifier/`, vanilla `smoker_front`, `observer_front`) and the current amplifier models; note the rack size the amps use (`AmpModels`).
-- [ ] **Step 2:** Render 4 concepts of a 1-block rack processor, front and back (back shows the 6 sockets per the charter: A/B inputs with orange/blue dots, 4 outputs with violet lines), plus a flat inventory icon idea. Use `bbmodel_render` / `bbmodel_contact_sheet`.
+- [ ] **Step 2:** Render 4 concepts of a 1-block rack processor, front and back (back shows the 6 sockets per the charter: A/B inputs with orange/blue dots, 4 outputs with copper lines), plus a flat inventory icon idea. Use `bbmodel_render` / `bbmodel_contact_sheet`.
 - [ ] **Step 3:** Show the sheet to the user and **stop until they pick one**. Record the pick in the ledger.
 
 ### Task 2: Processor settings in `core`
@@ -167,7 +167,7 @@
 
 **Files:**
 - Create: `client/.../screen/ProcessorScreen.java` (4 columns: source switch, small filter curve with `FrequencyCurve`/`CurvePane`, gain fader, limiter threshold with its light from `ProcessorLevels.reductionDb`, meter from `ProcessorLevels.level`, buttons « Têtes » / « Caissons », mute, common « Prises » button; tooltips on each control like the mixer screen), `core/sockets/ProcessorSockets.java` (report of each output: band text « 100 Hz – 20 kHz », source, load of the amp behind)
-- Modify: `core/sockets/SocketReports.java` (use `ProcessorSockets`), `core/cable/network/NetworkPalette.java`, `NetworkSummaryText.java` (processor as a link with its colour), the socket line colour table on the block and in the popup (find with `grep -rn "MATRIX_OUT" src/client`), `RaveCraftClient.java` (screen + `CableRenderer` for the block entity), `CLAUDE.md` (charter row « Violet : sortie de processeur »)
+- Modify: `core/sockets/SocketReports.java` (use `ProcessorSockets`), `core/cable/network/NetworkPalette.java`, `NetworkSummaryText.java` (processor as a link with its colour), the socket line colour table on the block and in the popup (find with `grep -rn "MATRIX_OUT" src/client`), `RaveCraftClient.java` (screen + `CableRenderer` for the block entity)
 - Test: `src/test/java/com/ravecraft/mod/core/sockets/ProcessorSocketsTest.java`; extend `SocketReportsTest`, `NetworkSnapshotTest`
 
 **Interfaces:**

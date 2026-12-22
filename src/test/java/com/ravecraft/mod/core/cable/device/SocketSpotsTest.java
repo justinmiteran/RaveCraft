@@ -7,6 +7,7 @@ import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,15 @@ class SocketSpotsTest {
 	@CsvSource({"0, 1", "1, 0"})
 	void playerLeftOutputIsOnTheRightSeenFromBehind(int socket, int rank) {
 		assertEquals(rank, SocketSpots.playerRearRank(socket));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"0, 5.5, 5.5", "1, 1.5, 5.5", "2, 14.5, 2.5", "3, 10.5, 2.5", "4, 5.5, 2.5", "5, 1.5, 2.5"})
+	void processorInputsSitOverTheLastTwoOutputs(int socket, double x, double y) {
+		Device processor = Device.processor(Facing4.NORTH, ProcessorSettings.DEFAULT);
+		Vec spot = SocketSpots.of(processor, POS, socket);
+		assertEquals(new Vec(10 + Pixels.of(x), 64 + Pixels.of(y), -3 + Pixels.of(15)), spot);
+		assertEquals(OptionalInt.of(socket), SocketSpots.aimed(processor, POS, spot, false));
 	}
 
 	@Test

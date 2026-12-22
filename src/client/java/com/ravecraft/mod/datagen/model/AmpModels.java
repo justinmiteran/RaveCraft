@@ -8,6 +8,7 @@ import static com.ravecraft.mod.datagen.model.Models.ON;
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmpRear;
 import com.ravecraft.mod.block.AmplifierBlock;
+import com.ravecraft.mod.block.ProcessorBlock;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -75,23 +76,21 @@ final class AmpModels {
 	}
 
 	/**
-	 * Writes the blockstate and item model of the system processor.
+	 * Writes the blockstate and item model of the system processor: one model, written by
+	 * {@code tools/textures/amplifiers.py}, turned to its facing, and a flat icon in the inventory.
 	 *
 	 * @param block the processor
-	 * @param look the amplifier whose body and back it shows
 	 */
-	void processor(Block block, Block look) {
-		// shortcut: the processor wears an amplifier's models until it is drawn
-		MultiVariant body = Models.variant(Models.model(look));
-		MultiVariant back = Models.variant(Models.model(look, "_back"));
+	void processor(Block block) {
+		Identifier model = Models.model(block);
+		MultiVariant whole = Models.variant(model);
 		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
-			VariantMutator turn = turn(facing);
-			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing), body.with(turn));
-			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing), back.with(turn));
+			parts.with(BlockModelGenerators.condition().term(ProcessorBlock.FACING, facing), whole.with(turn(facing)));
 		}
 		models.generators().blockStateOutput.accept(parts);
-		models.item(block.asItem(), ItemModelUtils.composite(plain(Models.model(look)), plain(Models.model(look, "_back"))));
+		Item item = block.asItem();
+		models.item(item, handAndIcon(plain(model), plain(models.icon(item, ""))));
 	}
 
 	/** The rotation of a model facing north to {@code facing}. */

@@ -41,7 +41,7 @@ Un bloc de rack, posé et orienté comme un ampli, entre la source (table, lecte
 ### 3.1 Prises
 
 - 2 entrées, A (point orange) et B (point bleu), sans trait.
-- 4 sorties, 1 à 4, sans point, avec un trait **violet** : nouvelle couleur « sortie de processeur », ajoutée à la charte des prises de `CLAUDE.md`, sur le bloc comme dans la popup.
+- 4 sorties, 1 à 4, sans point, avec un trait **cuivre** : ce sont des sorties principales, comme celles du lecteur, de l'ampli et du Master ; pas de nouvelle couleur dans la charte des prises de `CLAUDE.md`, sur le bloc comme dans la popup.
 - Un câble sur une sortie transporte le canal choisi par sa source : gauche (A), droite (B) ou mono (A+B).
 
 ### 3.2 Réglages d'une sortie
@@ -50,7 +50,7 @@ Un bloc de rack, posé et orienté comme un ampli, entre la source (table, lecte
 |---|---|---|
 | Source | A, B, A+B | A pour 1 et 3, B pour 2 et 4 |
 | Coupe-bas | désactivé, 20 à 500 Hz (pas logarithmiques) | désactivé |
-| Coupe-haut | désactivé, 1 à 20 kHz | désactivé |
+| Coupe-haut | désactivé, 20 Hz à 20 kHz | désactivé |
 | Gain | −∞ (fader en bas) à +6 dB | 0 dB |
 | Mute | oui, non | non |
 | Seuil du limiteur | −30 à 0 dB, ou désactivé | désactivé |
@@ -159,7 +159,7 @@ Réglables dans le fichier des profils (`config/ravecraft/server.json5`) comme l
 
 ## 10. Découpage en PR
 
-1. `feat/system-processor` : processeur (bloc, réglages, son, charge, écran, testeur, popup), couleur violette dans la charte.
+1. `feat/system-processor` : processeur (bloc, réglages, son, charge, écran, testeur, popup), sorties en trait cuivre.
 2. `feat/festival-amp` : répartiteur et ampli de festival, couleur blanche dans la charte.
 3. `feat/line-array` : module, caisson de festival, bumper, colonnes, angles, son par module.
 4. Plus tard, avec sa propre spec : soundsystem de rave.

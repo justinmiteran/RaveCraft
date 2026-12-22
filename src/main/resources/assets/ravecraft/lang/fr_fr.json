@@ -300,6 +300,7 @@
   "tag.item.ravecraft.molds": "Moules",
   "block.ravecraft.compact_amplifier": "Ampli compact",
   "block.ravecraft.touring_amplifier": "Ampli de tournée",
+  "block.ravecraft.system_processor": "Processeur de diffusion",
   "item.ravecraft.passive_crossover": "Filtre passif",
   "tooltip.ravecraft.amplifier.watts": "%s W par canal (%s W en bridgé)",
   "tooltip.ravecraft.speaker.passive": "Passive : à brancher derrière un ampli",

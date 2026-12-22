@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.audio.mix;
 
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;

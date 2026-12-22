@@ -1,9 +1,9 @@
 package com.ravecraft.mod.core.audio.mix;
 
 
-import com.ravecraft.mod.core.audio.dsp.Biquad;
-import com.ravecraft.mod.core.audio.dsp.Peak;
-import com.ravecraft.mod.core.audio.dsp.Shelf;
+import com.ravecraft.mod.core.dsp.Biquad;
+import com.ravecraft.mod.core.dsp.Peak;
+import com.ravecraft.mod.core.dsp.Shelf;
 import com.ravecraft.mod.core.mixer.DbStep;
 import com.ravecraft.mod.core.mixer.EqCurve;
 import com.ravecraft.mod.core.mixer.VoieSettings;

@@ -3,18 +3,11 @@ package com.ravecraft.mod.config;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.io.AtomicFiles;
-import com.ravecraft.mod.network.Net;
-import com.ravecraft.mod.network.payload.AcousticSettingsPayload;
-import com.ravecraft.mod.world.ServerParts;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.server.MinecraftServer;
 
 /**
  * The server's acoustic model, loaded from {@code config/ravecraft/server.json5} when the server starts (written
@@ -40,23 +33,6 @@ public final class AcousticConfig {
 	}
 
 	/**
-	 * The acoustic settings of {@code server}.
-	 *
-	 * @param server the server
-	 * @return its settings
-	 */
-	public static AcousticConfig of(MinecraftServer server) {
-		return ServerParts.of(server).acoustics();
-	}
-
-	/** Loads the file when the server starts and sends the settings to each player who joins. */
-	public static void init() {
-		ServerLifecycleEvents.SERVER_STARTING.register(server -> of(server).load(ConfigFiles.file(FILE_NAME)));
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-				Net.send(handler.player, new AcousticSettingsPayload(of(server).get())));
-	}
-
-	/**
 	 * The settings in force on the server.
 	 *
 	 * @return the server's acoustic settings
@@ -75,8 +51,12 @@ public final class AcousticConfig {
 		changed.run();
 	}
 
-	/** Reads {@code file}, writing the defaults when it is missing and completing it when it lacks keys. */
-	void load(Path file) {
+	/**
+	 * Reads {@code file}, writing the defaults when it is missing and completing it when it lacks keys.
+	 *
+	 * @param file the settings file
+	 */
+	public void load(Path file) {
 		if (Files.notExists(file)) {
 			settings = AcousticSettings.DEFAULT;
 			try {
@@ -108,9 +88,8 @@ public final class AcousticConfig {
 	 * the file as a whole, so a failure never leaves a half-written config.
 	 */
 	private void rewrite(Path file) {
-		Path backup = file.resolveSibling(file.getFileName() + ".bak");
 		try {
-			Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+			Path backup = AtomicFiles.backup(file);
 			AtomicFiles.write(file, out -> AcousticSettingsJson.write(settings, out));
 			RaveCraft.LOGGER.info("{}: added the missing settings, the previous file is kept as {}", FILE_NAME,
 					backup.getFileName());

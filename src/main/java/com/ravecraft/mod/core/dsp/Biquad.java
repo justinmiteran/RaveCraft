@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.audio.dsp;
+package com.ravecraft.mod.core.dsp;
 
 /**
  * One section of a parametric equalizer (RBJ biquad) whose shape, frequency, gain and Q may all change while it plays: the

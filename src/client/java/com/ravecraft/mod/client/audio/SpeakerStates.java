@@ -1,4 +1,4 @@
-package com.ravecraft.mod.client.screen;
+package com.ravecraft.mod.client.audio;
 
 import com.ravecraft.mod.network.payload.SpeakerCommandPayload;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;

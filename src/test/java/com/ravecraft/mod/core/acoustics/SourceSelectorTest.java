@@ -2,7 +2,7 @@ package com.ravecraft.mod.core.acoustics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;

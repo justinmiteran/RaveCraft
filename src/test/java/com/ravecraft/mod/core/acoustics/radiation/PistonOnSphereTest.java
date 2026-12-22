@@ -3,7 +3,7 @@ package com.ravecraft.mod.core.acoustics.radiation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ravecraft.mod.core.audio.dsp.Decibels;
+import com.ravecraft.mod.core.dsp.Decibels;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

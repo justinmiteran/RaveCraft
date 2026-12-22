@@ -8,7 +8,7 @@ import com.ravecraft.mod.core.acoustics.radiation.OutputGain;
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

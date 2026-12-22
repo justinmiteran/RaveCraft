@@ -2,7 +2,6 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.cable.device.DevicePos;
@@ -14,6 +13,7 @@ import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.signal.AmpLoads;
 import com.ravecraft.mod.core.cable.signal.Flow;
 import com.ravecraft.mod.core.cable.signal.Signals;
+import com.ravecraft.mod.world.ServerParts;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,7 +39,7 @@ final class AmpPower {
 		if (playing.isEmpty()) {
 			return Map.of();
 		}
-		AcousticSettings acoustics = AcousticConfig.of(level.getServer()).get();
+		AcousticSettings acoustics = ServerParts.of(level.getServer()).acoustics().get();
 		return AmpLoads.of(Flow.merge(playing), graph::device, kind -> acoustics.profile(kind).powerWatts());
 	}
 

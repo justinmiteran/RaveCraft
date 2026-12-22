@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.screen.widget;
 
-import com.ravecraft.mod.client.screen.SpeakerStates;
+import com.ravecraft.mod.client.audio.SpeakerStates;
 import com.ravecraft.mod.core.controls.SliderScale;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
 import com.ravecraft.mod.world.audio.SpeakerCommands.Command;

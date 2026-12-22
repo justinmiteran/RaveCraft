@@ -1,10 +1,12 @@
 package com.ravecraft.mod.world;
 
 import com.ravecraft.mod.config.AcousticConfig;
+import com.ravecraft.mod.config.ConfigFiles;
 import com.ravecraft.mod.world.audio.AudioNotices;
 import com.ravecraft.mod.world.audio.AudioParts;
 import com.ravecraft.mod.world.cable.CableNotices;
 import com.ravecraft.mod.world.cable.CableParts;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
 
 /** The state of the game on one server: built with the server, dropped with it, never shared between two servers. */
@@ -24,6 +26,12 @@ public final class ServerParts {
 		this.audio = new AudioParts(server, audioNotices);
 		this.cables = new CableParts(server, cableNotices);
 		this.acoustics = new AcousticConfig(cables::acousticsChanged);
+	}
+
+	/** Loads the acoustic settings when the server starts. */
+	public static void init() {
+		ServerLifecycleEvents.SERVER_STARTING.register(server ->
+				of(server).acoustics.load(ConfigFiles.file(AcousticConfig.FILE_NAME)));
 	}
 
 	/**

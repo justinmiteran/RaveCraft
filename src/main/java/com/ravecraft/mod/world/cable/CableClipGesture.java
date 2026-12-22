@@ -1,12 +1,12 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.CableSpans;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.item.AudioCableItem;
+import com.ravecraft.mod.world.ServerParts;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -76,7 +76,7 @@ public final class CableClipGesture {
 		if (!level.getBlockState(pos).isFaceSturdy(level, pos, face)) {
 			return "no_hold";
 		}
-		if (start.clips().size() >= AcousticConfig.of(player.level().getServer()).get().cables().maxClips()) {
+		if (start.clips().size() >= ServerParts.of(player.level().getServer()).acoustics().get().cables().maxClips()) {
 			return "too_many_clips";
 		}
 		return !player.hasInfiniteMaterials() && stack.getCount() < 2 ? "no_spare" : null;
@@ -86,7 +86,7 @@ public final class CableClipGesture {
 	private static InteractionResult place(ServerPlayer player, ItemStack stack, PendingCables.Start start,
 			Clip clip) {
 		Vec last = PendingCables.last(player.level(), start).orElse(clip.spot());
-		if (!CableSpans.fits(List.of(last, clip.spot()), AcousticConfig.of(player.level().getServer()).get().cables().maxLength())) {
+		if (!CableSpans.fits(List.of(last, clip.spot()), ServerParts.of(player.level().getServer()).acoustics().get().cables().maxLength())) {
 			return CableRefusals.refuse(player, "too_far");
 		}
 		boolean paid = !player.hasInfiniteMaterials();

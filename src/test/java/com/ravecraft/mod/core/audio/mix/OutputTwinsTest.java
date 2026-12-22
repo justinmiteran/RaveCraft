@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.audio.mix.OutputTwins.Output;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;

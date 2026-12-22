@@ -1,7 +1,6 @@
 package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.blockentity.CableDevice;
-import com.ravecraft.mod.config.AcousticConfig;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
@@ -9,6 +8,7 @@ import com.ravecraft.mod.core.cable.clip.Lay;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.core.cable.graph.LayEdits;
+import com.ravecraft.mod.world.ServerParts;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -335,7 +335,7 @@ public final class PendingCables {
 		Optional<Vec> spot = last(player.level(), start);
 		return spot.isPresent() && player.position().add(0, player.getBbHeight() * HAND_HEIGHT, 0)
 				.distanceTo(new Vec3(spot.get().x(), spot.get().y(), spot.get().z()))
-				<= AcousticConfig.of(player.level().getServer()).get().cables().maxLength();
+				<= ServerParts.of(player.level().getServer()).acoustics().get().cables().maxLength();
 	}
 
 	/** Whether the device at {@code pos} was removed: its chunk is loaded and it is not there. */

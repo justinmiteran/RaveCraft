@@ -1,15 +1,16 @@
 package com.ravecraft.mod.network;
 
-import com.ravecraft.mod.config.AcousticConfig;
-import com.ravecraft.mod.core.audio.dsp.Decibels;
+import com.ravecraft.mod.core.dsp.Decibels;
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.audio.stream.SessionTable.Session;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
+import com.ravecraft.mod.network.payload.AcousticSettingsPayload;
 import com.ravecraft.mod.network.payload.AudioChunkPayload;
 import com.ravecraft.mod.network.payload.RelayedChunkPayload;
 import com.ravecraft.mod.network.payload.StreamClosePayload;
+import com.ravecraft.mod.world.ServerParts;
 import com.ravecraft.mod.world.audio.NowPlaying;
 import com.ravecraft.mod.world.audio.SpeakerHandle;
 import com.ravecraft.mod.world.audio.SpeakerHostNotices;
@@ -40,12 +41,14 @@ public final class AudioRelay {
 	private AudioRelay() {
 	}
 
-	/** Registers the audio and stream-close receivers and the cleanup of their rate limits. */
+	/** Registers the audio and stream-close receivers, the acoustic settings sent on join and the cleanup of the rate limits. */
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(StreamClosePayload.TYPE,
 				(payload, context) -> SpeakerPlayback.of(context.player().level().getServer()).onStreamClose(context.player(), payload.sessionId(), payload.finished()));
 		ServerPlayNetworking.registerGlobalReceiver(AudioChunkPayload.TYPE,
 				(payload, context) -> relay(context.player(), payload));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				Net.send(handler.player, new AcousticSettingsPayload(ServerParts.of(server).acoustics().get())));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
 				PacketLimits.of(server).forget(handler.player.getUUID()));
 	}
@@ -130,7 +133,7 @@ public final class AudioRelay {
 		}
 		double volume = speaker.data().settings().volume() / (double) SpeakerSettings.MAX_VOLUME
 				* Decibels.toAmplitude(gainDb);
-		AcousticSettings settings = AcousticConfig.of(speaker.level().getServer()).get();
+		AcousticSettings settings = ServerParts.of(speaker.level().getServer()).acoustics().get();
 		return Propagation.relayRadius(settings, settings.profile(kind), volume, count);
 	}
 

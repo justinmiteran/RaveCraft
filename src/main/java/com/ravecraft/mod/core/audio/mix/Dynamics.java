@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.audio.mix;
 
-import com.ravecraft.mod.core.audio.dsp.Decibels;
+import com.ravecraft.mod.core.dsp.Decibels;
 import com.ravecraft.mod.core.mixer.Compressor;
 import com.ravecraft.mod.core.mixer.Gate;
 import com.ravecraft.mod.core.mixer.VoieProcessing;

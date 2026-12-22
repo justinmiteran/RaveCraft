@@ -2,7 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.core.acoustics.debug.view.PathView;
 import com.ravecraft.mod.core.acoustics.debug.view.RoomView;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;

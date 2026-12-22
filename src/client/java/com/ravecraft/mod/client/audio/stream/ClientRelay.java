@@ -10,7 +10,7 @@ import com.ravecraft.mod.network.payload.SpeakerHostPayload;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;
 import com.ravecraft.mod.network.payload.StreamOrderPayload;
 import com.ravecraft.mod.network.payload.StreamOutputsPayload;
-import com.ravecraft.mod.network.payload.TrackRemovedPayload;
+import com.ravecraft.mod.network.payload.TrackSkippedPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
@@ -34,11 +34,11 @@ public final class ClientRelay {
 		SessionParts.receive(SpeakerHostPayload.TYPE, (s, payload) -> s.hosts().put(payload));
 		SessionParts.receive(StreamOutputsPayload.TYPE, (s, payload) -> s.streamOutputs().put(payload));
 		SessionParts.receive(AcousticSettingsPayload.TYPE, (s, payload) -> s.settings().set(payload.settings()));
-		SessionParts.receive(TrackRemovedPayload.TYPE, (s, payload) -> {
+		SessionParts.receive(TrackSkippedPayload.TYPE, (s, payload) -> {
 			if (RaveCraftOptions.notifications().get().errors()) {
 				SystemToast.add(Minecraft.getInstance().gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
-						Component.translatable("toast.ravecraft.track_removed.title"),
-						Component.translatable("toast.ravecraft.track_removed.message", payload.title()));
+						Component.translatable("toast.ravecraft.track_skipped.title"),
+						Component.translatable("toast.ravecraft.track_skipped.message", payload.title()));
 			}
 		});
 	}

@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
-import com.ravecraft.mod.core.audio.dsp.Decibels;
+import com.ravecraft.mod.core.dsp.Decibels;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

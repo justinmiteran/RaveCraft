@@ -3,7 +3,7 @@ package com.ravecraft.mod.client.audio.render;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.acoustics.RetryCooldown;
 import com.ravecraft.mod.core.acoustics.SourceSelector;
-import com.ravecraft.mod.core.audio.stream.OutputKey;
+import com.ravecraft.mod.core.speaker.OutputKey;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;

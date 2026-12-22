@@ -1,6 +1,6 @@
 package com.ravecraft.mod.client.screen.widget;
 
-import com.ravecraft.mod.client.screen.SpeakerStates;
+import com.ravecraft.mod.client.audio.SpeakerStates;
 import com.ravecraft.mod.core.queue.RepeatMode;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.network.payload.SpeakerStatePayload;

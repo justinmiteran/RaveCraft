@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.acoustics;
 
-import com.ravecraft.mod.core.audio.dsp.CutFilter;
-import com.ravecraft.mod.core.audio.dsp.Shelf;
+import com.ravecraft.mod.core.dsp.CutFilter;
+import com.ravecraft.mod.core.dsp.Shelf;
 import org.jspecify.annotations.Nullable;
 
 /**

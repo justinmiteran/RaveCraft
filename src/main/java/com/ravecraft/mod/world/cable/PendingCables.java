@@ -95,6 +95,10 @@ public final class PendingCables {
 		Start with(List<Clip> newClips, int newPaid, long newSettled) {
 			return new Start(level, pos, socket, color, newClips, newPaid, owned, newSettled);
 		}
+
+		Start at(BlockPos newPos) {
+			return new Start(level, newPos, socket, color, clips, paid, owned, settled);
+		}
 	}
 
 	/** Watches the players who started a cable, and tells the others of them. */
@@ -168,6 +172,24 @@ public final class PendingCables {
 		starts.put(player.getUUID(), new Start(player.level().dimension(), pos.immutable(), lay.start().socket(),
 				lay.color(), lay.clips(), lay.units(), true, now(player)));
 		tell(player);
+	}
+
+	/**
+	 * Follows a device that moved: the cables started at it now start where it went, with their clips. When devices
+	 * move onto each other's cells, the leading one goes first, so that no cable follows two of them.
+	 *
+	 * @param level the level of the device
+	 * @param from where it was
+	 * @param to where it is
+	 */
+	public void moved(ServerLevel level, BlockPos from, BlockPos to) {
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			Start start = starts.get(player.getUUID());
+			if (start != null && start.level.equals(level.dimension()) && start.pos.equals(from)) {
+				starts.put(player.getUUID(), start.at(to.immutable()));
+				tell(player);
+			}
+		}
 	}
 
 	/** Adds a clip to the cable a player started; {@code paid} tells whether a cable item was used for it. */

@@ -44,7 +44,7 @@ public class LineArrayCableGameTest {
 	/** A bumper whose fifth speaker is two blocks above the floor. */
 	private static final BlockPos BUMPER = new BlockPos(3, 7, 4);
 	private static final BlockPos STONE = new BlockPos(5, 3, 4);
-	private static final int FIRST_AMP_OUTPUT = 4;
+	static final int FIRST_AMP_OUTPUT = 4;
 	private static final int FIRST_PROCESSOR_OUTPUT = 2;
 	private static final double SPEAKER_WATTS = 2000;
 	private static final double BEHIND = 2;
@@ -65,7 +65,8 @@ public class LineArrayCableGameTest {
 		Clicks.clickAt(h, player, h.absolutePos(pos), socket(h, pos, socket), cables, false);
 	}
 
-	private static boolean fed(GameTestHelper h, BlockPos speaker) {
+	/** Whether the powered player at (1, 2, 1) feeds the speaker. */
+	static boolean fed(GameTestHelper h, BlockPos speaker) {
 		Flow flow = new Signals(CableNetworkGameTest.network(h).graph()).flow(CableNetworkGameTest.core(h, PLAYER));
 		return flow.speakers().contains(CableNetworkGameTest.core(h, speaker))
 				&& flow.mute(CableNetworkGameTest.core(h, speaker)) == Mute.NONE;

@@ -33,12 +33,17 @@ final class BlockRegistrar {
 	static Block register(String name, Function<BlockBehaviour.Properties, Block> factory,
 			BlockBehaviour.Properties properties, BiFunction<Block, Item.Properties, Item> itemFactory,
 			Item.Properties baseItemProperties) {
-		ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, RaveCraft.id(name));
-		Block block = Registry.register(BuiltInRegistries.BLOCK, blockKey, factory.apply(properties.setId(blockKey)));
-
+		Block block = withoutItem(name, factory, properties);
 		ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, RaveCraft.id(name));
 		Item.Properties itemProperties = baseItemProperties.setId(itemKey).useBlockDescriptionPrefix();
 		Registry.register(BuiltInRegistries.ITEM, itemKey, itemFactory.apply(block, itemProperties));
 		return block;
+	}
+
+	/** Registers a block that has no item, since only another block places it. */
+	static Block withoutItem(String name, Function<BlockBehaviour.Properties, Block> factory,
+			BlockBehaviour.Properties properties) {
+		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, RaveCraft.id(name));
+		return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
 	}
 }

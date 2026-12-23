@@ -258,9 +258,24 @@ def textures(name, model, spots):
     return {"particle": packed[particle(packed)]} | packed | {k: block_ref(f"{name}_{k}") for k in sorted(model.named())}
 
 
-def write_model(name, suffix, model, spots):
-    """{@code models/block/<name><suffix>.json}."""
+def vanilla_chain(bottom, top):
+    """The two crossed planes of {@code minecraft:block/template_chain} between two heights, their part of the texture
+    laid out like the block so that the links go on from one block to the next."""
+    def plane(start, end, **u):
+        return {"from": start, "to": end, "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45},
+                "shade_direction_override": "up",
+                "faces": {side: {"uv": [u1, 16 - top, u2, 16 - bottom], "texture": "#chain"} for side, (u1, u2) in u.items()}}
+    return [plane([6.5, bottom, 8], [9.5, top, 8], north=(3, 0), south=(0, 3)),
+            plane([8, bottom, 6.5], [8, top, 9.5], west=(6, 3), east=(3, 6))]
+
+
+def write_model(name, suffix, model, spots, chain=None):
+    """{@code models/block/<name><suffix>.json}, with a {@link vanilla_chain} between the two heights {@code chain}. The
+    chain only names the game's texture, never copied here, so the Blockbench source does not have it."""
     data = {"parent": "minecraft:block/block", "textures": textures(name, model, spots), "elements": elements(model, spots)}
+    if chain:
+        data["textures"]["chain"] = "minecraft:block/iron_chain"
+        data["elements"] += vanilla_chain(*chain)
     path = ASSETS / f"models/block/{name}{suffix}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent="\t") + "\n", encoding="utf-8", newline="\n")

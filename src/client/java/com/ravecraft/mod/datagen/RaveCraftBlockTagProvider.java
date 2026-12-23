@@ -43,6 +43,8 @@ public class RaveCraftBlockTagProvider extends FabricTagsProvider.BlockTagsProvi
 		pickaxe.add(key(LineArrayBlocks.FESTIVAL_SUB));
 		pickaxe.add(key(LineArrayBlocks.SPEAKER));
 		pickaxe.add(key(LineArrayBlocks.BUMPER));
+		pickaxe.add(key(LineArrayBlocks.HOIST));
+		pickaxe.add(key(LineArrayBlocks.HOIST_CHAIN));
 		addAll(pickaxe, AmpBlocks.all());
 		pickaxe.add(key(AmpBlocks.SYSTEM_PROCESSOR));
 		pickaxe.add(key(AmpBlocks.LINE_SPLITTER));

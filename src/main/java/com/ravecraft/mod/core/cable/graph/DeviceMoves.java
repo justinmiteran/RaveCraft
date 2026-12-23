@@ -6,6 +6,8 @@ import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import java.util.List;
+import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Devices of a {@link CableGraph} that leave or move, taking their cables along. A live view over its graph.
@@ -56,7 +58,23 @@ public final class DeviceMoves {
 	 * @return true when no cable would be too long and the place is free
 	 */
 	public boolean canMove(DevicePos from, DevicePos to, CableLimits limits) {
-		return store.device(to) == null && DeviceEdits.fits(graph, from, to, limits.maxLength());
+		return store.device(to) == null && DeviceEdits.fits(graph, Set.of(from),
+				pos -> pos.equals(from) ? to : pos, limits.maxLength());
+	}
+
+	/**
+	 * Whether several devices may move up or down together with their cables. Clips stay where they are. A cable
+	 * already over the limit may still get shorter.
+	 *
+	 * @param moving where the devices are
+	 * @param dy how many blocks they go up, negative to go down
+	 * @param limits the server's limits
+	 * @return true when no cable would be too long and no device outside {@code moving} is in the way
+	 */
+	public boolean canShift(Set<DevicePos> moving, int dy, CableLimits limits) {
+		UnaryOperator<DevicePos> to = pos -> moving.contains(pos) ? new DevicePos(pos.x(), pos.y() + dy, pos.z()) : pos;
+		boolean free = moving.stream().map(to).allMatch(pos -> moving.contains(pos) || store.device(pos) == null);
+		return free && DeviceEdits.fits(graph, moving, to, limits.maxLength());
 	}
 
 	/**

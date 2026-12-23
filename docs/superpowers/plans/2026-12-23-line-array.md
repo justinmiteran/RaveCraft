@@ -1,5 +1,7 @@
 # Line Array Implementation Plan
 
+> **OBSOLETE: do not execute.** The spec (§6) was redesigned with one real block per column cell. This plan is rewritten once the new spec is approved.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add the line array module, the festival sub, the bumper and the chain hoist. Modules hang in a column under a bumper (itself under a sturdy block or a chain hoist), or stand on a festival sub. Each module has its own angle and its own two sockets, cabled by hand. This is the third PR of tranche 3 « Grands systèmes ».

@@ -66,7 +66,7 @@ Les deux commandes respectent les droits de construction du joueur à l'endroit 
 ## 6. Visuels et recettes
 
 - Moteur : dessin validé (`hoist_top.png`), retexturé dans le style du mod, avec une icône d'inventaire à plat si le modèle y rend mal.
-- Chaîne : l'aspect de la chaîne de Minecraft, choisi par l'utilisateur. Le modèle du mod renvoie à celui du jeu, sans copier sa texture, donc il suit le pack de textures du joueur.
+- Chaîne : l'aspect de la chaîne de Minecraft, choisi par l'utilisateur. Le modèle du mod renvoie à celui du jeu, sans copier sa texture, donc il suit le pack de textures du joueur. Le bout de chaîne sous le moteur et celui du bumper ont le même aspect, et les maillons se suivent du moteur au bumper.
 - Télécommande : 3 ou 4 propositions d'icône, choisies par l'utilisateur avant d'être dessinées.
 - Recettes de palier 4 pour le moteur (fer, aimant en néodyme, redstone, chaînes par `c:chains`) et simple pour la télécommande (boîtier en plastique, redstone, bouton). Tags vérifiés à la source, aucun conflit avec une recette du mod.
 - Traductions `en_us` et `fr_fr`, onglet créatif, butin, tags d'outil, `docs/SPEC.md`.

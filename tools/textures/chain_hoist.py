@@ -1,12 +1,11 @@
 """The chain hoist: the motor a line array column hangs from, fixed under the ceiling. Original; the user picked its
-shape from rendered proposals. Its chain blocks take the look of Minecraft's own chain, so nothing is drawn for them."""
+shape from rendered proposals. Its chain is Minecraft's own, so nothing is drawn for it."""
 from __future__ import annotations
 
 import random
 
 import linked_speakers as ls
 from block_model import Model, img, pack, put, write_model, write_source
-from line_array import links
 
 YELLOW = [(150, 112, 20), (186, 142, 30), (214, 170, 44), (236, 196, 70)]
 
@@ -23,7 +22,7 @@ def plate(w, h, seed=3):
 
 
 def hoist():
-    """The motor, its plate, the bag its chain piles up in, the hook, and the chain down to what hangs below."""
+    """The motor, its plate, the bag its chain piles up in, and the hook."""
     m = Model()
     m.cube([5.5, 6, 5.5], [10.5, 12, 10.5], ls.rubber)
     m.cube([6.5, 7, 5.1], [9.5, 10, 5.5], plate, only=["north", "east", "west", "up", "down"])
@@ -31,7 +30,7 @@ def hoist():
     m.cube([7, 12, 7], [9, 13, 9], ls.steel, only=["north", "south", "east", "west", "up"])
     m.cube([7.5, 13, 7.5], [8.5, 16, 8.5], ls.steel, only=["north", "south", "east", "west"])
     m.cube([7, 5, 7], [9, 6, 9], ls.steel, only=["north", "south", "east", "west", "down"])
-    return links(m, 0, 5)
+    return m
 
 
 def hoist_icon():
@@ -45,6 +44,7 @@ def hoist_icon():
 
 # --- What gen_textures writes ---
 HOIST = "chain_hoist"
+CHAIN = (0, 5)  # from the motor down to what hangs below
 BLOCKS = {HOIST: lambda: pack([hoist()], ls.steel)[0]}
 ITEMS = {HOIST: hoist_icon}
 
@@ -52,5 +52,5 @@ ITEMS = {HOIST: hoist_icon}
 def write_models():
     """Writes the block model and its Blockbench source."""
     sheet, spots = pack([hoist()], ls.steel)
-    write_model(HOIST, "", hoist(), spots)
+    write_model(HOIST, "", hoist(), spots, CHAIN)
     write_source(HOIST, hoist(), spots, sheet)

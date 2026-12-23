@@ -143,24 +143,15 @@ def festival_sub(covered, led=LED_DARK):
 
 
 # --- The bumper ---
-def links(m, bottom, top):
-    """Adds a chain of flat links in the middle of the block, every other one turned a quarter."""
-    for n in range(math.ceil((top - bottom - .5) / 1.5)):
-        y0, y1 = bottom + 1.5 * n, min(bottom + 2 + 1.5 * n, top)
-        dx, dz = (.5, .15) if n % 2 else (.15, .5)
-        m.cube([8 - dx, y0, 8 - dz], [8 + dx, y1, 8 + dz], flat(ls.STEEL[1 if n % 2 else 2]))
-    return m
-
-
 def bumper():
-    """A flat steel frame on the link plates of the first speaker, its shackle carried up to the ceiling by a chain."""
+    """A flat steel frame on the link plates of the first speaker, and the shackle its chain is on."""
     m = Model()
     m.cube([0, 2, 1], [16, 4, 15], steel)
     for x in (0, 15):  # thinner than the links of the first speaker, which reach into them
         m.cube([x + STEP, 0, 1.5 + STEP], [x + 1 - STEP, 2, 3.5 - STEP], steel)
         m.cube([x, 0, 11], [x + 1, 2, 13], steel)
     m.cube([7, 4, 7], [9, 6, 9], steel)
-    return links(m, 6, 16)
+    return m
 
 
 def bumper_icon():
@@ -169,15 +160,14 @@ def bumper_icon():
     for y in range(10):
         for x in (7, 8):
             put(i, x, y, ls.STEEL[0] if y % 3 == 2 else ls.STEEL[3 if x == 7 else 1])
-    m = bumper()
-    m.cubes = m.cubes[:6]  # without the chain
-    i.alpha_composite(ls.front(m))
+    i.alpha_composite(ls.front(bumper()))
     return i
 
 
 # --- What gen_textures writes ---
 SPEAKERS = {"line_array": (line_array, rubber), "festival_sub": (festival_sub, shell)}
 BUMPER = "line_array_bumper"
+BUMPER_CHAIN = (6, 16)  # from the shackle to the ceiling, the hoist or its chain
 BLOCKS = {BUMPER: lambda: pack([bumper()], steel)[0]}
 ITEMS = {BUMPER: bumper_icon}
 for _name, (_shape, _mat) in SPEAKERS.items():
@@ -194,5 +184,5 @@ def write_models():
         for suffix, covered in (("", True), ("_bare", False)):
             write_model("line_array", f"_place_{place}{suffix}", line_array(covered, place=place), spots)
     sheet, spots = pack([bumper()], steel)
-    write_model(BUMPER, "", bumper(), spots)
+    write_model(BUMPER, "", bumper(), spots, BUMPER_CHAIN)
     write_source(BUMPER, bumper(), spots, sheet)

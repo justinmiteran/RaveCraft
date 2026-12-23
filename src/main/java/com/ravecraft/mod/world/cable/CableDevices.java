@@ -8,10 +8,12 @@ import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -157,6 +159,29 @@ public final class CableDevices {
 		if (!canMove(from, to)) {
 			return false;
 		}
+		shift(from, to);
+		return true;
+	}
+
+	/**
+	 * Whether several devices may move up or down together with their cables.
+	 *
+	 * @param moving where the devices are
+	 * @param dy how many blocks they go up, negative to go down
+	 * @return false when a cable would be too long
+	 */
+	public boolean canShift(Collection<BlockPos> moving, int dy) {
+		return network.graph().moves().canShift(moving.stream().map(CableDevice::pos).collect(Collectors.toSet()), dy,
+				network.limits());
+	}
+
+	/**
+	 * Moves a device with its cables, without checking them: {@link #canMove} or {@link #canShift} allowed it.
+	 *
+	 * @param from where the device is
+	 * @param to where it goes
+	 */
+	public void shift(BlockPos from, BlockPos to) {
 		DevicePos source = CableDevice.pos(from);
 		DevicePos target = CableDevice.pos(to);
 		CableGraph graph = network.graph();
@@ -164,7 +189,6 @@ public final class CableDevices {
 		graph.segments(target).forEach(network::touchedEnds);
 		network.touched(target);
 		network.touched(source);
-		return true;
 	}
 
 	/**

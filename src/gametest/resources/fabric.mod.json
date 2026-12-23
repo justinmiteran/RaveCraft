@@ -35,6 +35,7 @@
 			"com.ravecraft.mod.gametest.LineArrayCableGameTest",
 			"com.ravecraft.mod.gametest.LineArrayGameTest",
 			"com.ravecraft.mod.gametest.ChainHoistGameTest",
+			"com.ravecraft.mod.gametest.HoistLiftGameTest",
 			"com.ravecraft.mod.gametest.MediaPlayerGameTest",
 			"com.ravecraft.mod.gametest.StereoGameTest",
 			"com.ravecraft.mod.gametest.MaterialsGameTest",

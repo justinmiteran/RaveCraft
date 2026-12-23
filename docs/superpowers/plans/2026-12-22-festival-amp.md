@@ -23,16 +23,16 @@
 - Compact and touring amps keep their exact behaviour and their exact save format (old worlds and items load unchanged).
 - Festival screen: the touring amp's screen with 4 faders and one mode selector per pair. No delay, no routing matrix.
 - Recipes: splitter tier 3; festival amp tier 4 with a new tier-4 component, the **power stage** (`ravecraft:power_stage`, « Étage de puissance »). Common `c:` tags checked at the source, lang en_us + fr_fr, creative tab.
-- Ruling (spec §7): amplifier watts live in `AmpModel` like the compact and touring amps (they are not in `server.json5` today).
+- Amplifier watts per channel are set in `config/ravecraft/server.json5` (spec §7: « Réglables dans le fichier des profils »), for all three models; defaults compact 400, touring 1 000, festival 2 500; bridge stays twice the channel; the client shows the server's values.
 - Commits in English, imperative, no Claude attribution line. Never push without the user's approval.
 
 ## Review Focus
 
 1. An old world or item with a compact or touring amp (fields `mode`, `gain_a`, `gain_b`, trips `a`, `b`) loads with the same settings and trips — test in Task 2 (codec round-trip of the old shape).
 2. Festival amp with A-B in stereo and C-D bridged: input C feeds output C at 5 000 W, output D and input D are dead, A and B are untouched — test in Task 2.
-3. A forged settings packet with too many or too few modes or gains: the record pads or truncates, the server never crashes — test in Task 3.
-4. A splitter whose output is cabled back into its own input, or a chain of splitters: the walk ends, the loop shows « boucle », the speaker limit still holds — test in Task 4.
-5. A left signal into a splitter stays left on all 4 outputs; a mono player stays mono — test in Task 4.
+3. A forged settings packet with too many or too few modes or gains: the record pads or truncates, the server never crashes — test in Task 4.
+4. A splitter whose output is cabled back into its own input, or a chain of splitters: the walk ends, the loop shows « boucle », the speaker limit still holds — test in Task 5.
+5. A left signal into a splitter stays left on all 4 outputs; a mono player stays mono — test in Task 5.
 
 ---
 
@@ -42,7 +42,7 @@
 
 - [ ] **Step 1:** Render 3–4 concepts each, from vanilla references and the existing amp family (`art/proposals/processor/amp_style/` as the style source): the **line splitter** block (small passive box, 1 input + 4 outputs with the white line on the back), the **festival amp** block (4 channels, 4 protection lights, 4 meters, same family as compact/touring), the **power stage** item icon (no black outline).
 - [ ] **Step 2:** Render 2–3 mockups of the festival screen (touring screen with 4 faders, mode selector per pair).
-- [ ] **Step 3:** Contact sheets per family; the controller shows them to the user. The user's picks gate Tasks 5–7 only.
+- [ ] **Step 3:** Contact sheets per family; the controller shows them to the user. The user's picks gate Tasks 6–8 only.
 
 ### Task 2: Amplifier core for N channels, festival model
 
@@ -70,7 +70,29 @@
 - [ ] **Step 4:** `./gradlew test` → green; `./gradlew codeQuality` → green.
 - [ ] **Step 5: Commit** `Count amplifier channels from the model`.
 
-### Task 3: N-channel amp in the world, network, sockets popup and screen widgets
+### Task 3: Amplifier watts in server.json5
+
+**Files:**
+- Create: `core/amp/AmpPowers.java`
+- Modify: `core/acoustics/settings/AcousticSettings.java` (new component `AmpPowers amps`, `DEFAULT` uses `AmpPowers.DEFAULT`, clamped like the other fields), `config/AcousticSettingsJson.java`, `config/AcousticSettingsWriter.java`, `network/payload/AcousticSettingsPayload.java`, `core/cable/signal/AmpLoads.java`, `world/cable/AmpPower.java`, `client/SpeakerTooltip.java`, `core/amp/AmpModel.java` (keeps its watts only as the defaults)
+- Test: new `AmpPowersTest`, `AcousticSettingsJsonTest`, the payload round-trip test, `AmpLoadsTest`
+
+**Interfaces:**
+- Consumes: Task 2's `AmpModel.FESTIVAL`.
+- Produces: `record AmpPowers(Map<AmpModel, Double> channelWatts)` with `DEFAULT` (from `AmpModel.watts()`), `double watts(AmpModel)`, `double bridgedWatts(AmpModel)` (= 2 × watts); a missing model reads its default; values clamped to the speakers' `POWER_WATTS` bound (0.1 to 100 000). `AmpLoads.of(flow, devices, speakerWatts, AmpPowers amps)`. Config: an `"amplifiers"` object with keys `compactWatts`, `touringWatts`, `festivalWatts`, each with a comment line in the written file (« Power of one channel, in watts; bridged gives twice. Bounds: 0.1 to 100000. »). Payload: the three values as doubles, in `AmpModel` order, sent with the other settings on join.
+
+- [ ] **Step 1: Write the failing tests**
+  - `AmpPowersTest.defaultsAreTheModelWatts`: `DEFAULT.watts(COMPACT) == 400`, `watts(FESTIVAL) == 2500`, `bridgedWatts(TOURING) == 2000`.
+  - `AmpPowersTest.clampsAndFillsMissing`: `new AmpPowers(Map.of(COMPACT, -5.0)).watts(COMPACT) == 0.1`, `.watts(TOURING) == 1000`.
+  - `AcousticSettingsJsonTest.readsAmplifierWatts`: `"amplifiers": {"compactWatts": 800}` → `amps().watts(COMPACT) == 800`, touring stays 1 000; a file without the section reads the defaults.
+  - Payload round-trip keeps `amps()`.
+  - `AmpLoadsTest.usesConfiguredAmpWatts`: compact at 800 W per channel → `availableWatts == 800`, bridged 1 600.
+- [ ] **Step 2:** `./gradlew test` → fail.
+- [ ] **Step 3:** Implement; the tooltip reads the client's received settings (`AcousticSettingsClient`), falling back to `AmpPowers.DEFAULT` before the join packet.
+- [ ] **Step 4:** `./gradlew build`, `codeQuality` → green.
+- [ ] **Step 5: Commit** `Set amplifier watts in the server profiles`.
+
+### Task 4: N-channel amp in the world, network, sockets popup and screen widgets
 
 **Files:**
 - Modify: `world/cable/AmpPower.java` (`CHANNELS = 2`), `world/cable/AmpTripService.java`, `world/cable/PlacedAmplifier.java`, `blockentity/AmplifierBlockEntity.java`, `network/AmplifierNetwork.java`, `network/payload/AmplifierSettingsPayload.java`, `core/sockets/AmpSockets.java`, `core/sockets/RearPlan.java` (amp plan for 4 channels), `client/screen/AmplifierScreen.java`, `client/screen/SocketColumn.java`, `client/screen/widget/AmpPanel.java`, `AmpFader.java`
@@ -90,7 +112,7 @@
 - [ ] **Step 4:** `./gradlew build` and `./gradlew codeQuality` → green.
 - [ ] **Step 5: Commit** `Run amplifiers on as many channels as their model`.
 
-### Task 4: Line splitter in the core and the tester
+### Task 5: Line splitter in the core and the tester
 
 **Files:**
 - Modify: `core/cable/device/Port.java` (`SPLITTER_IN(Direction.IN)`, `SPLITTER_OUT(Direction.OUT)`), `Device.java` (`record Splitter(Facing4 facing)`, always powered, no kind), `SocketPlan.java` (`SPLITTER`: input 0 mono, outputs 0–3 mono), `core/cable/signal/SignalFlow.java`, `MixPaths.java`, `SignalPassage.java` if it lists device kinds, `core/cable/network/NetworkPalette.java` (a free colour, not violet), `NetworkSummaryText.java`, `core/sockets/RearPlan.java` (`splitter()`), new `core/sockets/SplitterSockets.java` if the report needs it, `world/cable/CableGraphCodec.java` (splitter kind)
@@ -109,21 +131,21 @@
 - [ ] **Step 2:** Run → fail. **Step 3:** Implement. **Step 4:** `./gradlew build`, `codeQuality` → green.
 - [ ] **Step 5: Commit** `Copy a line signal through a splitter`.
 
-### Task 5: Splitter block
+### Task 6: Splitter block
 
-**Files:** new `block/SplitterBlock.java`, a minimal block entity only if cables need one (the cable renderer is registered per block-entity type — follow `ProcessorBlock`/`ProcessorBlockEntity` without settings or screen), `world/cable/PlacedSplitter.java` if `world` needs the interface, `registry/AmpBlocks.java` (`LINE_SPLITTER`, id `line_splitter`), `RaveCraftClient` (`CableRenderer`), loot, `SocketSpots` (positions from the user's picked model), temporary model with a `shortcut:` comment until Task 7.
+**Files:** new `block/SplitterBlock.java`, a minimal block entity only if cables need one (the cable renderer is registered per block-entity type — follow `ProcessorBlock`/`ProcessorBlockEntity` without settings or screen), `world/cable/PlacedSplitter.java` if `world` needs the interface, `registry/AmpBlocks.java` (`LINE_SPLITTER`, id `line_splitter`), `RaveCraftClient` (`CableRenderer`), loot, `SocketSpots` (positions from the user's picked model), temporary model with a `shortcut:` comment until Task 8.
 - Test: GameTest `splitterFeedsFourSpeakers`, `brokenSplitterLeavesLooseEnds`.
 
 - [ ] Steps: failing GameTests → implement → `./gradlew build`, `codeQuality` green → **Commit** `Add the line splitter block`.
 
-### Task 6: Festival amp block and screen
+### Task 7: Festival amp block and screen
 
-**Files:** `registry/AmpBlocks.java` (`FESTIVAL`, id `festival_amplifier`), `block/AmplifierBlock.java`/`AmpRear.java`/`AmpLed.java` for 4 LEDs, `SocketSpots` (positions from the user's pick), `RaveCraftClient` (`CableRenderer`), loot (keeps settings), the screen from Task 3 laid out from the user's picked mockup, lang keys for the pair selectors.
+**Files:** `registry/AmpBlocks.java` (`FESTIVAL`, id `festival_amplifier`), `block/AmplifierBlock.java`/`AmpRear.java`/`AmpLed.java` for 4 LEDs, `SocketSpots` (positions from the user's pick), `RaveCraftClient` (`CableRenderer`), loot (keeps settings), the screen from Task 4 laid out from the user's picked mockup, lang keys for the pair selectors.
 - Test: GameTest `festivalAmpKeepsSettingsInItsItem`, `festivalBridgedPairTripsAlone` (overload C-D bridged past `TRIP_RATIO` → only channel C trips; A, B keep playing).
 
 - [ ] Steps: failing GameTests → implement → `./gradlew build`, `codeQuality` green → **Commit** `Add the festival amplifier block`.
 
-### Task 7: Models, textures, power stage, recipes, docs
+### Task 8: Models, textures, power stage, recipes, docs
 
 **Files:** `tools/textures/amplifiers.py` (splitter, festival amp, from the user's picks), the parts family for the power stage icon, `datagen/model/AmpModels.java`, `registry/ModItems.java` (`POWER_STAGE`), `datagen/TableRecipes.java`, `RaveCraftBlockTagProvider` (`mineable/pickaxe`), `ModCreativeTabs.displayItems`, lang en_us/fr_fr, `ConventionTagsTest`, `CLAUDE.md` charter (new row « Blanc : recopie (répartiteur) » in the « Couleur du trait » line), `docs/SPEC.md` (tranche 3 progress).
 

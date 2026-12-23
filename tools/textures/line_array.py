@@ -109,7 +109,7 @@ def module(covered, led=None):
     if covered:
         grille = Face(ls.grille(14, 6), "grille", True, (0, 0, 14, 6))
         m.cube([1, 5, 2.2], [15, 11, 2.6], rubber, north=grille)
-        ls.logo(m, 5, 10, 2.2)
+        ls.logo(m, 11, 10, 2.2)
     return m
 
 

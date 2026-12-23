@@ -38,7 +38,8 @@ final class AmpPower {
 			return Map.of();
 		}
 		AcousticSettings acoustics = ServerParts.of(level.getServer()).acoustics().get();
-		return AmpLoads.of(Flow.merge(playing), graph::device, kind -> acoustics.profile(kind).powerWatts());
+		return AmpLoads.of(Flow.merge(playing), graph::device, kind -> acoustics.profile(kind).powerWatts(),
+				acoustics.amps());
 	}
 
 	/** The overload of each amplifier output of the system of {@code pos}: 0 for a socket that carries no load. */

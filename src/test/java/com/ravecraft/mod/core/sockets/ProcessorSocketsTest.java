@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.cable.clip.Segment;
@@ -70,7 +71,7 @@ class ProcessorSocketsTest {
 	private SocketReport report() {
 		CableGraph graph = SavedCables.restore(devices, segments);
 		Flow flow = new Signals(graph).systemFlow(PROCESSOR);
-		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(devices.get(at)), kind -> TOP_WATTS);
+		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(devices.get(at)), kind -> TOP_WATTS, AmpPowers.DEFAULT);
 		return SocketReports.of(graph, flow, PROCESSOR, devices.get(PROCESSOR), true, loads).orElseThrow();
 	}
 
@@ -132,7 +133,7 @@ class ProcessorSocketsTest {
 		store.plugSegment(new Segment(new SocketRef(PROCESSOR, OUT_1), new SocketRef(amp, 2), Segment.NO_COLOR));
 		store.plugSegment(new Segment(new SocketRef(amp, 7), new SocketRef(top, 0), Segment.NO_COLOR));
 		Flow flow = new Signals(graph).systemFlow(PROCESSOR);
-		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(store.device(at)), kind -> TOP_WATTS);
+		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(store.device(at)), kind -> TOP_WATTS, AmpPowers.DEFAULT);
 		SocketReport report = SocketReports.of(graph, flow, PROCESSOR, store.device(PROCESSOR), true, loads).orElseThrow();
 		assertTrue(line(report, OUT_1).load().demandWatts() > 0);
 	}

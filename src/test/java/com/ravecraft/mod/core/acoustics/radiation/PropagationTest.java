@@ -51,7 +51,7 @@ class PropagationTest {
 
 	private static AcousticSettings with(double rolloff, double thresholdDb, double maxRange) {
 		return new AcousticSettings(rolloff, S.fadeFraction(), thresholdDb, maxRange, S.referenceLevelDb(), S.profiles(), S.occlusion(), S.reverb(),
-				S.cables());
+				S.cables(), S.amps());
 	}
 
 	@Test

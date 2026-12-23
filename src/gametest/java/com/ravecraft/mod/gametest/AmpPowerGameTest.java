@@ -232,6 +232,6 @@ public class AmpPowerGameTest {
 	private static AcousticSettings withProfile(AcousticSettings s, DeviceProfile molded) {
 		return new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(), s.maxRange(),
 				s.referenceLevelDb(), s.profiles().with(SpeakerKind.MOLDED_TOP, molded), s.occlusion(), s.reverb(),
-				s.cables());
+				s.cables(), s.amps());
 	}
 }

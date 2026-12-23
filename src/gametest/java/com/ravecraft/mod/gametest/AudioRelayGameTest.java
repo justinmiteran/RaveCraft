@@ -199,7 +199,7 @@ public class AudioRelayGameTest {
 					defaults.audibilityThresholdDb(), defaults.maxRange(), defaults.referenceLevelDb(),
 					DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(80, 85, -6, 150)),
 					defaults.occlusion(),
-					defaults.reverb(), defaults.cables()));
+					defaults.reverb(), defaults.cables(), defaults.amps()));
 			h.assertTrue(hears(h, pos, playerAt(h, 1), playerAt(h, 30)), "heard with 80 W at half volume");
 		} finally {
 			ServerParts.of(h.getLevel().getServer()).acoustics().set(defaults);

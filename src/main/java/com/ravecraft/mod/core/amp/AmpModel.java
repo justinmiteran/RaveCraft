@@ -1,6 +1,6 @@
 package com.ravecraft.mod.core.amp;
 
-/** The amplifier models, with the power each channel gives. The watts are shown, they do not change the sound. */
+/** The amplifier models, with the power each channel gives by default. */
 public enum AmpModel {
 	/** The compact rack amplifier: two channels of 400 W. */
 	COMPACT("compact_amplifier", 400, 2),
@@ -47,20 +47,11 @@ public enum AmpModel {
 	}
 
 	/**
-	 * The power of one channel.
+	 * The default power of one channel; the server's is in {@link AmpPowers}.
 	 *
 	 * @return the watts
 	 */
 	public int watts() {
 		return watts;
-	}
-
-	/**
-	 * The power of a bridged pair, both its channels added.
-	 *
-	 * @return the watts
-	 */
-	public int bridgedWatts() {
-		return 2 * watts;
 	}
 }

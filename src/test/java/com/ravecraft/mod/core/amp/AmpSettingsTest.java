@@ -31,12 +31,6 @@ class AmpSettingsTest {
 	}
 
 	@Test
-	void bridgedDoublesTheWatts() {
-		assertEquals(2000, AmpModel.TOURING.bridgedWatts());
-		assertEquals(800, AmpModel.COMPACT.bridgedWatts());
-	}
-
-	@Test
 	void theDefaultIsOnStereoAtFullGain() {
 		assertEquals(new AmpSettings(true, List.of(AmpMode.STEREO), List.of(0, 0)), AmpSettings.DEFAULT);
 	}

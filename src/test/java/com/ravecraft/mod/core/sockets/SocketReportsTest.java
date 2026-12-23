@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.amp.ChannelLoad;
@@ -67,7 +68,7 @@ class SocketReportsTest {
 		CableGraph graph = SavedCables.restore(devices, segments);
 		Flow flow = graph.systems().playerOf(pos).map(new Signals(graph)::flow)
 				.orElse(new Flow(List.of(), Map.of(), Map.of()));
-		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(devices.get(at)), kind -> TOP_WATTS);
+		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(devices.get(at)), kind -> TOP_WATTS, AmpPowers.DEFAULT);
 		return SocketReports.of(graph, flow, pos, devices.get(pos), stereo, loads).orElseThrow();
 	}
 

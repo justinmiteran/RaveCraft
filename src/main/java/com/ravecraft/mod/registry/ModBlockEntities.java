@@ -28,7 +28,7 @@ public final class ModBlockEntities {
 
 	/** The line array module. */
 	public static final BlockEntityType<LineModuleBlockEntity> LINE_MODULE = Registry.register(
-			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("line_array_module"),
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("line_array"),
 			new BlockEntityType<>(LineModuleBlockEntity::new, Set.of(LineArrayBlocks.MODULE)));
 
 	/** Both amplifiers. */

@@ -54,11 +54,13 @@ public final class Cabinets {
 	private static final double HALF = 0.5;
 	private static final double LINE_SLOT_SPAN = 0.42;
 	private static final double LINE_SLOT_RADIUS = 0.015;
+	/** How far below and above the centre of the block its two modules sit. */
+	private static final double LINE_MODULE_OFFSET = 0.25;
 	/**
-	 * The line array module: two 25 cm woofers on each side of a waveguide, a tall slot drawn as a column of small
-	 * pistons, so the module is wide across and narrow up and down.
+	 * The line array block: two modules one above the other, each with two 25 cm woofers on each side of a waveguide, a
+	 * tall slot drawn as a column of small pistons, so it is wide across and narrow up and down.
 	 */
-	private static final Cabinet LINE_ARRAY = new Cabinet(1, 0.5, 0.625, lineArrayDrivers());
+	private static final Cabinet LINE_ARRAY = new Cabinet(1, 1, 0.625, lineArrayDrivers());
 	/** The festival sub: two 46 cm woofers, one above the other. */
 	private static final Cabinet FESTIVAL_SUB = new Cabinet(1, 1, 1, List.of(
 			new Driver(0, 0, 0, -0.25, 0, 0.23, 0, 120),
@@ -91,13 +93,19 @@ public final class Cabinets {
 
 	private static List<Driver> lineArrayDrivers() {
 		List<Driver> drivers = new ArrayList<>();
-		drivers.add(new Driver(0, 0, -LINE_WOOFER_RIGHT, 0, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
-		drivers.add(new Driver(0, 0, LINE_WOOFER_RIGHT, 0, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
+		addLineModule(drivers, -LINE_MODULE_OFFSET);
+		addLineModule(drivers, LINE_MODULE_OFFSET);
+		return drivers;
+	}
+
+	/** Adds the drivers of one module, {@code centre} metres above the centre of the block. */
+	private static void addLineModule(List<Driver> drivers, double centre) {
+		drivers.add(new Driver(0, 0, -LINE_WOOFER_RIGHT, centre, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
+		drivers.add(new Driver(0, 0, LINE_WOOFER_RIGHT, centre, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
 		for (int i = 0; i < LINE_SLOTS; i++) {
-			double up = LINE_SLOT_SPAN * (i / (LINE_SLOTS - 1.0) - HALF);
+			double up = centre + LINE_SLOT_SPAN * (i / (LINE_SLOTS - 1.0) - HALF);
 			drivers.add(new Driver(0, 0, 0, up, 0, LINE_SLOT_RADIUS, LINE_CROSSOVER_HZ, 0));
 		}
-		return drivers;
 	}
 
 	/** The cabinet of every kind. */

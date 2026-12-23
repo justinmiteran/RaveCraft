@@ -16,7 +16,7 @@ public final class LineArrayBlocks {
 			ModBlockProperties.speaker(), LinkedSpeakerItem::new,
 			new Item.Properties().component(ModDataComponents.GRILLE, true));
 	/** A line array module; nothing is kept on its item, so it comes back level. */
-	public static final Block MODULE = BlockRegistrar.register("line_array_module", LineModuleBlock::new,
+	public static final Block MODULE = BlockRegistrar.register("line_array", LineModuleBlock::new,
 			ModBlockProperties.speaker(), LinkedSpeakerItem::new, new Item.Properties());
 	/** The frame a column hangs from. */
 	public static final Block BUMPER = BlockRegistrar.register("line_array_bumper", BumperBlock::new,

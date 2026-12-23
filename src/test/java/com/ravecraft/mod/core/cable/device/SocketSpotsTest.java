@@ -21,7 +21,7 @@ class SocketSpotsTest {
 	@CsvSource({"RUBBER_TOP, 5.5, 10.5, 7.5, 14", "RUBBER_SUB, 5.5, 10.5, 7.5, 16", "MOLDED_TOP, 5.5, 10.5, 7.5, 14",
 			"MOLDED_SUB, 5.5, 10.5, 9.5, 16", "BOOKSHELF, 10, 6, 4, 13", "TOWER, 10, 6, 6, 12.5",
 			"HOME_SUB, 10.5, 5.5, 4.5, 14.5", "FESTIVAL_SUB, 5.5, 10.5, 9.5, 16",
-			"LINE_ARRAY, 5.5, 10.5, 8, 16"})
+			"LINE_ARRAY, 5.5, 10.5, 4, 14"})
 	void speakersFacingNorth(SpeakerKind kind, double x0, double x1, double y, double z) {
 		check(Device.speaker(kind, Facing4.NORTH), x0, x1, y, z);
 	}
@@ -89,6 +89,23 @@ class SocketSpotsTest {
 	private static void check(Device device, double x0, double x1, double y, double z) {
 		assertEquals(new Vec(10 + Pixels.of(x0), 64 + Pixels.of(y), -3 + Pixels.of(z)), SocketSpots.of(device, POS, 0));
 		assertEquals(new Vec(10 + Pixels.of(x1), 64 + Pixels.of(y), -3 + Pixels.of(z)), SocketSpots.of(device, POS, 1));
+	}
+
+	/** The highest place hangs far behind its block: its sockets follow the curve. */
+	@Test
+	void aHangingLineArraySocketFollowsTheCurve() {
+		Device north = Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, 8);
+		assertSpot(5.5, 8.458, 26.299, SocketSpots.of(north, POS, 0));
+		assertSpot(10.5, 8.458, 26.299, SocketSpots.of(north, POS, 1));
+		Device east = Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.EAST, 8);
+		assertSpot(16 - 26.299, 8.458, 5.5, SocketSpots.of(east, POS, 0));
+		assertSpot(16 - 26.299, 8.458, 10.5, SocketSpots.of(east, POS, 1));
+	}
+
+	private static void assertSpot(double x, double y, double z, Vec actual) {
+		assertEquals(10 + Pixels.of(x), actual.x(), 1e-4);
+		assertEquals(64 + Pixels.of(y), actual.y(), 1e-4);
+		assertEquals(-3 + Pixels.of(z), actual.z(), 1e-4);
 	}
 
 	@Test

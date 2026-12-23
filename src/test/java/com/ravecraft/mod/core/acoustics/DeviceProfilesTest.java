@@ -30,7 +30,7 @@ class DeviceProfilesTest {
 
 	@Test
 	void theLineArrayKindsStartFromTheMoldedOnes() {
-		assertEquals(new DeviceProfile(1000, DeviceProfile.MOLDED_TOP.sensitivityDb() + 3, 0, 80, 70, 0),
+		assertEquals(new DeviceProfile(2000, DeviceProfile.MOLDED_TOP.sensitivityDb() + 6, 0, 80, 70, 0),
 				DeviceProfiles.DEFAULT.of(SpeakerKind.LINE_ARRAY));
 		assertEquals(new DeviceProfile(2500, DeviceProfile.MOLDED_SUB.sensitivityDb() + 4, 0, 80, 30, 120),
 				DeviceProfiles.DEFAULT.of(SpeakerKind.FESTIVAL_SUB));

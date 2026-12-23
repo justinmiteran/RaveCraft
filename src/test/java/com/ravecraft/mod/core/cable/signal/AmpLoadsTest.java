@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.cable.signal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import com.ravecraft.mod.core.acoustics.DeviceProfiles;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpPowers;
@@ -103,6 +104,25 @@ class AmpLoadsTest {
 		assertSame(ChannelLoad.NONE, loads.get(new SocketRef(AMP, 7)));
 		assertEquals(2500, loads.get(new SocketRef(AMP, 4)).availableWatts());
 		assertEquals(2500, loads.get(new SocketRef(AMP, 5)).availableWatts());
+	}
+
+	@Test
+	void aLineArraySpeakerAsksFor2000WattsAndTwoChainedFor4000() {
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		store.putDevice(AMP, Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH, AmpSettings.DEFAULT));
+		store.putDevice(at(4), Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, 1));
+		cable(PLAYER, 0, AMP, 0);
+		cable(AMP, 4, at(4), 0);
+		SocketRef out = new SocketRef(AMP, 4);
+		assertEquals(2000, lineArrayLoad().get(out).demandWatts(), 1e-6);
+		store.putDevice(at(6), Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, 2));
+		cable(at(4), 1, at(6), 0);
+		assertEquals(4000, lineArrayLoad().get(out).demandWatts(), 1e-6);
+	}
+
+	private Map<SocketRef, ChannelLoad> lineArrayLoad() {
+		return AmpLoads.of(SignalFlow.from(graph, PLAYER), pos -> Optional.ofNullable(store.device(pos)),
+				kind -> DeviceProfiles.DEFAULT.of(kind).powerWatts(), AmpPowers.DEFAULT);
 	}
 
 	@Test

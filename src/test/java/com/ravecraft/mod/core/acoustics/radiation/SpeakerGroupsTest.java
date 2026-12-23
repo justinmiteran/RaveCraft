@@ -194,9 +194,9 @@ class SpeakerGroupsTest {
 	}
 
 	@Test
-	void sixteenModulesAreOneGroup() {
-		assertEquals(List.of(16), counts(SpeakerGroups.of(column(16, SpeakerKind.LINE_ARRAY))));
-		assertEquals(List.of(16, 1), counts(SpeakerGroups.of(column(17, SpeakerKind.LINE_ARRAY))));
+	void eightStackedLineArraySpeakersAreOneGroup() {
+		assertEquals(List.of(8), counts(SpeakerGroups.of(column(8, SpeakerKind.LINE_ARRAY))));
+		assertEquals(List.of(8, 1), counts(SpeakerGroups.of(column(9, SpeakerKind.LINE_ARRAY))));
 		assertEquals(List.of(8, 1), counts(SpeakerGroups.of(column(9, SpeakerKind.RUBBER_TOP))));
 	}
 

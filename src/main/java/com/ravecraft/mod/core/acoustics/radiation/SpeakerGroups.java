@@ -5,7 +5,6 @@ import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
-import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.core.speaker.OutputChannel;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayDeque;
@@ -18,11 +17,10 @@ import java.util.Map;
 
 /**
  * Splits the speakers of a player into groups: speakers of the same model and channel that touch by a face, within a box of at most
- * {@link #MAX_SIDE} blocks per side, except a line array column, which may reach {@link ColumnRules#MAX_MODULES} blocks
- * high. A group is heard as one bigger speaker.
+ * {@link #MAX_SIDE} blocks per side. A group is heard as one bigger speaker.
  */
 public final class SpeakerGroups {
-	/** The most blocks a group spans along any axis, but the height of a line array column. */
+	/** The most blocks a group spans along any axis. */
 	public static final int MAX_SIDE = 8;
 
 	private static final Comparator<SpeakerPlace> ORDER = Comparator
@@ -158,8 +156,8 @@ public final class SpeakerGroups {
 				Math.max(maxX, p.x()), Math.max(maxY, p.y()), Math.max(maxZ, p.z()));
 		}
 
-		boolean fits(int maxHeight) {
-			return maxX - minX < MAX_SIDE && maxY - minY < maxHeight && maxZ - minZ < MAX_SIDE;
+		boolean fits() {
+			return maxX - minX < MAX_SIDE && maxY - minY < MAX_SIDE && maxZ - minZ < MAX_SIDE;
 		}
 	}
 
@@ -207,13 +205,12 @@ public final class SpeakerGroups {
 		List<SpeakerPlace> members = new ArrayList<>();
 		Deque<SpeakerPlace> queue = new ArrayDeque<>();
 		Box box = new Box(seed.pos());
-		int maxHeight = seed.kind() == SpeakerKind.LINE_ARRAY ? ColumnRules.MAX_MODULES : MAX_SIDE;
 		queue.add(seed);
 		while (!queue.isEmpty()) {
 			SpeakerPlace current = queue.poll();
 			members.add(current);
 			for (int[] step : STEPS) {
-				box = tryAdd(neighbour(current, step, byPos, taken), box, maxHeight, taken, queue);
+				box = tryAdd(neighbour(current, step, byPos, taken), box, taken, queue);
 			}
 		}
 		members.sort(ORDER);
@@ -221,13 +218,13 @@ public final class SpeakerGroups {
 	}
 
 	/** Takes {@code next} into the group when it exists and the grown box still fits; returns the box to keep. */
-	private static Box tryAdd(SpeakerPlace next, Box box, int maxHeight, Map<DevicePos, Boolean> taken,
+	private static Box tryAdd(SpeakerPlace next, Box box, Map<DevicePos, Boolean> taken,
 			Deque<SpeakerPlace> queue) {
 		if (next == null) {
 			return box;
 		}
 		Box grown = box.with(next.pos());
-		if (!grown.fits(maxHeight)) {
+		if (!grown.fits()) {
 			return box;
 		}
 		taken.put(next.pos(), Boolean.TRUE);

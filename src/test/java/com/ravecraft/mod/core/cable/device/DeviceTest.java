@@ -69,4 +69,12 @@ class DeviceTest {
 		assertTrue(tower.isSpeaker(SpeakerKind.TOWER));
 		assertFalse(tower.isSpeaker(SpeakerKind.BOOKSHELF));
 	}
+
+	@Test
+	void aPlaceStaysWithinTheColumn() {
+		assertEquals(Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, 8),
+				Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, 12));
+		assertEquals(Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH),
+				Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, -1));
+	}
 }

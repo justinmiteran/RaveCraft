@@ -131,6 +131,12 @@ class RadiationPatternTest {
 	}
 
 	@Test
+	void theLineArrayBlockIsWiderAcrossThanUpAndDownInTheMids() {
+		RadiationPattern block = RadiationPattern.of(Cabinets.of(SpeakerKind.LINE_ARRAY));
+		assertTrue(block.at(30, 0).mid() > block.at(0, -30).mid());
+	}
+
+	@Test
 	void theMoldedTopIsNarrowerThanTheRubberOne() {
 		double molded = RadiationPattern.of(Cabinets.of(SpeakerKind.MOLDED_TOP)).at(60, 0).high();
 		double rubber = RadiationPattern.of(Cabinets.of(SpeakerKind.RUBBER_TOP)).at(60, 0).high();

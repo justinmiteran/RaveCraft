@@ -23,9 +23,7 @@ public enum Mute {
 	/** Behind a media player that is off. */
 	PLAYER_OFF("player_off"),
 	/** No signal reaches it: no media player, or an unused output. */
-	NO_PLAYER("no_player"),
-	/** A line array module whose column lost the part that holds its head. */
-	COLUMN_CUT("column_cut");
+	NO_PLAYER("no_player");
 
 	private final String id;
 

@@ -20,8 +20,8 @@ public enum SpeakerKind {
 	TOWER("tower_speaker"),
 	/** The home subwoofer. */
 	HOME_SUB("home_sub"),
-	/** The line array module: mids and highs, in a column. */
-	LINE_ARRAY("line_array_module"),
+	/** The line array: mids and highs, two modules a block, in a column. */
+	LINE_ARRAY("line_array"),
 	/** The festival sub: the deepest lows. */
 	FESTIVAL_SUB("festival_sub");
 

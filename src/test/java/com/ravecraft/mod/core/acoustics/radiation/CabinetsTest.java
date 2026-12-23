@@ -18,15 +18,25 @@ class CabinetsTest {
 	}
 
 	@Test
-	void theModuleIsAFlatBoxWithASlotBetweenTwoWoofers() {
+	void theBlockHoldsTwoModulesOneAboveTheOther() {
 		Cabinet module = Cabinets.of(SpeakerKind.LINE_ARRAY);
 		assertEquals(1, module.width(), 1e-9);
-		assertEquals(0.5, module.height(), 1e-9);
-		assertEquals(-module.drivers().get(0).right(), module.drivers().get(1).right(), 1e-9);
-		assertEquals(0.13, module.drivers().get(0).radius(), 1e-9);
-		List<Driver> slot = module.drivers().subList(2, module.drivers().size());
+		assertEquals(1, module.height(), 1e-9);
+		List<Driver> drivers = module.drivers();
+		List<Driver> lower = drivers.subList(0, drivers.size() / 2);
+		List<Driver> upper = drivers.subList(drivers.size() / 2, drivers.size());
+		assertEquals(lower.size(), upper.size());
+		assertEquals(-lower.get(0).right(), lower.get(1).right(), 1e-9);
+		assertEquals(0.13, lower.get(0).radius(), 1e-9);
+		assertEquals(-0.25, lower.get(0).up(), 1e-9);
+		List<Driver> slot = lower.subList(2, lower.size());
 		assertTrue(slot.size() > 2);
-		assertTrue(slot.stream().allMatch(driver -> driver.right() == 0 && Math.abs(driver.up()) < module.height() / 2));
+		assertTrue(slot.stream().allMatch(driver -> driver.right() == 0 && driver.up() < 0));
+		for (int i = 0; i < lower.size(); i++) {
+			assertEquals(lower.get(i).right(), upper.get(i).right(), 1e-9);
+			assertEquals(0.5, upper.get(i).up() - lower.get(i).up(), 1e-9);
+			assertEquals(lower.get(i).radius(), upper.get(i).radius(), 1e-9);
+		}
 	}
 
 	@Test

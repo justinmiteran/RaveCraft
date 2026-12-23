@@ -104,9 +104,9 @@ Le calcul reste fait sur événement (réglage, câble, mode, marche), jamais pa
 
 Tous passifs : ils ne sonnent que derrière un ampli. Chacun porte le logo du mod ; les enceintes l'ont sur leur grille.
 
-- **Module de line array** : boîte large et basse de **2 blocs de large**, avec des joues en trapèze et des accroches devant et derrière, comme un module de festival. 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale. Il n'existe pas seul dans le monde : il fait partie d'une colonne (6.2).
-- **Caisson de festival** : double 18", le plus de basses du mod, **2 blocs de large** comme le module. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
-- **Bumper** : cadre d'accroche de 2 blocs de large, posé sous la face inférieure d'un bloc solide (colonne suspendue) ou sur un caisson de festival (colonne au sol, comme un vrai ground stack).
+- **Module de line array** : boîte large et basse d'**un bloc de large**, avec des joues en trapèze et des accroches devant et derrière, comme un module de festival. 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale. Il n'existe pas seul dans le monde : il fait partie d'une colonne (6.2).
+- **Caisson de festival** : double 18", le plus de basses du mod, un bloc, comme le module. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
+- **Bumper** : cadre d'accroche d'un bloc, posé sous la face inférieure d'un bloc solide (colonne suspendue) ou sur un caisson de festival (colonne au sol, comme un vrai ground stack).
 - **Grilles** : le module et le caisson ont une version avec et sans grille ; la grille s'enlève et se remet par un clic accroupi, comme sur les enceintes actuelles, et porte le logo du mod.
 
 ### 6.2 Colonnes (multibloc)

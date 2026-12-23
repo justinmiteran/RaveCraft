@@ -116,7 +116,8 @@ Tous passifs : ils ne sonnent que derrière un ampli. Chacun porte le logo du mo
 - **Le dessin** : toute la colonne est dessinée d'un seul tenant depuis le bumper. Les modules sont accrochés entre eux par l'avant, donc la colonne suit sa vraie courbe, avec n'importe quel angle.
 - **Les collisions** : des blocs invisibles occupent les cases que touchent les modules dessinés ; leur forme suit les modules. On s'y cogne et un clic vise le module sous le curseur. Si une case nécessaire n'est pas libre, l'ajout ou le changement d'angle est refusé avec un message.
 - **Retirer** : casser un module le fait tomber en objet avec tous les modules qui pendent dessous (ou qui sont posés dessus, au sol). Casser le bumper, ou lui retirer son support, rend toute la colonne en objets.
-- **Les prises** : sur le bumper, l'entrée de la colonne (une paire de prises, plaque acier et ligne cuivre comme les enceintes). Les modules n'ont pas de prise.
+- **Les prises** : 4 entrées au dos du bumper (1 à 4, sans point, plaque acier). La colonne est partagée en 4 parties du haut vers le bas, de tailles égales à un module près (les plus grandes en haut) ; l'entrée 1 alimente la partie du haut (qui porte loin), l'entrée 4 celle du bas (le près). Une entrée non branchée laisse sa partie muette. Les modules n'ont pas de prise.
+- **Voir ce qui est branché** (choix de l'utilisateur, « comme si c'était câblé à la main ») : chaque entrée branchée a un câble dessiné au dos de la colonne, qui descend jusqu'au premier module de sa partie ; chaque module a un témoin au dos, vert quand sa partie reçoit le signal, éteint sinon.
 
 ### 6.3 L'angle
 
@@ -128,7 +129,7 @@ Tous passifs : ils ne sonnent que derrière un ampli. Chacun porte le logo du mo
 ### 6.4 Le son par module
 
 - Chaque module a son motif de directivité (`RadiationPattern`), orienté selon l'angle cumulé de la colonne et placé à sa **vraie position sur la courbe** : le haut vise loin, le bas vise près.
-- La colonne reste **une seule source sonore**, comme un groupe aujourd'hui. Pour chaque auditeur, le gain de chaque bande est la somme des contributions des modules (en puissance), calculée en `core` (classe testée en JUnit).
+- Chaque partie alimentée est **une source sonore** (4 au plus par colonne), avec le canal, le gain et la bande de son entrée. Pour chaque auditeur, le gain de chaque bande d'une partie est la somme des contributions de ses modules (en puissance), calculée en `core` (classe testée en JUnit). La charge d'une entrée est son nombre de modules × 1 000 W : une colonne de 8 tient sur un ampli de festival (2 modules, 2 000 W par canal), une colonne de 16 en demande deux en bridge (4 modules, 4 000 W par sortie).
 - Le motif de la colonne est recalculé seulement quand elle change (angle, module ajouté ou retiré, câble, réglages acoustiques), hors du fil de rendu, comme les motifs de groupe (`GroupPatterns`).
 - Pas de calcul d'interférences entre modules. Une colonne courbée couvre les angles plus également qu'une droite ; le son reste plus fort près de la colonne qu'au fond, par la seule distance.
 

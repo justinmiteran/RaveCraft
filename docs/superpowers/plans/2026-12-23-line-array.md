@@ -34,16 +34,17 @@
   - **Collide and click:** invisible part blocks (`line_array_part`) fill every cell a drawn module touches; their shape follows the modules in that cell; a click targets the module under the cursor. A part points to its bumper.
   - **Blocked cell:** adding a module or changing an angle that needs a cell that is neither air nor a part of the same column is refused with a message; nothing changes.
   - **Remove:** breaking a module (through a part) drops it and every module after it as items. Breaking the bumper, or the bumper losing its support, drops the whole column; cables become loose ends, as today.
-  - **Sockets:** on the bumper's back (speaker steel plate, copper line between the two sockets). Modules have none. The bumper is the cable device.
+  - **Sockets:** 4 inputs on the bumper's back (1 to 4, no dot, steel plate). The column is split top to bottom into 4 **zones** whose sizes differ by at most one module, larger ones on top (`ColumnGeometry.zones(n)`); input 1 feeds the top zone, input 4 the bottom one. An unplugged input leaves its zone silent. Modules have no sockets. The bumper is the cable device.
+  - **What is plugged shows** (user's pick, « as if cabled by hand »): each plugged input draws a cable down the back of the column to the first module of its zone; each module has an LED on its back, green when its zone gets signal, dark otherwise (real state, never animated).
 - **Angle:** the right-click screen « Colonne » has one slider per module, steps **0, 1, 2, 3, 5, 7, 10°**, and a side view of the curve. A module's angle is its gap with the previous one (the first: from horizontal). Every angle aims **down**, hanging or ground.
 - The tester shows a module's **cumulative** angle.
 - Angles live in the bumper. A module removed and added again is back at 0°.
 - The screen's packet uses the `COMMAND` budget and the reach check; the server bounds every value it receives.
-- **Sound:** each module radiates with its own pattern, tilted by its cumulative angle and placed at its **true pose on the curve**. The column is one sound source at the bumper; for each listener, the gain of each band is the power sum of its modules (existing `RadiationPattern.ofGroup`, mids and highs).
+- **Sound:** each module radiates with its own pattern, tilted by its cumulative angle and placed at its **true pose on the curve**. Each fed zone is one sound source (at most 4 per column) with its input's channel, gain and band; for each listener, the gain of each band of a zone is the power sum of its modules (existing `RadiationPattern.ofGroup`, mids and highs).
   - The pattern is computed again only when the column changes (angle, module, cable, acoustic settings), off the render thread (`GroupPatterns`).
   - No interference calculation.
 - **Edge cases:** an existing world changes in nothing without the new blocks. `Mute.COLUMN_CUT` (Task 2) is removed: a cut column no longer exists.
-- **Amp load:** a column asks for `modules × module watts` from the amp output that feeds its bumper.
+- **Amp load:** an input asks for `zone modules × module watts` from the amp output that feeds it. A column of 8 fits one festival amp (2 modules, 2 000 W per channel); a column of 16 needs two, bridged (4 modules, 4 000 W per output).
 - **Figures:** speaker watts and profiles can be set in `config/ravecraft/server.json5`, like the existing speakers.
 - **Recipes:** all three blocks are tier 4, with a new tier-4 component, the **compression driver** (`ravecraft:compression_driver`, « Moteur à compression »).
   - Common `c:` tags are checked at the source; new items go in `ConventionTagsTest`.
@@ -58,7 +59,7 @@
 2. A 17th module added to a 16-module column, hanging or ground, is refused and the item is kept — tests in Task 4 (rules) and Task 5 (placement).
 3. A forged angle packet (index -1 or ≥ size, step 7, a far or unloaded position, a block that is no bumper) changes nothing; an angle whose new curve needs a cell taken by stone is refused with a message and the old angle stays — test in Task 7.
 4. A bumper whose support is broken, or a chunk unloaded and loaded again: no orphan part is left (a part whose bumper is gone removes itself on its next neighbour update or random tick, never by scanning) — test in Task 5.
-5. A cable plugged into the bumper, then modules added and removed: the cable stays and the amp load follows the module count — test in Task 6.
+5. Cables in inputs 1 and 3 of a column, then modules added and removed: the cables stay, zones are recomputed, each input's load follows its zone's module count, zones 2 and 4 stay silent — test in Task 6.
 
 ---
 
@@ -155,8 +156,9 @@ Replaces the column part of Task 2 and extends Task 3 to poses off the block gri
   - `List<ModulePose> poses(boolean hanging, List<Integer> steps)`: cumulative angles from `ColumnAngles.cumulative`; each module hangs from the previous one's front edge and turns down by its cumulative angle;
   - `Set<Cell> cells(boolean hanging, List<Integer> steps)` with `record Cell(int up, int front)`: the side-view cells (relative to the bumper cell);
   - `List<Box> boxes(boolean hanging, List<Integer> steps, Cell cell)` with `record Box(double minUp, double maxUp, double minFront, double maxFront)` in cell-local 0..1 coordinates: the axis-aligned bounds of each module's rotated box clipped to that cell (for collision shapes);
+  - `int[] zones(int modules)`: the module count of each of the 4 zones, top first, sizes differing by at most one, larger on top;
   - `int moduleAt(boolean hanging, List<Integer> steps, double up, double front)`: the index of the module whose rotated box contains that side-view point, or the nearest one; -1 for an empty column.
-- `ColumnShape(Facing stepX/stepZ as in GroupShape.Oriented, boolean hanging, List<Integer> steps)` → `Cabinet group()`, `List<Cabinet> members()` built with the shared driver placement, each module at its pose and tilt; equal shapes are equal records (for the `GroupPatterns` cache).
+- `ColumnShape(Facing stepX/stepZ as in GroupShape.Oriented, boolean hanging, List<Integer> steps, int zone)` (zone -1 = all modules) → `Cabinet group()`, `List<Cabinet> members()` built with the shared driver placement, each module at its pose and tilt; equal shapes are equal records (for the `GroupPatterns` cache).
 
 - [ ] **Step 1:** Write the failing tests:
   - `ColumnGeometryTest.straightColumnHangsStraight`: 4 modules at step 0 → `up` = 0, -0.5, -1.0, -1.5, `front` all 0, tilt all 0.
@@ -213,17 +215,18 @@ Replaces commit d8dc25c7's one-block-per-module design.
 **Interfaces:**
 - Consumes: Task 4's `ColumnShape`, `ColumnGeometry`; Task 5's `LineArrayColumn`.
 - Produces:
-  - `Device.Speaker(SpeakerKind model, Facing4 facing, int units)`, 2-argument constructor gives `units = 1`; a bumper reports its module count (0 → silent, no load).
+  - `Device.Speaker(SpeakerKind model, Facing4 facing, int units)`, 2-argument constructor gives `units = 1`. The bumper is a device with 4 input sockets; each input is its own speaker endpoint with `units` = its zone's module count (0 → silent, no load).
   - `AmpLoads` demand is `units × watts(kind) × gain`.
-  - `PlayerOutputs.load`: a fed bumper adds one `SpeakerOutput` of kind `LINE_ARRAY` at the column's acoustic centre (mean of module poses), with its block = the bumper.
-  - Client: an output whose block is a bumper builds its pattern from `ColumnShape(facing, hanging, steps)` read from the bumper's synced data, through `GroupPatterns` (off the render thread); a change of steps rebuilds it.
+  - `PlayerOutputs.load`: each fed bumper input adds one `SpeakerOutput` of kind `LINE_ARRAY` at its zone's acoustic centre (mean of its module poses), with its block = the bumper and its zone index.
+  - Client: an output whose block is a bumper builds its pattern from `ColumnShape(facing, hanging, steps, zone)` (only that zone's modules) read from the bumper's synced data, through `GroupPatterns` (off the render thread); a change of steps rebuilds it. The bumper syncs which inputs are fed for the LEDs and cables of Task 8.
   - The tester on a bumper or part shows the module count and, for the targeted module, its cumulative angle.
 
 - [ ] **Step 1:** Write the failing tests:
-  - `AmpLoadsTest.columnCountsEveryModule`: 8 modules on a 5 000 W bridged channel at 0 dB ask for 8 000 W.
+  - `AmpLoadsTest.zoneCountsItsModules`: a zone of 4 modules on a 5 000 W bridged output at 0 dB asks for 4 000 W.
+  - `ColumnGeometryTest.zonesSplitTopFirst`: 8 → 2,2,2,2; 6 → 2,2,1,1; 3 → 1,1,1,0; 16 → 4,4,4,4.
   - `ColumnShapeTimingTest`: `RadiationPattern.ofGroup` for 16 modules at max steps finishes under 2 s (report the measured time).
-  - GameTest `playerProcessorFestivalAmpColumn`: player → processor → festival amp → bumper with 8 modules; one output of kind `LINE_ARRAY` with the processor's band.
-  - GameTest `cableStaysWhileModulesChange` (Review Focus 5): load goes 4 → 6 → 2 modules × 1 000 W; the cable stays plugged.
+  - GameTest `playerProcessorFestivalAmpColumn`: player → processor → festival amp (4 channels) → bumper inputs 1–4 with 8 modules; four outputs of kind `LINE_ARRAY`, each with its processor output's band.
+  - GameTest `zonesFollowModules` (Review Focus 5).
 - [ ] **Step 2:** Run them. Expected: FAIL.
 - [ ] **Step 3:** Implement. A column change clears the `PlayerOutputs` cache through the same change notice the cable system uses when a device changes.
 - [ ] **Step 4:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
@@ -264,7 +267,7 @@ Recipes. Keys: `I` `iron()` (`c:ingots/iron`); `N` neodymium magnet; `R` reinfor
 - Whichever collides in the collision GameTest gets the nearest free shape; the report says which.
 
 - [ ] **Step 1:** Draw the user's picks from Task 1b in the texture generator; regenerate and look at the family previews.
-- [ ] **Step 2:** The renderer draws each module of the bumper's list at its `ColumnGeometry.poses` pose (with or without grille), from the bumper's synced data; verify the extra-model loading and block entity renderer APIs of 26.3 in the decompiled sources and `MixerRenderer` first. Final models for the bumper and the festival sub ( with and without grille). Remove every `shortcut:` that points to Task 8.
+- [ ] **Step 2:** The renderer draws each module of the bumper's list at its `ColumnGeometry.poses` pose (with or without grille), its back LED from the fed-zone state, and a hand-run cable from each plugged input down the back to its zone's first module, from the bumper's synced data; verify the extra-model loading and block entity renderer APIs of 26.3 in the decompiled sources and `MixerRenderer` first. Final models for the bumper (4 inputs) and the festival sub (with and without grille). Remove every `shortcut:` that points to Task 8.
 - [ ] **Step 3:** Item, recipes, tags, lang, creative tab (module, festival sub, bumper after the molded sub; compression driver after the horn driver), `ConventionTagsTest`.
 - [ ] **Step 4:** Update `docs/SPEC.md` (tranche 3: line array as a multiblock, its figures in `server.json5`).
 - [ ] **Step 5:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.

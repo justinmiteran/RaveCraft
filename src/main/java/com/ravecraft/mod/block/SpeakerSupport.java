@@ -24,6 +24,9 @@ public final class SpeakerSupport {
 		if (below.getBlock() instanceof LinkedSpeakerBlock speaker) {
 			return StackRules.supportOf(speaker.kind());
 		}
+		if (below.getBlock() instanceof LineModuleBlock) {
+			return StackRules.Support.LINE_MODULE;
+		}
 		if (below.getBlock() instanceof TrussBlock || isPlate(below)) {
 			return StackRules.Support.STAND;
 		}

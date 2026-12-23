@@ -20,7 +20,8 @@ class SocketSpotsTest {
 	@ParameterizedTest
 	@CsvSource({"RUBBER_TOP, 5.5, 10.5, 7.5, 14", "RUBBER_SUB, 5.5, 10.5, 7.5, 16", "MOLDED_TOP, 5.5, 10.5, 7.5, 14",
 			"MOLDED_SUB, 5.5, 10.5, 9.5, 16", "BOOKSHELF, 10, 6, 4, 13", "TOWER, 10, 6, 6, 12.5",
-			"HOME_SUB, 10.5, 5.5, 4.5, 14.5"})
+			"HOME_SUB, 10.5, 5.5, 4.5, 14.5", "FESTIVAL_SUB, 5.5, 10.5, 9.5, 16",
+			"LINE_ARRAY, 5.5, 10.5, 8, 16"})
 	void speakersFacingNorth(SpeakerKind kind, double x0, double x1, double y, double z) {
 		check(Device.speaker(kind, Facing4.NORTH), x0, x1, y, z);
 	}

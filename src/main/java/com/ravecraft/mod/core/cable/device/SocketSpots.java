@@ -17,6 +17,9 @@ public final class SocketSpots {
 	private static final Spots RUBBER_SUB = new Spots(5.5, 10.5, 7.5, 16);
 	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14);
 	private static final Spots MOLDED_SUB = new Spots(5.5, 10.5, 9.5, 16);
+	private static final Spots FESTIVAL_SUB = MOLDED_SUB;
+	// A module is a box 8 pixels tall centred in its block: its plate sits in the middle of its back.
+	private static final Spots LINE_ARRAY = new Spots(5.5, 10.5, 8, 16);
 
 	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
@@ -181,6 +184,8 @@ public final class SocketSpots {
 		speakers.put(SpeakerKind.RUBBER_SUB, RUBBER_SUB);
 		speakers.put(SpeakerKind.MOLDED_TOP, MOLDED_TOP);
 		speakers.put(SpeakerKind.MOLDED_SUB, MOLDED_SUB);
+		speakers.put(SpeakerKind.FESTIVAL_SUB, FESTIVAL_SUB);
+		speakers.put(SpeakerKind.LINE_ARRAY, LINE_ARRAY);
 		speakers.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
 		speakers.put(SpeakerKind.TOWER, TOWER);
 		speakers.put(SpeakerKind.HOME_SUB, HOME_SUB);

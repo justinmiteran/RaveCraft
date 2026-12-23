@@ -186,7 +186,7 @@ Sources of the picks: `art/proposals/linearray2/gen2.py` `module_d`, `family.py`
 
 **Gate:** the compression driver (« Moteur à compression ») is a new item icon: show 3 or 4 rendered proposals to the user before drawing it.
 
-Recipes (keys: `I` `c:ingots/iron`; `N` neodymium magnet; `R` reinforced membrane; `h` horn driver; `d` compression driver; `G` speaker grille; `W` woofer; `L` large woofer; `A` passive crossover; `S` steel body, the same `sheet` key as the rubber top; `f` female connector; `C` chain, by its common tag if Fabric has one, else the vanilla item):
+Recipes (keys: `I` `c:ingots/iron`; `N` neodymium magnet; `R` reinforced membrane; `h` horn driver; `d` compression driver; `G` speaker grille; `W` woofer; `L` large woofer; `A` passive crossover; `S` plastic casing, as in the molded top and sub; `f` female connector; `C` chain, by its common tag if Fabric has one, else the vanilla item):
 
 | Result | Shape |
 |---|---|

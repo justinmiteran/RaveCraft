@@ -151,8 +151,8 @@ Réglables dans le fichier des profils (`config/ravecraft/server.json5`) comme l
 
 | Bloc | Puissance | Portée visée | Bande |
 |---|---|---|---|
-| Enceinte line array (2 modules) | 2 000 W | ~200 blocs dans l'axe pour une colonne de 4 | 70 Hz – 20 kHz |
-| Caisson de festival | 2 500 W | ~150 blocs | 30 – 120 Hz |
+| Enceinte line array (2 modules) | 2 000 W | ~250 blocs pour une enceinte ; plus pour une colonne, jusqu'à la limite de 256 du serveur | 70 Hz – 20 kHz |
+| Caisson de festival | 2 500 W | ~210 blocs | 30 – 120 Hz |
 | Ampli de festival | 4 × 2 500 W, ou 2 × 5 000 W en bridge | | |
 
 ## 8. Progression et recettes

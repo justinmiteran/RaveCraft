@@ -34,12 +34,10 @@ public record DeviceProfile(double powerWatts, double sensitivityDb, double bass
 	/** The home sub: 150 W at 86 dB (about 97 blocks), only from 35 to 120 Hz. */
 	public static final DeviceProfile HOME_SUB = new DeviceProfile(150, 86, 0, 80, 35, 120);
 
-	/** The line array, one block of two modules: 2000 W, 6 dB over the molded top, nothing under 70 Hz. */
-	public static final DeviceProfile LINE_ARRAY =
-			new DeviceProfile(2000, MOLDED_TOP.sensitivityDb() + 6, 0, 80, 70, 0);
-	/** The festival sub: 2500 W, 4 dB over the molded sub, only from 30 to 120 Hz. */
-	public static final DeviceProfile FESTIVAL_SUB =
-			new DeviceProfile(2500, MOLDED_SUB.sensitivityDb() + 4, 0, 80, 30, 120);
+	/** The line array, one block of two modules: 2000 W at 83 dB (about 250 blocks), nothing under 70 Hz. */
+	public static final DeviceProfile LINE_ARRAY = new DeviceProfile(2000, 83, 0, 80, 70, 0);
+	/** The festival sub: 2500 W at 80.5 dB (about 210 blocks), only from 30 to 120 Hz. */
+	public static final DeviceProfile FESTIVAL_SUB = new DeviceProfile(2500, 80.5, 0, 80, 30, 120);
 
 	/**
 	 * A device that plays the whole spectrum.

@@ -92,7 +92,7 @@
   - `SocketSpots.of` places the sockets of a `LINE_ARRAY` from `ColumnCurve.socket`; the other kinds do not change.
   - The graph codec writes the place as an optional int, default 0.
   - `SpeakerKind.LINE_ARRAY("line_array")`: the id of the block, item and config entry.
-  - `DeviceProfile.LINE_ARRAY`: 2 000 W, 6 dB over the molded top, 70 Hz low cut.
+  - `DeviceProfile.LINE_ARRAY`: 2 000 W at 83 dB (3 dB over the molded top at full power), 70 Hz low cut.
   - `Cabinets.of(LINE_ARRAY)`: height 1, the drivers of the current one-module cabinet twice, at ±0.25 m.
   - `SpeakerGroups` uses `MAX_SIDE` for every kind. `Mute.COLUMN_CUT` and its two lang keys are gone.
 

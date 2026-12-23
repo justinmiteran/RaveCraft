@@ -1,6 +1,5 @@
 package com.ravecraft.mod.block;
 
-import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.ClipCover;
 import com.ravecraft.mod.core.speaker.ColumnRules;
@@ -8,6 +7,7 @@ import com.ravecraft.mod.core.speaker.HoistRules;
 import com.ravecraft.mod.registry.LineArrayBlocks;
 import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableNetwork;
+import com.ravecraft.mod.world.cable.PendingCables;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -109,15 +109,16 @@ public final class HoistLift {
 
 	/**
 	 * Whether the column may enter the cells one block further. All but the leading one are its own: two columns never
-	 * meet, since the motor of the lower one stands between them.
+	 * meet, since the motor of the lower one stands between them. Going up, the first speaker takes the cell of the
+	 * bumper, thin enough to leave room for a clip on the wall beside it.
 	 */
 	private static boolean free(ServerLevel level, CableGraph graph, Column column, boolean down) {
 		List<BlockPos> blocks = column.blocks();
 		BlockPos entered = (down ? blocks.getLast() : blocks.getFirst()).relative(side(down));
-		DevicePos cell = CableDevice.pos(entered);
+		Stream<BlockPos> filled = down || blocks.size() == 1 ? Stream.of(entered) : Stream.of(entered, blocks.getFirst());
 		BlockState there = level.getBlockState(entered);
 		boolean open = there.canBeReplaced() || !down && there.is(LineArrayBlocks.HOIST_CHAIN);
-		return open && level.isInsideBuildHeight(entered) && !ClipCover.covered(graph, cell)
+		return open && level.isInsideBuildHeight(entered) && filled.map(CableDevice::pos).noneMatch(cell -> ClipCover.covered(graph, cell))
 				&& blocks.stream().allMatch(pos -> level.isUnobstructed(level.getBlockState(pos), pos.relative(side(down)),
 						CollisionContext.empty()));
 	}
@@ -132,6 +133,7 @@ public final class HoistLift {
 				level.setBlock(to, level.getBlockState(from), SpeakerCarry.FLAGS);
 			} else {
 				SpeakerCarry.carry(level, from, to);
+				PendingCables.of(level.getServer()).moved(level, from, to);
 			}
 			SpeakerCarry.empty(level, from);
 		}

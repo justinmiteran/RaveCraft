@@ -149,21 +149,6 @@ public final class CableDevices {
 	}
 
 	/**
-	 * Moves a device with its cables, when none of them would be too long.
-	 *
-	 * @param from where the device is
-	 * @param to where it goes
-	 * @return false when a cable refuses, and nothing changed
-	 */
-	public boolean move(BlockPos from, BlockPos to) {
-		if (!canMove(from, to)) {
-			return false;
-		}
-		shift(from, to);
-		return true;
-	}
-
-	/**
 	 * Whether several devices may move up or down together with their cables.
 	 *
 	 * @param moving where the devices are

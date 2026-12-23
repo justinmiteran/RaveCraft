@@ -46,7 +46,7 @@
 - `static Move HoistRules.step(Column column, boolean down)`: every reason but the cables, in the order of the enum
 - `boolean DeviceMoves.canShift(Set<DevicePos> moving, int dy, CableLimits limits)`: whether all these devices may move `dy` blocks up together
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `HoistRulesTest`:
 ```java
@@ -79,17 +79,17 @@ void saysWhyItRefuses() {
 - `aClipRestartsTheLength`: a clip halfway of a 20 block cable: `canShift` is true for one block up.
 - `aLooseCableIsMeasuredToItsFirstClip`: a loose cable whose first clip is 12 blocks below: up is false, down is true.
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `timeout 300 ./gradlew test --tests '*HoistRulesTest' --tests '*DeviceMovesTest' </dev/null`
 Expected: compilation fails, `HoistRules` and `canShift` do not exist.
 
-- [ ] **Step 3: Implement both**
+- [x] **Step 3: Implement both**
 
 `canShift` reuses the span measures of `DeviceEdits`: give them the function "where a device goes" instead of one `from` and one `to`, so that `canMove` and `canShift` share one path. Skip a segment whose two ends move. `canMove` keeps its results.
 
-- [ ] **Step 4: Run the tests again** — same command. Expected: PASS, the older `DeviceMovesTest` cases included.
-- [ ] **Step 5: Full build, then commit** `Decide when a chain hoist may move its column`
+- [x] **Step 4: Run the tests again** — same command. Expected: PASS, the older `DeviceMovesTest` cases included.
+- [x] **Step 5: Full build, then commit** `Decide when a chain hoist may move its column`
 
 ---
 
@@ -107,19 +107,19 @@ Expected: compilation fails, `HoistRules` and `canShift` do not exist.
 
 Rules: the motor survives under `ceiling`. A chain survives under a motor or a chain. The bumper survives under `ceiling`, a motor or a chain. All three go through `updateShape` from `Direction.UP`, as `BumperBlock` does today. The motor's outline follows its model: `Block.box(5, 5, 5, 14, 16, 11)` facing north, turned with `Shapes.rotateHorizontal`. The chain's is the vanilla one, `Block.box(6.5, 0, 6.5, 9.5, 16, 9.5)`. Middle click on a chain gives the motor's item.
 
-- [ ] **Step 1: Write the failing GameTests**
+- [x] **Step 1: Write the failing GameTests**
   - `hangsFromCeilingAndTruss`: a player's click places the motor under stone and under `ModBlocks.SPEAKER_TRUSS`, and the bumper under stone, a truss and the motor; a motor clicked under glass pane or with nothing above is not placed and the item stays.
   - `brokenChainDropsTheColumn`: 3 chains, 2 speakers; destroy the second chain. The motor and the first chain stay; the rest is air; the items are 1 bumper and 2 speakers, no chain of any kind.
   - `brokenHoistLeavesNoChain`: 3 chains, 2 speakers; destroy the motor with drops, then the same without drops (creative): no block left either time; items 1 motor, 1 bumper, 2 speakers, then no motor item.
   - Tab order: `LineArrayBlocks.HOIST` right after `LineArrayBlocks.BUMPER`. Recipe: the grid below gives one `chain_hoist`.
-- [ ] **Step 2: Run `timeout 590 ./gradlew runGameTest </dev/null`.** Expected: compilation fails, `LineArrayBlocks.HOIST` does not exist.
-- [ ] **Step 3: Implement the blocks, their data and texts**
+- [x] **Step 2: Run `timeout 590 ./gradlew runGameTest </dev/null`.** Expected: compilation fails, `LineArrayBlocks.HOIST` does not exist.
+- [x] **Step 3: Implement the blocks, their data and texts**
   - Recipe `"IMI", "CRC", " C "`: `I` `iron()`, `M` `ModItems.NEODYMIUM_MAGNET`, `C` `ConventionalItemTags.CHAINS`, `R` the redstone key of `KeyedRecipes` (`ConventionalItemTags.REDSTONE_DUSTS`).
   - Names: « Chain Hoist » / « Moteur à chaîne », « Hoist Chain » / « Chaîne du moteur ». `message.ravecraft.column_place` stays true as it is.
   - Chain blockstate: the single variant `minecraft:block/iron_chain`.
-- [ ] **Step 4: Draw the motor** in `tools/textures/chain_hoist.py`, on the model of `line_array.py` (`pack`, `write_model`, `write_source`). Shape: `motor()` of `art/proposals/linearray2/hoist_top.py`, validated by the user, so it is not redrawn: body 5×6×5, yellow plate in front, chain bag on the side, hook up to y 16. Steel, rubber and yellow from the mod's palette, vanilla-like grain, no black outline, no logo. Flat icon as for the bumper. Regenerate, look at the previews, and render the block from the front, back and side, plus once with 3 chains and a bumper.
-- [ ] **Step 5: Run the GameTests, then the full build.** Expected: PASS.
-- [ ] **Step 6: Commit** `Add the chain hoist and its chain`
+- [x] **Step 4: Draw the motor** in `tools/textures/chain_hoist.py`, on the model of `line_array.py` (`pack`, `write_model`, `write_source`). Shape: `motor()` of `art/proposals/linearray2/hoist_top.py`, validated by the user, so it is not redrawn: body 5×6×5, yellow plate in front, chain bag on the side, hook up to y 16. Steel, rubber and yellow from the mod's palette, vanilla-like grain, no black outline, no logo. Flat icon as for the bumper. Regenerate, look at the previews, and render the block from the front, back and side, plus once with 3 chains and a bumper.
+- [x] **Step 5: Run the GameTests, then the full build.** Expected: PASS.
+- [x] **Step 6: Commit** `Add the chain hoist and its chain`
 
 ---
 
@@ -145,7 +145,7 @@ How a step works:
 4. `HoistRules.step` for each hoist, then `canShift` once for all the speakers: `CABLE_TOO_SHORT`.
 5. Only then move, hoist by hoist, from the leading end (lowest first going down, bumper first going up). For each speaker: `carry`, then empty its old cell before the next one enters, so that removing a block never meets the device of its neighbour. Use `TripodLift`'s flags. Then write or remove the chain under the motor's last one. Neighbours look only at the end, over the whole range.
 
-- [ ] **Step 1: Write the failing GameTests**
+- [x] **Step 1: Write the failing GameTests**
   - `lowersAndRaisesAFullColumn`: 8 speakers, one dyed red and one without its grille, all chained by cable, fed by an amplifier. Down 1, up 1: after each step the place, facing, colour, grille and cables of every speaker are the same one block lower or back; no item on the ground; the speakers still get the signal; exactly 1 then 0 chains.
   - `stopsAtBothEnds`: `AT_TOP` with no chain; `CHAIN_OUT` with 16 (bumper only, past the test's bounds, cleaned with a `clear` helper as in `LineArrayGameTest`); `EMPTY` with a motor alone.
   - `somethingInTheWayRefuses`: stone, then a mob, right under the last speaker: `BLOCKED`, and every block is unchanged. Water there does not block, and the speaker is waterlogged.
@@ -153,8 +153,8 @@ How a step works:
   - `cableTooShortRefuses`: a cable from a still device at the limit: `CABLE_TOO_SHORT` one way, `OK` the other.
   - `allOrNone`: two columns, stone under the second: `BLOCKED`, and the first has not moved.
   - `clicksMoveTheColumn`: empty hand raises, sneaking lowers, a stick does nothing, adventure mode does nothing.
-- [ ] **Step 2: Run the GameTests.** Expected: compilation fails, `HoistLift` does not exist.
-- [ ] **Step 3: Implement.** `ChainHoistBlock.useWithoutItem` follows `TripodParts.lift`: main hand empty and `player.mayBuild()`, else `PASS`. Messages `message.ravecraft.hoist.<move in lower case>`:
+- [x] **Step 2: Run the GameTests.** Expected: compilation fails, `HoistLift` does not exist.
+- [x] **Step 3: Implement.** `ChainHoistBlock.useWithoutItem` follows `TripodParts.lift`: main hand empty and `player.mayBuild()`, else `PASS`. Messages `message.ravecraft.hoist.<move in lower case>`:
 
 | Key | en | fr |
 |---|---|---|
@@ -165,8 +165,8 @@ How a step works:
 | `clipped` | A cable clip holds on to the column | Une attache de câble tient à la colonne |
 | `cable_too_short` | A cable is too short | Un câble est trop court |
 
-- [ ] **Step 4: Run the GameTests, then the full build.** Expected: PASS, `TripodGameTest` included.
-- [ ] **Step 5: Commit** `Raise and lower a column with the chain hoist`
+- [x] **Step 4: Run the GameTests, then the full build.** Expected: PASS, `TripodGameTest` included.
+- [x] **Step 5: Commit** `Raise and lower a column with the chain hoist`
 
 ---
 
@@ -185,7 +185,7 @@ How a step works:
 
 **Before Step 4:** the user picks the icon among 3 or 4 rendered proposals. The rest of the task does not wait for it.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `HoistLinksTest`: add, remove, the 8th is added, the 9th is refused, the 8 stay removable when full.
   - `linksAndUnlinks`: a click on a motor, sneaking or not, links it, a second one unlinks it; the message gives the count.
   - `remoteMovesTwoCabledColumns`: two linked columns with a cable between them: a click elsewhere raises both, a sneaking click lowers both.
@@ -193,8 +193,8 @@ How a step works:
   - `brokenHoistIsUnlinked`: one of two broken: the first click moves nothing and leaves one link; the next click moves the other.
   - `refusesFarAndForbidden`: a player 65 blocks away, a link to another dimension, a player in adventure mode: nothing moves, the links stay.
   - `waitsBetweenSteps`: right after a step the item is on cooldown for 10 ticks.
-- [ ] **Step 2: Run the tests.** Expected: compilation fails.
-- [ ] **Step 3: Implement.** `useOn` on a motor toggles the link; anywhere else it returns `PASS`, so that vanilla goes on to `use`, which moves. `use` checks in this order, for all the links before anything moves: no link; another dimension, over 64 blocks or chunk not loaded; motor gone (unlink, stop); `player.mayBuild()` and `level.mayInteract(player, hoist)`; then `HoistLift.step`. Never load a chunk to look at a motor. Set the cooldown with `player.getCooldowns().addCooldown(stack, 10)`, refused or not.
+- [x] **Step 2: Run the tests.** Expected: compilation fails.
+- [x] **Step 3: Implement.** `useOn` on a motor toggles the link; anywhere else it returns `PASS`, so that vanilla goes on to `use`, which moves. `use` checks in this order, for all the links before anything moves: no link; another dimension, over 64 blocks or chunk not loaded; motor gone (unlink, stop); `player.mayBuild()` and `level.mayInteract(player, hoist)`; then `HoistLift.step`. Never load a chunk to look at a motor. Set the cooldown with `player.getCooldowns().addCooldown(stack, 10)`, refused or not.
 
 | Key | en | fr |
 |---|---|---|
@@ -208,9 +208,9 @@ How a step works:
 | `item.ravecraft.hoist_remote.tooltip` | Click: up. Sneak-click: down. On a hoist: link | Clic : monter. Clic accroupi : descendre. Sur un moteur : relier |
 
   The tooltip shows that line, then the `linked` count. Recipe, one column: `"B", "R", "P"`: any button (`BlockItemTags.BUTTONS.item()`, the vanilla `buttons` tag), the same redstone key, `ModItems.PLASTIC_CASING`. The remote goes in `c:tools` and right after the network tester in the tab, as that item does.
-- [ ] **Step 4: Draw the picked icon** in `tools/textures/hoist_remote.py`, regenerate and look at the preview.
-- [ ] **Step 5: Run the tests, then the full build.** Expected: PASS.
-- [ ] **Step 6: Commit** `Add the hoist remote`
+- [x] **Step 4: Draw the picked icon** in `tools/textures/hoist_remote.py`, regenerate and look at the preview.
+- [x] **Step 5: Run the tests, then the full build.** Expected: PASS.
+- [x] **Step 6: Commit** `Add the hoist remote`
 
 ---
 
@@ -218,8 +218,8 @@ How a step works:
 
 **Files:** Modify `docs/SPEC.md` (line « Moteur à chaîne »), this plan's boxes.
 
-- [ ] **Step 1:** Rewrite the SPEC line: PR `feat/chain-hoist`, links to this plan and its spec, what it adds and its limits. Leave its box empty until the merge, as for the other open PRs.
-- [ ] **Step 2:** `timeout 590 ./gradlew build codeQuality --rerun-tasks --parallel </dev/null`. Expected: `BUILD SUCCESSFUL`, all GameTests passed.
-- [ ] **Step 3: Commit** `Document the chain hoist`
+- [x] **Step 1:** Rewrite the SPEC line: PR `feat/chain-hoist`, links to this plan and its spec, what it adds and its limits. Leave its box empty until the merge, as for the other open PRs.
+- [x] **Step 2:** `timeout 590 ./gradlew build codeQuality --rerun-tasks --parallel </dev/null`. Expected: `BUILD SUCCESSFUL`, all GameTests passed.
+- [x] **Step 3: Commit** `Document the chain hoist`
 
 In-game checks left to the user: the look of the motor, its chain and its icon, a column going up and down with its cables behind it, the sound going on during a step, the remote from the ground with two columns.

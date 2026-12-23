@@ -36,7 +36,7 @@ Un pas est refusé, sans rien changer, avec un message au-dessus de la barre d'o
 | Une attache de câble est fixée sur un bloc de la colonne | Une attache de câble tient à la colonne |
 | Un câble dépasserait la limite du serveur | Un câble est trop court |
 
-**Câbles :** la limite (12 blocs par défaut) se mesure entre deux points d'accroche, et chaque attache la fait repartir à zéro. Un câble dont les deux bouts bougent ensemble garde sa longueur, il n'est donc pas vérifié. Un câble déjà trop long peut toujours raccourcir. Un pas ne débranche et ne casse jamais un câble.
+**Câbles :** la limite (12 blocs par défaut) se mesure entre deux points d'accroche, et chaque attache la fait repartir à zéro. Un câble dont les deux bouts bougent ensemble garde sa longueur, il n'est donc pas vérifié. Un câble déjà trop long peut toujours raccourcir. Un pas ne débranche et ne casse jamais un câble. Un câble en cours de pose suit l'enceinte d'où il part.
 
 La vérification porte sur toute la colonne d'un coup, avant tout changement : case par case, chaque enceinte trouverait sa voisine sur son chemin.
 
@@ -49,11 +49,11 @@ La vérification porte sur toute la colonne d'un coup, avant tout changement : c
 - clic ailleurs : monte d'un bloc tous les moteurs reliés ; accroupi : les descend ;
 - portée de **64 blocs** autour du joueur, dans la même dimension ;
 - **tous ou aucun** : si un moteur relié refuse, aucun ne bouge et le message donne la raison. Deux colonnes parties à la même hauteur y restent ;
-- un moteur hors de portée, dans un chunk non chargé ou dans une autre dimension fait refuser le pas ; un moteur cassé est retiré de la télécommande, avec un message ;
-- une demi-seconde entre deux pas ;
+- un moteur hors de portée, dans un chunk non chargé ou dans une autre dimension fait refuser le pas ; un moteur cassé à portée est retiré en premier, avec un message, et rien ne bouge à ce clic ;
+- une demi-seconde entre deux clics, pour relier comme pour déplacer ;
 - les moteurs reliés sont gardés dans l'objet, et l'infobulle en donne le nombre.
 
-Les deux commandes respectent les droits de construction du joueur à l'endroit du moteur (mode aventure, protection du spawn). Tout est décidé par le serveur, avec les clics ordinaires de Minecraft : aucun nouveau paquet réseau.
+Les deux commandes respectent les droits de construction du joueur à l'endroit du moteur (mode aventure, protection du spawn). En mode aventure, la télécommande ne relie pas non plus de moteur. Tout est décidé par le serveur, avec les clics ordinaires de Minecraft : aucun nouveau paquet réseau.
 
 ## 5. Le code
 

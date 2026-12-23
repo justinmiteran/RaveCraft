@@ -14,9 +14,9 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.world.level.block.Block;
 
 /**
- * The line array: the festival sub, the module and the bumper.
- * shortcut: temporary models borrowed from the molded top and sub, final art in Task 8.
+ * The line array: the speaker, the festival sub and the bumper.
  */
+// shortcut: temporary model, final art in Task 5
 final class LineArrayModels {
 	private final Models models;
 
@@ -26,19 +26,19 @@ final class LineArrayModels {
 
 	/** Writes the blockstates and item models of the line array blocks. */
 	void generate() {
-		MultiVariant sub = Models.variant(Models.model(ModBlocks.MOLDED_SUB));
-		MultiVariant bareSub = Models.variant(Models.model(ModBlocks.MOLDED_SUB, BARE));
-		models.facing(LineArrayBlocks.FESTIVAL_SUB, PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE)
-				.generate(grille -> grille ? sub : bareSub));
-		models.item(LineArrayBlocks.FESTIVAL_SUB.asItem(),
-				tinted(Models.model(ModBlocks.MOLDED_SUB), LinkedSpeakerBlock.DEFAULT_COLOR));
-		LineArrayBlocks.all().forEach(this::borrowedTop);
+		borrowed(LineArrayBlocks.SPEAKER, ModBlocks.MOLDED_TOP);
+		borrowed(LineArrayBlocks.FESTIVAL_SUB, ModBlocks.MOLDED_SUB);
+		Block bumper = LineArrayBlocks.BUMPER;
+		models.generators().blockStateOutput.accept(MultiVariantGenerator.dispatch(bumper,
+				Models.variant(Models.model(ModBlocks.MOLDED_TOP))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		models.item(bumper.asItem(), plain(Models.model(ModBlocks.MOLDED_TOP)));
 	}
 
-	/** The molded top's model, turned to the block's facing, for the block and its item. */
-	private void borrowedTop(Block block) {
-		models.generators().blockStateOutput.accept(MultiVariantGenerator.dispatch(block,
-				Models.variant(Models.model(ModBlocks.MOLDED_TOP))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
-		models.item(block.asItem(), plain(Models.model(ModBlocks.MOLDED_TOP)));
+	/** The models of {@code source}, with and without grille, for the linked speaker {@code block} and its item. */
+	private void borrowed(Block block, Block source) {
+		MultiVariant covered = Models.variant(Models.model(source));
+		MultiVariant bare = Models.variant(Models.model(source, BARE));
+		models.facing(block, PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE).generate(grille -> grille ? covered : bare));
+		models.item(block.asItem(), tinted(Models.model(source), LinkedSpeakerBlock.DEFAULT_COLOR));
 	}
 }

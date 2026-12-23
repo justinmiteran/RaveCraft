@@ -125,7 +125,7 @@ Les enceintes sont passives : elles ne sonnent que derrière un ampli. Chacun de
 - L'angle de chaque enceinte est lu dans une table de `core`, une valeur par place. La pile au sol est à 0°.
 - Courbe **B**, choisie par l'utilisateur sur rendu Blockbench : **0, 1, 2, 4, 6, 9, 12, 16°** de la place 1 à 8. Le bas de la colonne recule de 0,9 bloc.
 - **Dessin** : un modèle de bloc par place, incliné et décalé pour s'accrocher par l'avant au bloc du dessus. Pas de rendu spécial ni de donnée à synchroniser : la place suffit.
-- **Hitbox** : elle suit la courbe. La forme de chaque bloc est faite de deux boîtes droites, une par module, posées au centre du module dessiné ; elle sert au contour, au clic et à la collision. Elle se calcule en `core` depuis la place, comme le dessin et les prises, donc les trois restent d'accord.
+- **Hitbox** : elle suit la courbe. La forme de chaque bloc est faite de deux boîtes droites, une par module, posées au centre du module dessiné ; elle sert au contour, au clic et à la collision. Le contour et le clic s'arrêtent à un bloc du centre de la case, car le serveur refuse un clic plus loin : seul le dos de la place 8 est coupé, de 2,5 pixels. Elle se calcule en `core` depuis la place, comme le dessin et les prises, donc les trois restent d'accord.
 - **Limite de Minecraft** : la collision marche pour une forme qui dépasse sa case d'un bloc au plus. Le clic, lui, ne touche une forme que si le regard traverse la case du bloc. De face et de dos, tout se vise ; exactement de côté, la partie arrière qui dépasse ne se vise pas. Cela concerne les places 6 à 8 (22, 45 et 76 % de la profondeur).
 - La case derrière la colonne reste libre : un bloc posé juste derrière le bas traverse le dessin.
 

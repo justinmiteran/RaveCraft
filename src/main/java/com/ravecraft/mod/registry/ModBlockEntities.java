@@ -2,7 +2,6 @@ package com.ravecraft.mod.registry;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
-import com.ravecraft.mod.blockentity.LineModuleBlockEntity;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.blockentity.MachineBlockEntity;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
@@ -25,11 +24,6 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<LinkedSpeakerBlockEntity> LINKED_SPEAKER = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("linked_speaker"),
 			new BlockEntityType<>(LinkedSpeakerBlockEntity::new, Set.copyOf(ModBlocks.linkedSpeakers())));
-
-	/** The line array module. */
-	public static final BlockEntityType<LineModuleBlockEntity> LINE_MODULE = Registry.register(
-			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("line_array"),
-			new BlockEntityType<>(LineModuleBlockEntity::new, Set.of(LineArrayBlocks.MODULE)));
 
 	/** Both amplifiers. */
 	public static final BlockEntityType<AmplifierBlockEntity> AMPLIFIER = Registry.register(

@@ -3,12 +3,11 @@ package com.ravecraft.mod.gametest;
 import static com.ravecraft.mod.gametest.Clicks.click;
 
 import com.ravecraft.mod.block.BumperBlock;
-import com.ravecraft.mod.block.LineModuleBlock;
-import com.ravecraft.mod.blockentity.LineModuleBlockEntity;
+import com.ravecraft.mod.block.LineArrayBlock;
 import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.registry.LineArrayBlocks;
-import com.ravecraft.mod.world.speaker.LineColumns;
-import java.util.List;
+import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.registry.ModItems;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,6 +15,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -23,25 +24,35 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Line array columns: hanging under a bumper, standing on a festival sub, their head, their limit and their cut. */
+/** Line array columns: hanging under a bumper, standing on a festival sub, their limit, their fall and their hitbox. */
 public class LineArrayGameTest {
 	private static final BlockPos SUB = new BlockPos(1, 1, 1);
-	/** The highest block a column of {@link ColumnRules#MAX_MODULES} plus its bumper and ceiling reaches. */
-	private static final int TOP = 19;
+	/** Where the bumper of a full column hangs, its last speaker one block above the floor. */
+	static final BlockPos BUMPER = new BlockPos(3, 10, 3);
+	/** The highest block a full column, its bumper and its ceiling reach. */
+	private static final int TOP = 11;
+	private static final double BACK_OF_PLACE_8 = 26.541 / 16;
+
+	/** Hangs {@code count} speakers facing {@code facing} under a bumper at {@code bumper}. */
+	static void column(GameTestHelper h, BlockPos bumper, int count, Direction facing) {
+		h.setBlock(bumper.above(), Blocks.STONE);
+		h.setBlock(bumper, LineArrayBlocks.BUMPER.defaultBlockState().setValue(BumperBlock.FACING, facing));
+		for (int place = 1; place <= count; place++) {
+			h.setBlock(bumper.below(place), LineArrayBlocks.SPEAKER.defaultBlockState()
+					.setValue(LineArrayBlock.PLACE, place).setValue(LineArrayBlock.FACING, facing));
+		}
+	}
 
 	@GameTest
 	public void hangsUnderBumper(GameTestHelper h) {
 		BlockPos bumper = new BlockPos(1, 6, 1);
-		h.setBlock(bumper.above(), Blocks.STONE);
-		h.setBlock(bumper, LineArrayBlocks.BUMPER.defaultBlockState().setValue(BumperBlock.FACING, Direction.EAST));
+		column(h, bumper, 0, Direction.EAST);
 		ServerPlayer player = Clicks.player(h);
 		for (int i = 0; i < 3; i++) {
-			hang(h, player, bumper.below(i), new ItemStack(LineArrayBlocks.MODULE));
+			hang(h, player, bumper.below(i), new ItemStack(LineArrayBlocks.SPEAKER));
 		}
 		for (int i = 1; i <= 3; i++) {
-			h.assertBlockPresent(LineArrayBlocks.MODULE, bumper.below(i));
-			h.assertBlockProperty(bumper.below(i), LineModuleBlock.HEAD, i == 1);
-			h.assertBlockProperty(bumper.below(i), LineModuleBlock.FACING, Direction.EAST);
+			assertSpeaker(h, bumper.below(i), i, Direction.EAST);
 		}
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
@@ -53,119 +64,126 @@ public class LineArrayGameTest {
 		h.setBlock(SUB, LineArrayBlocks.FESTIVAL_SUB, Direction.WEST);
 		ServerPlayer player = Clicks.player(h);
 		for (int i = 0; i < 3; i++) {
-			click(h, player, SUB.above(i), new ItemStack(LineArrayBlocks.MODULE), false);
+			click(h, player, SUB.above(i), new ItemStack(LineArrayBlocks.SPEAKER), false);
 		}
 		for (int i = 1; i <= 3; i++) {
-			h.assertBlockPresent(LineArrayBlocks.MODULE, SUB.above(i));
-			h.assertBlockProperty(SUB.above(i), LineModuleBlock.HEAD, i == 1);
-			h.assertBlockProperty(SUB.above(i), LineModuleBlock.FACING, Direction.WEST);
+			assertSpeaker(h, SUB.above(i), ColumnRules.GROUND, Direction.WEST);
 		}
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
 
 	@GameTest
-	public void seventeenthIsRefused(GameTestHelper h) {
+	public void ninthIsRefused(GameTestHelper h) {
 		ServerPlayer player = Clicks.player(h);
 		h.setBlock(SUB.below(), Blocks.STONE);
 		h.setBlock(SUB, LineArrayBlocks.FESTIVAL_SUB);
-		for (int i = 1; i <= ColumnRules.MAX_MODULES; i++) {
-			h.setBlock(SUB.above(i), LineArrayBlocks.MODULE);
+		for (int i = 1; i < ColumnRules.MAX_BLOCKS; i++) {
+			h.setBlock(SUB.above(i), LineArrayBlocks.SPEAKER);
 		}
-		ItemStack onTop = new ItemStack(LineArrayBlocks.MODULE);
-		click(h, player, SUB.above(ColumnRules.MAX_MODULES), onTop, false);
-		h.assertBlockPresent(Blocks.AIR, SUB.above(ColumnRules.MAX_MODULES + 1));
-		h.assertValueEqual(onTop.getCount(), 1, "17th module kept on a ground column");
+		click(h, player, SUB.above(ColumnRules.MAX_BLOCKS - 1), new ItemStack(LineArrayBlocks.SPEAKER), false);
+		assertSpeaker(h, SUB.above(ColumnRules.MAX_BLOCKS), ColumnRules.GROUND, Direction.NORTH);
+		ItemStack onTop = new ItemStack(LineArrayBlocks.SPEAKER);
+		click(h, player, SUB.above(ColumnRules.MAX_BLOCKS), onTop, false);
+		h.assertBlockPresent(Blocks.AIR, SUB.above(ColumnRules.MAX_BLOCKS + 1));
+		h.assertValueEqual(onTop.getCount(), 1, "9th speaker kept on a standing column");
 
-		BlockPos bumper = new BlockPos(3, ColumnRules.MAX_MODULES + 1, 3);
-		h.setBlock(bumper.above(), Blocks.STONE);
-		h.setBlock(bumper, LineArrayBlocks.BUMPER);
-		for (int i = 1; i <= ColumnRules.MAX_MODULES; i++) {
-			h.setBlock(bumper.below(i), LineArrayBlocks.MODULE);
-		}
-		ItemStack below = new ItemStack(LineArrayBlocks.MODULE);
-		hang(h, player, bumper.below(ColumnRules.MAX_MODULES), below);
-		h.assertBlockPresent(Blocks.AIR, bumper.below(ColumnRules.MAX_MODULES + 1));
-		h.assertValueEqual(below.getCount(), 1, "17th module kept under a hanging column");
+		column(h, BUMPER, ColumnRules.MAX_BLOCKS - 1, Direction.NORTH);
+		hang(h, player, BUMPER.below(ColumnRules.MAX_BLOCKS - 1), new ItemStack(LineArrayBlocks.SPEAKER));
+		assertSpeaker(h, BUMPER.below(ColumnRules.MAX_BLOCKS), ColumnRules.MAX_BLOCKS, Direction.NORTH);
+		ItemStack below = new ItemStack(LineArrayBlocks.SPEAKER);
+		hang(h, player, BUMPER.below(ColumnRules.MAX_BLOCKS), below);
+		h.assertBlockPresent(Blocks.AIR, BUMPER.below(ColumnRules.MAX_BLOCKS + 1));
+		h.assertValueEqual(below.getCount(), 1, "9th speaker kept under a hanging column");
 		SharedQueueGameTest.leave(h, player);
 		clear(h, SUB);
-		clear(h, bumper.atY(0));
+		clear(h, BUMPER);
 		h.succeed();
 	}
 
 	@GameTest
-	public void moduleNotUnderBumperIsRefused(GameTestHelper h) {
-		BlockPos ceiling = new BlockPos(1, 4, 1);
+	public void refusedWithoutSupport(GameTestHelper h) {
+		BlockPos ceiling = new BlockPos(1, 5, 1);
 		h.setBlock(ceiling, Blocks.STONE);
 		h.setBlock(SUB.below(), Blocks.STONE);
 		ServerPlayer player = Clicks.player(h);
-		ItemStack module = new ItemStack(LineArrayBlocks.MODULE);
-		hang(h, player, ceiling, module);
+		ItemStack speaker = new ItemStack(LineArrayBlocks.SPEAKER);
+		hang(h, player, ceiling, speaker);
 		h.assertBlockPresent(Blocks.AIR, ceiling.below());
-		click(h, player, SUB.below(), module, false);
+		click(h, player, SUB.below(), speaker, false);
 		h.assertBlockPresent(Blocks.AIR, SUB);
-		h.assertValueEqual(module.getCount(), 1, "module kept");
+		h.setBlock(SUB, ModBlocks.MOLDED_TOP);
+		click(h, player, SUB, speaker, false);
+		h.assertBlockPresent(Blocks.AIR, SUB.above());
+		h.assertValueEqual(speaker.getCount(), 1, "speaker kept");
 		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void middleBreakDropsBelow(GameTestHelper h) {
+		column(h, BUMPER, ColumnRules.MAX_BLOCKS, Direction.NORTH);
+		h.getLevel().destroyBlock(h.absolutePos(BUMPER.below(4)), true);
+		for (int place = 1; place <= ColumnRules.MAX_BLOCKS; place++) {
+			h.assertBlockPresent(place < 4 ? LineArrayBlocks.SPEAKER : Blocks.AIR, BUMPER.below(place));
+		}
+		h.assertValueEqual(count(h, LineArrayBlocks.SPEAKER, BUMPER.below(6)), 5, "speakers dropped");
+		clear(h, BUMPER);
 		h.succeed();
 	}
 
 	@GameTest
 	public void bumperLosingSupportDropsColumn(GameTestHelper h) {
 		BlockPos bumper = new BlockPos(1, 5, 1);
-		h.setBlock(bumper.above(), Blocks.STONE);
-		h.setBlock(bumper, LineArrayBlocks.BUMPER);
-		for (int i = 1; i <= 3; i++) {
-			h.setBlock(bumper.below(i), LineArrayBlocks.MODULE);
-		}
+		column(h, bumper, 3, Direction.NORTH);
 		h.getLevel().destroyBlock(h.absolutePos(bumper.above()), false);
 		for (int i = 0; i <= 3; i++) {
 			h.assertBlockPresent(Blocks.AIR, bumper.below(i));
 		}
-		h.assertItemEntityCountIs(LineArrayBlocks.BUMPER.asItem(), bumper, 3, 1);
-		h.assertValueEqual(count(h, LineArrayBlocks.MODULE, bumper), 3, "modules dropped");
+		h.assertValueEqual(count(h, LineArrayBlocks.BUMPER, bumper), 1, "bumper dropped");
+		h.assertValueEqual(count(h, LineArrayBlocks.SPEAKER, bumper), 3, "speakers dropped");
+		h.succeed();
+	}
+
+	/**
+	 * Place 8 sticks out behind its block by two thirds of a block.
+	 *
+	 * @param h the test
+	 */
+	@GameTest
+	public void overhangStopsAnEntity(GameTestHelper h) {
+		column(h, BUMPER, ColumnRules.MAX_BLOCKS, Direction.NORTH);
+		BlockPos last = BUMPER.below(ColumnRules.MAX_BLOCKS);
+		Mob pig = h.spawnWithNoFreeWill(EntityTypes.PIG, Vec3.atLowerCornerWithOffset(last, 0.5, 0, 2.5));
+		double back = h.absolutePos(last).getZ() + BACK_OF_PLACE_8;
+		h.assertTrue(pig.getBoundingBox().minZ > back, "starts behind the speaker");
+		pig.move(MoverType.SELF, new Vec3(0, 0, -1));
+		double gap = pig.getBoundingBox().minZ - back;
+		h.assertTrue(Math.abs(gap) < 0.001, "stopped by the back of the speaker, " + gap + " away");
+		clear(h, BUMPER);
 		h.succeed();
 	}
 
 	@GameTest
-	public void middleBreakSplitsColumn(GameTestHelper h) {
-		BlockPos bumper = new BlockPos(1, 9, 1);
-		h.setBlock(bumper.above(), Blocks.STONE);
-		h.setBlock(bumper, LineArrayBlocks.BUMPER);
-		for (int i = 1; i <= 8; i++) {
-			h.setBlock(bumper.below(i), LineArrayBlocks.MODULE);
-		}
-		h.getLevel().destroyBlock(h.absolutePos(bumper.below(4)), false);
-		h.assertBlockProperty(bumper.below(1), LineModuleBlock.HEAD, true);
-		for (int i = 5; i <= 8; i++) {
-			h.assertBlockPresent(LineArrayBlocks.MODULE, bumper.below(i));
-			h.assertBlockProperty(bumper.below(i), LineModuleBlock.HEAD, false);
-		}
-		LineColumns.Found lower = LineColumns.of(h.getLevel(), h.absolutePos(bumper.below(6)));
-		h.assertTrue(lower.column().cut(), "the lower part is cut");
-		h.assertValueEqual(lower.modules().size(), 4, "the lower part has four modules");
-		h.assertFalse(LineColumns.of(h.getLevel(), h.absolutePos(bumper.below(2))).column().cut(),
-				"the upper part still hangs");
-		clear(h, bumper.atY(0));
-		h.succeed();
-	}
-
-	@GameTest
-	public void brokenModuleComesBackAtZero(GameTestHelper h) {
-		h.setBlock(SUB.below(), Blocks.STONE);
-		h.setBlock(SUB, LineArrayBlocks.FESTIVAL_SUB);
+	public void grilleComesOff(GameTestHelper h) {
+		BlockPos bumper = new BlockPos(1, 5, 1);
+		column(h, bumper, 1, Direction.NORTH);
+		BlockPos speaker = bumper.below();
 		ServerPlayer player = Clicks.player(h);
-		click(h, player, SUB, new ItemStack(LineArrayBlocks.MODULE), false);
-		h.getBlockEntity(SUB.above(), LineModuleBlockEntity.class).setStep(3);
-		h.assertValueEqual(h.getBlockEntity(SUB.above(), LineModuleBlockEntity.class).step(), 3, "step set");
-		h.getLevel().destroyBlock(h.absolutePos(SUB.above()), true);
-		List<ItemEntity> drops = h.getEntities(EntityTypes.ITEM, SUB.above(), 2);
-		h.assertValueEqual(drops.size(), 1, "one drop");
-		ItemStack dropped = drops.getFirst().getItem().copy();
-		drops.getFirst().discard();
-		click(h, player, SUB, dropped, false);
-		h.assertValueEqual(h.getBlockEntity(SUB.above(), LineModuleBlockEntity.class).step(), 0, "back at 0");
+		click(h, player, speaker, ItemStack.EMPTY, true);
+		h.assertBlockProperty(speaker, LineArrayBlock.GRILLE, false);
+		h.assertTrue(player.getInventory().contains(new ItemStack(ModItems.SPEAKER_GRILLE)), "grille given back");
+		click(h, player, speaker, new ItemStack(ModItems.SPEAKER_GRILLE), false);
+		h.assertBlockProperty(speaker, LineArrayBlock.GRILLE, true);
+		h.assertBlockProperty(speaker, LineArrayBlock.PLACE, 1);
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
+	}
+
+	private static void assertSpeaker(GameTestHelper h, BlockPos pos, int place, Direction facing) {
+		h.assertBlockPresent(LineArrayBlocks.SPEAKER, pos);
+		h.assertBlockProperty(pos, LineArrayBlock.PLACE, place);
+		h.assertBlockProperty(pos, LineArrayBlock.FACING, facing);
 	}
 
 	/** Clicks the bottom face of the block at {@code pos} with {@code stack}. */
@@ -182,10 +200,10 @@ public class LineArrayGameTest {
 				.filter(stack -> stack.is(block.asItem())).mapToInt(ItemStack::getCount).sum();
 	}
 
-	/** Empties the column above {@code base}, past the test's bounds, without drops or neighbour updates. */
-	private static void clear(GameTestHelper h, BlockPos base) {
-		for (int y = TOP; y >= base.getY(); y--) {
-			h.getLevel().setBlock(h.absolutePos(base.atY(y)), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+	/** Empties the column at {@code pos}, past the test's bounds, without drops or neighbour updates. */
+	static void clear(GameTestHelper h, BlockPos pos) {
+		for (int y = TOP; y >= 0; y--) {
+			h.getLevel().setBlock(h.absolutePos(pos.atY(y)), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 		}
 	}
 }

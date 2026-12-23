@@ -16,6 +16,11 @@ public final class ColumnCurve {
 	private static final List<Integer> AIMS_DEG = List.of(0, 0, 1, 2, 4, 6, 9, 12, 16);
 
 	private static final double CENTRE = 8;
+	/**
+	 * How far from the centre of its block a click may land, on each axis, in pixels: one block. The server drops a
+	 * click any farther.
+	 */
+	private static final double CLICK_REACH = Pixels.PER_BLOCK;
 	private static final double MODULE_BOTTOM = 4;
 	private static final double MODULE_TOP = 12;
 	private static final double FRONT = 2;
@@ -84,6 +89,34 @@ public final class ColumnCurve {
 		Point centre = posed(CENTRE, (CASE_FRONT + CASE_BACK) / 2, pose(place, upper));
 		return new Box(centre.y() - HALF_HEIGHT, centre.y() + HALF_HEIGHT,
 				centre.z() - HALF_DEPTH, centre.z() + HALF_DEPTH);
+	}
+
+	/**
+	 * The part of a module's hitbox that can be clicked: its box, cut where the server would drop the click.
+	 *
+	 * @param place the place of the speaker
+	 * @param upper whether it is the upper of its two modules
+	 * @return its box, within a block of the centre of the cell
+	 */
+	public static Box outline(int place, boolean upper) {
+		Box box = box(place, upper);
+		return new Box(clickable(box.minY()), clickable(box.maxY()), clickable(box.minZ()), clickable(box.maxZ()));
+	}
+
+	/**
+	 * Where a socket is clicked: at the socket, brought back within the outline's limit.
+	 *
+	 * @param place the place of the speaker
+	 * @param socket 0 or 1
+	 * @return the point, in pixels
+	 */
+	public static Vec clickedSocket(int place, int socket) {
+		Vec spot = socket(place, socket);
+		return new Vec(spot.x(), clickable(spot.y()), clickable(spot.z()));
+	}
+
+	private static double clickable(double pixels) {
+		return Math.clamp(pixels, CENTRE - CLICK_REACH, CENTRE + CLICK_REACH);
 	}
 
 	/**

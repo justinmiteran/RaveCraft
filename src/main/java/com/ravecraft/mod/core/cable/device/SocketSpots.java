@@ -96,8 +96,13 @@ public final class SocketSpots {
 		if (speaker.model() != SpeakerKind.LINE_ARRAY) {
 			return twoSockets(speaker(speaker.model()), speaker.facing(), pos, socket);
 		}
-		Vec spot = ColumnCurve.socket(speaker.place(), socket);
-		return turned(speaker.facing(), pos, spot.x(), spot.y(), spot.z());
+		return turned(speaker.facing(), pos, ColumnCurve.socket(speaker.place(), socket));
+	}
+
+	/** Where a click on a socket lands: on the socket, or as near as the outline of a line array speaker lets it. */
+	private static Vec clicked(Device device, DevicePos pos, int socket) {
+		return device instanceof Device.Speaker speaker && speaker.model() == SpeakerKind.LINE_ARRAY
+				? turned(speaker.facing(), pos, ColumnCurve.clickedSocket(speaker.place(), socket)) : of(device, pos, socket);
 	}
 
 	/** Where socket 0 or 1 of a speaker or a player is. */
@@ -149,6 +154,10 @@ public final class SocketSpots {
 		return rank;
 	}
 
+	private static Vec turned(Facing4 facing, DevicePos pos, Vec spot) {
+		return turned(facing, pos, spot.x(), spot.y(), spot.z());
+	}
+
 	/** The point {@code x} pixels along the back of a device looking towards {@code facing}, {@code y} pixels up. */
 	private static Vec turned(Facing4 facing, DevicePos pos, double x, double height, double z) {
 		double y = pos.y() + Pixels.of(height);
@@ -172,12 +181,12 @@ public final class SocketSpots {
 	public static OptionalInt aimed(Device device, DevicePos pos, Vec hit, boolean master) {
 		OptionalInt nearest = OptionalInt.empty();
 		for (int socket = 0; socket < device.plan().size(); socket++) {
-			boolean closer = nearest.isEmpty() || of(device, pos, socket).distance(hit) < of(device, pos, nearest.getAsInt()).distance(hit);
+			boolean closer = nearest.isEmpty() || clicked(device, pos, socket).distance(hit) < clicked(device, pos, nearest.getAsInt()).distance(hit);
 			if (closer && exists(device, socket, master)) {
 				nearest = OptionalInt.of(socket);
 			}
 		}
-		return nearest.isPresent() && of(device, pos, nearest.getAsInt()).distance(hit) <= AIM_RADIUS ? nearest : OptionalInt.empty();
+		return nearest.isPresent() && clicked(device, pos, nearest.getAsInt()).distance(hit) <= AIM_RADIUS ? nearest : OptionalInt.empty();
 	}
 
 	/** Whether a socket is there to plug into: on a mixer, only the sockets its role gives it. */

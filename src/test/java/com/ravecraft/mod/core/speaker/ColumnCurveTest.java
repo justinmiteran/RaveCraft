@@ -49,6 +49,22 @@ class ColumnCurveTest {
 		}
 	}
 
+	/** The server drops a click more than a block from the centre of the block, on any axis. */
+	@Test
+	void outlinesStayWhereClicksCount() {
+		for (int place = 0; place <= ColumnRules.MAX_BLOCKS; place++) {
+			for (boolean upper : new boolean[] {true, false}) {
+				ColumnCurve.Box cut = ColumnCurve.outline(place, upper);
+				assertTrue(cut.minY() >= -8 && cut.maxY() <= 24, "y of place " + place);
+				assertTrue(cut.minZ() >= -8 && cut.maxZ() <= 24, "z of place " + place);
+				if (place < ColumnRules.MAX_BLOCKS) {
+					assertEquals(ColumnCurve.box(place, upper), cut, "place " + place + " is not cut");
+				}
+			}
+		}
+		assertBox(ColumnCurve.outline(8, false), 2.735, 10.735, 14.041, 24);
+	}
+
 	@Test
 	void sockets() {
 		assertVec(new Vec(5.5, 4, 14), ColumnCurve.socket(1, 0));

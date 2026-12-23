@@ -68,7 +68,6 @@ public class RaveCraftClient implements ClientModInitializer {
 		new NetworkViewRenderer().register();
 		BlockEntityRenderers.register(ModBlockEntities.SPEAKER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.LINKED_SPEAKER, context -> new CableRenderer<>());
-		BlockEntityRenderers.register(ModBlockEntities.LINE_MODULE, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.AMPLIFIER, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.PROCESSOR, context -> new CableRenderer<>());
 		BlockEntityRenderers.register(ModBlockEntities.SPLITTER, context -> new CableRenderer<>());

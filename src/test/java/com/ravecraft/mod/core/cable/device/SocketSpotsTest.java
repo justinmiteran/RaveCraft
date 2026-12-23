@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.processor.ProcessorSettings;
+import com.ravecraft.mod.core.speaker.ColumnCurve;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
@@ -100,6 +101,25 @@ class SocketSpotsTest {
 		Device east = Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.EAST, 8);
 		assertSpot(16 - 26.299, 8.458, 5.5, SocketSpots.of(east, POS, 0));
 		assertSpot(16 - 26.299, 8.458, 10.5, SocketSpots.of(east, POS, 1));
+	}
+
+	/** A click from behind lands on the back of the outline, up to 2.3 pixels before the socket at place 8. */
+	@ParameterizedTest
+	@CsvSource({"7, NORTH, 0, 1", "7, EAST, -1, 0", "7, SOUTH, 0, -1", "7, WEST, 1, 0",
+			"8, NORTH, 0, 1", "8, EAST, -1, 0", "8, SOUTH, 0, -1", "8, WEST, 1, 0"})
+	void aHangingLineArraySocketIsAimedFromBehind(int place, Facing4 facing, int backX, int backZ) {
+		Device speaker = Device.speaker(SpeakerKind.LINE_ARRAY, facing, place);
+		double before = Pixels.of(ColumnCurve.outline(place, false).maxZ() - ColumnCurve.socket(place, 1).z());
+		for (int socket = 0; socket < 2; socket++) {
+			Vec spot = SocketSpots.of(speaker, POS, socket);
+			Vec hit = new Vec(spot.x() + backX * before, spot.y(), spot.z() + backZ * before);
+			assertEquals(OptionalInt.of(socket), SocketSpots.aimed(speaker, POS, off(hit, 2), false));
+			assertEquals(OptionalInt.empty(), SocketSpots.aimed(speaker, POS, off(hit, 3), false));
+		}
+	}
+
+	private static Vec off(Vec hit, double pixelsUp) {
+		return new Vec(hit.x(), hit.y() + Pixels.of(pixelsUp), hit.z());
 	}
 
 	private static void assertSpot(double x, double y, double z, Vec actual) {

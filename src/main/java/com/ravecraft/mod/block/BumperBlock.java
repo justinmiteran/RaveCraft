@@ -1,10 +1,7 @@
 package com.ravecraft.mod.block;
 
-import com.ravecraft.mod.world.speaker.ColumnAnchor;
-import com.ravecraft.mod.world.speaker.LineColumns;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -18,17 +15,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The frame a line array column hangs from, under the bottom face of a sturdy block. When it goes, the modules hanging
- * from it go with it, as items (at most a column's worth).
+ * The frame a line array column hangs from, under the bottom face of a sturdy block. When it goes, the first speaker
+ * no longer survives, and each one that falls takes the next with it.
  */
-public class BumperBlock extends Block implements ColumnAnchor {
+public class BumperBlock extends Block {
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
-	private static final VoxelShape SHAPE = Block.box(0, 12, 0, 16, 16, 16);
+	/** The frame at the bottom, where the first speaker hangs, and the shackle up to the ceiling. */
+	private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 4, 16), Block.box(7, 4, 7, 9, 16, 9));
 
 	/**
 	 * A bumper facing north by default.
@@ -38,11 +37,6 @@ public class BumperBlock extends Block implements ColumnAnchor {
 	public BumperBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
-	}
-
-	@Override
-	public boolean anchors(Direction modules) {
-		return modules == Direction.DOWN;
 	}
 
 	@Override
@@ -67,16 +61,6 @@ public class BumperBlock extends Block implements ColumnAnchor {
 			return Blocks.AIR.defaultBlockState();
 		}
 		return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-	}
-
-	/** The modules hanging from it drop, at most a column's worth. */
-	@Override
-	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
-		// From the bottom up, so that each module left still hangs from one above it.
-		for (int i = LineColumns.count(level, pos.below(), Direction.DOWN); i > 0; i--) {
-			level.destroyBlock(pos.below(i), true);
-		}
 	}
 
 	@Override

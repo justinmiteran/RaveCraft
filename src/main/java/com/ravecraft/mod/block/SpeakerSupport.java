@@ -21,11 +21,11 @@ public final class SpeakerSupport {
 	 */
 	public static StackRules.Support at(LevelReader level, BlockPos pos) {
 		BlockState below = level.getBlockState(pos);
+		if (ColumnPlacement.isHanging(below)) {
+			return StackRules.Support.NONE;
+		}
 		if (below.getBlock() instanceof LinkedSpeakerBlock speaker) {
 			return StackRules.supportOf(speaker.kind());
-		}
-		if (below.getBlock() instanceof LineModuleBlock) {
-			return StackRules.Support.LINE_MODULE;
 		}
 		if (below.getBlock() instanceof TrussBlock || isPlate(below)) {
 			return StackRules.Support.STAND;

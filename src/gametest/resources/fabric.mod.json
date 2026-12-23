@@ -32,6 +32,7 @@
 			"com.ravecraft.mod.gametest.LinkedSpeakerGameTest",
 			"com.ravecraft.mod.gametest.HomeSpeakerGameTest",
 			"com.ravecraft.mod.gametest.TowerSpeakerGameTest",
+			"com.ravecraft.mod.gametest.LineArrayCableGameTest",
 			"com.ravecraft.mod.gametest.LineArrayGameTest",
 			"com.ravecraft.mod.gametest.MediaPlayerGameTest",
 			"com.ravecraft.mod.gametest.StereoGameTest",

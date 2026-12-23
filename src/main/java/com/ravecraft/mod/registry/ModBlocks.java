@@ -118,13 +118,13 @@ public final class ModBlocks {
 
 
 	/**
-	 * The tops then the subs, the festival sub, then the home speakers: the blocks the linked speaker block entity
-	 * type covers.
+	 * The tops then the subs, the line array speaker, the festival sub, then the home speakers: the blocks the linked
+	 * speaker block entity type covers.
 	 *
 	 * @return the linked speaker blocks
 	 */
 	public static List<Block> linkedSpeakers() {
-		return Stream.of(paSpeakers(), List.of(LineArrayBlocks.FESTIVAL_SUB), HomeSpeakerBlocks.all())
+		return Stream.of(paSpeakers(), List.of(LineArrayBlocks.SPEAKER, LineArrayBlocks.FESTIVAL_SUB), HomeSpeakerBlocks.all())
 				.flatMap(List::stream).toList();
 	}
 

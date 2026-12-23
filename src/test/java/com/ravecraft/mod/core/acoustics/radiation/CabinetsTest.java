@@ -19,10 +19,10 @@ class CabinetsTest {
 
 	@Test
 	void theBlockHoldsTwoModulesOneAboveTheOther() {
-		Cabinet module = Cabinets.of(SpeakerKind.LINE_ARRAY);
-		assertEquals(1, module.width(), 1e-9);
-		assertEquals(1, module.height(), 1e-9);
-		List<Driver> drivers = module.drivers();
+		Cabinet block = Cabinets.of(SpeakerKind.LINE_ARRAY);
+		assertEquals(1, block.width(), 1e-9);
+		assertEquals(1, block.height(), 1e-9);
+		List<Driver> drivers = block.drivers();
 		List<Driver> lower = drivers.subList(0, drivers.size() / 2);
 		List<Driver> upper = drivers.subList(drivers.size() / 2, drivers.size());
 		assertEquals(lower.size(), upper.size());
@@ -40,11 +40,11 @@ class CabinetsTest {
 	}
 
 	@Test
-	void theModuleIsWideAcrossAndNarrowUpAndDown() {
-		RadiationPattern module = RadiationPattern.of(Cabinets.of(SpeakerKind.LINE_ARRAY));
-		BandGains axis = module.at(0, 0);
-		BandGains across = module.at(30, 0);
-		BandGains down = module.at(0, -30);
+	void theBlockIsWideAcrossAndNarrowUpAndDown() {
+		RadiationPattern block = RadiationPattern.of(Cabinets.of(SpeakerKind.LINE_ARRAY));
+		BandGains axis = block.at(0, 0);
+		BandGains across = block.at(30, 0);
+		BandGains down = block.at(0, -30);
 		assertTrue(Decibels.fromAmplitude(across.mid() / axis.mid()) > -2);
 		assertTrue(Decibels.fromAmplitude(across.high() / axis.high()) > -2);
 		assertTrue(Decibels.fromAmplitude(down.mid() / axis.mid()) < -5);

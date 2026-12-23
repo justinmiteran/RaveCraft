@@ -105,7 +105,7 @@ class CableCodecsTest {
 
 	@Test
 	void anAmplifierSurvivesARoundTrip() {
-		AmpSettings settings = new AmpSettings(false, AmpMode.PARALLEL, -6, AmpSettings.GAIN_OFF);
+		AmpSettings settings = new AmpSettings(false, List.of(AmpMode.PARALLEL), List.of(-6, AmpSettings.GAIN_OFF));
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.EAST, settings);
 		CableGraph graph = new CableGraph();
 		graph.connect(end(0, 0, PLAYER), end(2, 1, amp), ORANGE, CableLimits.DEFAULT);

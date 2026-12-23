@@ -25,7 +25,7 @@ import net.minecraft.world.level.ItemLike;
 /** The amplifiers: their settings, the packet that changes them, and the recipes they bring. */
 public class AmplifierGameTest {
 	private static final BlockPos POS = new BlockPos(1, 2, 1);
-	private static final AmpSettings BRIDGED = new AmpSettings(true, AmpMode.PARALLEL, -6, -12);
+	private static final AmpSettings BRIDGED = new AmpSettings(true, List.of(AmpMode.PARALLEL), List.of(-6, -12));
 	private static final int FAR = 20;
 
 	@GameTest

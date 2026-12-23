@@ -16,9 +16,8 @@ public record SocketPlan(List<SocketRole> roles) {
 	public static final SocketPlan PLAYER = new SocketPlan(pair(Port.PLAYER_OUT, 0));
 	/** A speaker: two linked sockets, left then right. */
 	public static final SocketPlan SPEAKER = new SocketPlan(pair(Port.SPEAKER_LINK, 0));
-	/** An amplifier: inputs A and B, then outputs A and B. */
-	public static final SocketPlan AMPLIFIER = new SocketPlan(List.of(mono(Port.AMP_IN, 0), mono(Port.AMP_IN, 1),
-			mono(Port.AMP_OUT, 0), mono(Port.AMP_OUT, 1)));
+	/** A two-channel amplifier: inputs A and B, then outputs A and B. */
+	public static final SocketPlan AMPLIFIER = amplifier(2);
 	/** A system processor: inputs A and B as a pair, then outputs 1 to 4. */
 	public static final SocketPlan PROCESSOR = new SocketPlan(List.of(new SocketRole(Port.PROCESSOR_IN, 0, Side.LEFT),
 			new SocketRole(Port.PROCESSOR_IN, 0, Side.RIGHT), mono(Port.PROCESSOR_OUT, 0), mono(Port.PROCESSOR_OUT, 1),
@@ -27,6 +26,23 @@ public record SocketPlan(List<SocketRole> roles) {
 	/** Keeps an immutable copy of the roles. */
 	public SocketPlan {
 		roles = List.copyOf(roles);
+	}
+
+	/**
+	 * The plan of an amplifier: its inputs, then its outputs, one per channel.
+	 *
+	 * @param channels its channels
+	 * @return the plan
+	 */
+	public static SocketPlan amplifier(int channels) {
+		List<SocketRole> roles = new ArrayList<>();
+		for (int channel = 0; channel < channels; channel++) {
+			roles.add(mono(Port.AMP_IN, channel));
+		}
+		for (int channel = 0; channel < channels; channel++) {
+			roles.add(mono(Port.AMP_OUT, channel));
+		}
+		return new SocketPlan(roles);
 	}
 
 	/**

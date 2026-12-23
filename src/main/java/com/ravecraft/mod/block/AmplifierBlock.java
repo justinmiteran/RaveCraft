@@ -71,7 +71,7 @@ public class AmplifierBlock extends StandingDeviceBlock {
 	 * @return the state to show
 	 */
 	public static BlockState showing(BlockState state, AmpSettings settings) {
-		BlockState shown = state.setValue(POWERED, settings.on()).setValue(MODE, AmpRear.of(settings.mode()));
+		BlockState shown = state.setValue(POWERED, settings.on()).setValue(MODE, AmpRear.of(settings.mode(0)));
 		return settings.on() ? shown : shown.setValue(LED_A, AmpLed.OFF).setValue(LED_B, AmpLed.OFF);
 	}
 

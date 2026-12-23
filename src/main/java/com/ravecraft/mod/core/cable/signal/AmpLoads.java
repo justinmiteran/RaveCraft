@@ -17,8 +17,6 @@ import java.util.function.ToDoubleFunction;
 
 /** What each output of the amplifiers a player feeds is asked to deliver. */
 public final class AmpLoads {
-	private static final int CHANNELS = 2;
-
 	private AmpLoads() {
 	}
 
@@ -35,7 +33,7 @@ public final class AmpLoads {
 		Map<SocketRef, ChannelLoad> loads = new HashMap<>();
 		for (DevicePos pos : flow.ampInputs().keySet().stream().map(SocketRef::pos).distinct().toList()) {
 			if (devices.apply(pos).orElse(null) instanceof Device.Amplifier amp) {
-				for (int channel = 0; channel < CHANNELS; channel++) {
+				for (int channel = 0; channel < amp.model().channels(); channel++) {
 					SocketRef out = new SocketRef(pos, amp.plan().socket(Port.AMP_OUT, channel, Side.NONE));
 					loads.put(out, load(flow, devices, watts, amp, channel, out));
 				}
@@ -47,8 +45,8 @@ public final class AmpLoads {
 	/** The load of one output channel: the demand of the speakers it feeds against what it can deliver. */
 	private static ChannelLoad load(Flow flow, Function<DevicePos, Optional<Device>> devices,
 			ToDoubleFunction<SpeakerKind> watts, Device.Amplifier amp, int channel, SocketRef out) {
-		boolean bridged = amp.settings().mode() == AmpMode.BRIDGED;
-		if (bridged && channel == 1) {
+		boolean bridged = amp.settings().mode(channel / 2) == AmpMode.BRIDGED;
+		if (bridged && channel % 2 == 1) {
 			return ChannelLoad.NONE;
 		}
 		double available = bridged ? amp.model().bridgedWatts() : amp.model().watts();

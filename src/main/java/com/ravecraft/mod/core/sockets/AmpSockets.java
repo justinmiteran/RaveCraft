@@ -33,7 +33,7 @@ final class AmpSockets {
 	 */
 	static SocketReport of(SocketContext context, AmpSettings settings) {
 		AmpSockets amp = new AmpSockets(context, settings);
-		Setting setting = switch (settings.mode()) {
+		Setting setting = switch (settings.mode(0)) {
 			case STEREO -> Setting.STEREO;
 			case PARALLEL -> Setting.PARALLEL;
 			case BRIDGED -> Setting.BRIDGED;
@@ -46,7 +46,7 @@ final class AmpSockets {
 		int socket = inputSocket(input);
 		OptionalInt source = context.playerOutput(socket);
 		return context.chain(socket).map(chain -> {
-			if (input == 1 && settings.mode() != AmpMode.STEREO) {
+			if (input == 1 && settings.mode(0) != AmpMode.STEREO) {
 				warnings.add(SocketWarning.IGNORED_INPUT);
 			}
 			warnings.addAll(context.muteWarnings(chain));
@@ -73,24 +73,24 @@ final class AmpSockets {
 
 	/** The input the mode sends to an output channel. */
 	private int routedInput(int channel) {
-		return settings.mode() == AmpMode.STEREO ? channel : 0;
+		return settings.mode(0) == AmpMode.STEREO ? channel : 0;
 	}
 
 	private boolean lit(int channel) {
 		boolean signalA = context.playerOutput(0).isPresent();
 		boolean signalB = context.playerOutput(1).isPresent();
 		return settings.on() && gain(channel) != AmpSettings.GAIN_OFF
-				&& GainScale.fed(settings.mode(), channel, signalA, signalB);
+				&& GainScale.fed(settings.mode(0), channel, signalA, signalB);
 	}
 
 	private int gain(int channel) {
-		return channel == 0 ? settings.gainA() : settings.gainB();
+		return settings.gain(channel);
 	}
 
 	/** The warnings of a cabled output: its mode, the power switch, its gain, then the speakers behind it. */
 	private Set<SocketWarning> outputWarnings(int channel, SocketChain chain) {
 		Set<SocketWarning> warnings = EnumSet.noneOf(SocketWarning.class);
-		if (channel == 1 && settings.mode() == AmpMode.BRIDGED) {
+		if (channel == 1 && settings.mode(0) == AmpMode.BRIDGED) {
 			warnings.add(SocketWarning.CUT_OUTPUT);
 		}
 		if (!settings.on()) {

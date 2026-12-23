@@ -133,7 +133,7 @@ public final class ProcessorSockets {
 			return ChannelLoad.NONE;
 		}
 		int input = amp.plan().role(chain.far().socket()).number();
-		List<Integer> channels = amp.settings().mode() == AmpMode.STEREO ? List.of(input) : List.of(0, 1);
+		List<Integer> channels = amp.settings().mode(0) == AmpMode.STEREO ? List.of(input) : List.of(0, 1);
 		return channels.stream()
 				.map(ch -> context.loads().getOrDefault(new SocketRef(chain.far().pos(),
 						amp.plan().socket(Port.AMP_OUT, ch, Side.NONE)), ChannelLoad.NONE))

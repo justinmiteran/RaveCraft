@@ -203,7 +203,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	record Amplifier(AmpModel model, Facing4 facing, AmpSettings settings, AmpTrips trips) implements Device {
 		@Override
 		public SocketPlan plan() {
-			return SocketPlan.AMPLIFIER;
+			return SocketPlan.amplifier(model.channels());
 		}
 
 		@Override

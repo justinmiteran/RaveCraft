@@ -44,7 +44,7 @@ class SocketReportsTest {
 	}
 
 	private static AmpSettings mode(AmpMode mode) {
-		return new AmpSettings(true, mode, AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN);
+		return new AmpSettings(true, List.of(mode), List.of(AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN));
 	}
 
 	private void player() {
@@ -104,7 +104,7 @@ class SocketReportsTest {
 
 	@Test
 	void protectedAmpOutputWarns() {
-		threeTopsOnOutputA(new AmpTrips(true, false));
+		threeTopsOnOutputA(AmpTrips.NONE.with(0));
 		assertTrue(report(AMP, true).lines().get(2).warnings().contains(SocketWarning.PROTECTED));
 	}
 
@@ -168,7 +168,7 @@ class SocketReportsTest {
 
 	@Test
 	void ampOffWarnsOnCabledOutputs() {
-		playerIntoInputA(new AmpSettings(false, AmpMode.STEREO, AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN));
+		playerIntoInputA(new AmpSettings(false, List.of(AmpMode.STEREO), List.of(AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN)));
 		speaker(4, SpeakerKind.RUBBER_TOP);
 		cable(AMP, 2, at(4), 0);
 		assertTrue(line(AMP, true, 2).warnings().contains(SocketWarning.AMP_OFF));
@@ -177,7 +177,7 @@ class SocketReportsTest {
 
 	@Test
 	void channelOffWarns() {
-		playerIntoInputA(new AmpSettings(true, AmpMode.PARALLEL, AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF));
+		playerIntoInputA(new AmpSettings(true, List.of(AmpMode.PARALLEL), List.of(AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF)));
 		speaker(6, SpeakerKind.RUBBER_TOP);
 		cable(AMP, 3, at(6), 0);
 		SocketLine line = line(AMP, true, 3);
@@ -306,7 +306,7 @@ class SocketReportsTest {
 
 	@Test
 	void warningsFollowDeclarationOrder() {
-		playerIntoInputA(new AmpSettings(false, AmpMode.BRIDGED, AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF));
+		playerIntoInputA(new AmpSettings(false, List.of(AmpMode.BRIDGED), List.of(AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF)));
 		speaker(6, SpeakerKind.RUBBER_TOP);
 		cable(AMP, 3, at(6), 0);
 		assertEquals(List.of(SocketWarning.CUT_OUTPUT, SocketWarning.AMP_OFF, SocketWarning.CHANNEL_OFF),

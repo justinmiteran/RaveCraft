@@ -231,7 +231,7 @@ class CableGraphTest {
 		Device amp = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT);
 		link(0, 0, player(), 2, 0, amp);
 		Device quieter = Device.amplifier(AmpModel.COMPACT, Facing4.NORTH,
-				new AmpSettings(true, AmpMode.STEREO, -6, -6));
+				new AmpSettings(true, List.of(AmpMode.STEREO), List.of(-6, -6)));
 		assertTrue(graph.update(at(2), quieter));
 		assertEquals(Optional.of(quieter), graph.device(at(2)));
 		assertFalse(graph.update(at(2), quieter));

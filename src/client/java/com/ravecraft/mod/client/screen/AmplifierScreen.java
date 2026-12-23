@@ -101,15 +101,15 @@ public class AmplifierScreen extends PopupScreen {
 				() -> openPopup(new SocketsPopup(this, pos, title, RearPlan::amp))));
 		for (int channel = 0; channel < 2; channel++) {
 			int ch = channel;
-			int gain = ch == 0 ? settings.gainA() : settings.gainB();
+			int gain = settings.gain(ch);
 			faders[ch] = addRenderableWidget(new AmpFader(left + STRIP_X + ch * AmpPanel.CHANNEL_W,
 					top + STRIP_Y + AmpPanel.FADER_DY, AmpPanel.FADER_H, gain,
 					g -> Component.translatable(KEY + "gain_" + (ch == 0 ? "a" : "b"), gainText(g)),
-					g -> send(ch == 0 ? settings.withGainA(g) : settings.withGainB(g))));
+					g -> send(settings.withGain(ch, g))));
 		}
 		addRenderableWidget(new ModeSwitch(left + COLUMN_X + (COLUMN_W - ModeSwitch.WIDTH) / 2, top + SWITCH_Y + 3,
-				settings.mode(), mode -> text("mode." + mode.id()), mode -> text("mode." + mode.id() + ".tooltip"),
-				mode -> send(settings.withMode(mode))));
+				settings.mode(0), mode -> text("mode." + mode.id()), mode -> text("mode." + mode.id() + ".tooltip"),
+				mode -> send(settings.withMode(0, mode))));
 	}
 
 	@Override
@@ -151,7 +151,7 @@ public class AmplifierScreen extends PopupScreen {
 	 * fader shows its gain and its channel's load.
 	 */
 	private void gauges(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		int channels = settings.mode() == AmpMode.BRIDGED ? 1 : 2;
+		int channels = settings.mode(0) == AmpMode.BRIDGED ? 1 : 2;
 		for (int ch = 0; ch < channels; ch++) {
 			int x = left + STRIP_X + ch * AmpPanel.CHANNEL_W + AmpPanel.GAIN_CENTRE - SpeakerSprites.ICON / 2;
 			int y = top + GAUGE_Y;
@@ -201,7 +201,7 @@ public class AmplifierScreen extends PopupScreen {
 		if (!settings.on() || state == null || !state.hasProperty(AmplifierBlock.LED_A)) {
 			return false;
 		}
-		return GainScale.fed(settings.mode(), channel, state.getValue(AmplifierBlock.LED_A).light().sounds(),
+		return GainScale.fed(settings.mode(0), channel, state.getValue(AmplifierBlock.LED_A).light().sounds(),
 				state.getValue(AmplifierBlock.LED_B).light().sounds());
 	}
 
@@ -220,14 +220,14 @@ public class AmplifierScreen extends PopupScreen {
 				top + TITLE_Y, SpeakerSprites.LABEL, false);
 		graphics.text(font, text("mode"), left + COLUMN_X + 1, top + MODE_LABEL_Y, SpeakerSprites.LABEL, false);
 		for (int channel = 0; channel < 2; channel++) {
-			int gain = channel == 0 ? settings.gainA() : settings.gainB();
+			int gain = settings.gain(channel);
 			AmpPanel.channel(graphics, font, left + STRIP_X + channel * AmpPanel.CHANNEL_W, top + STRIP_Y,
 					new AmpPanel.Strip(channel, fed(channel), gain, gainText(gain), load(channel), levels[channel]));
 		}
 		gauges(graphics, mouseX, mouseY);
 		AmpPanel.routing(graphics, font, left + COLUMN_X + (COLUMN_W - AmpPanel.ROUTING_W) / 2, top + ROUTING_Y + 3,
-				settings.mode());
-		Component name = text("mode." + settings.mode().id());
+				settings.mode(0));
+		Component name = text("mode." + settings.mode(0).id());
 		graphics.text(font, name, left + COLUMN_X + (COLUMN_W - font.width(name)) / 2, top + MODE_NAME_Y,
 				SpeakerSprites.LABEL, false);
 		super.extractRenderState(graphics, mouseX, mouseY, a);

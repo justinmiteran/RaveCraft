@@ -80,7 +80,7 @@ class NetworkSnapshotTest {
 	}
 
 	private static Device amp(AmpMode mode) {
-		return Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT.withMode(mode));
+		return Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT.withMode(0, mode));
 	}
 
 	private static NetworkSnapshot.Node node(NetworkSnapshot snapshot, DevicePos pos) {

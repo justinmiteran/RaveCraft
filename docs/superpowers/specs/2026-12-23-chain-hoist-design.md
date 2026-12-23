@@ -14,7 +14,7 @@ Choix de l'utilisateur :
 ## 2. Les blocs
 
 - **Moteur à chaîne** (`chain_hoist`) : se pose sous la face inférieure d'un bloc solide ou sous une structure (truss) du mod. Il ne bouge jamais. Un piston ne le pousse pas.
-- **Chaîne du moteur** (`hoist_chain`) : un bloc fin par bloc de descente, posé et retiré par le moteur. Elle n'a pas d'objet, n'est pas dans l'onglet créatif et ne lâche rien. Elle tient sous un moteur ou sous une autre chaîne du moteur.
+- **Chaîne du moteur** (`hoist_chain`) : un bloc fin par bloc de descente, posé et retiré par le moteur. Elle n'a pas d'objet, n'est pas dans l'onglet créatif et ne lâche rien. Elle tient sous un moteur ou sous une autre chaîne du moteur. Ce n'est pas le bloc de Minecraft : celui-ci tombe en objet (chaînes gratuites à l'infini), tient seul en l'air et se confondrait avec une chaîne posée par un joueur.
 - **Bumper** : tient maintenant aussi sous un moteur, sous sa chaîne, et sous une structure du mod. Ce dernier cas lève une limite de la PR de la line array.
 
 Aucune hauteur n'est enregistrée : elle se lit en comptant les chaînes sous le moteur, 16 au plus, et seulement quand on le commande. Rien ne tourne à chaque tick.
@@ -66,7 +66,7 @@ Les deux commandes respectent les droits de construction du joueur à l'endroit 
 ## 6. Visuels et recettes
 
 - Moteur : dessin validé (`hoist_top.png`), retexturé dans le style du mod, avec une icône d'inventaire à plat si le modèle y rend mal.
-- Chaîne : maillons fins, proches de la chaîne vanilla, sans copier sa texture.
+- Chaîne : l'aspect de la chaîne de Minecraft, choisi par l'utilisateur. Le modèle du mod renvoie à celui du jeu, sans copier sa texture, donc il suit le pack de textures du joueur.
 - Télécommande : 3 ou 4 propositions d'icône, choisies par l'utilisateur avant d'être dessinées.
 - Recettes de palier 4 pour le moteur (fer, aimant en néodyme, redstone, chaînes par `c:chains`) et simple pour la télécommande (boîtier en plastique, redstone, bouton). Tags vérifiés à la source, aucun conflit avec une recette du mod.
 - Traductions `en_us` et `fr_fr`, onglet créatif, butin, tags d'outil, `docs/SPEC.md`.

@@ -88,6 +88,17 @@ class CableCodecsTest {
 	}
 
 	@Test
+	void aSplitterSurvivesARoundTrip() {
+		Device splitter = Device.splitter(Facing4.EAST);
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, splitter), ORANGE, CableLimits.DEFAULT);
+		graph.connect(end(2, 4, splitter), end(4, 0, SHELF), Segment.NO_COLOR, CableLimits.DEFAULT);
+		CableGraph read = decoded(encoded(graph));
+		assertEquals(Optional.of(splitter), read.device(at(2)));
+		assertEquals(Set.copyOf(graph.all()), Set.copyOf(read.all()));
+	}
+
+	@Test
 	void aProcessorWithCorruptOutputsStaysAFreshProcessor() {
 		Device processor = Device.processor(Facing4.EAST, ProcessorSettings.DEFAULT.with(0,
 				ProcessorSettings.DEFAULT.output(0).withGain(-6)));

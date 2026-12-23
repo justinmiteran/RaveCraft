@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  *
  * @param fed the speakers that sound, output 0 first, nearest first
  * @param muted the speakers the signal reaches but that stay silent, with the reason
- * @param ampInputs the amplifier and processor inputs that receive the player's signal, with the player output that feeds each
+ * @param ampInputs the amplifier, processor and splitter inputs that receive the player's signal, with the player output that feeds each
  * @param loop whether the signal comes back into a mixer table it already crossed: then nothing sounds
  */
 public record Flow(List<Fed> fed, Map<DevicePos, Mute> muted, Map<SocketRef, Integer> ampInputs, boolean loop) {
@@ -112,7 +112,7 @@ public record Flow(List<Fed> fed, Map<DevicePos, Mute> muted, Map<SocketRef, Int
 	}
 
 	/**
-	 * The player output whose signal reaches an amplifier or processor input.
+	 * The player output whose signal reaches an amplifier, processor or splitter input.
 	 *
 	 * @param input the input
 	 * @return 0 or 1, or nothing when no signal reaches it

@@ -21,7 +21,8 @@ import java.util.Set;
  * into power on its outputs. A mixer passes a line signal on a voie input out of its table's Master and its Aux outputs;
  * a signal that comes back into a table it crossed is a loop, and silences the whole chain, every output of the table
  * included. A processor passes a line signal on an input out of the outputs that take it, adding their level and
- * narrowing their band; coming back into it is a loop too, and a muted output silences what it feeds. A speaker only reached
+ * narrowing their band; coming back into it is a loop too, and a muted output silences what it feeds. A splitter copies a
+ * line signal on its input out of its outputs. A speaker only reached
  * through more than {@link MixPaths#MAX_HOPS} tables stays silent. An
  * active speaker sounds on a line signal, a passive one on power; a speaker reached through both its sockets stays
  * silent. Every speaker passes on what it receives.
@@ -106,6 +107,7 @@ final class SignalFlow {
 		}
 	}
 
+	/** Does what becomes of a signal entering a device. */
 	private void enter(Arrival arrival) {
 		Signal signal = arrival.signal();
 		switch (SignalPassage.of(graph, arrival.socket(), signal.level().powered())) {
@@ -116,6 +118,7 @@ final class SignalFlow {
 			case SignalPassage.Amplified amplified -> amplify(arrival, amplified.channels());
 			case SignalPassage.Mixed mixed -> cross(mixed.route().master(), mixed.route().outputs(), signal);
 			case SignalPassage.Processed processed -> process(arrival, processed.outputs());
+			case SignalPassage.Copied copied -> copy(arrival, copied.outputs());
 		}
 	}
 
@@ -156,12 +159,23 @@ final class SignalFlow {
 	/** A line signal on an input goes out of the outputs its mode routes it to. */
 	private void amplify(Arrival arrival, List<AmpRoutes.Channel> channels) {
 		Signal signal = arrival.signal();
-		if (signal.level().stops() == Mute.NONE) {
-			ampInputs.putIfAbsent(arrival.socket(), signal.output());
-		}
+		noteInput(arrival);
 		channels.forEach(channel -> leave(channel.output(), new Signal(
 				signal.level().amplified(channel.stops()), signal.output(), signal.step(),
 				signal.gainDb() + channel.gainDb(), channel.output(), signal.tables(), signal.band())));
+	}
+
+	/** Notes an input that gets a signal which may sound. */
+	private void noteInput(Arrival arrival) {
+		if (arrival.signal().level().stops() == Mute.NONE) {
+			ampInputs.putIfAbsent(arrival.socket(), arrival.signal().output());
+		}
+	}
+
+	/** A splitter sends the very same signal out of each output. */
+	private void copy(Arrival arrival, List<SocketRef> outputs) {
+		noteInput(arrival);
+		outputs.forEach(out -> leave(out, arrival.signal()));
 	}
 
 	/**
@@ -203,7 +217,7 @@ final class SignalFlow {
 	}
 
 	/**
-	 * What a cable carries: a line signal from a player, a mixer or a processor, or power from an amplifier, and why the
+	 * What a cable carries: a line signal from a player, a mixer or a processor (a splitter copies it), or power from an amplifier, and why the
 	 * speakers it reaches stay silent, if they do.
 	 *
 	 * @param powered whether it is power

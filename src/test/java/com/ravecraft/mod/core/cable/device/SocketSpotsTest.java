@@ -50,6 +50,15 @@ class SocketSpotsTest {
 	}
 
 	@ParameterizedTest
+	@CsvSource({"0, 8, 5.5", "1, 14.5, 2.5", "2, 10.5, 2.5", "3, 5.5, 2.5", "4, 1.5, 2.5"})
+	void splitterInputSitsOverItsFourOutputs(int socket, double x, double y) {
+		Device splitter = Device.splitter(Facing4.NORTH);
+		Vec spot = SocketSpots.of(splitter, POS, socket);
+		assertEquals(new Vec(10 + Pixels.of(x), 64 + Pixels.of(y), -3 + Pixels.of(15)), spot);
+		assertEquals(OptionalInt.of(socket), SocketSpots.aimed(splitter, POS, spot, false));
+	}
+
+	@ParameterizedTest
 	@CsvSource({"0, 5.5, 5.5", "1, 1.5, 5.5", "2, 14.5, 2.5", "3, 10.5, 2.5", "4, 5.5, 2.5", "5, 1.5, 2.5"})
 	void processorInputsSitOverTheLastTwoOutputs(int socket, double x, double y) {
 		Device processor = Device.processor(Facing4.NORTH, ProcessorSettings.DEFAULT);

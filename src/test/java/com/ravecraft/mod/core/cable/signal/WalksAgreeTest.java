@@ -130,6 +130,14 @@ class WalksAgreeTest {
 					cable(store, 12, 2, 2, 0);
 					cable(store, 2, 2, 4, 0);
 				}),
+				new Case("splitter", store -> {
+					put(store, 2, Device.splitter(Facing4.NORTH));
+					put(store, 4, bookshelf());
+					put(store, 6, top());
+					cable(store, 0, 0, 2, 0);
+					cable(store, 2, 1, 4, 0);
+					cable(store, 2, 4, 6, 0);
+				}),
 				new Case("two tables", store -> {
 					put(store, 10, mixer(ANALOG));
 					put(store, 20, mixer(ANALOG));

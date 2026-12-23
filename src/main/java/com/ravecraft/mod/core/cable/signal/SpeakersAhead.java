@@ -67,6 +67,7 @@ final class SpeakersAhead {
 			case SignalPassage.Sounded sounded -> List.of(sounded.out());
 			case SignalPassage.Amplified amplified -> amplified.channels().stream().map(AmpRoutes.Channel::output).toList();
 			case SignalPassage.Processed processed -> processed.outputs().stream().map(ProcessorRoutes.Output::out).toList();
+			case SignalPassage.Copied copied -> copied.outputs();
 			case SignalPassage.Mixed mixed -> {
 				List<SocketRef> outs = new ArrayList<>(mixed.route().masterOuts());
 				outs.addAll(mixed.route().auxes());

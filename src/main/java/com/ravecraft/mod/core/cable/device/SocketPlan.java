@@ -23,6 +23,10 @@ public record SocketPlan(List<SocketRole> roles) {
 			new SocketRole(Port.PROCESSOR_IN, 0, Side.RIGHT), mono(Port.PROCESSOR_OUT, 0), mono(Port.PROCESSOR_OUT, 1),
 			mono(Port.PROCESSOR_OUT, 2), mono(Port.PROCESSOR_OUT, 3)));
 
+	/** A line splitter: its input, then outputs 1 to 4. */
+	public static final SocketPlan SPLITTER = new SocketPlan(List.of(mono(Port.SPLITTER_IN, 0), mono(Port.SPLITTER_OUT, 0),
+			mono(Port.SPLITTER_OUT, 1), mono(Port.SPLITTER_OUT, 2), mono(Port.SPLITTER_OUT, 3)));
+
 	/** Keeps an immutable copy of the roles. */
 	public SocketPlan {
 		roles = List.copyOf(roles);

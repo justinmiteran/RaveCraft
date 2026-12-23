@@ -36,7 +36,7 @@ public final class CableGraphCodec {
 
 	/**
 	 * A device: an amplifier if it has an amplifier part, a mixer or a processor if it has their part, a speaker if it
-	 * has a kind, else a media player.
+	 * has a kind, a splitter if marked so, else a media player.
 	 */
 	private static final Codec<Placed> PLACED = RecordCodecBuilder.create(i -> i.group(
 			CoreCodecs.POS.fieldOf("pos").forGetter(Placed::pos),
@@ -44,14 +44,15 @@ public final class CableGraphCodec {
 			AMP.optionalFieldOf("amplifier").forGetter(Placed::amplifier),
 			CableCodecs.MIXER_MODEL.optionalFieldOf("mixer").forGetter(Placed::mixer),
 			ProcessorCodecs.SETTINGS.optionalFieldOf("processor").forGetter(Placed::processor),
+			Codec.BOOL.optionalFieldOf("splitter", false).forGetter(p -> p.device instanceof Device.Splitter),
 			CableCodecs.FACING.fieldOf("facing").forGetter(p -> p.device.facing()),
 			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()))
-			.apply(i, (pos, kind, amp, mixer, processor, facing, powered) -> new Placed(pos,
+			.apply(i, (pos, kind, amp, mixer, processor, splitter, facing, powered) -> new Placed(pos,
 					amp.<Device>map(a -> Device.amplifier(a.model(), facing, a.settings().withOn(powered)))
 							.or(() -> mixer.map(model -> Device.mixer(model, facing)))
 							.or(() -> processor.map(settings -> Device.processor(facing, settings)))
 							.or(() -> kind.map(model -> Device.speaker(model, facing)))
-							.orElseGet(() -> Device.player(facing, powered)))));
+							.orElseGet(() -> splitter ? Device.splitter(facing) : Device.player(facing, powered)))));
 
 	/** The cables of a level and the devices they link. */
 	public static final Codec<CableGraph> GRAPH = RecordCodecBuilder.create(i -> i.group(

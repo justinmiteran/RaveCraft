@@ -98,6 +98,19 @@ class RearPlanTest {
 	}
 
 	@Test
+	void splitterOutputsHaveTheWhiteLine() {
+		RearPlan plan = RearPlan.splitter();
+		List<Group> inputs = plan.groups().stream().filter(group -> group.row() == 0).toList();
+		assertEquals(List.of(Kind.INPUTS), inputs.stream().map(Group::kind).toList());
+		assertEquals(List.of(0), inputs.getFirst().sockets());
+		List<Group> outputs = plan.groups().stream().filter(group -> group.row() == 1)
+				.sorted(Comparator.comparingInt(Group::x)).toList();
+		assertEquals(List.of(4, 3, 2, 1), outputs.stream().flatMap(group -> group.sockets().stream()).toList());
+		assertTrue(outputs.stream().allMatch(group -> group.kind() == Kind.COPY));
+		assertFalse(plan.hasSetting());
+	}
+
+	@Test
 	void aProcessorShowsItsInputsOverOutputsFourAndThreeWithoutSetting() {
 		RearPlan plan = RearPlan.processor();
 		assertEquals(2, plan.rows());

@@ -38,6 +38,9 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	/** The input pair's plate, centred over outputs 4 and 3. */
 	private static final int PROCESSOR_IN_X = PROCESSOR_OUT_X + (PROCESSOR_OUT_PITCH + SINGLE_PLATE - PAIR_PLATE) / 2;
 
+	/** The input's plate, centred over the four outputs. */
+	private static final int SPLITTER_IN_X = PROCESSOR_OUT_X + 3 * PROCESSOR_OUT_PITCH / 2;
+
 	/** What a group's sockets are. */
 	public enum Kind {
 		/** An amplifier's inputs. */
@@ -53,7 +56,9 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 		/** A digital mixer's Matrix outputs. */
 		MATRIX("matrix"),
 		/** One numbered output of a system processor. */
-		OUTPUT("output");
+		OUTPUT("output"),
+		/** One numbered output of a line splitter, a copy of its input. */
+		COPY("copy");
 
 		private final String id;
 
@@ -160,6 +165,23 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
+	 * A line splitter's rear, laid out like a processor's: its input on the top row, outputs 4 to 1 on the low row.
+	 *
+	 * @return its plan
+	 */
+	public static RearPlan splitter() {
+		SocketPlan plan = SocketPlan.SPLITTER;
+		List<Group> groups = new ArrayList<>();
+		groups.add(new Group(Kind.INPUTS, 1, 0, SPLITTER_IN_X, 0, List.of(plan.socket(Port.SPLITTER_IN, 0, Side.NONE))));
+		List<Integer> outputs = plan.sockets(Port.SPLITTER_OUT);
+		for (int output = 0; output < outputs.size(); output++) {
+			int x = PROCESSOR_OUT_X + (outputs.size() - 1 - output) * PROCESSOR_OUT_PITCH;
+			groups.add(new Group(Kind.COPY, output + 1, 0, x, 1, List.of(outputs.get(output))));
+		}
+		return new RearPlan("splitter", 1, PROCESSOR_WIDTH, 2, groups);
+	}
+
+	/**
 	 * A mixer table's rear: the voies of each block on top, the last one giving its place to the Master on the Master
 	 * block, and its Matrix and its Aux below.
 	 *
@@ -216,11 +238,12 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
-	 * Whether the device has a setting (stereo, bridged...) to name beside the title: a mixer and a processor have none.
+	 * Whether the device has a setting (stereo, bridged...) to name beside the title: a mixer, a processor and a splitter have none.
 	 *
 	 * @return true for a player or an amplifier
 	 */
 	public boolean hasSetting() {
-		return groups.stream().noneMatch(group -> group.kind() == Kind.MASTER || group.kind() == Kind.OUTPUT);
+		return groups.stream().noneMatch(group -> group.kind() == Kind.MASTER || group.kind() == Kind.OUTPUT
+				|| group.kind() == Kind.COPY);
 	}
 }

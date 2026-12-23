@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.cable.signal;
 
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.Direction;
+import com.ravecraft.mod.core.cable.device.Port;
 import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
@@ -33,7 +34,14 @@ sealed interface SignalPassage {
 			case Device.Mixer _ -> powered ? STOPPED
 					: MixerRoutes.of(graph, in).<SignalPassage>map(Mixed::new).orElse(STOPPED);
 			case Device.Processor _ -> powered ? STOPPED : new Processed(ProcessorRoutes.of(graph, in));
+			case Device.Splitter splitter -> powered || splitter.plan().role(in.socket()).port().direction() == Direction.OUT
+					? STOPPED : copied(splitter.plan(), in);
 		};
+	}
+
+	/** A splitter copies its input to every output. */
+	private static SignalPassage copied(SocketPlan plan, SocketRef in) {
+		return new Copied(plan.sockets(Port.SPLITTER_OUT).stream().map(socket -> new SocketRef(in.pos(), socket)).toList());
 	}
 
 	/** A speaker passes the signal on by its other linked socket. */
@@ -84,6 +92,22 @@ sealed interface SignalPassage {
 		 * @param outputs the outputs
 		 */
 		public Processed {
+			outputs = List.copyOf(outputs);
+		}
+	}
+
+	/**
+	 * A line signal on a splitter input goes out of each of its outputs, unchanged.
+	 *
+	 * @param outputs the output sockets
+	 */
+	record Copied(List<SocketRef> outputs) implements SignalPassage {
+		/**
+		 * Copies the list.
+		 *
+		 * @param outputs the outputs
+		 */
+		public Copied {
 			outputs = List.copyOf(outputs);
 		}
 	}

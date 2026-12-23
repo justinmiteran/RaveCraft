@@ -24,10 +24,11 @@ public record NetworkView(List<Entry> devices, List<NetworkSnapshot.Wire> wires,
 	 * @param place where it sits on the outputs of the media player
 	 * @param amp whether it is an amplifier
 	 * @param processor whether it is a system processor
+	 * @param splitter whether it is a line splitter
 	 * @param mute why a speaker is silent, {@link Mute#NONE} if it sounds or is not a speaker
 	 */
 	public record Entry(BlockPos pos, String nameKey, int rank, boolean player, ChainPlace place, boolean amp,
-			boolean processor, Mute mute) {
+			boolean processor, boolean splitter, Mute mute) {
 		/**
 		 * Keeps an immutable copy of the position.
 		 *
@@ -38,6 +39,7 @@ public record NetworkView(List<Entry> devices, List<NetworkSnapshot.Wire> wires,
 		 * @param place where it sits on the outputs of the media player
 		 * @param amp whether it is an amplifier
 		 * @param processor whether it is a system processor
+		 * @param splitter whether it is a line splitter
 		 * @param mute why a speaker is silent, {@link Mute#NONE} if it sounds or is not a speaker
 		 */
 		public Entry {

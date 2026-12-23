@@ -30,7 +30,7 @@ Critères de réussite :
 | G3 | Blocs de la chaîne | Processeur de diffusion, répartiteur de ligne, ampli de festival |
 | G4 | Protection | Un limiteur sur chaque sortie du processeur |
 | G5 | Pose du line array | Suspendu sous un bumper avec un angle par module, ou posé au sol sur un caisson (D) |
-| G6 | Effet de l'angle | Par module (B) : chaque module vise sa zone, chaque partie alimentée de la colonne est une source (4 au plus) ; pas de calcul d'interférences |
+| G6 | Effet de l'angle | Par module (B) : chaque module vise sa zone ; les modules câblés sur le même signal forment une source ; pas de calcul d'interférences |
 | G7 | Ordre | Processeur, puis répartiteur et ampli de festival, puis line array (approche 1) |
 | G8 | Release | La `v0.3.0` sort après la vérification en jeu de la tranche 2 ; aucune PR de cette tranche n'est fusionnée avant |
 
@@ -104,9 +104,10 @@ Le calcul reste fait sur événement (réglage, câble, mode, marche), jamais pa
 
 Tous passifs : ils ne sonnent que derrière un ampli. Chacun porte le logo du mod ; les enceintes l'ont sur leur grille.
 
-- **Module de line array** : boîte large et basse d'**un bloc de large**, avec des joues en trapèze et des accroches devant et derrière, comme un module de festival. 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale. Il n'existe pas seul dans le monde : il fait partie d'une colonne (6.2).
+- **Module de line array** : boîte large et basse d'**un bloc de large**, avec des joues en trapèze et des accroches devant et derrière, comme un module de festival. Design **D** choisi par l'utilisateur : cadre acier de tournée, barres d'accroche apparentes, logo à gauche sur la grille. 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale. Il n'existe pas seul dans le monde : il fait partie d'une colonne (6.2).
 - **Caisson de festival** : double 18", le plus de basses du mod, un bloc, comme le module. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
-- **Bumper** : cadre d'accroche d'un bloc, posé sous la face inférieure d'un bloc solide (colonne suspendue) ou sur un caisson de festival (colonne au sol, comme un vrai ground stack).
+- **Bumper** : cadre d'accroche d'un bloc, design **A** choisi par l'utilisateur (cadre plat en acier, manille au milieu), **sans logo** et sans prise. Il se pose sous la face inférieure d'un bloc solide ou d'un moteur à chaîne (colonne suspendue), ou sur un caisson de festival (colonne au sol, comme un vrai ground stack).
+- **Moteur à chaîne** : bloc qui monte et descend une colonne suspendue (6.5). Design à choisir parmi les rendus A, B et C (`hoist_bb.png`).
 - **Grilles** : le module et le caisson ont une version avec et sans grille ; la grille s'enlève et se remet par un clic accroupi, comme sur les enceintes actuelles, et porte le logo du mod.
 
 ### 6.2 Colonnes (multibloc)
@@ -116,8 +117,9 @@ Tous passifs : ils ne sonnent que derrière un ampli. Chacun porte le logo du mo
 - **Le dessin** : toute la colonne est dessinée d'un seul tenant depuis le bumper. Les modules sont accrochés entre eux par l'avant, donc la colonne suit sa vraie courbe, avec n'importe quel angle.
 - **Les collisions** : des blocs invisibles occupent les cases que touchent les modules dessinés ; leur forme suit les modules. On s'y cogne et un clic vise le module sous le curseur. Si une case nécessaire n'est pas libre, l'ajout ou le changement d'angle est refusé avec un message.
 - **Retirer** : casser un module le fait tomber en objet avec tous les modules qui pendent dessous (ou qui sont posés dessus, au sol). Casser le bumper, ou lui retirer son support, rend toute la colonne en objets.
-- **Les prises** : 4 entrées au dos du bumper (1 à 4, sans point, plaque acier). La colonne est partagée en 4 parties du haut vers le bas, de tailles égales à un module près (les plus grandes en haut) ; l'entrée 1 alimente la partie du haut (qui porte loin), l'entrée 4 celle du bas (le près). Une entrée non branchée laisse sa partie muette. Les modules n'ont pas de prise.
-- **Voir ce qui est branché** (choix de l'utilisateur, « comme si c'était câblé à la main ») : chaque entrée branchée a un câble dessiné au dos de la colonne, qui descend jusqu'au premier module de sa partie ; chaque module a un témoin au dos, vert quand sa partie reçoit le signal, éteint sinon.
+- **Les prises** (choix de l'utilisateur : « on branche les enceintes manuellement ») : chaque module a, au dos, les deux prises des enceintes actuelles (plaque acier, ligne de cuivre entre elles, on branche sur l'une ou l'autre). On les câble à la main avec le câble audio actuel : d'une sortie d'ampli vers un module, puis de module en module, comme les enceintes chaînées aujourd'hui. Un clic avec le câble vise la prise du module sous le curseur. Le bumper n'a pas de prise.
+- **Les câbles suivent les modules** : le bout d'un câble branché sur un module est dessiné à la prise du module, à sa vraie place sur la courbe ; il suit quand l'angle change ou que la colonne monte ou descend. Si un câble devient trop long, il devient un bout libre, comme aujourd'hui quand une attache disparaît.
+- **Voir ce qui est branché** : les câbles sont visibles au dos de la colonne ; chaque module a aussi un témoin au dos, vert quand il reçoit le signal, éteint sinon.
 
 ### 6.3 L'angle
 
@@ -129,11 +131,20 @@ Tous passifs : ils ne sonnent que derrière un ampli. Chacun porte le logo du mo
 ### 6.4 Le son par module
 
 - Chaque module a son motif de directivité (`RadiationPattern`), orienté selon l'angle cumulé de la colonne et placé à sa **vraie position sur la courbe** : le haut vise loin, le bas vise près.
-- Chaque partie alimentée est **une source sonore** (4 au plus par colonne), avec le canal, le gain et la bande de son entrée. Pour chaque auditeur, le gain de chaque bande d'une partie est la somme des contributions de ses modules (en puissance), calculée en `core` (classe testée en JUnit). La charge d'une entrée est son nombre de modules × 1 000 W : une colonne de 8 tient sur un ampli de festival (2 modules, 2 000 W par canal), une colonne de 16 en demande deux en bridge (4 modules, 4 000 W par sortie).
+- Les modules d'une colonne qui reçoivent le même signal (même sortie d'ampli, même canal et même bande) forment **une source sonore**. Pour chaque auditeur, le gain de chaque bande d'une source est la somme des contributions de ses modules (en puissance), calculée en `core` (classe testée en JUnit). Un module non branché reste muet.
+- La charge d'une sortie d'ampli compte les modules qu'elle alimente, 1 000 W chacun, comme les enceintes chaînées aujourd'hui : une colonne de 8 câblée par paires tient sur un ampli de festival (4 sorties, 2 modules et 2 000 W par sortie), une colonne de 16 câblée par 4 en demande deux en bridge (4 modules, 4 000 W par sortie). Câbler trop de modules sur une sortie la surcharge, comme aujourd'hui.
 - Le motif de la colonne est recalculé seulement quand elle change (angle, module ajouté ou retiré, câble, réglages acoustiques), hors du fil de rendu, comme les motifs de groupe (`GroupPatterns`).
 - Pas de calcul d'interférences entre modules. Une colonne courbée couvre les angles plus également qu'une droite ; le son reste plus fort près de la colonne qu'au fond, par la seule distance.
 
-### 6.5 Visuels
+### 6.5 Le moteur à chaîne
+
+- Il se pose sous la face inférieure d'un bloc solide ; le bumper se pose sous le moteur, la chaîne entre les deux.
+- Il monte ou descend la colonne **d'un bloc à la fois**, pour qu'elle ne reste jamais entre deux blocs : cases de collision, câbles et son changent d'un coup, à chaque pas.
+- Commande : un clic droit sur le moteur ouvre ses deux boutons (monter, descendre), qui passent par le budget « commandes » et la vérification de portée. La chaîne fait au plus **16 blocs**. Le bumper ne monte pas plus haut que juste sous le moteur.
+- Un pas est refusé avec un message si une case que la colonne occuperait n'est pas libre (sol, bloc, autre colonne).
+- Casser le moteur fait tomber la colonne en objets, comme un bumper sans support.
+
+### 6.6 Visuels
 
 Chaque bloc (module, caisson, bumper, processeur, répartiteur, ampli de festival) passe par 3 ou 4 propositions rendues, choisies par l'utilisateur avant d'être dessinées pour de bon. Les enceintes sont montrées avec et sans grille. Les textures suivent les règles de `CLAUDE.md` (exemples vanilla, faces par côté, dossiers par famille).
 
@@ -155,7 +166,9 @@ Réglables dans le fichier des profils (`config/ravecraft/server.json5`) comme l
 
 ## 9. Cas limites
 
-- Le bloc support d'un bumper disparaît : le bumper tombe en objet, la colonne aussi ; les câbles deviennent des bouts libres, comme aujourd'hui.
+- Le bloc support d'un bumper ou d'un moteur disparaît : le bumper tombe en objet, la colonne aussi ; les câbles deviennent des bouts libres, comme aujourd'hui.
+- La colonne monte ou descend alors qu'un câble branché sur un module devient trop long : ce câble devient un bout libre.
+- Un module cassé ou retiré : ses câbles deviennent des bouts libres.
 - Un module cassé au milieu d'une colonne : lui et ceux qui pendent dessous tombent en objets ; le reste de la colonne continue de sonner.
 - Un bloc posé dans une case qu'occupe la colonne : impossible, la case est prise par un bloc invisible. Un bloc qui gêne l'ajout d'un module ou un nouvel angle : refus avec un message.
 - Processeur sans entrée, ou sortie sans source : sorties muettes, vumètres immobiles.
@@ -173,5 +186,5 @@ Chaque PR a son plan, ses tests et sa vérification en jeu. Aucune n'est fusionn
 
 ## 11. Tests
 
-- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle cumulé ; somme des modules par auditeur ; géométrie de la colonne (position et angle de chaque module, cases occupées) ; règles de pose (bumper, sol, 16 au plus).
-- GameTests : lecteur → processeur → ampli de festival → colonne ; module cassé au milieu ; bumper qui perd son support ; case gênée ; réglages du processeur et angles gardés dans l'objet ; paquets hors de portée refusés.
+- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle cumulé ; somme des modules par auditeur ; géométrie de la colonne (position et angle de chaque module, cases occupées, cases après un pas du moteur) ; sources formées par les modules qui reçoivent le même signal ; charge d'une sortie qui alimente plusieurs modules ; règles de pose (bumper, moteur, sol, 16 au plus).
+- GameTests : lecteur → processeur → ampli de festival → colonne ; module cassé au milieu ; bumper qui perd son support ; case gênée ; câble branché à la main sur un module puis de module en module ; câbles qui suivent un changement d'angle et un pas du moteur ; pas refusé par un bloc ; câble trop long devenu bout libre ; réglages du processeur et angles gardés dans l'objet ; paquets hors de portée refusés.

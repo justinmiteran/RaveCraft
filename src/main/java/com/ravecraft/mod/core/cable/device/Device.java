@@ -203,7 +203,8 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	}
 
 	/**
-	 * An amplifier: sockets 0 and 1 are its inputs A and B, sockets 2 and 3 its outputs A and B.
+	 * An amplifier with {@code n} channels: sockets 0 to {@code n - 1} are its inputs A, B…, the next {@code n} its outputs
+	 * in the same order (0-1 in, 2-3 out with two channels; 0-3 in, 4-7 out on the festival amplifier).
 	 *
 	 * @param model its model
 	 * @param facing where its front looks

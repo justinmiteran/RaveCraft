@@ -105,7 +105,9 @@ class SignalFlowSplitterTest {
 
 	@Test
 	void splittersRespectTheSpeakerLimit() {
-		assertEquals(connects(false), connects(true));
+		List<ConnectResult> split = connects(true);
+		assertEquals(connects(false), split);
+		assertEquals(ConnectResult.TOO_MANY, split.get(2));
 	}
 
 	/** Two speakers allowed: the verdicts of three speakers cabled straight or behind a tree of splitters. */

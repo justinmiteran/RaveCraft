@@ -15,6 +15,8 @@ import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
+import com.ravecraft.mod.world.audio.SpeakerCommands;
+import com.ravecraft.mod.world.audio.SpeakerCommands.Command;
 import com.ravecraft.mod.world.cable.CableDevice;
 import java.util.List;
 import java.util.Optional;
@@ -72,6 +74,29 @@ public class SplitterGameTest {
 		});
 		h.runAfterDelay(SETTLE * 3, () -> {
 			leds(h, true, true, true, false, true);
+			h.getLevel().destroyBlock(h.absolutePos(SPEAKERS.get(3)), false);
+		});
+		h.runAfterDelay(SETTLE * 4, () -> {
+			leds(h, true, true, true, false, false);
+			SpeakerCommands.command(owner, id, Command.CLEAR);
+		});
+		h.runAfterDelay(SETTLE * 5, () -> {
+			leds(h, false, false, false, false, false);
+			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void unpluggedInputDarkensTheLeds(GameTestHelper h) {
+		UUID id = chain(h);
+		ServerPlayer owner = Clicks.player(h);
+		h.runAfterDelay(SETTLE, () -> CarriedSpeakerGameTest.play(h, owner, id));
+		h.runAfterDelay(SETTLE * 2, () -> {
+			leds(h, true, true, true, true, true);
+			network(h).unplug(h.absolutePos(PLAYER), 0);
+		});
+		h.runAfterDelay(SETTLE * 3, () -> {
+			leds(h, false, false, false, false, false);
 			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
 		});
 	}

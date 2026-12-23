@@ -182,15 +182,15 @@ Sources of the picks: `art/proposals/linearray2/gen2.py` `module_d`, `family.py`
 
 ### Task 6: Recipes, creative tab and docs
 
-**Files:** `registry/ModItems.java` (`COMPRESSION_DRIVER`), `tools/textures/` (its icon), `datagen/TableRecipes.java`, item tag provider, `ModCreativeTabs`, both lang files, `ConventionTagsTest`, `docs/SPEC.md`.
+**Files:** `registry/ModItems.java` (`LARGE_HORN_DRIVER`), `tools/textures/` (its icon), `datagen/TableRecipes.java`, item tag provider, `ModCreativeTabs`, both lang files, `ConventionTagsTest`, `docs/SPEC.md`.
 
-**Gate:** the compression driver (« Moteur à compression ») is a new item icon: show 3 or 4 rendered proposals to the user before drawing it.
+**Gate:** the large horn driver (« Grand moteur d'aigus ») is a new item icon: show 3 or 4 rendered proposals to the user before drawing it.
 
-Recipes (keys: `I` `c:ingots/iron`; `N` neodymium magnet; `R` reinforced membrane; `h` horn driver; `d` compression driver; `G` speaker grille; `W` woofer; `L` large woofer; `A` passive crossover; `S` plastic casing, as in the molded top and sub; `f` female connector; `C` chain, by its common tag if Fabric has one, else the vanilla item):
+Recipes (keys: `I` `c:ingots/iron`; `N` neodymium magnet; `R` reinforced membrane; `h` horn driver; `d` large horn driver; `G` speaker grille; `W` woofer; `L` large woofer; `A` passive crossover; `S` plastic casing, as in the molded top and sub; `f` female connector; `C` chain, by its common tag if Fabric has one, else the vanilla item):
 
 | Result | Shape |
 |---|---|
-| Compression driver | `NRN` / `IhI` |
+| Large horn driver | `NRN` / `IhI` |
 | Line array speaker | `SdS` / `WGW` / `Adf` |
 | Festival sub | `SSS` / `LGL` / `ASf` |
 | Bumper | `C C` / `III` |
@@ -198,7 +198,7 @@ Recipes (keys: `I` `c:ingots/iron`; `N` neodymium magnet; `R` reinforced membran
 If a shape collides in the collision GameTest, swap two of its keys and say which in the report. The dyed grille recipe comes with `linkedSpeakers()`.
 
 - [ ] **Step 1:** Add the new items to `ConventionTagsTest`; run it. Expected: FAIL.
-- [ ] **Step 2:** Add the item, recipes, tags, translations and tab entries (after the molded sub: line array, festival sub, bumper; the compression driver after the horn driver).
+- [ ] **Step 2:** Add the item, recipes, tags, translations and tab entries (after the molded sub: line array, festival sub, bumper; the large horn driver after the horn driver).
 - [ ] **Step 3:** Update `docs/SPEC.md`: line array done, chain hoist listed as its own later PR.
 - [ ] **Step 4:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
 - [ ] **Step 5:** In `runClient`, check a column of 8 (front, back, side, hitbox outline with F3+B off and on, cables), a stack on two subs, grilles, dye, icons, and the sound while walking from 10 to 150 blocks. List what was not checked.

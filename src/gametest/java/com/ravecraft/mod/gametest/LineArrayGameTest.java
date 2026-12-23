@@ -7,10 +7,13 @@ import com.ravecraft.mod.block.LineArrayBlock;
 import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.registry.LineArrayBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
+import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -142,6 +145,24 @@ public class LineArrayGameTest {
 		}
 		h.assertValueEqual(count(h, LineArrayBlocks.BUMPER, bumper), 1, "bumper dropped");
 		h.assertValueEqual(count(h, LineArrayBlocks.SPEAKER, bumper), 3, "speakers dropped");
+		h.succeed();
+	}
+
+	@GameTest
+	public void fallenSpeakersKeepTheirDyeOrTheirMissingGrille(GameTestHelper h) {
+		BlockPos bumper = new BlockPos(1, 5, 1);
+		column(h, bumper, 0, Direction.NORTH);
+		ServerPlayer player = Clicks.player(h);
+		hang(h, player, bumper, LinkedSpeakerGameTest.dyed(new ItemStack(LineArrayBlocks.SPEAKER)));
+		hang(h, player, bumper.below(), new ItemStack(LineArrayBlocks.SPEAKER));
+		click(h, player, bumper.below(2), ItemStack.EMPTY, true);
+		h.getLevel().destroyBlock(h.absolutePos(bumper.above()), false);
+		List<ItemStack> fallen = h.getEntities(EntityTypes.ITEM, bumper, 4).stream().map(ItemEntity::getItem)
+				.filter(stack -> stack.is(LineArrayBlocks.SPEAKER.asItem())).toList();
+		h.assertTrue(fallen.stream().anyMatch(stack -> stack.has(DataComponents.DYED_COLOR)
+				&& stack.get(ModDataComponents.GRILLE)), "one fell with its dyed grille");
+		h.assertTrue(fallen.stream().anyMatch(stack -> !stack.get(ModDataComponents.GRILLE)), "one fell bare");
+		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
 

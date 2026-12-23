@@ -36,8 +36,8 @@ public final class ModCreativeTabs {
 		output.accept(AmpBlocks.LINE_SPLITTER);
 		MixerBlocks.all().forEach(output::accept);
 		HomeSpeakerBlocks.all().forEach(output::accept);
-		List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP, ModBlocks.MOLDED_SUB)
-				.forEach(output::accept);
+		List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP, ModBlocks.MOLDED_SUB,
+				LineArrayBlocks.SPEAKER, LineArrayBlocks.FESTIVAL_SUB, LineArrayBlocks.BUMPER).forEach(output::accept);
 		output.accept(ModBlocks.SPEAKER_TRIPOD);
 		output.accept(ModBlocks.SPEAKER_TRUSS);
 		output.accept(ModItems.AUDIO_CABLE);

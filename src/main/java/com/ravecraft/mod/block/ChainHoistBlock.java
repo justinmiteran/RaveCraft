@@ -1,6 +1,7 @@
 package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.core.speaker.HoistRules;
+import com.ravecraft.mod.registry.ModItems;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -61,11 +62,14 @@ public class ChainHoistBlock extends HangingSupport {
 		return SHAPES.get(state.getValue(FACING));
 	}
 
-	/** An empty hand raises the column; sneaking, it lowers it, and a refusal is shown above the hotbar. */
+	/**
+	 * An empty hand raises the column; sneaking, it lowers it, and a refusal is shown above the hotbar. A remote in the
+	 * off hand links the motor instead.
+	 */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hitResult) {
-		if (!player.getMainHandItem().isEmpty() || !player.mayBuild()) {
+		if (!player.getMainHandItem().isEmpty() || player.getOffhandItem().is(ModItems.HOIST_REMOTE) || !player.mayBuild()) {
 			return InteractionResult.PASS;
 		}
 		if (level instanceof ServerLevel server) {

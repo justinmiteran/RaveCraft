@@ -38,6 +38,8 @@ public class HoistRemoteGameTest {
 	private static final BlockPos STAND = new BlockPos(6, 2, 1);
 	private static final int SPEAKERS = 2;
 	private static final int WAIT = 10;
+	/** Ticks between two clicks of a held button. */
+	private static final int HELD = 4;
 	private static final int UNLOADED = 5000;
 
 	/** An online player in survival who remembers the last message shown to them. */
@@ -86,9 +88,20 @@ public class HoistRemoteGameTest {
 		return remote.getOrDefault(ModDataComponents.HOISTS, List.of());
 	}
 
+	/** Lets the wait of the last click go by. */
+	private static void rest(Reader player) {
+		IntStream.range(0, WAIT).forEach(tick -> player.getCooldowns().tick());
+	}
+
+	/** Clicks a motor with the remote once the last click is over. */
+	private static void clickHoist(GameTestHelper h, Reader player, BlockPos hoist, ItemStack remote, boolean sneaking) {
+		rest(player);
+		Clicks.click(h, player, hoist, remote, sneaking);
+	}
+
 	/** Clicks the stone once the last step is over: the block ignores the remote, so the game then uses it. */
 	private static void use(GameTestHelper h, Reader player, ItemStack remote, boolean down) {
-		IntStream.range(0, WAIT).forEach(tick -> player.getCooldowns().tick());
+		rest(player);
 		player.read = Component.empty();
 		InteractionResult onBlock = Clicks.click(h, player, STONE, remote, down);
 		h.assertValueEqual(onBlock, InteractionResult.PASS, "click on the stone");
@@ -123,20 +136,51 @@ public class HoistRemoteGameTest {
 		said(h, player, "hoist_remote.none");
 		h.assertFalse(player.getCooldowns().isOnCooldown(remote), "no wait without a link");
 
-		Clicks.click(h, player, FIRST, remote, false);
+		clickHoist(h, player, FIRST, remote, false);
 		said(h, player, "hoist_remote.linked", 1, HoistLinks.MAX);
-		Clicks.click(h, player, SECOND, remote, true);
+		clickHoist(h, player, SECOND, remote, true);
 		said(h, player, "hoist_remote.linked", 2, HoistLinks.MAX);
 		h.assertValueEqual(links(remote), List.of(at(h, FIRST), at(h, SECOND)), "both linked");
-		Clicks.click(h, player, FIRST, remote, false);
+		clickHoist(h, player, FIRST, remote, false);
 		said(h, player, "hoist_remote.linked", 1, HoistLinks.MAX);
 		h.assertValueEqual(links(remote), List.of(at(h, SECOND)), "the second left");
 		chains(h, 1, 1);
 
 		ItemStack full = remote(IntStream.range(0, HoistLinks.MAX).mapToObj(i -> at(h, STONE.above(i))).toArray(GlobalPos[]::new));
-		Clicks.click(h, player, FIRST, full, false);
+		clickHoist(h, player, FIRST, full, false);
 		said(h, player, "hoist_remote.full", HoistLinks.MAX);
 		h.assertValueEqual(links(full).size(), HoistLinks.MAX, "links of a full remote");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void aHeldClickLinksOnce(GameTestHelper h) {
+		Reader player = ready(h);
+		ItemStack remote = new ItemStack(ModItems.HOIST_REMOTE);
+		// The first click links, the second unlinks; the game repeats a held click every 4 ticks.
+		for (int linked : new int[] {1, 0}) {
+			clickHoist(h, player, FIRST, remote, false);
+			h.assertValueEqual(links(remote).size(), linked, "links after a click");
+			IntStream.range(0, HELD).forEach(tick -> player.getCooldowns().tick());
+			Clicks.click(h, player, FIRST, remote, false);
+			player.gameMode.useItem(player, h.getLevel(), remote, InteractionHand.MAIN_HAND);
+			h.assertValueEqual(links(remote).size(), linked, "links while the click is held");
+		}
+		chains(h, 1, 1);
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
+	public void linksFromTheOffHand(GameTestHelper h) {
+		Reader player = ready(h);
+		ItemStack remote = new ItemStack(ModItems.HOIST_REMOTE);
+		player.setItemInHand(InteractionHand.OFF_HAND, remote);
+		h.assertValueEqual(Clicks.click(h, player, FIRST, ItemStack.EMPTY, false), InteractionResult.PASS, "empty main hand");
+		Clicks.clickWith(h, player, FIRST, InteractionHand.OFF_HAND);
+		h.assertValueEqual(links(remote), List.of(at(h, FIRST)), "linked from the off hand");
+		chains(h, 1, 1);
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}
@@ -183,6 +227,28 @@ public class HoistRemoteGameTest {
 		h.assertValueEqual(links(remote), List.of(at(h, FIRST)), "the one still there");
 		use(h, player, remote, false);
 		shape(h, FIRST, 0, SPEAKERS);
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	/**
+	 * A link out of reach does not keep a broken hoist nearby linked, or two of them far apart would lock the remote.
+	 *
+	 * @param h the test
+	 */
+	@GameTest
+	public void brokenHoistIsUnlinkedDespiteAFarOne(GameTestHelper h) {
+		Reader player = ready(h);
+		GlobalPos far = at(h, STAND.south(UNLOADED));
+		ItemStack remote = remote(far, at(h, SECOND), at(h, FIRST));
+		h.setBlock(SECOND, Blocks.AIR);
+		use(h, player, remote, false);
+		said(h, player, "hoist_remote.gone");
+		h.assertValueEqual(links(remote), List.of(far, at(h, FIRST)), "only the broken one is unlinked");
+		use(h, player, remote, false);
+		said(h, player, "hoist_remote.out_of_reach");
+		h.assertValueEqual(links(remote), List.of(far, at(h, FIRST)), "the far one stays linked");
+		shape(h, FIRST, 1, SPEAKERS);
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();
 	}

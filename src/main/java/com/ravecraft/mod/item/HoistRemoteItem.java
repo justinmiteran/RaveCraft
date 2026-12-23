@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** The hoist remote: a click on a chain hoist links it, a click elsewhere moves all the linked ones together. */
 public class HoistRemoteItem extends Item {
-	/** Ticks between two steps. */
+	/** Ticks between two clicks, so that a held one neither unlinks at once nor moves too fast. */
 	private static final int WAIT = 10;
 
 	/**
@@ -75,20 +75,25 @@ public class HoistRemoteItem extends Item {
 			tell(player, "full", HoistLinks.MAX);
 			return;
 		}
+		player.getCooldowns().addCooldown(remote, WAIT);
 		remote.set(ModDataComponents.HOISTS, links.get());
 		tell(player, "linked", links.get().size(), HoistLinks.MAX);
 	}
 
-	/** Checks every link before anything moves: in reach, still there, allowed. */
+	/**
+	 * Checks every link before anything moves: still there, in reach, allowed. The broken ones go first, or two of them
+	 * too far apart to be both in reach would stay linked for good.
+	 */
 	private static void move(ServerLevel level, Player player, ItemStack remote, List<GlobalPos> links) {
-		if (!links.stream().allMatch(link -> inReach(level, player, link))) {
-			tell(player, "out_of_reach");
-			return;
-		}
-		List<GlobalPos> left = links.stream().filter(link -> level.getBlockState(link.pos()).is(LineArrayBlocks.HOIST)).toList();
+		List<GlobalPos> left = links.stream().filter(link -> !inReach(level, player, link)
+				|| level.getBlockState(link.pos()).is(LineArrayBlocks.HOIST)).toList();
 		if (left.size() < links.size()) {
 			remote.set(ModDataComponents.HOISTS, left);
 			tell(player, "gone");
+			return;
+		}
+		if (!links.stream().allMatch(link -> inReach(level, player, link))) {
+			tell(player, "out_of_reach");
 			return;
 		}
 		List<BlockPos> hoists = links.stream().map(GlobalPos::pos).toList();

@@ -26,4 +26,10 @@ class HoistRulesTest {
 		assertEquals(Move.BLOCKED, HoistRules.step(new Column(3, true, false, true), true));
 		assertEquals(Move.CLIPPED, HoistRules.step(new Column(3, true, true, true), false));
 	}
+
+	@Test
+	void givesTheFirstReason() {
+		assertEquals(Move.EMPTY, HoistRules.step(new Column(0, false, false, true), false));
+		assertEquals(Move.AT_TOP, HoistRules.step(new Column(0, true, false, false), false));
+	}
 }

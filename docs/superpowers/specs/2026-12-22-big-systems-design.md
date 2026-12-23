@@ -123,22 +123,15 @@ Les enceintes sont passives : elles ne sonnent que derrière un ampli. Chacun de
 ### 6.3 La courbe
 
 - L'angle de chaque enceinte est lu dans une table de `core`, une valeur par place. La pile au sol est à 0°.
-- Trois tables rendues avec Blockbench, au choix de l'utilisateur (**à valider**) :
-
-| Courbe | Angles de la place 1 à 8 | Recul du bas |
-|---|---|---|
-| A, légère (proposée) | 0, 1, 2, 3, 4, 6, 8, 10° | 0,6 bloc |
-| B, moyenne | 0, 1, 2, 4, 6, 9, 12, 16° | 0,9 bloc |
-| C, forte | 0, 1, 3, 6, 10, 15, 20, 26° | 1,4 bloc |
-
+- Courbe **B**, choisie par l'utilisateur sur rendu Blockbench : **0, 1, 2, 4, 6, 9, 12, 16°** de la place 1 à 8. Le bas de la colonne recule de 0,9 bloc.
 - **Dessin** : un modèle de bloc par place, incliné et décalé pour s'accrocher par l'avant au bloc du dessus. Pas de rendu spécial ni de donnée à synchroniser : la place suffit.
 - **Hitbox** : elle suit la courbe. La forme de chaque bloc est faite de deux boîtes droites, une par module, posées au centre du module dessiné ; elle sert au contour, au clic et à la collision. Elle se calcule en `core` depuis la place, comme le dessin et les prises, donc les trois restent d'accord.
-- **Limite de Minecraft** : la collision marche pour une forme qui dépasse sa case d'un bloc au plus. Le clic, lui, ne touche une forme que si le regard traverse la case du bloc. De face et de dos, tout se vise ; exactement de côté, la partie arrière qui dépasse ne se vise pas. Avec la courbe A, cela concerne les places 6 à 8 (13, 28 et 48 % de la profondeur) ; avec B, 22, 45 et 76 % ; avec C, la place 8 sort entièrement de sa case, donc C est écartée si la hitbox doit suivre.
+- **Limite de Minecraft** : la collision marche pour une forme qui dépasse sa case d'un bloc au plus. Le clic, lui, ne touche une forme que si le regard traverse la case du bloc. De face et de dos, tout se vise ; exactement de côté, la partie arrière qui dépasse ne se vise pas. Cela concerne les places 6 à 8 (22, 45 et 76 % de la profondeur).
 - La case derrière la colonne reste libre : un bloc posé juste derrière le bas traverse le dessin.
 
 ### 6.4 Câbles et son
 
-- Chaque enceinte a au dos les deux prises des enceintes actuelles (plaque acier, ligne de cuivre entre elles, on branche sur l'une ou l'autre). On câble à la main d'une sortie d'ampli vers une enceinte, puis d'enceinte en enceinte.
+- Chaque enceinte a au dos, sur son module du bas, les deux prises des enceintes actuelles (plaque acier, ligne de cuivre entre elles, on branche sur l'une ou l'autre). On câble à la main d'une sortie d'ampli vers une enceinte, puis d'enceinte en enceinte.
 - Le bout d'un câble est dessiné à la prise du modèle incliné ; sa position se calcule depuis la place, dans la même classe que l'angle.
 - **Charge** : 2 000 W par enceinte. Un ampli de festival en alimente 4, une par sortie ; une colonne de 8 en demande deux.
 - **Son** : les enceintes voisines qui reçoivent le même signal forment un groupe, comme aujourd'hui. Dans le groupe, chaque enceinte rayonne selon son angle ; les contributions s'additionnent en puissance, sans calcul d'interférences. Le haut porte loin, le bas couvre le public proche.

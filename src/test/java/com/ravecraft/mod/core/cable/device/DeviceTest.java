@@ -49,9 +49,9 @@ class DeviceTest {
 	}
 
 	@Test
-	void onlyPartyTopsAndSubsArePassive() {
+	void onlyPaTopsAndSubsArePassive() {
 		assertEquals(Set.of(SpeakerKind.RUBBER_TOP, SpeakerKind.RUBBER_SUB, SpeakerKind.MOLDED_TOP,
-				SpeakerKind.MOLDED_SUB),
+				SpeakerKind.MOLDED_SUB, SpeakerKind.LINE_ARRAY, SpeakerKind.FESTIVAL_SUB),
 				EnumSet.allOf(SpeakerKind.class).stream().filter(SpeakerKind::passive).collect(Collectors.toSet()));
 	}
 
@@ -68,5 +68,13 @@ class DeviceTest {
 		Device tower = Device.speaker(SpeakerKind.TOWER, Facing4.NORTH);
 		assertTrue(tower.isSpeaker(SpeakerKind.TOWER));
 		assertFalse(tower.isSpeaker(SpeakerKind.BOOKSHELF));
+	}
+
+	@Test
+	void aPlaceStaysWithinTheColumn() {
+		assertEquals(Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, 8),
+				Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, 12));
+		assertEquals(Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH),
+				Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, -1));
 	}
 }

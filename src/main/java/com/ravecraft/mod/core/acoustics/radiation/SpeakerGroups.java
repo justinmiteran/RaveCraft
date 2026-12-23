@@ -218,7 +218,8 @@ public final class SpeakerGroups {
 	}
 
 	/** Takes {@code next} into the group when it exists and the grown box still fits; returns the box to keep. */
-	private static Box tryAdd(SpeakerPlace next, Box box, Map<DevicePos, Boolean> taken, Deque<SpeakerPlace> queue) {
+	private static Box tryAdd(SpeakerPlace next, Box box, Map<DevicePos, Boolean> taken,
+			Deque<SpeakerPlace> queue) {
 		if (next == null) {
 			return box;
 		}

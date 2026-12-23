@@ -74,11 +74,11 @@ public final class SpeakerRadiation {
 	 * How a group of speakers radiates.
 	 *
 	 * @param kind the kind of every speaker
-	 * @param shape the shape of the group, or null for a speaker alone
+	 * @param shape the shape of the group, or null for a level speaker alone
 	 * @return the group's pattern, or the pattern of one speaker while the group's is computed or if it failed
 	 */
 	public RadiationPattern pattern(SpeakerKind kind, @Nullable GroupShape shape) {
-		if (shape == null || shape.members().size() <= 1) {
+		if (shape == null || shape.plain()) {
 			return pattern(kind);
 		}
 		RadiationPattern group = groups.get(shape);

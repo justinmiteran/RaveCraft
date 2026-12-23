@@ -1,7 +1,9 @@
 package com.ravecraft.mod.blockentity;
 
+import com.ravecraft.mod.block.LineArrayBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.core.cable.device.Device;
+import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -119,7 +121,8 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 	@Override
 	public Optional<Device> device() {
 		return Optional.of(Device.speaker(kind(),
-				CableDevice.facing(getBlockState().getValue(LinkedSpeakerBlock.FACING))));
+				CableDevice.facing(getBlockState().getValue(LinkedSpeakerBlock.FACING)),
+				getBlockState().getValueOrElse(LineArrayBlock.PLACE, ColumnRules.GROUND)));
 	}
 
 	@Override

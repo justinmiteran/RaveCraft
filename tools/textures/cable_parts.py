@@ -1,4 +1,4 @@
-"""Parts of the linked speakers and their cables: horn driver, large woofer, connectors, screen, sheath and its mold.
+"""Parts of the linked speakers and their cables: horn drivers, large woofer, connectors, screen, sheath and its mold.
 Imported by gen_textures.py. All original: the user picked each one from rounds of Pillow proposals; the chosen pixels
 are kept here as one palette per item (darkest tone first) and a 16x16 grid, one letter per palette index, '.' for
 transparent."""
@@ -53,6 +53,29 @@ LARGE_WOOFER = ([
     "irepmmjjjjffleii",
     ".ipppljjjflllii.",
     "..iiiiiiiiiiii..",
+])
+
+
+LARGE_HORN_DRIVER = ([
+    (14, 14, 17), (24, 24, 28), (31, 31, 36), (36, 36, 42), (38, 40, 46), (46, 46, 53), (64, 67, 73), (124, 62, 36),
+    (122, 64, 36), (91, 93, 100), (160, 84, 52), (166, 88, 52), (117, 120, 127), (188, 102, 68), (143, 147, 154),
+    (214, 126, 84), (214, 126, 86), (170, 173, 181), (244, 170, 126), (246, 172, 130)], [
+    "..rrrrrrroooog..",
+    ".rrrrrooooooomg.",
+    "rreoroooomommemg",
+    "rroroooomoommmmg",
+    "rootttttpppppmmg",
+    "rotbcbcccccddlmg",
+    "rrtccbasqabcdlmg",
+    "rotcccaqnacdfljg",
+    "oopccbaqkacdfljg",
+    "oopcccakiacdfhjg",
+    "oopccdcdcdddfhjg",
+    "omollllllhhhhjjg",
+    "ommmmmmmmjjjjjjg",
+    "goemmmmmjmjjjegg",
+    ".gmmmjjmjjjjjgg.",
+    "..gggggggggggg..",
 ])
 
 
@@ -173,6 +196,7 @@ def _item(item):
 
 
 ITEMS = {name: _item(item) for name, item in {
-    "horn_driver": HORN_DRIVER, "large_woofer": LARGE_WOOFER, "male_connector": MALE_CONNECTOR,
-    "female_connector": FEMALE_CONNECTOR, "display_screen": DISPLAY_SCREEN, "cable_sheath": CABLE_SHEATH,
+    "horn_driver": HORN_DRIVER, "large_woofer": LARGE_WOOFER, "large_horn_driver": LARGE_HORN_DRIVER,
+    "male_connector": MALE_CONNECTOR, "female_connector": FEMALE_CONNECTOR, "display_screen": DISPLAY_SCREEN,
+    "cable_sheath": CABLE_SHEATH,
     "sheath_mold": SHEATH_MOLD}.items()}

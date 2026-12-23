@@ -61,6 +61,8 @@ public record DeviceProfiles(Map<SpeakerKind, DeviceProfile> byKind) {
 		defaults.put(SpeakerKind.BOOKSHELF, DeviceProfile.BOOKSHELF);
 		defaults.put(SpeakerKind.TOWER, DeviceProfile.TOWER);
 		defaults.put(SpeakerKind.HOME_SUB, DeviceProfile.HOME_SUB);
+		defaults.put(SpeakerKind.LINE_ARRAY, DeviceProfile.LINE_ARRAY);
+		defaults.put(SpeakerKind.FESTIVAL_SUB, DeviceProfile.FESTIVAL_SUB);
 		return Collections.unmodifiableMap(defaults);
 	}
 }

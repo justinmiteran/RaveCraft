@@ -72,7 +72,8 @@ public class ComponentsGameTest {
 				ModItems.CIRCUIT_BOARD, ModItems.SIMPLE_CIRCUIT, ModItems.CHIP, ModItems.AMPLIFIER_BOARD, ModItems.HEATSINK,
 				ModItems.POWER_STAGE, ModItems.PASSIVE_CROSSOVER,
 				ModItems.DISPLAY_SCREEN,
-				ModItems.SPEAKER_DRIVER, ModItems.WOOFER, ModItems.LARGE_WOOFER, ModItems.HORN_DRIVER), "tab order");
+				ModItems.SPEAKER_DRIVER, ModItems.WOOFER, ModItems.LARGE_WOOFER, ModItems.HORN_DRIVER,
+				ModItems.LARGE_HORN_DRIVER), "tab order");
 		h.assertValueEqual(ModItems.molds().getLast(), ModItems.SHEATH_MOLD, "last mold");
 		h.succeed();
 	}
@@ -81,6 +82,8 @@ public class ComponentsGameTest {
 	public void linkedSpeakerPartsCraft(GameTestHelper h) {
 		crafted(h, "horn_driver", 1, null, ModItems.MEMBRANE, null, Items.IRON_INGOT, ModItems.VOICE_COIL,
 				Items.IRON_INGOT, null, ModItems.NEODYMIUM_MAGNET, null);
+		crafted(h, "large_horn_driver", 1, ModItems.NEODYMIUM_MAGNET, ModItems.REINFORCED_MEMBRANE,
+				ModItems.NEODYMIUM_MAGNET, Items.IRON_INGOT, ModItems.HORN_DRIVER, Items.IRON_INGOT);
 		crafted(h, "large_woofer", 1, null, ModItems.REINFORCED_MEMBRANE, null, Items.IRON_INGOT, ModItems.WOOFER,
 				Items.IRON_INGOT, null, ModItems.NEODYMIUM_MAGNET, null);
 		crafted(h, "male_connector", 4, Items.IRON_NUGGET, Items.COPPER_INGOT, ModItems.CABLE_SHEATH);

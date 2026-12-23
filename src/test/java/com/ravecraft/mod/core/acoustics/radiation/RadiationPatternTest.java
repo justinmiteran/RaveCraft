@@ -111,7 +111,7 @@ class RadiationPatternTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = SpeakerKind.class, names = {"RUBBER_SUB", "MOLDED_SUB"})
+	@EnumSource(value = SpeakerKind.class, names = {"RUBBER_SUB", "MOLDED_SUB", "FESTIVAL_SUB"})
 	void aSubTakesItsBassPatternInTheBandsItDoesNotPlay(SpeakerKind kind) {
 		RadiationPattern pattern = RadiationPattern.of(Cabinets.of(kind));
 		for (int azimuth = 0; azimuth < 360; azimuth += 30) {
@@ -128,6 +128,12 @@ class RadiationPatternTest {
 		assertEquals(1, gains.low(), 1e-9);
 		assertEquals(1, gains.mid(), 1e-9);
 		assertEquals(1, gains.high(), 1e-9);
+	}
+
+	@Test
+	void theLineArrayBlockIsWiderAcrossThanUpAndDownInTheMids() {
+		RadiationPattern block = RadiationPattern.of(Cabinets.of(SpeakerKind.LINE_ARRAY));
+		assertTrue(block.at(30, 0).mid() > block.at(0, -30).mid());
 	}
 
 	@Test

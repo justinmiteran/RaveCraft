@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.cable.device;
 
 import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.core.speaker.ColumnCurve;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -17,6 +18,7 @@ public final class SocketSpots {
 	private static final Spots RUBBER_SUB = new Spots(5.5, 10.5, 7.5, 16);
 	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14);
 	private static final Spots MOLDED_SUB = new Spots(5.5, 10.5, 9.5, 16);
+	private static final Spots FESTIVAL_SUB = new Spots(5.5, 10.5, 7.5, 15);
 
 	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
@@ -53,7 +55,7 @@ public final class SocketSpots {
 	private SocketSpots() {
 	}
 
-	/** The sockets of a speaker, for the speakers that have cable sockets. */
+	/** The sockets of a speaker whose sockets do not move, for the speakers that have cable sockets. */
 	private static Spots speaker(SpeakerKind kind) {
 		Spots spots = SPEAKERS.get(kind);
 		if (spots == null) {
@@ -84,9 +86,23 @@ public final class SocketSpots {
 			case Device.Splitter _ -> turned(device.facing(), pos, SPLITTER_X[socket],
 					socket == 0 ? PROCESSOR_IN_Y : PROCESSOR_OUT_Y, AMP_Z);
 			case Device.Mixer mixer -> turned(device.facing(), pos, MIXER_X[socket], mixerY(mixer.model(), socket), MIXER_Z);
-			case Device.Speaker speaker -> twoSockets(speaker(speaker.model()), device.facing(), pos, socket);
+			case Device.Speaker speaker -> speakerSocket(speaker, pos, socket);
 			case Device.MediaPlayer _ -> twoSockets(PLAYER, device.facing(), pos, socket);
 		};
+	}
+
+	/** Where socket 0 or 1 of a speaker is; a line array's follow the curve of its column. */
+	private static Vec speakerSocket(Device.Speaker speaker, DevicePos pos, int socket) {
+		if (speaker.model() != SpeakerKind.LINE_ARRAY) {
+			return twoSockets(speaker(speaker.model()), speaker.facing(), pos, socket);
+		}
+		return turned(speaker.facing(), pos, ColumnCurve.socket(speaker.place(), socket));
+	}
+
+	/** Where a click on a socket lands: on the socket, or as near as the outline of a line array speaker lets it. */
+	private static Vec clicked(Device device, DevicePos pos, int socket) {
+		return device instanceof Device.Speaker speaker && speaker.model() == SpeakerKind.LINE_ARRAY
+				? turned(speaker.facing(), pos, ColumnCurve.clickedSocket(speaker.place(), socket)) : of(device, pos, socket);
 	}
 
 	/** Where socket 0 or 1 of a speaker or a player is. */
@@ -138,6 +154,10 @@ public final class SocketSpots {
 		return rank;
 	}
 
+	private static Vec turned(Facing4 facing, DevicePos pos, Vec spot) {
+		return turned(facing, pos, spot.x(), spot.y(), spot.z());
+	}
+
 	/** The point {@code x} pixels along the back of a device looking towards {@code facing}, {@code y} pixels up. */
 	private static Vec turned(Facing4 facing, DevicePos pos, double x, double height, double z) {
 		double y = pos.y() + Pixels.of(height);
@@ -161,12 +181,12 @@ public final class SocketSpots {
 	public static OptionalInt aimed(Device device, DevicePos pos, Vec hit, boolean master) {
 		OptionalInt nearest = OptionalInt.empty();
 		for (int socket = 0; socket < device.plan().size(); socket++) {
-			boolean closer = nearest.isEmpty() || of(device, pos, socket).distance(hit) < of(device, pos, nearest.getAsInt()).distance(hit);
+			boolean closer = nearest.isEmpty() || clicked(device, pos, socket).distance(hit) < clicked(device, pos, nearest.getAsInt()).distance(hit);
 			if (closer && exists(device, socket, master)) {
 				nearest = OptionalInt.of(socket);
 			}
 		}
-		return nearest.isPresent() && of(device, pos, nearest.getAsInt()).distance(hit) <= AIM_RADIUS ? nearest : OptionalInt.empty();
+		return nearest.isPresent() && clicked(device, pos, nearest.getAsInt()).distance(hit) <= AIM_RADIUS ? nearest : OptionalInt.empty();
 	}
 
 	/** Whether a socket is there to plug into: on a mixer, only the sockets its role gives it. */
@@ -174,13 +194,14 @@ public final class SocketSpots {
 		return !(device instanceof Device.Mixer mixer) || mixer.model().active(socket, master);
 	}
 
-	/** The sockets of every speaker that has cable sockets. */
+	/** The sockets of every speaker whose sockets do not move. */
 	private static Map<SpeakerKind, Spots> speakers() {
 		Map<SpeakerKind, Spots> speakers = new EnumMap<>(SpeakerKind.class);
 		speakers.put(SpeakerKind.RUBBER_TOP, RUBBER_TOP);
 		speakers.put(SpeakerKind.RUBBER_SUB, RUBBER_SUB);
 		speakers.put(SpeakerKind.MOLDED_TOP, MOLDED_TOP);
 		speakers.put(SpeakerKind.MOLDED_SUB, MOLDED_SUB);
+		speakers.put(SpeakerKind.FESTIVAL_SUB, FESTIVAL_SUB);
 		speakers.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
 		speakers.put(SpeakerKind.TOWER, TOWER);
 		speakers.put(SpeakerKind.HOME_SUB, HOME_SUB);

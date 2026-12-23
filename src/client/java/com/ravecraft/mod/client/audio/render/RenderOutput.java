@@ -189,7 +189,7 @@ final class RenderOutput {
 	 * Client thread: the speakers it sounds from.
 	 *
 	 * @param blocks the centres of its speaker blocks, or none for a speaker heard from where it is placed
-	 * @param groupShape the shape of the group, or null for a speaker alone
+	 * @param groupShape the shape of the group, or null for a level speaker alone
 	 */
 	void group(List<Vec> blocks, @Nullable GroupShape groupShape) {
 		members = blocks;

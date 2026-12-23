@@ -1,9 +1,11 @@
 package com.ravecraft.mod.item;
 
+import com.ravecraft.mod.block.ColumnPlacement;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.block.SpeakerSupport;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.StackRules;
+import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -35,12 +37,21 @@ public class LinkedSpeakerItem extends BlockItem {
 	@Override
 	public InteractionResult place(BlockPlaceContext context) {
 		InteractionResult result = super.place(context);
-		if (result == InteractionResult.FAIL && context.getPlayer() instanceof ServerPlayer player
-				&& refused(SpeakerSupport.at(context.getLevel(), context.getClickedPos().below()))) {
-			player.sendOverlayMessage(Component.translatable(StackRules.groundOnly(kind())
-					? "message.ravecraft.ground_only" : "message.ravecraft.sub_place"));
+		if (result == InteractionResult.FAIL && context.getPlayer() instanceof ServerPlayer player) {
+			refusal(context).ifPresent(key -> player.sendOverlayMessage(Component.translatable(key)));
 		}
 		return result;
+	}
+
+	/** Why this speaker may not go where {@code context} places it, as a message key. */
+	private Optional<String> refusal(BlockPlaceContext context) {
+		if (kind() == SpeakerKind.LINE_ARRAY) {
+			return ColumnPlacement.refusal(context.getLevel(), context.getClickedPos());
+		}
+		if (!refused(SpeakerSupport.at(context.getLevel(), context.getClickedPos().below()))) {
+			return Optional.empty();
+		}
+		return Optional.of(StackRules.groundOnly(kind()) ? "message.ravecraft.ground_only" : "message.ravecraft.sub_place");
 	}
 
 	/** Whether this speaker has a floor there, but one it may not stand on. */

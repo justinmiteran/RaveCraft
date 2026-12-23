@@ -35,8 +35,20 @@ public record GroupShape(SpeakerKind kind, List<Member> members) {
 	 * @param up how many blocks above the anchor it stands
 	 * @param front how many blocks in front of the anchor it stands
 	 * @param turns its quarter turns clockwise from the anchor's facing, 0 to 3
+	 * @param tiltDeg how far it aims down, in degrees
 	 */
-	public record Member(int right, int up, int front, int turns) {
+	public record Member(int right, int up, int front, int turns, int tiltDeg) {
+		/**
+		 * An untilted speaker.
+		 *
+		 * @param right how many blocks right of the anchor it stands
+		 * @param up how many blocks above the anchor it stands
+		 * @param front how many blocks in front of the anchor it stands
+		 * @param turns its quarter turns clockwise from the anchor's facing, 0 to 3
+		 */
+		public Member(int right, int up, int front, int turns) {
+			this(right, up, front, turns, 0);
+		}
 	}
 
 	/**
@@ -45,8 +57,19 @@ public record GroupShape(SpeakerKind kind, List<Member> members) {
 	 * @param pos where it stands
 	 * @param stepX the x step of its facing
 	 * @param stepZ the z step of its facing
+	 * @param tiltDeg how far it aims down, in degrees
 	 */
-	public record Oriented(DevicePos pos, int stepX, int stepZ) {
+	public record Oriented(DevicePos pos, int stepX, int stepZ, int tiltDeg) {
+		/**
+		 * An untilted speaker.
+		 *
+		 * @param pos where it stands
+		 * @param stepX the x step of its facing
+		 * @param stepZ the z step of its facing
+		 */
+		public Oriented(DevicePos pos, int stepX, int stepZ) {
+			this(pos, stepX, stepZ, 0);
+		}
 	}
 
 	/**
@@ -66,6 +89,15 @@ public record GroupShape(SpeakerKind kind, List<Member> members) {
 		return new GroupShape(kind, members);
 	}
 
+	/**
+	 * Whether one speaker's own pattern is enough: it stands alone and level.
+	 *
+	 * @return {@code true} for a single untilted speaker
+	 */
+	public boolean plain() {
+		return members.size() == 1 && members.getFirst().tiltDeg() == 0;
+	}
+
 	/** {@code speaker} in the frame of {@code anchor}: front = (stepX, stepZ), right = (−stepZ, stepX). */
 	private static Member member(Oriented anchor, Oriented speaker) {
 		int dx = speaker.pos().x() - anchor.pos().x();
@@ -74,7 +106,8 @@ public record GroupShape(SpeakerKind kind, List<Member> members) {
 		int front = dx * anchor.stepX() + dz * anchor.stepZ();
 		int facingRight = -speaker.stepX() * anchor.stepZ() + speaker.stepZ() * anchor.stepX();
 		int facingFront = speaker.stepX() * anchor.stepX() + speaker.stepZ() * anchor.stepZ();
-		return new Member(right, speaker.pos().y() - anchor.pos().y(), front, turns(facingRight, facingFront));
+		return new Member(right, speaker.pos().y() - anchor.pos().y(), front, turns(facingRight, facingFront),
+				speaker.tiltDeg());
 	}
 
 	/** The quarter turns clockwise that bring the front (0, 1) to (right, front). */
@@ -125,17 +158,22 @@ public record GroupShape(SpeakerKind kind, List<Member> members) {
 		return cabinets;
 	}
 
-	/** {@code driver} turned as {@code member}, then moved by the given offset, in metres. */
+	/**
+	 * {@code driver} tilted down about the member's centre, then turned as {@code member}, then moved by the given
+	 * offset, in metres. The tilt moves the driver as well as its aim, so a column of drivers beams where it points.
+	 */
 	private static Driver placed(Driver driver, Member member, double right, double up, double front) {
+		double tilt = Math.toRadians(member.tiltDeg());
+		double u = driver.up() * Math.cos(tilt) - driver.front() * Math.sin(tilt);
+		double f = driver.up() * Math.sin(tilt) + driver.front() * Math.cos(tilt);
 		double r = driver.right();
-		double f = driver.front();
 		for (int i = 0; i < member.turns(); i++) {
 			double turned = f;
 			f = -r;
 			r = turned;
 		}
-		return new Driver(driver.azimuthDeg() + QUARTER_TURN_DEG * member.turns(), driver.elevationDeg(), r + right,
-				driver.up() + up, f + front, driver.radius(), driver.lowHz(), driver.highHz());
+		return new Driver(driver.azimuthDeg() + QUARTER_TURN_DEG * member.turns(), driver.elevationDeg() - member.tiltDeg(),
+				r + right, u + up, f + front, driver.radius(), driver.lowHz(), driver.highHz());
 	}
 
 	private int min(ToIntFunction<Member> axis) {

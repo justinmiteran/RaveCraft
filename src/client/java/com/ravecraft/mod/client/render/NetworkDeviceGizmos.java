@@ -8,9 +8,11 @@ import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.network.ChainPlace;
 import com.ravecraft.mod.core.cable.network.NetworkFocus;
 import com.ravecraft.mod.core.cable.network.NetworkPalette;
+import com.ravecraft.mod.core.cable.network.NetworkSummaryText;
 import com.ravecraft.mod.core.cable.shape.AimPick;
 import com.ravecraft.mod.core.cable.shape.LineBudget;
 import com.ravecraft.mod.core.cable.signal.Mute;
+import com.ravecraft.mod.world.cable.NetworkNames;
 import com.ravecraft.mod.world.cable.NetworkView;
 import java.util.List;
 import java.util.OptionalInt;
@@ -132,8 +134,9 @@ final class NetworkDeviceGizmos {
 	}
 
 	/**
-	 * The label of a device: the media player's name; a speaker's tag, followed by its name when aimed at; the name
-	 * alone of a device behind no media player, when aimed at. A silent speaker shows why instead of a tag.
+	 * The label of a device: the media player's name; a speaker's tag, followed by its name and its angle when
+	 * aimed at; the name alone of a device behind no media player, when aimed at. A silent speaker shows why instead of
+	 * a tag.
 	 */
 	private static String label(NetworkView.Entry entry, boolean aimed) {
 		if (entry.player()) {
@@ -145,8 +148,15 @@ final class NetworkDeviceGizmos {
 		if (!aimed) {
 			return tag;
 		}
-		String name = I18n.get(entry.nameKey());
+		String name = I18n.get(entry.nameKey()) + aim(entry.pos());
 		return tag.isEmpty() ? name : tag + " " + name;
+	}
+
+	/** What follows the name of a speaker that aims down: its angle. Empty for any other device. */
+	private static String aim(BlockPos pos) {
+		ClientLevel level = Minecraft.getInstance().level;
+		return level == null ? ""
+				: NetworkNames.aim(level, pos).map(angle -> NetworkSummaryText.SEPARATOR + angle.getString()).orElse("");
 	}
 
 	/** A tag as text: the translated socket letter, then the step, such as "L·2". */

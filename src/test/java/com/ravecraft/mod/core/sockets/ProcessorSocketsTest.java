@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
@@ -13,6 +14,7 @@ import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
+import com.ravecraft.mod.core.cable.graph.GraphFixture;
 import com.ravecraft.mod.core.cable.graph.SavedCables;
 import com.ravecraft.mod.core.cable.signal.AmpLoads;
 import com.ravecraft.mod.core.cable.signal.Flow;
@@ -113,5 +115,25 @@ class ProcessorSocketsTest {
 		SocketLine out = line(report(), OUT_1);
 		assertTrue(out.load().demandWatts() > 0);
 		assertEquals(ChannelLoad.NONE, line(report(), 0).load());
+	}
+
+	/** Built without the connect rules: the festival amp has no socket spots yet. */
+	@Test
+	void aFestivalInputCReadsTheLoadOfItsOwnPair() {
+		DevicePos amp = at(4);
+		DevicePos top = at(6);
+		CableGraph graph = new CableGraph();
+		GraphFixture store = new GraphFixture(graph);
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		store.putDevice(PROCESSOR, Device.processor(Facing4.NORTH, ProcessorSettings.DEFAULT));
+		store.putDevice(amp, Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH, AmpSettings.DEFAULT.withMode(1, AmpMode.PARALLEL)));
+		store.putDevice(top, Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH));
+		store.plugSegment(new Segment(new SocketRef(PLAYER, 0), new SocketRef(PROCESSOR, 0), Segment.NO_COLOR));
+		store.plugSegment(new Segment(new SocketRef(PROCESSOR, OUT_1), new SocketRef(amp, 2), Segment.NO_COLOR));
+		store.plugSegment(new Segment(new SocketRef(amp, 7), new SocketRef(top, 0), Segment.NO_COLOR));
+		Flow flow = new Signals(graph).systemFlow(PROCESSOR);
+		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(store.device(at)), kind -> TOP_WATTS);
+		SocketReport report = SocketReports.of(graph, flow, PROCESSOR, store.device(PROCESSOR), true, loads).orElseThrow();
+		assertTrue(line(report, OUT_1).load().demandWatts() > 0);
 	}
 }

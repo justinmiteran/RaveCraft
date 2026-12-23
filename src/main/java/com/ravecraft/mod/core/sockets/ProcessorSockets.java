@@ -126,14 +126,16 @@ public final class ProcessorSockets {
 		return warnings;
 	}
 
-	/** The heavier load of the amp outputs an output feeds, when an amplifier is plugged into it. */
+	/** The heavier load of the amp outputs an output feeds, read in the mode of the input's pair, when an amplifier is plugged into it. */
 	private ChannelLoad ampLoad(SocketChain chain) {
 		if (!(chain.first() instanceof Device.Amplifier amp)
 				|| amp.plan().role(chain.far().socket()).port() != Port.AMP_IN) {
 			return ChannelLoad.NONE;
 		}
 		int input = amp.plan().role(chain.far().socket()).number();
-		List<Integer> channels = amp.settings().mode(0) == AmpMode.STEREO ? List.of(input) : List.of(0, 1);
+		int first = input - input % 2;
+		// the input's pair decides; unlike AmpRoutes, a pair's second input still shows the pair's load
+		List<Integer> channels = amp.settings().mode(input / 2) == AmpMode.STEREO ? List.of(input) : List.of(first, first + 1);
 		return channels.stream()
 				.map(ch -> context.loads().getOrDefault(new SocketRef(chain.far().pos(),
 						amp.plan().socket(Port.AMP_OUT, ch, Side.NONE)), ChannelLoad.NONE))

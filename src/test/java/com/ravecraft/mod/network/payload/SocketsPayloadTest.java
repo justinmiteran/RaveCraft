@@ -2,6 +2,7 @@ package com.ravecraft.mod.network.payload;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.cable.device.MixerModel;
@@ -56,5 +57,16 @@ class SocketsPayloadTest {
 				assertEquals(payload, SocketsPayload.CODEC.decode(buf));
 			}
 		}
+	}
+
+	@Test
+	void aFestivalAmpFitsThePacket() {
+		List<SocketLine> lines = IntStream.range(0, 2 * AmpSettings.MAX_CHANNELS).mapToObj(socket -> new SocketLine(socket,
+				false, new Peer.Free(), Channel.NONE, List.of(), ChannelLoad.NONE)).toList();
+		SocketsPayload payload = new SocketsPayload(new BlockPos(1, 2, 3),
+				List.of(new SocketReport(List.of(Setting.STEREO, Setting.BRIDGED), lines)));
+		ByteBuf buf = Unpooled.buffer();
+		SocketsPayload.CODEC.encode(buf, payload);
+		assertEquals(payload, SocketsPayload.CODEC.decode(buf));
 	}
 }

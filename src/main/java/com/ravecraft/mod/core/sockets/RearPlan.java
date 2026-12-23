@@ -251,4 +251,16 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 		return groups.stream().noneMatch(group -> group.kind() == Kind.MASTER || group.kind() == Kind.OUTPUT
 				|| group.kind() == Kind.COPY);
 	}
+
+	/**
+	 * How many setting badges the title shows: one per pair of an amplifier, one for a player, none without a setting.
+	 *
+	 * @return the number of badges
+	 */
+	public int settings() {
+		if (!hasSetting()) {
+			return 0;
+		}
+		return Math.max(1, (int) groups.stream().filter(group -> group.kind() == Kind.INPUTS).count());
+	}
 }

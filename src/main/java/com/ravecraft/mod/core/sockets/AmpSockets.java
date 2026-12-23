@@ -14,6 +14,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 /** The inputs and outputs of an amplifier, one of each per channel; each pair of channels follows its own mode. */
 final class AmpSockets {
@@ -45,13 +46,12 @@ final class AmpSockets {
 		for (int channel = 0; channel < model.channels(); channel++) {
 			lines.add(amp.output(channel));
 		}
-		// shortcut: the title names pair A-B's mode only; a festival badge per pair comes with its screen restyle (T7)
-		Setting setting = switch (settings.mode(0)) {
+		List<Setting> pairs = IntStream.range(0, model.pairs()).mapToObj(settings::mode).map(mode -> switch (mode) {
 			case STEREO -> Setting.STEREO;
 			case PARALLEL -> Setting.PARALLEL;
 			case BRIDGED -> Setting.BRIDGED;
-		};
-		return new SocketReport(setting, lines);
+		}).toList();
+		return new SocketReport(pairs, lines);
 	}
 
 	private SocketLine input(int input) {

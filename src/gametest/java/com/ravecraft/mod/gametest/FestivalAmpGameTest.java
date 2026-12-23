@@ -123,6 +123,31 @@ public class FestivalAmpGameTest {
 		AcousticConfig config = ServerParts.of(h.getLevel().getServer()).acoustics();
 		AcousticSettings defaults = config.get();
 		config.set(withAmps(defaults, new AmpPowers(Map.of(AmpModel.FESTIVAL, LOW_WATTS))));
+		ServerPlayer owner;
+		try {
+			owner = wireAndPlay(h);
+		} catch (RuntimeException e) {
+			// the watts are the server's, shared with every later test
+			config.set(defaults);
+			throw e;
+		}
+		h.runAfterDelay(TRIPPED, () -> {
+			config.set(defaults);
+			h.assertTrue(amp(h).trips().channel(2), "channel C tripped");
+			for (int channel : new int[] {0, 1, 3}) {
+				h.assertFalse(amp(h).trips().channel(channel), "channel " + channel + " untouched");
+			}
+			h.assertValueEqual(mute(h, TOP_A), Mute.NONE, "output A plays");
+			h.assertValueEqual(mute(h, TOP_B), Mute.NONE, "output B plays");
+			h.assertValueEqual(mute(h, TOPS_C.getFirst()), Mute.PROTECTED, "output C protected");
+			h.assertValueEqual(led(h, 2), AmpLed.PROTECT, "LED C");
+			h.assertValueEqual(led(h, 0), AmpLed.SIGNAL, "LED A");
+			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
+		});
+	}
+
+	/** Places the amp and its tops, then plays: A-B parallel on outputs A and B, C-D bridged into five tops. */
+	private static ServerPlayer wireAndPlay(GameTestHelper h) {
 		UUID id = StreamOutputsGameTest.poweredPlayer(h);
 		LinkedSpeakerGameTest.place(h, AmpBlocks.FESTIVAL, AMP);
 		amp(h).apply(AmpSettings.DEFAULT.withMode(0, AmpMode.PARALLEL).withMode(1, AmpMode.BRIDGED));
@@ -139,19 +164,7 @@ public class FestivalAmpGameTest {
 		}
 		ServerPlayer owner = Clicks.player(h);
 		CarriedSpeakerGameTest.play(h, owner, id);
-		h.runAfterDelay(TRIPPED, () -> {
-			config.set(defaults);
-			h.assertTrue(amp(h).trips().channel(2), "channel C tripped");
-			for (int channel : new int[] {0, 1, 3}) {
-				h.assertFalse(amp(h).trips().channel(channel), "channel " + channel + " untouched");
-			}
-			h.assertValueEqual(mute(h, TOP_A), Mute.NONE, "output A plays");
-			h.assertValueEqual(mute(h, TOP_B), Mute.NONE, "output B plays");
-			h.assertValueEqual(mute(h, TOPS_C.getFirst()), Mute.PROTECTED, "output C protected");
-			h.assertValueEqual(led(h, 2), AmpLed.PROTECT, "LED C");
-			h.assertValueEqual(led(h, 0), AmpLed.SIGNAL, "LED A");
-			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
-		});
+		return owner;
 	}
 
 	private static AcousticSettings withAmps(AcousticSettings s, AmpPowers amps) {

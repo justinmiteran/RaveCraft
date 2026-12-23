@@ -335,4 +335,20 @@ class SocketReportsTest {
 		assertTrue(report.lines().get(7).warnings().contains(SocketWarning.CUT_OUTPUT));
 		assertFalse(report.lines().get(7).lit());
 	}
+
+	/** A festival amp, pair A-B stereo and C-D parallel: input D's warning and the badges name each pair's own mode. */
+	@Test
+	void festivalWarningsNameTheirOwnPairsMode() {
+		player();
+		devices.put(AMP, Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH,
+				AmpSettings.DEFAULT.withMode(1, AmpMode.PARALLEL)));
+		cable(PLAYER, 1, AMP, 3);
+		SocketReport report = report(AMP, true);
+		assertEquals(List.of(SocketWarning.IGNORED_INPUT), report.lines().get(3).warnings());
+		assertEquals(Setting.PARALLEL, report.setting(3), "input D names C-D's mode");
+		assertEquals(Setting.STEREO, report.setting(1), "input B names A-B's mode");
+		assertEquals(Setting.PARALLEL, report.setting(7), "output D");
+		assertEquals(Setting.STEREO, report.setting(4), "output A");
+		assertEquals(List.of(Setting.STEREO, Setting.PARALLEL), report.settings());
+	}
 }

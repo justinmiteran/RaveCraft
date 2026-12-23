@@ -76,6 +76,10 @@ class RearPlanTest {
 	@Test
 	void aMixerHasNoSettingToShow() {
 		assertTrue(RearPlan.amp(AmpModel.COMPACT).hasSetting());
+		assertEquals(1, RearPlan.amp(AmpModel.COMPACT).settings());
+		assertEquals(2, RearPlan.amp(AmpModel.FESTIVAL).settings(), "a badge per pair");
+		assertEquals(1, RearPlan.player().settings());
+		assertEquals(0, RearPlan.mixer(MixerModel.ANALOG, 1).settings());
 		assertFalse(RearPlan.mixer(MixerModel.ANALOG, 1).hasSetting());
 	}
 

@@ -20,7 +20,7 @@ FOLDERS = [  # (folder, name prefixes)
     ("mixer", ("analog_mixer", "digital_mixer")),
     ("machine", ("coil_winder", "magnetizer", "etcher", "extruder")),
     ("cable", ("audio_cable",)),
-    ("tool", ("network_tester",)),
+    ("tool", ("network_tester", "hoist_remote")),
     ("material", ("shale", "oil_shale", "polished_shale", "chiseled_shale", "deepslate_neodymium_ore", "raw_neodymium",
                   "neodymium_block", "neodymium_ingot", "silicon", "bitumen")),
 ]

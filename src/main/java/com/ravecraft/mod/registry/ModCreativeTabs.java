@@ -43,6 +43,7 @@ public final class ModCreativeTabs {
 		output.accept(ModBlocks.SPEAKER_TRUSS);
 		output.accept(ModItems.AUDIO_CABLE);
 		output.accept(ModItems.NETWORK_TESTER);
+		output.accept(ModItems.HOIST_REMOTE);
 		ModBlocks.machines().forEach(output::accept);
 		ModItems.components().forEach(output::accept);
 		output.accept(ModItems.SPEAKER_GRILLE);

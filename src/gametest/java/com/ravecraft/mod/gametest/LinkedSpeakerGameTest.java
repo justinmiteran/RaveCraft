@@ -143,7 +143,7 @@ public class LinkedSpeakerGameTest {
 		expected.addAll(List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
 				ModBlocks.MOLDED_SUB, LineArrayBlocks.SPEAKER, LineArrayBlocks.FESTIVAL_SUB,
 				LineArrayBlocks.BUMPER, LineArrayBlocks.HOIST, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS,
-				ModItems.AUDIO_CABLE, ModItems.NETWORK_TESTER));
+				ModItems.AUDIO_CABLE, ModItems.NETWORK_TESTER, ModItems.HOIST_REMOTE));
 		expected.addAll(ModBlocks.machines());
 		expected.addAll(ModItems.components());
 		expected.add(ModItems.SPEAKER_GRILLE);
@@ -193,6 +193,7 @@ public class LinkedSpeakerGameTest {
 				Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT);
 		ComponentsGameTest.crafted(h, "chain_hoist", 1, Items.IRON_INGOT, ModItems.NEODYMIUM_MAGNET, Items.IRON_INGOT,
 				Items.IRON_CHAIN, Items.REDSTONE, Items.IRON_CHAIN, null, Items.IRON_CHAIN, null);
+		ComponentsGameTest.crafted(h, "hoist_remote", 1, Items.STONE_BUTTON, Items.REDSTONE, casing);
 	}
 
 	@GameTest

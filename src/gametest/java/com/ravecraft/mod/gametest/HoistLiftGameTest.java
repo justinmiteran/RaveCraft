@@ -66,7 +66,7 @@ public class HoistLiftGameTest {
 	}
 
 	/** The column hangs under {@code chain} blocks of chain, and nothing is left above or below it. */
-	private static void shape(GameTestHelper h, BlockPos hoist, int chain, int speakers) {
+	static void shape(GameTestHelper h, BlockPos hoist, int chain, int speakers) {
 		h.assertBlockPresent(LineArrayBlocks.HOIST, hoist);
 		for (int i = 1; i <= chain; i++) {
 			h.assertBlockPresent(LineArrayBlocks.HOIST_CHAIN, hoist.below(i));
@@ -99,7 +99,7 @@ public class HoistLiftGameTest {
 				speaker.collectComponents().getOrDefault(DataComponents.CUSTOM_NAME, Component.empty()));
 	}
 
-	private static Segment cable(GameTestHelper h, BlockPos pos, int socket) {
+	static Segment cable(GameTestHelper h, BlockPos pos, int socket) {
 		return network(h).graph().at(new SocketRef(core(h, pos), socket)).orElseThrow();
 	}
 

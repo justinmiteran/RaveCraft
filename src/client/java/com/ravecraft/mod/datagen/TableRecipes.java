@@ -21,6 +21,7 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -164,7 +165,7 @@ final class TableRecipes extends KeyedRecipes {
 				"SSS", "GzA", "SSf");
 	}
 
-	/** The line array speaker, its festival sub and the bumper a column hangs from. */
+	/** The line array speaker, its festival sub, the bumper a column hangs from, its hoist and the remote. */
 	private void lineArray() {
 		Key casing = key(ModItems.PLASTIC_CASING);
 		Key grille = key(ModItems.SPEAKER_GRILLE);
@@ -178,6 +179,8 @@ final class TableRecipes extends KeyedRecipes {
 		shapedCraft(RecipeCategory.REDSTONE, LineArrayBlocks.BUMPER, "CI", new Key[] {chain, iron()}, "C C", "III");
 		shapedCraft(RecipeCategory.REDSTONE, LineArrayBlocks.HOIST, "IMCR",
 				new Key[] {iron(), key(ModItems.NEODYMIUM_MAGNET), chain, redstone()}, "IMI", "CRC", " C ");
+		shapedCraft(RecipeCategory.MISC, ModItems.HOIST_REMOTE, "BRP", new Key[] {
+				key(BlockItemTags.BUTTONS.item(), Items.STONE_BUTTON), redstone(), casing}, "B", "R", "P");
 	}
 
 	/** Dyes the grille of a top or a sub, which must have one. */

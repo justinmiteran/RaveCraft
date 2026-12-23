@@ -220,7 +220,7 @@ class SignalFlowTest {
 		store.putDevice(PLAYER, Device.player(Facing4.NORTH, false));
 		assertEquals(List.of(), flow().fed());
 		assertEquals(Mute.PLAYER_OFF, flow().mute(at(4)));
-		assertEquals(Set.of(), flow().ampsWithSignal(0));
+		assertEquals(Set.of(), flow().ampInputs().keySet());
 	}
 
 	@Test
@@ -294,8 +294,7 @@ class SignalFlowTest {
 	@Test
 	void theAmpInputLightsItsSignal() {
 		topBehindAmp(AmpSettings.DEFAULT);
-		assertEquals(Set.of(at(2)), flow().ampsWithSignal(0));
-		assertEquals(Set.of(), flow().ampsWithSignal(1));
+		assertEquals(Set.of(new SocketRef(at(2), 0)), flow().ampInputs().keySet());
 	}
 
 	@Test
@@ -306,7 +305,7 @@ class SignalFlowTest {
 		cable(4, 1, 6, 0);
 		cable(6, 2, 8, 0);
 		assertEquals(Mute.NO_PLAYER, flow().mute(at(8)));
-		assertEquals(Set.of(at(2)), flow().ampsWithSignal(0));
+		assertEquals(Set.of(new SocketRef(at(2), 0)), flow().ampInputs().keySet());
 	}
 
 	@Test

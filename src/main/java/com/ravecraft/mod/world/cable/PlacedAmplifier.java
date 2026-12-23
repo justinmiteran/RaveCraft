@@ -48,9 +48,8 @@ public interface PlacedAmplifier {
 	 * {@code state} with the LEDs this amplifier shows.
 	 *
 	 * @param state its block's state
-	 * @param signalA whether input A gets a playing signal
-	 * @param signalB whether input B gets a playing signal
+	 * @param signal whether each socket, by its number, gets a playing signal; one past the end gets none
 	 * @return the state to show
 	 */
-	BlockState showingLeds(BlockState state, boolean signalA, boolean signalB);
+	BlockState showingLeds(BlockState state, boolean[] signal);
 }

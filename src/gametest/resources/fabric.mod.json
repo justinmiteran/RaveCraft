@@ -22,6 +22,7 @@
 			"com.ravecraft.mod.gametest.AmplifierGameTest",
 			"com.ravecraft.mod.gametest.AmpSignalGameTest",
 			"com.ravecraft.mod.gametest.AmpPowerGameTest",
+			"com.ravecraft.mod.gametest.FestivalAmpGameTest",
 			"com.ravecraft.mod.gametest.ProcessorGameTest",
 			"com.ravecraft.mod.gametest.SplitterGameTest",
 			"com.ravecraft.mod.gametest.MixerBlockGameTest",

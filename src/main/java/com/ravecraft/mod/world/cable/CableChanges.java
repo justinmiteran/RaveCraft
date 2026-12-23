@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.cable;
 
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.signal.Flow;
 import com.ravecraft.mod.core.cable.signal.Signals;
@@ -123,8 +124,7 @@ final class CableChanges {
 	 * What lights up in a system: its powered players, the speakers they feed, the amp inputs that get a playing
 	 * signal, and where that signal goes, for the splitters.
 	 */
-	private record Lights(Set<DevicePos> players, Set<DevicePos> fed, Set<DevicePos> signalA, Set<DevicePos> signalB,
-			CableGraph graph, Flow playing) {
+	private record Lights(Set<DevicePos> players, Set<DevicePos> fed, CableGraph graph, Flow playing) {
 		static Lights of(CableNetwork network, Set<DevicePos> system) {
 			CableGraph graph = network.graph();
 			List<DevicePos> players = graph.systems().players(system.iterator().next()).stream()
@@ -132,8 +132,16 @@ final class CableChanges {
 			Flow flow = Flow.merge(players.stream().map(new Signals(graph)::flow).toList());
 			Flow playing = Flow.merge(players.stream().filter(network.devices()::isPlaying)
 					.map(new Signals(graph)::flow).toList());
-			return new Lights(Set.copyOf(players), Set.copyOf(flow.speakers()), playing.ampsWithSignal(0),
-					playing.ampsWithSignal(1), graph, playing);
+			return new Lights(Set.copyOf(players), Set.copyOf(flow.speakers()), graph, playing);
+		}
+
+		/** Whether each of the first {@code sockets} sockets of the device at {@code pos} gets a playing signal. */
+		boolean[] signal(DevicePos pos, int sockets) {
+			boolean[] signal = new boolean[sockets];
+			for (int socket = 0; socket < sockets; socket++) {
+				signal[socket] = playing.ampInputs().containsKey(new SocketRef(pos, socket));
+			}
+			return signal;
 		}
 
 		boolean lit(DevicePos pos) {
@@ -169,7 +177,8 @@ final class CableChanges {
 		if (state.getBlock() instanceof DeviceBlock && state.hasProperty(BlockStateProperties.LIT)) {
 			lit = state.setValue(BlockStateProperties.LIT, lights.lit(pos));
 		} else if (chunk.getBlockEntity(block) instanceof PlacedAmplifier amp) {
-			lit = amp.showingLeds(state, lights.signalA().contains(pos), lights.signalB().contains(pos));
+			// an input and an output per channel
+			lit = amp.showingLeds(state, lights.signal(pos, 2 * amp.channels()));
 		} else if (chunk.getBlockEntity(block) instanceof PlacedSplitter splitter) {
 			lit = splitter.showingLeds(state, lights.splitter(pos));
 		}

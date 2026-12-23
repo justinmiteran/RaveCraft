@@ -3,6 +3,7 @@ package com.ravecraft.mod.client.render;
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.TowerSpeakerBlock;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.network.ChainPlace;
 import com.ravecraft.mod.core.cable.network.NetworkFocus;
@@ -13,6 +14,7 @@ import com.ravecraft.mod.core.cable.signal.Mute;
 import com.ravecraft.mod.world.cable.NetworkView;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.language.I18n;
@@ -114,13 +116,12 @@ final class NetworkDeviceGizmos {
 		return entry.mute() != Mute.NONE ? NetworkPalette.RED : NetworkPalette.outputColour(entry.place());
 	}
 
-	/** Whether the amplifier at {@code pos} shows a tripped protection on either LED. */
+	/** Whether the amplifier at {@code pos} shows a tripped protection on any LED. */
 	private static boolean isProtected(BlockPos pos) {
 		ClientLevel level = Minecraft.getInstance().level;
 		BlockState state = level == null ? null : level.getBlockState(pos);
-		return state != null && state.hasProperty(AmplifierBlock.LED_A)
-				&& (state.getValue(AmplifierBlock.LED_A) == AmpLed.PROTECT
-						|| state.getValue(AmplifierBlock.LED_B) == AmpLed.PROTECT);
+		return state != null && IntStream.range(0, AmpSettings.MAX_CHANNELS)
+				.anyMatch(channel -> AmplifierBlock.led(state, channel) == AmpLed.PROTECT);
 	}
 
 	/** The box round a device: its block, and the half block above for a tower. */

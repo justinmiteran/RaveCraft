@@ -1,9 +1,6 @@
 package com.ravecraft.mod.core.cable.signal;
 
 import com.ravecraft.mod.core.cable.device.DevicePos;
-import com.ravecraft.mod.core.cable.device.Port;
-import com.ravecraft.mod.core.cable.device.Side;
-import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -11,8 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Where the signal of a media player goes.
@@ -98,17 +93,6 @@ public record Flow(List<Fed> fed, Map<DevicePos, Mute> muted, Map<SocketRef, Int
 			return Mute.NONE;
 		}
 		return muted.getOrDefault(pos, Mute.NO_PLAYER);
-	}
-
-	/**
-	 * The amplifiers whose given input receives the player's signal; a processor's input counts too, callers that light
-	 * amplifiers check the block.
-	 *
-	 * @param input 0 for input A, 1 for input B
-	 * @return their positions
-	 */
-	public Set<DevicePos> ampsWithSignal(int input) {
-		return ampInputs.keySet().stream().filter(one -> one.socket() == SocketPlan.AMPLIFIER.socket(Port.AMP_IN, input, Side.NONE)).map(SocketRef::pos).collect(Collectors.toSet());
 	}
 
 	/**

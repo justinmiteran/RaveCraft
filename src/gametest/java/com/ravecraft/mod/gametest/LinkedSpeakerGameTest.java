@@ -134,7 +134,8 @@ public class LinkedSpeakerGameTest {
 				h.getLevel().registryAccess()));
 		List<Item> items = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
 		List<ItemLike> expected = new ArrayList<>(List.of(ModBlocks.PORTABLE_SPEAKER, ModBlocks.PARTY_SPEAKER,
-				ModBlocks.MEDIA_PLAYER, AmpBlocks.COMPACT, AmpBlocks.TOURING, AmpBlocks.SYSTEM_PROCESSOR, AmpBlocks.LINE_SPLITTER,
+				ModBlocks.MEDIA_PLAYER, AmpBlocks.COMPACT, AmpBlocks.TOURING, AmpBlocks.FESTIVAL, AmpBlocks.SYSTEM_PROCESSOR,
+				AmpBlocks.LINE_SPLITTER,
 				MixerBlocks.ANALOG,
 				MixerBlocks.DIGITAL));
 		expected.addAll(HomeSpeakerBlocks.all());

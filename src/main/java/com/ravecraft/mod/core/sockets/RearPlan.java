@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.processor.ProcessorSettings;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * The rear of a device as the sockets popup lays it out, seen from behind: its blocks side by side, each with its
@@ -126,25 +127,29 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
-	 * An amplifier's rear, seen from behind: its inputs pair by pair, then its outputs, each pair's B before its A. A
-	 * two-channel amp keeps the id {@code amp}; one with more channels adds its count ({@code amp_4}).
+	 * An amplifier's rear, seen from behind, each pair's B before its A. A two-channel amp has its inputs then its outputs
+	 * on one row and keeps the id {@code amp}; one with more pairs has its inputs on the top row over its outputs, as on
+	 * the block, and adds its count to the id ({@code amp_4}).
 	 *
 	 * @param model the amplifier's model
 	 * @return its plan
 	 */
 	public static RearPlan amp(AmpModel model) {
-		// shortcut: the festival amp extends the two-channel row at the same pitch; T7 sets its spots from the chosen model
+		boolean stacked = model.pairs() > 1;
+		List<Group> groups = new ArrayList<>(ampRow(model, Port.AMP_IN, 0, 0));
+		groups.addAll(ampRow(model, Port.AMP_OUT, stacked ? 1 : 0, stacked ? 0 : model.pairs()));
+		int slots = stacked ? model.pairs() : groups.size();
+		String id = stacked ? "amp_" + model.channels() : "amp";
+		return new RearPlan(id, 1, 2 * AMP_X + (slots - 1) * AMP_PITCH + PAIR_PLATE, stacked ? 2 : 1, groups);
+	}
+
+	/** An amplifier's inputs or outputs, pair by pair on {@code row} from plate {@code firstSlot}, each B before its A. */
+	private static List<Group> ampRow(AmpModel model, Port port, int row, int firstSlot) {
 		SocketPlan plan = SocketPlan.amplifier(model.channels());
-		List<Group> groups = new ArrayList<>();
-		for (Port port : List.of(Port.AMP_IN, Port.AMP_OUT)) {
-			Kind kind = port == Port.AMP_IN ? Kind.INPUTS : Kind.OUTPUTS;
-			for (int pair = 0; pair < model.pairs(); pair++) {
-				groups.add(new Group(kind, pair + 1, 0, AMP_X + groups.size() * AMP_PITCH, 0,
-						List.of(plan.socket(port, 2 * pair + 1, Side.NONE), plan.socket(port, 2 * pair, Side.NONE))));
-			}
-		}
-		String id = model.pairs() == 1 ? "amp" : "amp_" + model.channels();
-		return new RearPlan(id, 1, 2 * AMP_X + (groups.size() - 1) * AMP_PITCH + PAIR_PLATE, 1, groups);
+		Kind kind = port == Port.AMP_IN ? Kind.INPUTS : Kind.OUTPUTS;
+		return IntStream.range(0, model.pairs()).mapToObj(pair -> new Group(kind, pair + 1, 0,
+				AMP_X + (firstSlot + pair) * AMP_PITCH, row,
+				List.of(plan.socket(port, 2 * pair + 1, Side.NONE), plan.socket(port, 2 * pair, Side.NONE)))).toList();
 	}
 
 	/**

@@ -130,9 +130,9 @@ class RearPlanTest {
 		assertFalse(plan.hasSetting());
 	}
 
-	/** Inputs A-D then outputs A-D at the two-channel amp's pitch, B and D first seen from behind (blue dots, A and C orange). */
+	/** As on the block: inputs B-A and D-C on the top row, over their outputs on the low row (blue dots on B and D). */
 	@Test
-	void festivalShowsFourInputsAndFourOutputs() {
+	void festivalShowsFourInputsOverFourOutputs() {
 		RearPlan plan = RearPlan.amp(AmpModel.FESTIVAL);
 		RearPlan compact = RearPlan.amp(AmpModel.COMPACT);
 		assertEquals(List.of(Kind.INPUTS, Kind.INPUTS, Kind.OUTPUTS, Kind.OUTPUTS),
@@ -140,11 +140,11 @@ class RearPlanTest {
 		assertEquals(List.of(List.of(1, 0), List.of(3, 2), List.of(5, 4), List.of(7, 6)),
 				plan.groups().stream().map(Group::sockets).toList());
 		assertEquals(List.of(1, 2, 1, 2), plan.groups().stream().map(Group::number).toList());
-		int pitch = compact.groups().get(1).x() - compact.groups().get(0).x();
-		for (int i = 0; i < plan.groups().size(); i++) {
-			assertEquals(compact.groups().getFirst().x() + i * pitch, plan.groups().get(i).x());
-		}
-		assertTrue(plan.groups().getLast().x() + PAIR_W < plan.blockWidth(), "outputs C-D fit in the frame");
+		assertEquals(List.of(0, 0, 1, 1), plan.groups().stream().map(Group::row).toList());
+		assertEquals(2, plan.rows());
+		List<Integer> xs = compact.groups().stream().limit(2).map(Group::x).toList();
+		assertEquals(List.of(xs.get(0), xs.get(1), xs.get(0), xs.get(1)), plan.groups().stream().map(Group::x).toList());
+		assertEquals(compact.blockWidth(), plan.blockWidth());
 		assertEquals(compact.groups(), RearPlan.amp(AmpModel.TOURING).groups());
 	}
 }

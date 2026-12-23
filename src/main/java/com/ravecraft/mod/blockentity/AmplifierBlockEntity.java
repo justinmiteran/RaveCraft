@@ -122,8 +122,14 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 	}
 
 	@Override
-	public BlockState showingLeds(BlockState state, boolean signalA, boolean signalB) {
-		return state.setValue(AmplifierBlock.LED_A, led(0, signalA)).setValue(AmplifierBlock.LED_B, led(1, signalB));
+	public BlockState showingLeds(BlockState state, boolean[] signal) {
+		SocketPlan plan = SocketPlan.amplifier(channels());
+		BlockState shown = state;
+		for (int channel = 0; channel < channels(); channel++) {
+			int input = plan.socket(Port.AMP_IN, channel, Side.NONE);
+			shown = AmplifierBlock.withLed(shown, channel, led(channel, input < signal.length && signal[input]));
+		}
+		return shown;
 	}
 
 	private AmpLed led(int channel, boolean signal) {

@@ -9,7 +9,6 @@ import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmpRear;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.ProcessorBlock;
-import com.ravecraft.mod.block.SplitterBlock;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -94,21 +93,20 @@ final class AmpModels {
 		models.item(item, handAndIcon(plain(model), plain(models.icon(item, ""))));
 	}
 
-	// shortcut: the splitter wears the compact amp's quiet body and back, LEDs not drawn, until its own textures (Task 8).
 	/**
-	 * Writes the blockstate and item model of the line splitter.
+	 * Writes the blockstate and item model of a block that shows another's quiet body and back until it has its own.
 	 *
-	 * @param block the splitter
+	 * @param block the block, which faces like an amplifier
 	 * @param body the block whose quiet body and back it shows for now
 	 */
-	void splitter(Block block, Block body) {
+	void standIn(Block block, Block body) {
 		MultiVariant front = Models.variant(Models.model(body));
 		MultiVariant back = Models.variant(Models.model(body, "_back"));
 		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
 			VariantMutator turn = turn(facing);
-			parts.with(BlockModelGenerators.condition().term(SplitterBlock.FACING, facing), front.with(turn));
-			parts.with(BlockModelGenerators.condition().term(SplitterBlock.FACING, facing), back.with(turn));
+			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing), front.with(turn));
+			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing), back.with(turn));
 		}
 		models.generators().blockStateOutput.accept(parts);
 		models.item(block.asItem(), ItemModelUtils.composite(plain(Models.model(body)), plain(Models.model(body, "_back"))));

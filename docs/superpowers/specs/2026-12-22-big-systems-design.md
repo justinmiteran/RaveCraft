@@ -102,36 +102,39 @@ Le calcul reste fait sur événement (réglage, câble, mode, marche), jamais pa
 
 ### 6.1 Les blocs
 
-Tous passifs : ils ne sonnent que derrière un ampli.
+Tous passifs : ils ne sonnent que derrière un ampli. Chacun porte le logo du mod ; les enceintes l'ont sur leur grille.
 
-- **Module de line array** : boîte large et plate, 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale.
-- **Caisson de festival** : double 18", le plus de basses du mod. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
-- **Bumper** : cadre d'accroche, posé sous la face inférieure d'un bloc solide.
+- **Module de line array** : boîte large et basse de **2 blocs de large**, avec des joues en trapèze et des accroches devant et derrière, comme un module de festival. 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale. Il n'existe pas seul dans le monde : il fait partie d'une colonne (6.2).
+- **Caisson de festival** : double 18", le plus de basses du mod, **2 blocs de large** comme le module. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
+- **Bumper** : cadre d'accroche de 2 blocs de large, posé sous la face inférieure d'un bloc solide (colonne suspendue) ou sur un caisson de festival (colonne au sol, comme un vrai ground stack).
+- **Grilles** : le module et le caisson ont une version avec et sans grille ; la grille s'enlève et se remet par un clic accroupi, comme sur les enceintes actuelles, et porte le logo du mod.
 
-### 6.2 Colonnes
+### 6.2 Colonnes (multibloc)
 
-- **Suspendue** : des modules posés l'un sous l'autre sous un bumper. Un module ne se pose sous rien d'autre qu'un bumper ou un module.
-- **Au sol** : des modules posés l'un sur l'autre sur un caisson de festival (extension de `StackRules`).
-- Au plus 16 modules par colonne.
-- Les modules d'une colonne sont reliés en interne : on branche seulement le module le plus proche du point d'accroche (le haut d'une colonne suspendue, le bas d'une colonne au sol), qui a les prises d'entrée. Les autres modules n'ont pas de prise.
+- La colonne est un **multibloc tenu par le bumper**. Le bumper garde la liste de ses modules (angle et grille de chacun), au plus **16**.
+- **Ajouter un module** : avec un module en main, clic droit sur la face du dessous du dernier module (colonne suspendue) ou sur la face du dessus du dernier module (colonne au sol), comme on pose un bloc. Sur une colonne vide, on clique sur le bumper.
+- **Le dessin** : toute la colonne est dessinée d'un seul tenant depuis le bumper. Les modules sont accrochés entre eux par l'avant, donc la colonne suit sa vraie courbe, avec n'importe quel angle.
+- **Les collisions** : des blocs invisibles occupent les cases que touchent les modules dessinés ; leur forme suit les modules. On s'y cogne et un clic vise le module sous le curseur. Si une case nécessaire n'est pas libre, l'ajout ou le changement d'angle est refusé avec un message.
+- **Retirer** : casser un module le fait tomber en objet avec tous les modules qui pendent dessous (ou qui sont posés dessus, au sol). Casser le bumper, ou lui retirer son support, rend toute la colonne en objets.
+- **Les prises** : sur le bumper, l'entrée de la colonne (une paire de prises, plaque acier et ligne cuivre comme les enceintes). Les modules n'ont pas de prise.
 
 ### 6.3 L'angle
 
 - Un clic droit sur un module ouvre l'écran **« Colonne »** : un curseur d'angle par module, en crans de 0, 1, 2, 3, 5, 7 et 10°, et un schéma de côté de la courbe et de la zone couverte.
 - L'angle d'un module est son écart avec le module précédent. Un module visé par le testeur montre son angle cumulé.
-- Les angles sont gardés dans chaque module (état du bloc pour le modèle 3D incliné, données du block entity pour le reste) ; un module cassé puis reposé revient à 0°.
+- Les angles sont gardés dans le bumper ; un module retiré puis remis revient à 0°.
 - Le paquet de l'écran passe par le budget « commandes » et la vérification de portée.
 
 ### 6.4 Le son par module
 
-- Chaque module a son motif de directivité (`RadiationPattern`), orienté selon l'angle cumulé de la colonne : le haut vise loin, le bas vise près.
+- Chaque module a son motif de directivité (`RadiationPattern`), orienté selon l'angle cumulé de la colonne et placé à sa **vraie position sur la courbe** : le haut vise loin, le bas vise près.
 - La colonne reste **une seule source sonore**, comme un groupe aujourd'hui. Pour chaque auditeur, le gain de chaque bande est la somme des contributions des modules (en puissance), calculée en `core` (classe testée en JUnit).
-- Le motif de la colonne est recalculé seulement quand elle change (angle, module posé ou cassé, câble, réglages acoustiques), hors du fil de rendu, comme les motifs de groupe (`GroupPatterns`).
-- Pas de calcul d'interférences entre modules.
+- Le motif de la colonne est recalculé seulement quand elle change (angle, module ajouté ou retiré, câble, réglages acoustiques), hors du fil de rendu, comme les motifs de groupe (`GroupPatterns`).
+- Pas de calcul d'interférences entre modules. Une colonne courbée couvre les angles plus également qu'une droite ; le son reste plus fort près de la colonne qu'au fond, par la seule distance.
 
 ### 6.5 Visuels
 
-Chaque bloc (module, caisson, bumper, processeur, répartiteur, ampli de festival) passe par 3 ou 4 propositions rendues, choisies par l'utilisateur avant d'être dessinées pour de bon. Les textures suivent les règles de `CLAUDE.md` (exemples vanilla, faces par côté, dossiers par famille).
+Chaque bloc (module, caisson, bumper, processeur, répartiteur, ampli de festival) passe par 3 ou 4 propositions rendues, choisies par l'utilisateur avant d'être dessinées pour de bon. Les enceintes sont montrées avec et sans grille. Les textures suivent les règles de `CLAUDE.md` (exemples vanilla, faces par côté, dossiers par famille).
 
 ## 7. Chiffres de départ
 
@@ -152,7 +155,8 @@ Réglables dans le fichier des profils (`config/ravecraft/server.json5`) comme l
 ## 9. Cas limites
 
 - Le bloc support d'un bumper disparaît : le bumper tombe en objet, la colonne aussi ; les câbles deviennent des bouts libres, comme aujourd'hui.
-- Un module cassé au milieu d'une colonne : deux colonnes ; celle qui garde le module branché sonne, l'autre est muette, raison « Colonne coupée » dans le testeur.
+- Un module cassé au milieu d'une colonne : lui et ceux qui pendent dessous tombent en objets ; le reste de la colonne continue de sonner.
+- Un bloc posé dans une case qu'occupe la colonne : impossible, la case est prise par un bloc invisible. Un bloc qui gêne l'ajout d'un module ou un nouvel angle : refus avec un message.
 - Processeur sans entrée, ou sortie sans source : sorties muettes, vumètres immobiles.
 - Monde existant : rien ne change sans les nouveaux blocs.
 - Paquets des écrans : quotas, portée, chunk chargé, valeurs bornées à la réception.
@@ -168,5 +172,5 @@ Chaque PR a son plan, ses tests et sa vérification en jeu. Aucune n'est fusionn
 
 ## 11. Tests
 
-- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle cumulé ; somme des modules par auditeur ; règles de pose des colonnes (bumper, sol, 16 au plus, coupure).
-- GameTests : lecteur → processeur → ampli de festival → colonne ; colonne coupée ; bumper qui perd son support ; réglages du processeur et angles gardés dans l'objet ; paquets hors de portée refusés.
+- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle cumulé ; somme des modules par auditeur ; géométrie de la colonne (position et angle de chaque module, cases occupées) ; règles de pose (bumper, sol, 16 au plus).
+- GameTests : lecteur → processeur → ampli de festival → colonne ; module cassé au milieu ; bumper qui perd son support ; case gênée ; réglages du processeur et angles gardés dans l'objet ; paquets hors de portée refusés.

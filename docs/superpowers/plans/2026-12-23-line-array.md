@@ -4,11 +4,13 @@
 
 **Goal:** Add the line array module, the festival sub and the bumper. Modules hang in a column under a bumper, or stand on a festival sub. Each module has its own angle, and the column sounds as one source whose pattern sums its tilted modules. This is the third PR of tranche 3 « Grands systèmes ».
 
-**Architecture:** A column is a run of up to 16 modules found by walking blocks from a module, only on events (placement, break, neighbour change), never per tick. Its **head**, the module nearest the hanging point, is the only one with sockets. When the head is fed, `PlayerOutputs` adds every module of the column as a speaker with the head's channel, gain and band. Modules that touch already form one speaker group. The group's shape (`GroupShape`) gains a tilt per member. `RadiationPattern.ofGroup` already adds the members' mids and highs in power, so a tilted column gets its curve for free. Angles live in each module's block entity, and the cumulative aim is mirrored in a block state for the tilted model.
+**Architecture:** A column is a multiblock held by its bumper: the bumper's block entity keeps the ordered modules (angle step and grille each), invisible part blocks give collisions and clicks, and a block entity renderer draws the real hinged curve. Pure geometry (`ColumnGeometry`) in `core` gives each module's pose and the cells it touches; the column is one speaker whose pattern (`ColumnShape`) sums its tilted modules in power through the existing `RadiationPattern.ofGroup`. Everything is computed on events (add, remove, angle), never per tick.
 
 **Tech Stack:** Java 25, Fabric 26.3 (Mojang names), JUnit 5, Fabric GameTests, Pillow texture generator, Blockbench MCP.
 
 **Spec:** `docs/superpowers/specs/2026-12-22-big-systems-design.md` (§6 line array, §7 figures, §8 recipes, §9 edge cases, §10 PR 3, §11 tests).
+
+**Revision (2026-12-23, after the user's review of Task 1):** the column is a **multiblock held by the bumper**, modules and festival subs are **2 blocks wide**, every speaker has a removable grille with the mod logo, and every element carries the logo. Tasks 1–3 are done as first written; Task 4's first version (one block per module, commit d8dc25c7) is replaced by the new Tasks 4–5. Task 1 is replaced by Task 1b.
 
 **Branch:** `feat/line-array`, stacked on `feat/festival-amp` (PR #72), worktree `C:/Users/justi/Desktop/Projets/RaveCraft-linearray`.
 
@@ -22,26 +24,26 @@
   - ArchUnit `LAYERS` unchanged: `world` sees blocks only through interfaces it declares.
 - `./gradlew build` and `./gradlew codeQuality` are green before any commit is called done.
 - All three blocks are passive: they only sound behind an amplifier.
-- **Module** (`line_array_module`, `SpeakerKind.LINE_ARRAY`): 2 × 10" woofers and one horn. Very wide horizontally, very narrow vertically. 1 000 W, band 70 Hz – 20 kHz.
-- **Festival sub** (`festival_sub`, `SpeakerKind.FESTIVAL_SUB`): double 18". 2 500 W, band 30–120 Hz. It groups with neighbouring festival subs, like the other subs do.
-- **Bumper** (`line_array_bumper`): a hanging frame, placed only against the bottom face of a sturdy block.
-- **Column, hanging:** modules one under another, below a bumper. A module goes under nothing but a bumper or a module.
-- **Column, ground:** modules one on another, standing on a festival sub (extension of `StackRules`).
-- A column has at most **16** modules.
-- Every module of a column faces the same way as the block it hangs from or stands on.
-- **Head:** the top module of a hanging column, or the bottom module of a ground column. Only the head has sockets (the speaker's steel plate with its copper line, as today). The other modules have none, and plugging into one is refused.
-- **Angle:** the right-click screen « Colonne » has one slider per module, with steps **0, 1, 2, 3, 5, 7, 10°**, and a side view of the curve. A module's angle is its gap with the module above it; the top module's angle is its tilt from horizontal. Every angle aims **down**.
+- **Module** (`line_array_module`, `SpeakerKind.LINE_ARRAY`): 2 × 10" woofers and one horn, very wide horizontally, very narrow vertically, 1 000 W, band 70 Hz – 20 kHz. **2 blocks wide**, trapezoid side cheeks, rigging front and back. It is an item; in the world it only exists inside a column.
+- **Festival sub** (`festival_sub`, `SpeakerKind.FESTIVAL_SUB`): double 18", 2 500 W, band 30–120 Hz, **2 blocks wide** (two halves like a bed; the left half, seen from the front, holds the block entity and the sockets). It groups with neighbouring festival subs, like the other subs do.
+- **Bumper** (`line_array_bumper`): 2 blocks wide (two halves). Hanging: against the bottom face of a sturdy block. Ground: on top of a festival sub, same facing.
+- **Grilles:** module and festival sub have a grille on/off, toggled by sneak-click like the existing linked speakers (`LinkedSpeakerBlock.GRILLE`), with the mod logo on the grille. Every element (module, sub, bumper, compression driver) carries the logo.
+- **Column = multiblock held by the bumper.** The bumper's block entity keeps the ordered modules (`step` 0..6 and `grille` each), at most **16**.
+  - **Add:** with a module item, right-click the bottom face of the last module (hanging) or its top face (ground), like placing a block; on an empty column, the bumper's bottom face (hanging) or top face (ground).
+  - **Draw:** a block entity renderer on the bumper draws every module at its true pose; each module hangs from the previous one by its front edge, so the column follows its real curve at any angle.
+  - **Collide and click:** invisible part blocks (`line_array_part`) fill every cell a drawn module touches; their shape follows the modules in that cell; a click targets the module under the cursor. A part points to its bumper.
+  - **Blocked cell:** adding a module or changing an angle that needs a cell that is neither air nor a part of the same column is refused with a message; nothing changes.
+  - **Remove:** breaking a module (through a part) drops it and every module after it as items. Breaking the bumper, or the bumper losing its support, drops the whole column; cables become loose ends, as today.
+  - **Sockets:** on the bumper's back (speaker steel plate, copper line between the two sockets). Modules have none. The bumper is the cable device.
+- **Angle:** the right-click screen « Colonne » has one slider per module, steps **0, 1, 2, 3, 5, 7, 10°**, and a side view of the curve. A module's angle is its gap with the previous one (the first: from horizontal). Every angle aims **down**, hanging or ground.
 - The tester shows a module's **cumulative** angle.
-- Angles are kept in the block entity. A module broken and placed again is back at 0° (nothing on the item).
-- The screen's packet uses the `COMMAND` budget and the reach check, and the server bounds every value it receives.
-- **Sound:** each module radiates with its own pattern, tilted by its cumulative angle. The column is one sound source; for each listener, the gain of each band is the power sum of its modules (existing `RadiationPattern.ofGroup`, mids and highs).
+- Angles live in the bumper. A module removed and added again is back at 0°.
+- The screen's packet uses the `COMMAND` budget and the reach check; the server bounds every value it receives.
+- **Sound:** each module radiates with its own pattern, tilted by its cumulative angle and placed at its **true pose on the curve**. The column is one sound source at the bumper; for each listener, the gain of each band is the power sum of its modules (existing `RadiationPattern.ofGroup`, mids and highs).
   - The pattern is computed again only when the column changes (angle, module, cable, acoustic settings), off the render thread (`GroupPatterns`).
   - No interference calculation.
-- **Edge cases:**
-  - When a bumper loses its support, the bumper and the column hanging from it drop as items. Their cables become loose ends, as today.
-  - When a module is broken in the middle, the part holding the head still sounds. The other part is silent, and the tester gives the reason `Mute.COLUMN_CUT` (« Colonne coupée »).
-  - An existing world changes in nothing without the new blocks.
-- **Amp load:** a column asks for `modules × module watts` from the amp output that feeds its head.
+- **Edge cases:** an existing world changes in nothing without the new blocks. `Mute.COLUMN_CUT` (Task 2) is removed: a cut column no longer exists.
+- **Amp load:** a column asks for `modules × module watts` from the amp output that feeds its bumper.
 - **Figures:** speaker watts and profiles can be set in `config/ravecraft/server.json5`, like the existing speakers.
 - **Recipes:** all three blocks are tier 4, with a new tier-4 component, the **compression driver** (`ravecraft:compression_driver`, « Moteur à compression »).
   - Common `c:` tags are checked at the source; new items go in `ConventionTagsTest`.
@@ -52,11 +54,11 @@
 
 ## Review Focus
 
-1. A middle module broken in a hanging column of 8: the upper part keeps sounding, the lower part is silent with `COLUMN_CUT`, and the lower modules do **not** drop (modules have no `canSurvive`) — test in Task 4.
-2. A 17th module, placed under a 16-module column or on top of a ground one, is refused — test in Task 2 (rules) and Task 4 (placement).
-3. A forged angle packet (index -1 or 7, a module index out of the column, a far or unloaded position, a block that is not a module) changes nothing — test in Task 7.
-4. A column of 8 straight (all 0°) against the same column curved (0,1,2,3,5,7,10,10): the straight column is louder at 150 blocks, and the curved one varies less between 10 and 150 blocks — test in Task 3.
-5. A cable plugged into the head, then a module added under the column: the head and its cable stay; the new module sounds through the head and has no socket — test in Task 5.
+1. A module broken in the middle of a hanging column of 8 (through any of its part cells): it and the modules after it drop as items, their parts are gone, the 3 remaining modules still sound — test in Task 5.
+2. A 17th module added to a 16-module column, hanging or ground, is refused and the item is kept — tests in Task 4 (rules) and Task 5 (placement).
+3. A forged angle packet (index -1 or ≥ size, step 7, a far or unloaded position, a block that is no bumper) changes nothing; an angle whose new curve needs a cell taken by stone is refused with a message and the old angle stays — test in Task 7.
+4. A bumper whose support is broken, or a chunk unloaded and loaded again: no orphan part is left (a part whose bumper is gone removes itself on its next neighbour update or random tick, never by scanning) — test in Task 5.
+5. A cable plugged into the bumper, then modules added and removed: the cable stays and the amp load follows the module count — test in Task 6.
 
 ---
 
@@ -137,139 +139,139 @@
 - [ ] **Step 4:** Run `./gradlew test`. Expected: PASS.
 - [ ] **Step 5:** Commit: `Tilt the members of a speaker group`.
 
-### Task 4: World: bumper, festival sub and module blocks, columns
+### Task 4: Core: column geometry and column sound shape
+
+Replaces the column part of Task 2 and extends Task 3 to poses off the block grid.
 
 **Files:**
-- Create: `block/LineModuleBlock.java`, `block/BumperBlock.java`, `blockentity/LineModuleBlockEntity.java`, `world/speaker/LineColumns.java` (or the `world` family where linked speakers live), and an interface `world/speaker/PlacedLineModule` that the block entity implements.
-- Modify: `registry/ModBlocks.java` (or a new `LineArrayBlocks`, following `AmpBlocks`), `registry/ModBlockEntities.java`, `block/SpeakerSupport.java`, `item/LinkedSpeakerItem.java` (placement), and the festival sub as a `LinkedSpeakerBlock` with `SpeakerKind.FESTIVAL_SUB`.
-- Test: GameTests `LineArrayGameTest` (declared in `src/gametest/resources/fabric.mod.json`).
+- Create: `core/speaker/ColumnGeometry.java`, `core/speaker/ModulePose.java`, `core/acoustics/radiation/ColumnShape.java`.
+- Modify: `core/acoustics/radiation/GroupShape.java` (extract the driver placement so it takes `double` offsets), `core/acoustics/radiation/SpeakerGroups.java` (a `FESTIVAL_SUB` occupies 2 cells), `core/acoustics/radiation/Cabinets.java` (module and sub 2 blocks wide).
+- Test: `ColumnGeometryTest`, `ColumnShapeTest`, `SpeakerGroupsTest`, `CabinetsTest`, `ColumnCoverageTest` (moved to `ColumnShape`).
 
 **Interfaces — Produces:**
-- `LineModuleBlock`, with block states:
-  - `FACING` (horizontal);
-  - `HEAD` (boolean, shows the sockets);
-  - `AIM` (integer, from Task 1's bucket, for the tilted model; temporary 0..9 until Task 8).
-- `LineModuleBlockEntity` keeps `int step` (0..6) in NBT under `"step"`, read through `ColumnAngles.degrees`.
-- `LineColumns.of(Level, BlockPos module)` returns `ColumnRules.Column` plus the ordered module positions from top to bottom. It walks at most `MAX_MODULES` blocks up and down, and is called only from events.
-- Every module's `HEAD` and `AIM` are updated when the column changes (placement, break, neighbour shape update, angle change).
-- Placement:
-  - against the bottom face of a bumper or module, the module goes below if `mayHang` and `fits` allow it;
-  - on top of a festival sub or a module, it goes above if `StackRules` and `fits` allow it;
-  - the module copies the facing of the block it hangs from or stands on;
-  - anything else is refused, with the existing « can't place » feedback.
-- The bumper has `FACING`, and `canSurvive` needs `isFaceSturdy(above, Direction.DOWN)`. When the bumper is removed, it breaks the modules hanging below it (walking down, at most 16) and drops them as items. Modules have **no** `canSurvive`.
-
-- [ ] **Step 1:** Write the failing GameTests:
-  - `hangsUnderBumper`: a bumper and 3 modules; the top one is `HEAD`, the others are not.
-  - `standsOnFestivalSub`: the bottom one is `HEAD`.
-  - `seventeenthIsRefused`.
-  - `moduleNotUnderBumperIsRefused`.
-  - `bumperLosingSupportDropsColumn`: break the block above the bumper; the bumper and the modules are gone and their items are on the ground.
-  - `middleBreakSplitsColumn` (Review Focus 1): break module 4 of 8 hanging; modules 5–8 stay, none of them is `HEAD`, and `LineColumns.of` on module 6 gives `cut()`.
-  - `brokenModuleComesBackAtZero`.
-- [ ] **Step 2:** Run `./gradlew runGameTest`. Expected: the new tests fail.
-- [ ] **Step 3:** Implement. The models stay temporary (the molded top's model, rotated), with a `shortcut:` comment pointing to Task 8.
-- [ ] **Step 4:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
-- [ ] **Step 5:** Commit: `Add the bumper, the festival sub and line array columns`.
-
-### Task 5: Signal: the head feeds its column
-
-**Files:**
-- Modify: `core/cable/device/Device.java` (`Speaker`), `core/cable/signal/AmpLoads.java`, `core/cable/graph/ConnectRules.java` (or the place where a plug is refused), `world/audio/PlayerOutputs.java`, `world/cable/CableNetwork.java` (the tester's mute reason), `core/cable/device/SocketSpots` for the module (the head's plate).
-- Test: `AmpLoadsTest`, `ConnectRulesTest`; GameTests `LineArrayGameTest`.
-
-**Interfaces:**
-- Consumes: Task 4's `LineColumns`, `PlacedLineModule`, `HEAD`.
-- Produces:
-  - `Device.Speaker(SpeakerKind model, Facing4 facing, int units)`, with a 2-argument constructor giving `units = 1`. A column head reports its module count; a module that is not a head reports 0 and has no socket plan (`SocketPlan.NONE`, or the existing empty plan).
-  - `AmpLoads` demand is `units × watts(kind) × gain`.
-  - `PlayerOutputs.load`: for a fed head, add one `SpeakerOutput` per module of its column (`LineColumns.of`), each with the head's channel, gain, drive, paths and band, and its own `soundCentre` and block.
-  - The tester shows `COLUMN_CUT` on every module of a cut column, and each module's cumulative angle.
-  - Plugging into a module that is not a head gives a new refusal reason, `ConnectResult.NOT_HEAD`, translated in en_us and fr_fr.
+- `record ModulePose(double up, double front, double tiltDeg)`: the module's hinge point (front top edge for a hanging column, front bottom edge for a ground column), relative to the bumper's attach point, in blocks; `up` is negative below a hanging bumper; `front` is toward the audience.
+- `ColumnGeometry` (pure, all `static`):
+  - constants `MODULE_WIDTH = 2`, `MODULE_HEIGHT = 0.5`, `MODULE_DEPTH = 0.75` (blocks; Task 8 may retune them after the user's picks, the tests use the constants);
+  - `List<ModulePose> poses(boolean hanging, List<Integer> steps)`: cumulative angles from `ColumnAngles.cumulative`; each module hangs from the previous one's front edge and turns down by its cumulative angle;
+  - `Set<Cell> cells(boolean hanging, List<Integer> steps)` with `record Cell(int up, int front)`: the side-view cells (relative to the bumper cell, column of the bumper's left half) any module box overlaps; the right half repeats them one block to the right;
+  - `List<Box> boxes(boolean hanging, List<Integer> steps, Cell cell)` with `record Box(double minUp, double maxUp, double minFront, double maxFront)` in cell-local 0..1 coordinates: the axis-aligned bounds of each module's rotated box clipped to that cell (for collision shapes);
+  - `int moduleAt(boolean hanging, List<Integer> steps, double up, double front)`: the index of the module whose rotated box contains that side-view point, or the nearest one; -1 for an empty column.
+- `ColumnShape(Facing stepX/stepZ as in GroupShape.Oriented, boolean hanging, List<Integer> steps)` → `Cabinet group()`, `List<Cabinet> members()` built with the shared driver placement, each module at its pose and tilt; equal shapes are equal records (for the `GroupPatterns` cache).
+- `SpeakerGroups`: a `FESTIVAL_SUB` at `pos` occupies `pos` and the cell to its right (from its facing); two subs touch when any of their cells share a face.
 
 - [ ] **Step 1:** Write the failing tests:
-  - JUnit `AmpLoadsTest.columnHeadCountsEveryModule`: a head with `units = 8` on a 5 000 W bridged channel at 0 dB asks for 8 000 W.
-  - `ConnectRulesTest.notHeadIsRefused`.
-  - GameTest `playerProcessorFestivalAmpColumn`: player → processor → festival amp → hanging column of 8; all 8 modules are among the player's outputs, with the processor's band.
-  - GameTest `cutColumnIsSilent`: with modules 5–8 split off, only 1–4 are outputs, and 5–8 report `COLUMN_CUT`.
-  - GameTest `addedModuleSoundsThroughHead` (Review Focus 5).
-- [ ] **Step 2:** Run the tests. Expected: they fail.
-- [ ] **Step 3:** Implement. The `PlayerOutputs` cache is already cleared on system change; a column change must clear it too, through the same change notice the cable system uses when a device changes.
+  - `ColumnGeometryTest.straightColumnHangsStraight`: 4 modules at step 0 → `up` = 0, -0.5, -1.0, -1.5, `front` all 0, tilt all 0.
+  - `curvedColumnBendsBackUnderTheFront`: steps 0,3,5,6 (0,3,8,15°) → tilt 0,3,8,15 and each next hinge is the previous module's front-bottom edge after rotation (`front` decreases, `up` decreases by less than 0.5).
+  - `groundColumnStacksUp`: hanging = false → `up` = 0, 0.5, 1.0.
+  - `cellsCoverTheDrawnModules`: a straight column of 4 occupies cells (−1,0) and (−2,0) only (2 modules per cell); a curve of 8 at max steps reaches a cell with `front` = −1.
+  - `boxesStayInsideTheCell` for every cell of a curved 8.
+  - `moduleAtFindsTheModuleUnderThePoint`.
+  - `ColumnShapeTest.equalStepsMakeEqualShapes`, `tiltLowersEveryDriver`.
+  - Port `ColumnCoverageTest` to `ColumnShape` with the same three assertions and the same figures (8 modules, bumper 10 blocks high, ear 1.6, points 10/30/60/100/150).
+  - `SpeakerGroupsTest.festivalSubsSideBySideGroup`: two subs at x and x+2 facing north group; at x and x+3 do not.
+  - `CabinetsTest`: the module stays wide horizontally (within 2 dB at 30° side) and narrow vertically (≥ 5 dB lower at 30° down) at 2 blocks wide.
+- [ ] **Step 2:** Run `./gradlew test`. Expected: compile failure, then the new tests fail.
+- [ ] **Step 3:** Implement. Leave `ColumnRules.Hang`, `mayHang`, `Column` and `Mute.COLUMN_CUT` in place: Task 5 removes them with the world classes that use them.
 - [ ] **Step 4:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
-- [ ] **Step 5:** Commit: `Feed a line array column through its head`.
+- [ ] **Step 5:** Commit: `Compute line array columns off the block grid`.
 
-### Task 6: Client sound: tilted column patterns
+### Task 5: World: bumper multiblock, part blocks, 2-wide festival sub
+
+Replaces commit d8dc25c7's one-block-per-module design.
 
 **Files:**
-- Modify: `client/audio/render/LinkedGroup.java` and `RenderOutput.java` (wherever `GroupShape.of` is built), and the client side that reads the facing of `LinkedSpeakerBlock`, so that it also accepts `LineModuleBlock`.
-- Test: JUnit, for any decision moved into core; otherwise covered by Task 3's tests.
+- Delete: `block/LineModuleBlock.java`, `blockentity/LineModuleBlockEntity.java`, `world/.../LineColumns.java`, `PlacedLineModule.java`, `ColumnAnchor.java` (if no longer needed), and their tests.
+- Create: `blockentity/BumperBlockEntity.java`, `block/LineArrayPartBlock.java`, `blockentity/LineArrayPartBlockEntity.java`, `item/LineModuleItem.java`, `world/speaker/LineArrayColumn.java` (world interface the bumper block entity implements: `hanging()`, `steps()`, `grilles()`, `facing()`, `pos()`), `world/speaker/ColumnEdits.java` (add, remove from index, set step: each checks cells, places or removes parts, returns a refusal or success).
+- Modify: `core/speaker/ColumnRules.java` (keep `MAX_MODULES` and `fits`; remove `Hang`, `mayHang`, `Column` and their tests), `core/cable/signal/Mute.java` (remove `COLUMN_CUT` and its lang keys), `block/BumperBlock.java` (2 halves, hanging or ground, sockets, `canSurvive`), `block/FestivalSubBlock.java` (2 halves, like a bed: `BedPart`-style `HALF` property), `registry/LineArrayBlocks.java`, `registry/ModBlockEntities.java`, `registry/ModItems.java` (the module becomes an item, no block), `core/cable/device/SocketSpots.java` (bumper sockets; module entry removed; sub on its left half), lang, loot.
+- Test: GameTests `LineArrayGameTest` (rewritten).
+
+**Interfaces — Produces:**
+- `BumperBlock`: `FACING`, `HALF` (LEFT/RIGHT seen from the front), `HANGING` (boolean). The left half holds `BumperBlockEntity`.
+- `BumperBlockEntity` saves `"modules"` as a list of `{step, grille}` (at most 16, values clamped when read), implements `LineArrayColumn`, `CableDevice` and the speaker interfaces the cable network uses to find speakers (as `LinkedSpeakerBlockEntity` does), kind `LINE_ARRAY`. It syncs its modules to the client (update packet) for Task 8's renderer and Task 6's sound.
+- `LineArrayPartBlock`: invisible (`RenderShape.INVISIBLE`), no item, no loot; its block entity keeps the bumper's position. `getShape`/`getCollisionShape` from `ColumnGeometry.boxes`, read through the bumper; an empty shape if the bumper is gone. On neighbour update or random tick, a part whose bumper is gone or does not list its cell removes itself (Review Focus 4).
+- `LineModuleItem.useOn`: on a bumper face or the last module's part face as in Global Constraints → `ColumnEdits.add`; consumes one item on success; on refusal shows the message (`ravecraft.line_array.refused.full`, `.blocked`, `.wrong_face`) and keeps the item.
+- Breaking a part: `ColumnEdits.removeFrom(index)` with the module under the player's hit point (`ColumnGeometry.moduleAt`), drops that module and every later one as items (one module item each). Breaking or losing support of either bumper half drops the bumper and all modules and removes all parts.
+- Sneak-click on a part with an empty hand toggles that module's grille; on a festival sub, as on the existing linked speakers.
+- Festival sub: placing it needs the cell to its right free; breaking either half breaks both; only the left half is a cable device and a speaker.
+
+- [ ] **Step 1:** Write the failing GameTests:
+  - `bumperHangsUnderSturdyBlockOnly`, `bumperStandsOnFestivalSub`.
+  - `addingModulesFillsParts`: 4 modules at 0° under a bumper → parts in the 2 × 2 cells below; the bumper lists 4 modules; 4 items consumed.
+  - `addingNeedsTheBottomFace`: clicking the side of the last module adds nothing.
+  - `seventeenthIsRefused` (hanging and ground) — item kept (Review Focus 2).
+  - `blockedCellRefuses`: stone in the cell the next module needs → refused with `.blocked`, item kept.
+  - `middleBreakDropsTheRest` (Review Focus 1).
+  - `bumperLosingSupportDropsColumn` and `noOrphanParts` (Review Focus 4).
+  - `grilleToggles` on a module and on a festival sub.
+  - `festivalSubTakesTwoCells`, `festivalSubNeedsRoom`.
+- [ ] **Step 2:** Run `./gradlew runGameTest`. Expected: the new tests fail.
+- [ ] **Step 3:** Implement. Temporary rendering: none for modules (parts invisible, the renderer comes in Task 8); bumper and sub reuse existing models marked `// shortcut: temporary model, final art in Task 8`.
+- [ ] **Step 4:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
+- [ ] **Step 5:** Commit: `Hold line array columns in the bumper`.
+
+### Task 6: Signal and sound of a column
+
+**Files:**
+- Modify: `core/cable/device/Device.java` (`Speaker` with `units`), `core/cable/signal/AmpLoads.java`, `world/audio/PlayerOutputs.java`, `world/cable/CableNetwork.java` (tester: module count and cumulative angles), `client/audio/render/LinkedGroup.java` and `RenderOutput.java` (a bumper gives a `ColumnShape` pattern).
+- Test: `AmpLoadsTest`, a JUnit timing check, GameTests `LineArrayGameTest`.
 
 **Interfaces:**
-- Consumes: Task 3's `Oriented(..., tiltDeg)`, Task 2's `ColumnAngles`, Task 4's block states.
+- Consumes: Task 4's `ColumnShape`, `ColumnGeometry`; Task 5's `LineArrayColumn`.
 - Produces:
-  - `LinkedGroup.read` reads each member's facing and its **cumulative** tilt. The cumulative tilt is computed with `ColumnAngles.cumulative` from the modules' steps, sent to the client with the block entity's update packet. A tilt change rebuilds the shape, like a turn does.
-  - A group of one module with a tilt other than 0° still gets a shape, so its pattern is tilted.
+  - `Device.Speaker(SpeakerKind model, Facing4 facing, int units)`, 2-argument constructor gives `units = 1`; a bumper reports its module count (0 → silent, no load).
+  - `AmpLoads` demand is `units × watts(kind) × gain`.
+  - `PlayerOutputs.load`: a fed bumper adds one `SpeakerOutput` of kind `LINE_ARRAY` at the column's acoustic centre (mean of module poses), with its block = the bumper.
+  - Client: an output whose block is a bumper builds its pattern from `ColumnShape(facing, hanging, steps)` read from the bumper's synced data, through `GroupPatterns` (off the render thread); a change of steps rebuilds it.
+  - The tester on a bumper or part shows the module count and, for the targeted module, its cumulative angle.
 
-- [ ] **Step 1:** Write the failing test, if a decision moves to core (for example `ColumnAngles` used on the client); otherwise note in the report why no new test is needed.
-- [ ] **Step 2:** Implement.
-- [ ] **Step 3:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
-- [ ] **Step 4:** Commit: `Hear line array columns with their angles`.
+- [ ] **Step 1:** Write the failing tests:
+  - `AmpLoadsTest.columnCountsEveryModule`: 8 modules on a 5 000 W bridged channel at 0 dB ask for 8 000 W.
+  - `ColumnShapeTimingTest`: `RadiationPattern.ofGroup` for 16 modules at max steps finishes under 2 s (report the measured time).
+  - GameTest `playerProcessorFestivalAmpColumn`: player → processor → festival amp → bumper with 8 modules; one output of kind `LINE_ARRAY` with the processor's band.
+  - GameTest `cableStaysWhileModulesChange` (Review Focus 5): load goes 4 → 6 → 2 modules × 1 000 W; the cable stays plugged.
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement. A column change clears the `PlayerOutputs` cache through the same change notice the cable system uses when a device changes.
+- [ ] **Step 4:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
+- [ ] **Step 5:** Commit: `Feed and hear line array columns`.
 
 ### Task 7: The « Colonne » screen and its packet
 
 **Files:**
-- Create: `network/payload/ColumnAnglePayload.java`, `network/LineArrayNetwork.java` (following `ProcessorNetwork`), `client/screen/ColumnScreen.java`, the world interface that opens it (following `ProcessorScreens`).
-- Modify: `LineModuleBlock` (right-click opens it), `ModPayloads`, lang files.
-- Test: GameTests (`LineArrayGameTest` or `LineArrayNetworkGameTest`).
+- Create: `network/payload/ColumnAnglePayload.java`, `network/LineArrayNetwork.java` (following `ProcessorNetwork`), `client/screen/ColumnScreen.java`, `world/ColumnScreens.java` (following `ProcessorScreens`).
+- Modify: `BumperBlock` and `LineArrayPartBlock` (right-click with an empty hand opens it), `ModPayloads`, lang files.
+- Test: GameTests `LineArrayNetworkGameTest`.
 
 **Interfaces — Produces:**
-- `ColumnAnglePayload(BlockPos module, int index, int step)`. `index` counts from the top module (0) of the column holding `module`.
-- The server checks, in this order:
-  - the `COMMAND` budget (`SpeakerNetwork.allowCommand`);
-  - `index` within the column;
-  - `step` in `[0, 6]`;
-  - the reach (`isWithinBlockInteractionRange(pos, 1.0)`), the chunk loaded, and that the block is a `LineModuleBlock`.
-  - Anything wrong is dropped without a word.
-- The screen has one slider per module with the 7 steps, and a side view of each module's aim line from its cumulative angle. Real values only: with no column, nothing moves.
+- `ColumnAnglePayload(BlockPos bumper, int index, int step)`. The server checks, in order: `SpeakerNetwork.allowCommand`; reach (`isWithinBlockInteractionRange(pos, 1.0)`), chunk loaded, block entity is a `BumperBlockEntity`; `index` in the column; `step` in `[0, 6]`; then `ColumnEdits.setStep`, which refuses when the new curve needs a blocked cell (message `ravecraft.line_array.refused.blocked` sent to the player). Anything else is dropped without a word.
+- The screen has one slider per module with the 7 steps and a side view of each module from `ColumnGeometry.poses` (real values; nothing moves with no column).
 
-- [ ] **Step 1:** Write the failing GameTests (Review Focus 3):
-  - `angleIsApplied`: the step lands in the module's block entity, and `AIM` updates down the column.
-  - `forgedAnglesAreIgnored`: index -1, index ≥ size, step 7, a far position, a block that is not a module; nothing changes.
+- [ ] **Step 1:** Write the failing GameTests (Review Focus 3): `angleIsApplied` (step saved, parts follow the new curve), `forgedAnglesAreIgnored`, `blockedCurveIsRefused`.
 - [ ] **Step 2:** Run them. Expected: FAIL.
-- [ ] **Step 3:** Implement the payload, the handler and the screen. The screen's layout follows the user's pick from Task 1, or a plain functional layout until then, marked `shortcut:`.
+- [ ] **Step 3:** Implement. Layout from the user's screen pick (Task 1b), or a plain functional layout marked `shortcut:` until then.
 - [ ] **Step 4:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
 - [ ] **Step 5:** Commit: `Set line array angles from the column screen`.
 
-### Task 8: Models, textures, items, recipes, docs
+### Task 1b: New visual concepts (art/proposals only; gates Task 8)
 
-**Files:** `tools/textures/` (speaker family), `datagen/model/` (`LinkedSpeakerModels` or a new `LineArrayModels`), `registry/ModItems.java` (`COMPRESSION_DRIVER`), `datagen/TableRecipes.java`, `RaveCraftBlockTagProvider` (`mineable/pickaxe`), `ModCreativeTabs.displayItems`, lang en_us and fr_fr, `ConventionTagsTest`, `docs/SPEC.md`.
+- [ ] **Step 1:** From photos-style references of real festival line array modules (wide, low, trapezoid side cheeks, rigging links front and back, slot horn between two 10"), render 3–4 concepts each of: the module (2 blocks wide, **with and without grille**, mod logo on the grille; a column of 8 curved drawn hinged at the front), the festival sub (2 blocks wide, with and without grille, logo), the bumper (2 blocks wide, logo, with the sockets on its back), the compression driver item (with the logo). Reuse the mod logo from the existing speaker textures (`tools/textures/linked_speakers.py` and `home_speakers.py` draw it).
+- [ ] **Step 2:** 2–3 mockups of the « Colonne » screen (real values).
+- [ ] **Step 3:** Contact sheets in `art/proposals/linearray2/`; the controller shows them to the user.
 
-Recipes. Keys:
-- `I`: `iron()` (`c:ingots/iron`);
-- `N`: neodymium magnet;
-- `R`: reinforced membrane;
-- `h`: horn driver;
-- `d`: compression driver;
-- `W`: woofer;
-- `L`: large woofer;
-- `x`: passive crossover;
-- `P`: plastic casing;
-- `f`: female connector;
-- `t`: molded top;
-- `s`: molded sub;
-- `C`: the chain, using the common tag if Fabric has one (check `ConventionalItemTags`), else the vanilla chain item (check its 26.3 id).
+### Task 8: Rendering, art, items, recipes, docs
 
-Each recipe has its shape, then its result:
+**Files:** `client/render/LineArrayRenderer.java` (block entity renderer of the bumper, following `MixerRenderer`), extra models loaded for the module (with and without grille), `tools/textures/` (speaker family), `datagen/model/` (`LineArrayModels`), `registry/ModItems.java` (`COMPRESSION_DRIVER`), `datagen/TableRecipes.java`, `RaveCraftBlockTagProvider` (`mineable/pickaxe`), `ModCreativeTabs.displayItems`, lang en_us and fr_fr, `ConventionTagsTest`, `docs/SPEC.md`, `RaveCraftClient` (register the renderer and a `CableRenderer` for the bumper's block entity type).
+
+Recipes. Keys: `I` `iron()` (`c:ingots/iron`); `N` neodymium magnet; `R` reinforced membrane; `h` horn driver; `d` compression driver; `W` woofer; `L` large woofer; `x` passive crossover; `P` plastic casing; `f` female connector; `t` molded top; `s` molded sub; `C` the chain (common tag if Fabric has one in `ConventionalItemTags`, else the vanilla chain item, id checked in 26.3).
 - `"NRN"`, `"IhI"` → compression driver.
-- `"PdP"`, `"WtW"`, `"PxP"` → module. A molded top in the centre, as the amps step up.
+- `"PdP"`, `"WtW"`, `"PxP"` → module.
 - `"PLP"`, `"LsL"`, `"PfP"` → festival sub.
 - `"III"`, `"C C"` → bumper.
-- Whichever collides in the collision GameTest gets the nearest free shape, and the report says which.
+- Whichever collides in the collision GameTest gets the nearest free shape; the report says which.
 
-- [ ] **Step 1:** Draw the user's picks from Task 1 in the texture generator, and set `AIM`'s bucket from Task 1's check. Regenerate and look at the family previews.
-- [ ] **Step 2:** Make the models: the module tilted by `AIM`, the sockets plate shown only when `HEAD`, the festival sub, the bumper. Remove every `shortcut:` that points to Task 8.
-- [ ] **Step 3:** Add the item, the recipes, tags, lang, the creative tab (modules and subs after the molded sub, the bumper after them, the compression driver after the horn driver), and `ConventionTagsTest`.
-- [ ] **Step 4:** Update `docs/SPEC.md` (tranche 3: line array, its figures in `server.json5`).
+- [ ] **Step 1:** Draw the user's picks from Task 1b in the texture generator; regenerate and look at the family previews.
+- [ ] **Step 2:** The renderer draws each module of the bumper's list at its `ColumnGeometry.poses` pose (with or without grille), from the bumper's synced data; verify the extra-model loading and block entity renderer APIs of 26.3 in the decompiled sources and `MixerRenderer` first. Final models for the bumper (2 halves) and the festival sub (2 halves, with and without grille). Remove every `shortcut:` that points to Task 8.
+- [ ] **Step 3:** Item, recipes, tags, lang, creative tab (module, festival sub, bumper after the molded sub; compression driver after the horn driver), `ConventionTagsTest`.
+- [ ] **Step 4:** Update `docs/SPEC.md` (tranche 3: line array as a multiblock, its figures in `server.json5`).
 - [ ] **Step 5:** Run `./gradlew build codeQuality`. Expected: BUILD SUCCESSFUL.
-- [ ] **Step 6:** Render a column of 8 curved from the side, from the front and from the back, a ground stack on 2 subs, and the inventory icons, into `art/proposals/linearray/final_check.png`. Look at it, and fix any holes or misaligned sockets.
+- [ ] **Step 6:** In `runClient` (the user's world or a test world), screenshot a hanging column of 8 curved from the side, front and back, a ground stack on 2 subs, grilles on and off, and the inventory icons; fix holes, gaps between modules, or misaligned sockets.
 - [ ] **Step 7:** Commit: `Draw and document the line array`.

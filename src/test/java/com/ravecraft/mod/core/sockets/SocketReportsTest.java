@@ -313,4 +313,26 @@ class SocketReportsTest {
 		assertEquals(List.of(SocketWarning.CUT_OUTPUT, SocketWarning.AMP_OFF, SocketWarning.CHANNEL_OFF),
 				line(AMP, true, 3).warnings());
 	}
+
+	/** A festival amp: player L into input A, R into input D; pair A-B stereo, pair C-D bridged. */
+	@Test
+	void festivalPairsFollowTheirOwnMode() {
+		player();
+		devices.put(AMP, Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH,
+				AmpSettings.DEFAULT.withMode(1, AmpMode.BRIDGED)));
+		cable(PLAYER, 0, AMP, 0);
+		cable(PLAYER, 1, AMP, 3);
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 4, at(4), 0);
+		cable(AMP, 7, at(6), 0);
+		SocketReport report = report(AMP, true);
+		assertEquals(8, report.lines().size());
+		assertEquals(List.of(SocketWarning.IGNORED_INPUT), report.lines().get(3).warnings());
+		assertTrue(report.lines().get(4).lit(), "output A sounds");
+		assertEquals(Channel.LEFT, report.lines().get(4).channel());
+		assertEquals(TOP_WATTS, report.lines().get(4).load().demandWatts(), 1e-6);
+		assertTrue(report.lines().get(7).warnings().contains(SocketWarning.CUT_OUTPUT));
+		assertFalse(report.lines().get(7).lit());
+	}
 }

@@ -21,6 +21,7 @@ import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableNetwork;
 import com.ravecraft.mod.world.cable.CableView;
 import com.ravecraft.mod.world.cable.PlacedAmplifier;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -40,13 +41,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class AmplifierBlockEntity extends BlockEntity implements CableDevice, PlacedAmplifier {
 	private static final String SETTINGS_KEY = "settings";
 	private static final String TRIPS_KEY = "trips";
-	private static final String LOAD_A_KEY = "load_a";
-	private static final String LOAD_B_KEY = "load_b";
+	/** The key of each channel's load, A to D, as sent to the clients. */
+	private static final List<String> LOAD_KEYS = List.of("load_a", "load_b", "load_c", "load_d");
 
 	private AmpSettings settings = AmpSettings.DEFAULT;
 	private AmpTrips trips = AmpTrips.NONE;
-	private ChannelLoad loadA = ChannelLoad.NONE;
-	private ChannelLoad loadB = ChannelLoad.NONE;
+	private List<ChannelLoad> loads;
 	private List<CableView> cables = List.of();
 
 	/**
@@ -57,6 +57,7 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 	 */
 	public AmplifierBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.AMPLIFIER, pos, state);
+		loads = Collections.nCopies(channels(), ChannelLoad.NONE);
 	}
 
 	/**
@@ -70,7 +71,7 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 
 	/**
 	 * Sets this amplifier: its block shows them, its clients receive them and its cables carry them. Switching it from off
-	 * to on resets its protection.
+	 * to on resets its protection. The pairs and channels its model lacks are dropped.
 	 *
 	 * @param value the new settings
 	 */
@@ -78,7 +79,7 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 		if (value.on() && !settings.on()) {
 			trips = AmpTrips.NONE;
 		}
-		settings = value;
+		settings = value.within(model());
 		changed();
 	}
 
@@ -99,18 +100,22 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 
 	@Override
 	public ChannelLoad load(int channel) {
-		ChannelLoad load = channel == 0 ? loadA : loadB;
+		ChannelLoad load = channel < loads.size() ? loads.get(channel) : ChannelLoad.NONE;
 		return trips.channel(channel) && load.state() != LoadState.PROTECTED
 				? PowerLoad.of(0, load.availableWatts(), true) : load;
 	}
 
 	@Override
-	public void loads(ChannelLoad a, ChannelLoad b) {
-		if (a.equals(loadA) && b.equals(loadB)) {
+	public int channels() {
+		return model().channels();
+	}
+
+	@Override
+	public void loads(List<ChannelLoad> value) {
+		if (value.equals(loads)) {
 			return;
 		}
-		loadA = a;
-		loadB = b;
+		loads = List.copyOf(value);
 		if (level instanceof ServerLevel server) {
 			server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		}
@@ -139,7 +144,12 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 		device().ifPresent(device -> CableNetwork.get(server).devices().updated(worldPosition, device));
 	}
 
-	private AmpModel model() {
+	/**
+	 * Its model, read from its block.
+	 *
+	 * @return the model; compact if the block is gone
+	 */
+	public AmpModel model() {
 		return getBlockState().getBlock() instanceof AmplifierBlock block ? block.model() : AmpModel.COMPACT;
 	}
 
@@ -151,11 +161,11 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 	/**
 	 * The device a channel's output is cabled to.
 	 *
-	 * @param channel 0 for channel A, 1 for channel B
+	 * @param channel 0 for channel A to 3 for D
 	 * @return the first device of its chain, empty when nothing is plugged in
 	 */
 	public Optional<DevicePos> fedBy(int channel) {
-		return cables().stream().filter(cable -> !cable.loose() && cable.socket() == SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, channel, Side.NONE))
+		return cables().stream().filter(cable -> !cable.loose() && cable.socket() == SocketPlan.amplifier(channels()).socket(Port.AMP_OUT, channel, Side.NONE))
 				.map(CableView::otherEnd).findFirst();
 	}
 
@@ -184,8 +194,8 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 		super.loadAdditional(input);
 		settings = input.read(SETTINGS_KEY, AmpCodecs.SETTINGS).orElse(AmpSettings.DEFAULT);
 		trips = input.read(TRIPS_KEY, AmpCodecs.TRIPS).orElse(AmpTrips.NONE);
-		loadA = input.read(LOAD_A_KEY, AmpCodecs.LOAD).orElse(ChannelLoad.NONE);
-		loadB = input.read(LOAD_B_KEY, AmpCodecs.LOAD).orElse(ChannelLoad.NONE);
+		loads = LOAD_KEYS.subList(0, channels()).stream()
+				.map(key -> input.read(key, AmpCodecs.LOAD).orElse(ChannelLoad.NONE)).toList();
 		cables = CableDevice.received(input);
 	}
 
@@ -216,8 +226,9 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		CompoundTag tag = CableDevice.send(this, saveCustomOnly(registries));
-		tag.store(LOAD_A_KEY, AmpCodecs.LOAD, loadA);
-		tag.store(LOAD_B_KEY, AmpCodecs.LOAD, loadB);
+		for (int channel = 0; channel < loads.size(); channel++) {
+			tag.store(LOAD_KEYS.get(channel), AmpCodecs.LOAD, loads.get(channel));
+		}
 		return tag;
 	}
 }

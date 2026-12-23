@@ -53,7 +53,7 @@ public final class AmpPanel {
 	/**
 	 * What a channel strip shows.
 	 *
-	 * @param channel 0 for A, 1 for B
+	 * @param channel 0 for A to 3 for D
 	 * @param fed whether the channel carries a signal
 	 * @param gain the channel's gain
 	 * @param gainText the gain, as text
@@ -94,8 +94,7 @@ public final class AmpPanel {
 		int channel = strip.channel();
 		boolean fed = strip.fed();
 		Component gainText = strip.gainText();
-		graphics.text(font, channel == 0 ? "A" : "B", x, y, channel == 0 ? NetworkPalette.ORANGE : NetworkPalette.BLUE,
-				true);
+		graphics.text(font, letter(channel), x, y, color(channel), true);
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, fed ? SpeakerSprites.LED_ON : SpeakerSprites.LED_OFF,
 				x + LED_DX, y + 1, LED, LED);
 		meter(graphics, x + METER_DX, y + FADER_DY + FADER_H, AmpMeter.litSegments(strip.load(), strip.gain(), fed,
@@ -168,22 +167,38 @@ public final class AmpPanel {
 	}
 
 	/**
-	 * Inputs A and B on the left, outputs A and B on the right, and copper wires where the mode sends the signal.
+	 * A channel's letter, A to D.
+	 *
+	 * @param channel 0 for A to 3 for D
+	 * @return the letter
+	 */
+	public static String letter(int channel) {
+		return String.valueOf((char) ('A' + channel));
+	}
+
+	/** Orange for the first channel of a pair, blue for the second, as on the sockets. */
+	private static int color(int channel) {
+		return channel % 2 == 0 ? NetworkPalette.ORANGE : NetworkPalette.BLUE;
+	}
+
+	/**
+	 * A pair's inputs on the left, its outputs on the right, and copper wires where the mode sends the signal.
 	 *
 	 * @param graphics where to draw
 	 * @param font the font
 	 * @param x the left edge
 	 * @param y the top
 	 * @param mode the mode to show
+	 * @param pair 0 for A-B, 1 for C-D
 	 */
-	public static void routing(GuiGraphicsExtractor graphics, Font font, int x, int y, AmpMode mode) {
+	public static void routing(GuiGraphicsExtractor graphics, Font font, int x, int y, AmpMode mode, int pair) {
 		int ya = y + ROW_A;
 		int yb = y + ROW_B;
 		int l = x + WIRE_IN;
 		int r = x + ROUTING_W - WIRE_IN;
 		for (int side : new int[] {x, x + ROUTING_W - 5}) {
-			graphics.text(font, "A", side, ya - 3, NetworkPalette.ORANGE, true);
-			graphics.text(font, "B", side, yb - 3, NetworkPalette.BLUE, true);
+			graphics.text(font, letter(2 * pair), side, ya - 3, NetworkPalette.ORANGE, true);
+			graphics.text(font, letter(2 * pair + 1), side, yb - 3, NetworkPalette.BLUE, true);
 		}
 		wire(graphics, l, r, ya, true);
 		int mid = (l + r) / 2;

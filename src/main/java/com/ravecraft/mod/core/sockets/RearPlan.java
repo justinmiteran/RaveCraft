@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.sockets;
 
+import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.Port;
 import com.ravecraft.mod.core.cable.device.Side;
@@ -21,9 +22,9 @@ import java.util.List;
 public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Group> groups) {
 	private static final int PLAYER_WIDTH = 64;
 	private static final int PLAYER_X = 16;
-	private static final int AMP_WIDTH = 104;
-	private static final int AMP_IN_X = 14;
-	private static final int AMP_OUT_X = 58;
+	/** The left margin of an amplifier's first plate, and the pitch of its plates: inputs, then outputs, pair by pair. */
+	private static final int AMP_X = 14;
+	private static final int AMP_PITCH = 44;
 	private static final int MIXER_WIDTH = 80;
 	private static final int VOIE_X = 43;
 	private static final int VOIE_PITCH = 38;
@@ -120,13 +121,25 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
-	 * An amplifier's rear.
+	 * An amplifier's rear, seen from behind: its inputs pair by pair, then its outputs, each pair's B before its A. A
+	 * two-channel amp keeps the id {@code amp}; one with more channels adds its count ({@code amp_4}).
 	 *
+	 * @param model the amplifier's model
 	 * @return its plan
 	 */
-	public static RearPlan amp() {
-		return new RearPlan("amp", 1, AMP_WIDTH, 1, List.of(ampPair(Kind.INPUTS, AMP_IN_X, Port.AMP_IN),
-				ampPair(Kind.OUTPUTS, AMP_OUT_X, Port.AMP_OUT)));
+	public static RearPlan amp(AmpModel model) {
+		// shortcut: the festival amp extends the two-channel row at the same pitch; T7 sets its spots from the chosen model
+		SocketPlan plan = SocketPlan.amplifier(model.channels());
+		List<Group> groups = new ArrayList<>();
+		for (Port port : List.of(Port.AMP_IN, Port.AMP_OUT)) {
+			Kind kind = port == Port.AMP_IN ? Kind.INPUTS : Kind.OUTPUTS;
+			for (int pair = 0; pair < model.pairs(); pair++) {
+				groups.add(new Group(kind, pair + 1, 0, AMP_X + groups.size() * AMP_PITCH, 0,
+						List.of(plan.socket(port, 2 * pair + 1, Side.NONE), plan.socket(port, 2 * pair, Side.NONE))));
+			}
+		}
+		String id = model.pairs() == 1 ? "amp" : "amp_" + model.channels();
+		return new RearPlan(id, 1, 2 * AMP_X + (groups.size() - 1) * AMP_PITCH + PAIR_PLATE, 1, groups);
 	}
 
 	/**
@@ -180,12 +193,6 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	/** A stereo pair as seen from behind, its left socket being {@code left}: the right comes first. */
 	private static List<Integer> behind(SocketPlan plan, int left) {
 		return List.of(plan.partner(left).orElseThrow(), left);
-	}
-
-	/** The A and B sockets of an amplifier port, seen from behind: B first. */
-	private static Group ampPair(Kind kind, int x, Port port) {
-		SocketPlan plan = SocketPlan.AMPLIFIER;
-		return new Group(kind, 1, 0, x, 0, List.of(plan.socket(port, 1, Side.NONE), plan.socket(port, 0, Side.NONE)));
 	}
 
 	/**

@@ -16,13 +16,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
 /** The power the amplifiers of a system deliver: what each output is asked for, kept by the amps and counted down. */
 final class AmpPower {
-	private static final int CHANNELS = 2;
-
 	private AmpPower() {
 	}
 
@@ -58,16 +57,18 @@ final class AmpPower {
 		}
 	}
 
-	private static SocketRef output(DevicePos pos, int channel) {
-		return new SocketRef(pos, SocketPlan.AMPLIFIER.socket(Port.AMP_OUT, channel, Side.NONE));
+	/** The load of each output channel of the amp of {@code channels} channels at {@code pos}, from A. */
+	static List<ChannelLoad> channelLoads(DevicePos pos, int channels, Map<SocketRef, ChannelLoad> loads) {
+		SocketPlan plan = SocketPlan.amplifier(channels);
+		return IntStream.range(0, channels).mapToObj(channel -> loads.getOrDefault(
+				new SocketRef(pos, plan.socket(Port.AMP_OUT, channel, Side.NONE)), ChannelLoad.NONE)).toList();
 	}
 
 	private static void apply(ServerLevel level, PlacedAmplifier amp, Map<SocketRef, ChannelLoad> loads,
 			AmpTripService trips) {
-		DevicePos pos = CableDevice.pos(amp.getBlockPos());
-		amp.loads(loads.getOrDefault(output(pos, 0), ChannelLoad.NONE), loads.getOrDefault(output(pos, 1), ChannelLoad.NONE));
+		amp.loads(channelLoads(CableDevice.pos(amp.getBlockPos()), amp.channels(), loads));
 		BlockPos block = amp.getBlockPos();
-		for (int channel = 0; channel < CHANNELS; channel++) {
+		for (int channel = 0; channel < amp.channels(); channel++) {
 			trips.update(level, block, channel, amp.load(channel).ratio());
 		}
 	}

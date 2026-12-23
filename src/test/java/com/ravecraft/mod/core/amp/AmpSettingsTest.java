@@ -41,4 +41,11 @@ class AmpSettingsTest {
 		assertFalse(changed.on());
 		assertEquals(new AmpSettings(false, List.of(AmpMode.STEREO, AmpMode.BRIDGED), List.of(-6, 0, 0, -12)), changed);
 	}
+
+	@Test
+	void aTwoChannelAmpKeepsOnlyItsOwnPairAndChannels() {
+		AmpSettings forged = new AmpSettings(false, List.of(AmpMode.PARALLEL, AmpMode.BRIDGED), List.of(-1, -2, -3, -4));
+		assertEquals(new AmpSettings(false, List.of(AmpMode.PARALLEL), List.of(-1, -2)), forged.within(AmpModel.COMPACT));
+		assertEquals(forged, forged.within(AmpModel.FESTIVAL));
+	}
 }

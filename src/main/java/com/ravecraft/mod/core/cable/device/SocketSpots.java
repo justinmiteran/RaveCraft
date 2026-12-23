@@ -24,6 +24,9 @@ public final class SocketSpots {
 	// Both amps: inputs A, B, then outputs A, B. Each B sits west of its A, so that seen from the front A is on the left
 	// like the left output of the player, and cables from a player do not cross.
 	private static final double[] AMP_X = {5.5, 1.5, 14.5, 10.5};
+	// shortcut: the festival amp's inputs A-D then outputs A-D on the same row, each B (D) west of its A (C); the chosen
+	// model's block (T7) sets the real positions.
+	private static final double[] FESTIVAL_AMP_X = {7.5, 5.5, 3.5, 1.5, 14.5, 12.5, 10.5, 8.5};
 	private static final double AMP_Y = 3.5;
 	private static final double AMP_Z = 15;
 	// A processor, on the amps' columns: inputs A and B on the top row, over outputs 3 and 4, then outputs 1 to 4 on the
@@ -69,7 +72,8 @@ public final class SocketSpots {
 	 */
 	public static Vec of(Device device, DevicePos pos, int socket) {
 		return switch (device) {
-			case Device.Amplifier _ -> turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
+			case Device.Amplifier amp -> turned(device.facing(), pos,
+					(amp.model().channels() > 2 ? FESTIVAL_AMP_X : AMP_X)[socket], AMP_Y, AMP_Z);
 			case Device.Processor _ -> turned(device.facing(), pos, PROCESSOR_X[socket],
 					socket < PROCESSOR_INPUTS ? PROCESSOR_IN_Y : PROCESSOR_OUT_Y, AMP_Z);
 			case Device.Mixer mixer -> turned(device.facing(), pos, MIXER_X[socket], mixerY(mixer.model(), socket), MIXER_Z);

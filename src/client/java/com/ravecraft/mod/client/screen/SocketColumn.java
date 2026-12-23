@@ -150,10 +150,12 @@ record SocketColumn(String id, RearPlan.Group group, int index, int x, int y) {
 		return index == 0 ? NetworkPalette.BLUE : NetworkPalette.ORANGE;
 	}
 
+	/** An amp's or a processor's channel letter, B (or D) first seen from behind; a player's side otherwise. */
 	private String letterKey() {
-		boolean amp = group.kind() == RearPlan.Kind.INPUTS || group.kind() == RearPlan.Kind.OUTPUTS && "amp".equals(id);
-		if (amp) {
-			return KEY + (index == 0 ? "letter.b" : "letter.a");
+		boolean lettered = group.kind() == RearPlan.Kind.INPUTS || group.kind() == RearPlan.Kind.OUTPUTS && !"player".equals(id);
+		if (lettered) {
+			char letter = (char) ('a' + 2 * (group.number() - 1) + (index == 0 ? 1 : 0));
+			return KEY + "letter." + letter;
 		}
 		return KEY + (index == 0 ? "channel.right" : "channel.left");
 	}

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.sockets.RearPlan.Group;
@@ -22,7 +23,7 @@ class RearPlanTest {
 
 	@Test
 	void ampAndPlayerSocketsFollowTheirRear() {
-		List<Integer> amp = RearPlan.amp().groups().stream().flatMap(group -> group.sockets().stream()).toList();
+		List<Integer> amp = RearPlan.amp(AmpModel.COMPACT).groups().stream().flatMap(group -> group.sockets().stream()).toList();
 		List<Integer> player = RearPlan.player().groups().getFirst().sockets();
 		assertEquals(List.of(0, 1, 2, 3), amp.stream().map(SocketSpots::ampRearRank).toList());
 		assertEquals(List.of(0, 1), player.stream().map(SocketSpots::playerRearRank).toList());
@@ -74,7 +75,7 @@ class RearPlanTest {
 
 	@Test
 	void aMixerHasNoSettingToShow() {
-		assertTrue(RearPlan.amp().hasSetting());
+		assertTrue(RearPlan.amp(AmpModel.COMPACT).hasSetting());
 		assertFalse(RearPlan.mixer(MixerModel.ANALOG, 1).hasSetting());
 	}
 
@@ -114,5 +115,23 @@ class RearPlanTest {
 		assertEquals(List.of(1, 2, 3, 4), plan.groups().stream().filter(group -> group.kind() == Kind.OUTPUT)
 				.map(Group::number).toList());
 		assertFalse(plan.hasSetting());
+	}
+
+	/** Inputs A-D then outputs A-D at the two-channel amp's pitch, B and D first seen from behind (blue dots, A and C orange). */
+	@Test
+	void festivalShowsFourInputsAndFourOutputs() {
+		RearPlan plan = RearPlan.amp(AmpModel.FESTIVAL);
+		RearPlan compact = RearPlan.amp(AmpModel.COMPACT);
+		assertEquals(List.of(Kind.INPUTS, Kind.INPUTS, Kind.OUTPUTS, Kind.OUTPUTS),
+				plan.groups().stream().map(Group::kind).toList());
+		assertEquals(List.of(List.of(1, 0), List.of(3, 2), List.of(5, 4), List.of(7, 6)),
+				plan.groups().stream().map(Group::sockets).toList());
+		assertEquals(List.of(1, 2, 1, 2), plan.groups().stream().map(Group::number).toList());
+		int pitch = compact.groups().get(1).x() - compact.groups().get(0).x();
+		for (int i = 0; i < plan.groups().size(); i++) {
+			assertEquals(compact.groups().getFirst().x() + i * pitch, plan.groups().get(i).x());
+		}
+		assertTrue(plan.groups().getLast().x() + PAIR_W < plan.blockWidth(), "outputs C-D fit in the frame");
+		assertEquals(compact.groups(), RearPlan.amp(AmpModel.TOURING).groups());
 	}
 }

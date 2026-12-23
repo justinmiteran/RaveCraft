@@ -9,6 +9,7 @@ import com.ravecraft.mod.client.screen.widget.IconButton;
 import com.ravecraft.mod.client.screen.widget.ModeSwitch;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.amp.AmpMode;
+import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
 import com.ravecraft.mod.core.amp.GainScale;
@@ -19,6 +20,8 @@ import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.AmplifierSettingsPayload;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -31,22 +34,18 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * An amplifier's screen, drawn like the player's: a fader and a level meter per channel in a recessed panel, and
- * on the right the routing of the current mode above a three-position switch. Under the faders, each channel's load
+ * on the right, for each pair of channels, the routing of its mode above a three-position switch. The window grows
+ * with the model's channels. Under the faders, each channel's load
  * gauge; the power button blinks while a channel is in protection. Each change goes to the server at once.
  */
 public class AmplifierScreen extends PopupScreen {
 	private static final String KEY = "screen.ravecraft.amplifier.";
-	private static final int WIDTH = 176;
 	private static final int HEIGHT = 144;
 	private static final int TITLE_X = 8;
 	private static final int TITLE_Y = 6;
-	private static final int POWER_X = 156;
 	private static final int POWER_Y = 3;
-	private static final int POWER_SIZE = 15;
-	private static final int SOCKETS_X = POWER_X - POWER_SIZE - 2;
 	private static final int STRIPS_X = 7;
 	private static final int STRIPS_Y = 19;
-	private static final int STRIPS_W = 92;
 	private static final int STRIPS_H = 118;
 	private static final int GAUGE_Y = 115;
 	private static final long BLINK_MS = 400;
@@ -54,8 +53,6 @@ public class AmplifierScreen extends PopupScreen {
 	private static final int SEND_TICKS = 5;
 	private static final int STRIP_X = 14;
 	private static final int STRIP_Y = 23;
-	private static final int COLUMN_X = 103;
-	private static final int COLUMN_W = 66;
 	private static final int MODE_LABEL_Y = 22;
 	private static final int ROUTING_Y = 32;
 	private static final int ROUTING_H = 30;
@@ -65,13 +62,15 @@ public class AmplifierScreen extends PopupScreen {
 
 	private final BlockPos pos;
 	private final AmpLevels music;
+	private final AmpModel model;
+	private final AmpLayout layout;
 	/** What each channel's meter shows of the music: its last peak, falling each tick. */
-	private final float[] levels = new float[2];
+	private final float[] levels;
 	private AmpSettings settings;
 	private final SendPacer<AmpSettings> pacer = new SendPacer<>(SEND_TICKS);
 	private long ticks;
 	private IconButton power;
-	private final AmpFader[] faders = new AmpFader[2];
+	private final AmpFader[] faders;
 	private int left;
 	private int top;
 
@@ -86,30 +85,36 @@ public class AmplifierScreen extends PopupScreen {
 		super(title);
 		this.pos = pos;
 		this.music = music;
-		this.settings = Minecraft.getInstance().level != null
-				&& Minecraft.getInstance().level.getBlockEntity(pos) instanceof AmplifierBlockEntity amp
-				? amp.settings() : AmpSettings.DEFAULT;
+		AmplifierBlockEntity amp = Minecraft.getInstance().level != null
+				&& Minecraft.getInstance().level.getBlockEntity(pos) instanceof AmplifierBlockEntity found ? found : null;
+		this.settings = amp == null ? AmpSettings.DEFAULT : amp.settings();
+		this.model = amp == null ? AmpModel.COMPACT : amp.model();
+		this.layout = new AmpLayout(model, STRIPS_X);
+		this.levels = new float[model.channels()];
+		this.faders = new AmpFader[model.channels()];
 	}
 
 	@Override
 	protected void init() {
-		left = (width - WIDTH) / 2;
+		left = (width - layout.windowWidth()) / 2;
 		top = (height - HEIGHT) / 2;
-		power = addRenderableWidget(new IconButton(left + POWER_X, top + POWER_Y, POWER_SIZE, powerIcon(),
-				text(power()), this::togglePower));
-		addRenderableWidget(SocketsPopup.button(left + SOCKETS_X, top + POWER_Y, POWER_SIZE,
-				() -> openPopup(new SocketsPopup(this, pos, title, RearPlan::amp))));
-		for (int channel = 0; channel < 2; channel++) {
+		power = addRenderableWidget(new IconButton(left + layout.powerX(), top + POWER_Y, AmpLayout.POWER_SIZE,
+				powerIcon(), text(power()), this::togglePower));
+		addRenderableWidget(SocketsPopup.button(left + layout.socketsX(), top + POWER_Y, AmpLayout.POWER_SIZE,
+				() -> openPopup(new SocketsPopup(this, pos, title, () -> RearPlan.amp(model)))));
+		for (int channel = 0; channel < model.channels(); channel++) {
 			int ch = channel;
-			int gain = settings.gain(ch);
+			String key = KEY + "gain_" + AmpPanel.letter(ch).toLowerCase(Locale.ROOT);
 			faders[ch] = addRenderableWidget(new AmpFader(left + STRIP_X + ch * AmpPanel.CHANNEL_W,
-					top + STRIP_Y + AmpPanel.FADER_DY, AmpPanel.FADER_H, gain,
-					g -> Component.translatable(KEY + "gain_" + (ch == 0 ? "a" : "b"), gainText(g)),
-					g -> send(settings.withGain(ch, g))));
+					top + STRIP_Y + AmpPanel.FADER_DY, AmpPanel.FADER_H, settings.gain(ch),
+					g -> Component.translatable(key, gainText(g)), g -> send(settings.withGain(ch, g))));
 		}
-		addRenderableWidget(new ModeSwitch(left + COLUMN_X + (COLUMN_W - ModeSwitch.WIDTH) / 2, top + SWITCH_Y + 3,
-				settings.mode(0), mode -> text("mode." + mode.id()), mode -> text("mode." + mode.id() + ".tooltip"),
-				mode -> send(settings.withMode(0, mode))));
+		for (int pair = 0; pair < model.pairs(); pair++) {
+			int p = pair;
+			addRenderableWidget(new ModeSwitch(left + layout.columnX(p) + (AmpLayout.COLUMN_W - ModeSwitch.WIDTH) / 2,
+					top + SWITCH_Y + 3, settings.mode(p), mode -> text("mode." + mode.id()),
+					mode -> text("mode." + mode.id() + ".tooltip"), mode -> send(settings.withMode(p, mode))));
+		}
 	}
 
 	@Override
@@ -147,12 +152,14 @@ public class AmplifierScreen extends PopupScreen {
 	}
 
 	/**
-	 * Under each channel's gain, a warning mark once the channel tripped, named on hover; bridged, only A's. A hovered
-	 * fader shows its gain and its channel's load.
+	 * Under each channel's gain, a warning mark once the channel tripped, named on hover; a bridged pair shows only its
+	 * first channel's. A hovered fader shows its gain and its channel's load.
 	 */
 	private void gauges(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		int channels = settings.mode(0) == AmpMode.BRIDGED ? 1 : 2;
-		for (int ch = 0; ch < channels; ch++) {
+		for (int ch = 0; ch < model.channels(); ch++) {
+			if (ch % 2 == 1 && settings.mode(ch / 2) == AmpMode.BRIDGED) {
+				continue;
+			}
 			int x = left + STRIP_X + ch * AmpPanel.CHANNEL_W + AmpPanel.GAIN_CENTRE - SpeakerSprites.ICON / 2;
 			int y = top + GAUGE_Y;
 			boolean over = mouseX >= x && mouseX < x + SpeakerSprites.ICON
@@ -163,8 +170,9 @@ public class AmplifierScreen extends PopupScreen {
 			}
 		}
 		faderTooltips(graphics, mouseX, mouseY);
-		boolean dark = load(0).state() == LoadState.PROTECTED || load(1).state() == LoadState.PROTECTED
-				? Util.getMillis() / BLINK_MS % 2 == 0 : !settings.on();
+		boolean protectedChannel = IntStream.range(0, model.channels())
+				.anyMatch(ch -> load(ch).state() == LoadState.PROTECTED);
+		boolean dark = protectedChannel ? Util.getMillis() / BLINK_MS % 2 == 0 : !settings.on();
 		power.show(dark ? SpeakerSprites.POWER_OFF : SpeakerSprites.POWER_ON, text(power()));
 	}
 
@@ -198,7 +206,8 @@ public class AmplifierScreen extends PopupScreen {
 	/** Whether a signal reaches an output channel: the amplifier is on and its block shows a signal on the input. */
 	private boolean fed(int channel) {
 		BlockState state = minecraft.level == null ? null : minecraft.level.getBlockState(pos);
-		if (!settings.on() || state == null || !state.hasProperty(AmplifierBlock.LED_A)) {
+		// shortcut: only pair A-B has LEDs to read; pair C-D shows no signal until the festival block's LEDs (T7)
+		if (channel >= 2 || !settings.on() || state == null || !state.hasProperty(AmplifierBlock.LED_A)) {
 			return false;
 		}
 		return GainScale.fed(settings.mode(0), channel, state.getValue(AmplifierBlock.LED_A).light().sounds(),
@@ -208,29 +217,38 @@ public class AmplifierScreen extends PopupScreen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.WINDOW, left, top, WIDTH, HEIGHT);
-		AmpPanel.recessed(graphics, left + STRIPS_X, top + STRIPS_Y, STRIPS_W, STRIPS_H);
-		AmpPanel.recessed(graphics, left + COLUMN_X, top + ROUTING_Y, COLUMN_W, ROUTING_H);
-		AmpPanel.recessed(graphics, left + COLUMN_X, top + SWITCH_Y, COLUMN_W, SWITCH_H);
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.WINDOW, left, top, layout.windowWidth(), HEIGHT);
+		AmpPanel.recessed(graphics, left + STRIPS_X, top + STRIPS_Y, layout.stripsWidth(), STRIPS_H);
+		for (int pair = 0; pair < model.pairs(); pair++) {
+			AmpPanel.recessed(graphics, left + layout.columnX(pair), top + ROUTING_Y, AmpLayout.COLUMN_W, ROUTING_H);
+			AmpPanel.recessed(graphics, left + layout.columnX(pair), top + SWITCH_Y, AmpLayout.COLUMN_W, SWITCH_H);
+		}
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		graphics.text(font, SpeakerSprites.fit(font, title.getString(), SOCKETS_X - TITLE_X - 2), left + TITLE_X,
+		graphics.text(font, SpeakerSprites.fit(font, title.getString(), layout.socketsX() - TITLE_X - 2), left + TITLE_X,
 				top + TITLE_Y, SpeakerSprites.LABEL, false);
-		graphics.text(font, text("mode"), left + COLUMN_X + 1, top + MODE_LABEL_Y, SpeakerSprites.LABEL, false);
-		for (int channel = 0; channel < 2; channel++) {
+		for (int channel = 0; channel < model.channels(); channel++) {
 			int gain = settings.gain(channel);
 			AmpPanel.channel(graphics, font, left + STRIP_X + channel * AmpPanel.CHANNEL_W, top + STRIP_Y,
 					new AmpPanel.Strip(channel, fed(channel), gain, gainText(gain), load(channel), levels[channel]));
 		}
 		gauges(graphics, mouseX, mouseY);
-		AmpPanel.routing(graphics, font, left + COLUMN_X + (COLUMN_W - AmpPanel.ROUTING_W) / 2, top + ROUTING_Y + 3,
-				settings.mode(0));
-		Component name = text("mode." + settings.mode(0).id());
-		graphics.text(font, name, left + COLUMN_X + (COLUMN_W - font.width(name)) / 2, top + MODE_NAME_Y,
-				SpeakerSprites.LABEL, false);
+		for (int pair = 0; pair < model.pairs(); pair++) {
+			modeColumn(graphics, pair);
+		}
 		super.extractRenderState(graphics, mouseX, mouseY, a);
+	}
+
+	/** A pair's mode label, its routing and its mode's name. */
+	private void modeColumn(GuiGraphicsExtractor graphics, int pair) {
+		int x = left + layout.columnX(pair);
+		graphics.text(font, text("mode"), x + 1, top + MODE_LABEL_Y, SpeakerSprites.LABEL, false);
+		AmpPanel.routing(graphics, font, x + (AmpLayout.COLUMN_W - AmpPanel.ROUTING_W) / 2, top + ROUTING_Y + 3,
+				settings.mode(pair), pair);
+		Component name = text("mode." + settings.mode(pair).id());
+		graphics.text(font, name, x + (AmpLayout.COLUMN_W - font.width(name)) / 2, top + MODE_NAME_Y, SpeakerSprites.LABEL, false);
 	}
 
 	private static Component gainText(int gain) {

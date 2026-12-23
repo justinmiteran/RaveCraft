@@ -106,4 +106,15 @@ public record AmpSettings(boolean on, List<AmpMode> modes, List<Integer> gains) 
 		changed.set(channel, value);
 		return new AmpSettings(on, modes, changed);
 	}
+
+	/**
+	 * These settings as an amplifier of {@code model} keeps them: the pairs and channels it lacks go back to stereo and
+	 * full gain, so a forged packet leaves nothing in them.
+	 *
+	 * @param model the amplifier's model
+	 * @return the settings it keeps
+	 */
+	public AmpSettings within(AmpModel model) {
+		return new AmpSettings(on, modes.subList(0, model.pairs()), gains.subList(0, model.channels()));
+	}
 }

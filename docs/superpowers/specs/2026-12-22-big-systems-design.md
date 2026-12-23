@@ -132,7 +132,9 @@ Les enceintes sont passives : elles ne sonnent que derrière un ampli. Chacun de
 | C, forte | 0, 1, 3, 6, 10, 15, 20, 26° | 1,4 bloc |
 
 - **Dessin** : un modèle de bloc par place, incliné et décalé pour s'accrocher par l'avant au bloc du dessus. Pas de rendu spécial ni de donnée à synchroniser : la place suffit.
-- **Zone de clic et collision** : le bloc droit, à sa vraie case. En bas d'une longue colonne, le dessin recule par rapport à elle, de la valeur du tableau. Le dessin peut donc traverser un bloc posé juste derrière.
+- **Hitbox** : elle suit la courbe. La forme de chaque bloc est faite de deux boîtes droites, une par module, posées au centre du module dessiné ; elle sert au contour, au clic et à la collision. Elle se calcule en `core` depuis la place, comme le dessin et les prises, donc les trois restent d'accord.
+- **Limite de Minecraft** : la collision marche pour une forme qui dépasse sa case d'un bloc au plus. Le clic, lui, ne touche une forme que si le regard traverse la case du bloc. De face et de dos, tout se vise ; exactement de côté, la partie arrière qui dépasse ne se vise pas. Avec la courbe A, cela concerne les places 6 à 8 (13, 28 et 48 % de la profondeur) ; avec B, 22, 45 et 76 % ; avec C, la place 8 sort entièrement de sa case, donc C est écartée si la hitbox doit suivre.
+- La case derrière la colonne reste libre : un bloc posé juste derrière le bas traverse le dessin.
 
 ### 6.4 Câbles et son
 
@@ -188,5 +190,5 @@ Chaque PR a son plan, ses tests et sa vérification en jeu. Aucune n'est fusionn
 
 ## 11. Tests
 
-- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle et décalage de chaque place, au sol et suspendue ; prises placées sur le modèle incliné ; règles de pose (bumper, caisson, 8 au plus) ; niveau d'une colonne de 8 de 10 à 150 blocs ; charge d'une sortie qui alimente plusieurs enceintes.
-- GameTests : lecteur → processeur → ampli de festival → colonne ; pose sous un bumper et sur un caisson ; pose refusée, 9e enceinte comprise ; enceinte cassée au milieu ; bumper qui perd son support ; câble branché à la main puis chaîné ; câbles en bouts libres après une casse ; réglages du processeur gardés dans l'objet ; paquets hors de portée refusés.
+- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle et décalage de chaque place, au sol et suspendue ; prises et hitbox placées sur le modèle incliné ; hitbox à moins d'un bloc de sa case ; règles de pose (bumper, caisson, 8 au plus) ; niveau d'une colonne de 8 de 10 à 150 blocs ; charge d'une sortie qui alimente plusieurs enceintes.
+- GameTests : lecteur → processeur → ampli de festival → colonne ; pose sous un bumper et sur un caisson ; pose refusée, 9e enceinte comprise ; enceinte cassée au milieu ; bumper qui perd son support ; câble branché à la main puis chaîné ; câbles en bouts libres après une casse ; joueur arrêté par la partie de la hitbox qui dépasse ; prise de la place 8 visée de dos ; réglages du processeur gardés dans l'objet ; paquets hors de portée refusés.

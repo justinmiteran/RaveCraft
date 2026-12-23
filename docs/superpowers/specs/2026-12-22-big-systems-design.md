@@ -105,9 +105,9 @@ Le calcul reste fait sur événement (réglage, câble, mode, marche), jamais pa
 Tous passifs : ils ne sonnent que derrière un ampli. Chacun porte le logo du mod ; les enceintes l'ont sur leur grille.
 
 - **Module de line array** : boîte large et basse d'**un bloc de large**, avec des joues en trapèze et des accroches devant et derrière, comme un module de festival. Design **D** choisi par l'utilisateur : cadre acier de tournée, barres d'accroche apparentes, logo à gauche sur la grille. 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale. Il n'existe pas seul dans le monde : il fait partie d'une colonne (6.2).
-- **Caisson de festival** : double 18", le plus de basses du mod, un bloc, comme le module. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
+- **Caisson de festival** : double 18", le plus de basses du mod, un bloc, comme le module. Design **A** choisi par l'utilisateur : deux 18" côte à côte, évents dessus et dessous, avec les joues et les plaques d'accroche du module. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
 - **Bumper** : cadre d'accroche d'un bloc, design **A** choisi par l'utilisateur (cadre plat en acier, manille au milieu), **sans logo** et sans prise. Il se pose sous la face inférieure d'un bloc solide ou d'un moteur à chaîne (colonne suspendue), ou sur un caisson de festival (colonne au sol, comme un vrai ground stack).
-- **Moteur à chaîne** : bloc qui monte et descend une colonne suspendue (6.5). Design à choisir parmi les rendus A, B et C (`hoist_bb.png`).
+- **Moteur à chaîne** : bloc qui monte et descend une colonne suspendue (6.5). Design **A** choisi par l'utilisateur : moteur noir à bande jaune, pendu par son crochet, sac à chaîne sur le côté.
 - **Grilles** : le module et le caisson ont une version avec et sans grille ; la grille s'enlève et se remet par un clic accroupi, comme sur les enceintes actuelles, et porte le logo du mod.
 
 ### 6.2 Colonnes (multibloc)

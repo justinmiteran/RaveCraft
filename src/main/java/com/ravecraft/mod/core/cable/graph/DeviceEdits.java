@@ -15,6 +15,8 @@ import com.ravecraft.mod.core.cable.device.SocketSpots;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /** Edits a cable graph when a device goes: broken, its cables hang where they can; moved, they follow it. */
@@ -75,17 +77,18 @@ final class DeviceEdits {
 	}
 
 	/**
-	 * Whether no cable of a device would stretch past the limit when it moves.
+	 * Whether no cable of the moving devices would stretch past the limit.
 	 *
-	 * @param graph the graph that holds the device
-	 * @param from where the device is
-	 * @param to where it would go
+	 * @param graph the graph that holds the devices
+	 * @param moving where the devices are
+	 * @param to where each block goes; a block that stays goes to itself
 	 * @param maxLength the longest span allowed
 	 * @return true when no cable would be too long; a cable already over the limit may still get shorter
 	 */
-	static boolean fits(CableGraph graph, DevicePos from, DevicePos to, double maxLength) {
-		return graph.segments(from).stream().noneMatch(segment -> stretched(graph, segment, from, to, maxLength))
-				&& hanging(graph, from).noneMatch(cable -> firstSpanStretched(graph, cable, from, to, maxLength));
+	static boolean fits(CableGraph graph, Set<DevicePos> moving, UnaryOperator<DevicePos> to, double maxLength) {
+		return moving.stream().allMatch(from ->
+				graph.segments(from).stream().noneMatch(segment -> stretched(graph, segment, to, maxLength))
+						&& hanging(graph, from).noneMatch(cable -> firstSpanStretched(graph, cable, to, maxLength)));
 	}
 
 	private static Stream<LooseCable> hanging(CableGraph graph, DevicePos pos) {
@@ -93,12 +96,15 @@ final class DeviceEdits {
 	}
 
 	/** Whether the span from the socket of a loose cable to its first clip would get too long, and longer. */
-	private static boolean firstSpanStretched(CableGraph graph, LooseCable cable, DevicePos from, DevicePos to,
+	private static boolean firstSpanStretched(CableGraph graph, LooseCable cable, UnaryOperator<DevicePos> to,
 			double maxLength) {
 		Vec first = cable.clips().get(0).spot();
-		Device device = graph.device(from).orElseThrow();
-		double before = SocketSpots.of(device, from, cable.socket().socket()).distance(first);
-		double after = SocketSpots.of(device, to, cable.socket().socket()).distance(first);
+		double before = spot(graph, cable.socket()).distance(first);
+		double after = spot(graph, cable.socket(), to).distance(first);
+		return tooLong(before, after, maxLength);
+	}
+
+	private static boolean tooLong(double before, double after, double maxLength) {
 		return after > maxLength && after > before;
 	}
 
@@ -110,33 +116,30 @@ final class DeviceEdits {
 		}
 	}
 
-	private static boolean stretched(CableGraph graph, Segment segment, DevicePos from, DevicePos to, double maxLength) {
-		double before = touching(graph, segment, from, from, from);
-		double after = touching(graph, moved(segment, from, to), from, to, to);
-		return after > maxLength && after > before;
+	/** Whether a span ending on a moving device would get too long, and longer. */
+	private static boolean stretched(CableGraph graph, Segment segment, UnaryOperator<DevicePos> to, double maxLength) {
+		boolean aMoves = !to.apply(segment.a().pos()).equals(segment.a().pos());
+		boolean bMoves = !to.apply(segment.b().pos()).equals(segment.b().pos());
+		// Both ends go the same way: a single span keeps its length. Clips stay, so the spans to them do not.
+		if (aMoves && bMoves && segment.clips().isEmpty()) {
+			return false;
+		}
+		List<Vec> before = CableSpans.points(spot(graph, segment.a()), segment.clips(), spot(graph, segment.b()));
+		List<Vec> after = CableSpans.points(spot(graph, segment.a(), to), segment.clips(), spot(graph, segment.b(), to));
+		return aMoves && spanStretched(before, after, 1, maxLength)
+				|| bMoves && spanStretched(before, after, before.size() - 1, maxLength);
 	}
 
-	/**
-	 * The longest span of {@code segment} that ends at the device standing at {@code device}, where the device of
-	 * {@code from} stands at {@code to}.
-	 */
-	private static double touching(CableGraph graph, Segment segment, DevicePos from, DevicePos to, DevicePos device) {
-		List<Vec> points = CableSpans.points(spot(graph, segment.a(), from, to), segment.clips(),
-				spot(graph, segment.b(), from, to));
-		int last = points.size() - 1;
-		double longest = 0;
-		if (segment.a().pos().equals(device)) {
-			longest = points.get(0).distance(points.get(1));
-		}
-		if (segment.b().pos().equals(device)) {
-			longest = Math.max(longest, points.get(last - 1).distance(points.get(last)));
-		}
-		return longest;
+	/** Whether the span ending at point {@code end} would get too long, and longer. */
+	private static boolean spanStretched(List<Vec> before, List<Vec> after, int end, double maxLength) {
+		return tooLong(before.get(end - 1).distance(before.get(end)), after.get(end - 1).distance(after.get(end)),
+				maxLength);
 	}
 
-	private static Vec spot(CableGraph graph, SocketRef socket, DevicePos from, DevicePos to) {
-		Device device = graph.device(socket.pos().equals(to) ? from : socket.pos()).orElseThrow();
-		return SocketSpots.of(device, socket.pos(), socket.socket());
+	/** Where a socket would be once its device went where {@code to} says. */
+	private static Vec spot(CableGraph graph, SocketRef socket, UnaryOperator<DevicePos> to) {
+		Device device = graph.device(socket.pos()).orElseThrow();
+		return SocketSpots.of(device, to.apply(socket.pos()), socket.socket());
 	}
 
 	/**
@@ -189,7 +192,7 @@ final class DeviceEdits {
 	}
 
 	private static Vec spot(CableGraph graph, SocketRef socket) {
-		return spot(graph, socket, socket.pos(), socket.pos());
+		return spot(graph, socket, UnaryOperator.identity());
 	}
 
 	static Segment moved(Segment segment, DevicePos from, DevicePos to) {

@@ -89,6 +89,15 @@ public record GroupShape(SpeakerKind kind, List<Member> members) {
 		return new GroupShape(kind, members);
 	}
 
+	/**
+	 * Whether one speaker's own pattern is enough: it stands alone and level.
+	 *
+	 * @return {@code true} for a single untilted speaker
+	 */
+	public boolean plain() {
+		return members.size() == 1 && members.getFirst().tiltDeg() == 0;
+	}
+
 	/** {@code speaker} in the frame of {@code anchor}: front = (stepX, stepZ), right = (−stepZ, stepX). */
 	private static Member member(Oriented anchor, Oriented speaker) {
 		int dx = speaker.pos().x() - anchor.pos().x();

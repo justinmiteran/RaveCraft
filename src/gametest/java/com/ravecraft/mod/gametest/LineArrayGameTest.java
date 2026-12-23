@@ -203,7 +203,8 @@ public class LineArrayGameTest {
 	/** Empties the column at {@code pos}, past the test's bounds, without drops or neighbour updates. */
 	static void clear(GameTestHelper h, BlockPos pos) {
 		for (int y = TOP; y >= 0; y--) {
-			h.getLevel().setBlock(h.absolutePos(pos.atY(y)), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			h.getLevel().setBlock(h.absolutePos(pos.atY(y)), Blocks.AIR.defaultBlockState(),
+					Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 		}
 	}
 }

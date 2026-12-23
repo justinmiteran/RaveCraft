@@ -1,11 +1,15 @@
 package com.ravecraft.mod.core.acoustics.radiation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Member;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.speaker.ColumnCurve;
+import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -90,5 +94,39 @@ class GroupShapeTest {
 		GroupShape tilted = GroupShape.of(SpeakerKind.LINE_ARRAY, List.of(new Oriented(pos, 0, -1, 5)));
 		assertNotEquals(straight, tilted);
 		assertEquals(straight, GroupShape.of(SpeakerKind.LINE_ARRAY, List.of(new Oriented(pos, 0, -1, 0))));
+	}
+
+	@Test
+	void loneTiltedSpeakerIsNotPlain() {
+		assertFalse(lone(1).plain());
+	}
+
+	@Test
+	void loneLevelSpeakerIsPlain() {
+		assertTrue(lone(0).plain());
+	}
+
+	@Test
+	void twoSpeakersAreNeverPlain() {
+		assertFalse(twoSubs().plain());
+	}
+
+	/**
+	 * Place 8, facing north: an ear in front and below hears more than one as far in front and above. Told by the mids,
+	 * as the beam of the highs is narrower than the steps of the pattern.
+	 */
+	@Test
+	void positiveTiltPointsTheSoundDown() {
+		GroupShape shape = lone(ColumnCurve.aimDeg(ColumnRules.MAX_BLOCKS));
+		Cabinet single = Cabinets.of(SpeakerKind.LINE_ARRAY);
+		RadiationPattern pattern = RadiationPattern.ofGroup(shape.cabinet(single), shape.members(single), single);
+		SpeakerAxis north = SpeakerAxis.block(0, -1);
+		BandGains below = north.heard(pattern, 0, -6, -20);
+		BandGains above = north.heard(pattern, 0, 6, -20);
+		assertTrue(below.mid() > above.mid(), below + " / " + above);
+	}
+
+	private static GroupShape lone(int tiltDeg) {
+		return GroupShape.of(SpeakerKind.LINE_ARRAY, List.of(new Oriented(new DevicePos(0, 0, 0), 0, -1, tiltDeg)));
 	}
 }

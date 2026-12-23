@@ -80,6 +80,7 @@
   "hud.ravecraft.network.layout.mono": "Mono",
   "hud.ravecraft.network.layout.stereo": "Stéréo",
   "hud.ravecraft.network.partial": "(partiel)",
+  "hud.ravecraft.network.aim": "%s° vers le bas",
   "item.ravecraft.speaker_grille": "Grille d'enceinte",
   "block.ravecraft.oil_shale": "Schiste bitumineux",
   "block.ravecraft.deepslate_neodymium_ore": "Minerai de néodyme des abîmes",

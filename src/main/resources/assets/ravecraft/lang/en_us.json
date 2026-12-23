@@ -80,6 +80,7 @@
   "hud.ravecraft.network.layout.mono": "Mono",
   "hud.ravecraft.network.layout.stereo": "Stereo",
   "hud.ravecraft.network.partial": "(partial)",
+  "hud.ravecraft.network.aim": "%s° down",
   "item.ravecraft.speaker_grille": "Speaker Grille",
   "block.ravecraft.oil_shale": "Oil Shale",
   "block.ravecraft.deepslate_neodymium_ore": "Deepslate Neodymium Ore",

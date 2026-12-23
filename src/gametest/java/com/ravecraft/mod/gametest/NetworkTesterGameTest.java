@@ -11,6 +11,7 @@ import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.core.cable.network.NetworkSnapshot;
 import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
@@ -26,6 +27,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -262,6 +264,23 @@ public class NetworkTesterGameTest {
 				Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH)),
 				ModBlocks.RUBBER_TOP.getDescriptionId(), "a loaded top");
 		h.succeed();
+	}
+
+	@GameTest
+	public void onlyATiltedSpeakerTellsItsAngle(GameTestHelper h) {
+		BlockPos bumper = LineArrayGameTest.BUMPER;
+		LineArrayGameTest.column(h, bumper, ColumnRules.MAX_BLOCKS, Direction.NORTH);
+		h.assertValueEqual(aim(h, bumper.below(ColumnRules.MAX_BLOCKS)),
+				Optional.of(Component.translatable("hud.ravecraft.network.aim", 16)), "place 8");
+		h.assertValueEqual(aim(h, bumper.below()), Optional.empty(), "place 1 is level");
+		LineArrayGameTest.clear(h, bumper);
+		LinkedSpeakerGameTest.place(h, ModBlocks.MOLDED_TOP, TOP);
+		h.assertValueEqual(aim(h, TOP), Optional.empty(), "a molded top");
+		h.succeed();
+	}
+
+	private static Optional<Component> aim(GameTestHelper h, BlockPos pos) {
+		return NetworkNames.aim(h.getLevel(), h.absolutePos(pos));
 	}
 
 	/** A loose cable at the sub, through two clips on floor blocks of its own. */

@@ -29,6 +29,14 @@ class DeviceProfilesTest {
 	}
 
 	@Test
+	void theLineArrayKindsStartFromTheMoldedOnes() {
+		assertEquals(new DeviceProfile(1000, DeviceProfile.MOLDED_TOP.sensitivityDb() + 3, 0, 80, 70, 0),
+				DeviceProfiles.DEFAULT.of(SpeakerKind.LINE_ARRAY));
+		assertEquals(new DeviceProfile(2500, DeviceProfile.MOLDED_SUB.sensitivityDb() + 4, 0, 80, 30, 120),
+				DeviceProfiles.DEFAULT.of(SpeakerKind.FESTIVAL_SUB));
+	}
+
+	@Test
 	void aMissingKindTakesItsDefault() {
 		DeviceProfile loud = new DeviceProfile(500, 100, 0, 80);
 		DeviceProfiles profiles = new DeviceProfiles(Map.of(SpeakerKind.PARTY, loud));

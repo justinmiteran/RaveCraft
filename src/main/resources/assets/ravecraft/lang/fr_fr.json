@@ -71,6 +71,7 @@
   "hud.ravecraft.network.mute.loop": "Boucle",
   "hud.ravecraft.network.mute.too_many_tables": "Trop de tables à la suite",
   "hud.ravecraft.network.mute.processor_muted": "Sortie du processeur coupée",
+  "hud.ravecraft.network.mute.column_cut": "Colonne coupée",
   "hud.ravecraft.network.length": "%s blocs de câble",
   "hud.ravecraft.network.socket.0": "G",
   "hud.ravecraft.network.socket.1": "D",

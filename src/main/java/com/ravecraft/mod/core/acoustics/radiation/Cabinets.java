@@ -47,6 +47,16 @@ public final class Cabinets {
 	private static final Cabinet HOME_SUB = new Cabinet(0.75, 0.6875, 0.75,
 			List.of(new Driver(0, 0, 0, 0, 0, 0.125, 0, 120)));
 
+	/** The line array module: the molded top's horn between two 25 cm woofers, in a flat box. */
+	private static final Cabinet LINE_ARRAY = new Cabinet(1, 0.5, 0.625, List.of(
+			new Driver(0, 0, -0.33, 0, 0, 0.13, 0, 1300),
+			new Driver(0, 0, 0, 0, 0, 0.09, 1300, 0),
+			new Driver(0, 0, 0.33, 0, 0, 0.13, 0, 1300)));
+	/** The festival sub: two 46 cm woofers, one above the other. */
+	private static final Cabinet FESTIVAL_SUB = new Cabinet(1, 1, 1, List.of(
+			new Driver(0, 0, 0, -0.25, 0, 0.23, 0, 120),
+			new Driver(0, 0, 0, 0.25, 0, 0.23, 0, 120)));
+
 	private static final Map<SpeakerKind, Cabinet> BY_KIND = byKind();
 
 	private Cabinets() {
@@ -84,6 +94,8 @@ public final class Cabinets {
 		byKind.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
 		byKind.put(SpeakerKind.TOWER, TOWER);
 		byKind.put(SpeakerKind.HOME_SUB, HOME_SUB);
+		byKind.put(SpeakerKind.LINE_ARRAY, LINE_ARRAY);
+		byKind.put(SpeakerKind.FESTIVAL_SUB, FESTIVAL_SUB);
 		return Collections.unmodifiableMap(byKind);
 	}
 }

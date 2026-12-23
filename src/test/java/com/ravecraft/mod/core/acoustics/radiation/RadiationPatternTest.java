@@ -111,7 +111,7 @@ class RadiationPatternTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = SpeakerKind.class, names = {"RUBBER_SUB", "MOLDED_SUB"})
+	@EnumSource(value = SpeakerKind.class, names = {"RUBBER_SUB", "MOLDED_SUB", "FESTIVAL_SUB"})
 	void aSubTakesItsBassPatternInTheBandsItDoesNotPlay(SpeakerKind kind) {
 		RadiationPattern pattern = RadiationPattern.of(Cabinets.of(kind));
 		for (int azimuth = 0; azimuth < 360; azimuth += 30) {

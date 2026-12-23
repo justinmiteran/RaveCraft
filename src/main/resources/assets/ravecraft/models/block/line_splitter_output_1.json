@@ -1,0 +1,35 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "ravecraft:block/amplifier/line_splitter_side",
+		"bottom": "ravecraft:block/amplifier/line_splitter_bottom",
+		"side": "ravecraft:block/amplifier/line_splitter_side",
+		"top": "ravecraft:block/amplifier/line_splitter_top",
+		"front_on": "ravecraft:block/amplifier/line_splitter_front_on"
+	},
+	"elements": [
+		{
+			"from": [
+				9,
+				3,
+				1.9
+			],
+			"to": [
+				10,
+				4,
+				1.9
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						6.0,
+						12.0,
+						7.0,
+						13.0
+					],
+					"texture": "#front_on"
+				}
+			}
+		}
+	]
+}

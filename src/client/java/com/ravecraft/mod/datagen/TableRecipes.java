@@ -36,6 +36,7 @@ final class TableRecipes extends KeyedRecipes {
 	private static final int GRILLES = 4;
 	private static final int CABLES = 2;
 	private static final int TRUSSES = 2;
+	private static final int HEATSINKS = 2;
 
 	TableRecipes(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
 		super(recipes, advancements);
@@ -133,6 +134,20 @@ final class TableRecipes extends KeyedRecipes {
 				key(ModItems.DISPLAY_SCREEN), key(ModItems.CHIP), key(ModItems.CIRCUIT_BOARD), iron()}, "fDf", "pBp", "III");
 		shapedCraft(RecipeCategory.REDSTONE, AmpBlocks.SYSTEM_PROCESSOR, "fDpBI", new Key[] {key(ModItems.FEMALE_CONNECTOR),
 				key(ModItems.DISPLAY_SCREEN), key(ModItems.CHIP), key(ModItems.CIRCUIT_BOARD), iron()}, "fDf", "BpB", "fIf");
+		festival(board);
+	}
+
+	/** The line splitter, the festival amp's heatsink and power stage, and the festival amp built on the touring one. */
+	private void festival(Key board) {
+		Key female = key(ModItems.FEMALE_CONNECTOR);
+		shapedCraft(RecipeCategory.REDSTONE, AmpBlocks.LINE_SPLITTER, "fBI", new Key[] {female,
+				key(ModItems.CIRCUIT_BOARD), iron()}, "fff", "fBf", "III");
+		shapedCraft(RecipeCategory.MISC, ModItems.HEATSINK, HEATSINKS, "I", new Key[] {iron()}, "I I", "III");
+		shapedCraft(RecipeCategory.MISC, ModItems.POWER_STAGE, "HApGW", new Key[] {key(ModItems.HEATSINK), board,
+				key(ModItems.CHIP), key(ConventionalItemTags.GOLD_INGOTS, Items.GOLD_INGOT), key(ModItems.COPPER_WIRE)},
+				"HAH", "pGp", "WWW");
+		shapedCraft(RecipeCategory.REDSTONE, AmpBlocks.FESTIVAL, "IPtfD", new Key[] {iron(), key(ModItems.POWER_STAGE),
+				key(AmpBlocks.TOURING), female, key(ModItems.DISPLAY_SCREEN)}, "IPI", "PtP", "fDf");
 	}
 
 	private void top(ItemLike top, Key body) {

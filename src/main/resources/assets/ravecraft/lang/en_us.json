@@ -304,6 +304,8 @@
   "block.ravecraft.system_processor": "System Processor",
   "block.ravecraft.line_splitter": "Line Splitter",
   "item.ravecraft.passive_crossover": "Passive Crossover",
+  "item.ravecraft.heatsink": "Heatsink",
+  "item.ravecraft.power_stage": "Power Stage",
   "tooltip.ravecraft.amplifier.watts": "%s W per channel (%s W bridged)",
   "tooltip.ravecraft.speaker.passive": "Passive: plug it behind an amp",
   "tooltip.ravecraft.speaker.active": "Active: has its own amp",

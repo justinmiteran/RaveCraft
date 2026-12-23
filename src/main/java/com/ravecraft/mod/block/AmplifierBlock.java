@@ -112,7 +112,13 @@ public class AmplifierBlock extends StandingDeviceBlock {
 		return state.hasProperty(ledProperty(channel)) ? state.getValue(ledProperty(channel)) : AmpLed.OFF;
 	}
 
-	private static EnumProperty<AmpLed> ledProperty(int channel) {
+	/**
+	 * The block state property of a channel's LED.
+	 *
+	 * @param channel 0 for A to 3 for D
+	 * @return its property, which only a four-channel amp has for C and D
+	 */
+	public static EnumProperty<AmpLed> ledProperty(int channel) {
 		return switch (channel) {
 			case 0 -> LED_A;
 			case 1 -> LED_B;

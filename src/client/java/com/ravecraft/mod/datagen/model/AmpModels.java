@@ -9,11 +9,18 @@ import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmpRear;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.ProcessorBlock;
+import com.ravecraft.mod.block.SplitterBlock;
+import com.ravecraft.mod.core.amp.AmpSettings;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.TextureSlot;
@@ -22,6 +29,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /**
  * The amplifiers' blockstates: a multipart of the body with its front, which follows power and signal, and of the
@@ -94,22 +103,82 @@ final class AmpModels {
 	}
 
 	/**
-	 * Writes the blockstate and item model of a block that shows another's quiet body and back until it has its own.
+	 * Writes the blockstate and item model of the festival amplifier: its body, whose front follows power, the back of
+	 * each pair, which follows that pair's mode, and each channel's meter, shown over the dark front while its LED is
+	 * lit. The models are written by {@code tools/textures/amplifiers.py}; the others only retexture them.
 	 *
-	 * @param block the block, which faces like an amplifier
-	 * @param body the block whose quiet body and back it shows for now
+	 * @param block the festival amplifier
 	 */
-	void standIn(Block block, Block body) {
-		MultiVariant front = Models.variant(Models.model(body));
-		MultiVariant back = Models.variant(Models.model(body, "_back"));
+	void festival(Block block) {
+		Identifier body = Models.model(block);
+		Identifier lit = models.withFaceOn(block, body, TextureSlot.FRONT);
+		Map<UnaryOperator<ConditionBuilder>, MultiVariant> shown = new LinkedHashMap<>();
+		shown.put(c -> c.term(AmplifierBlock.POWERED, false), Models.variant(body));
+		shown.put(c -> c.term(AmplifierBlock.POWERED, true), Models.variant(lit));
+		pairBacks(block, shown);
+		meters(block, shown);
+		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			shown.forEach((when, model) -> parts.with(when.apply(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing)),
+					model.with(turn(facing))));
+		}
+		models.generators().blockStateOutput.accept(parts);
+		Item item = block.asItem();
+		models.item(item, handAndIcon(ItemModelUtils.composite(plain(lit), plain(Models.model(block, "_back_ab")),
+				plain(Models.model(block, "_back_cd"))), powered(plain(models.icon(item, ON)), plain(models.icon(item, "")))));
+	}
+
+	/** The back of pair A-B, following {@code MODE}, and of pair C-D, following {@code MODE_CD}. */
+	private void pairBacks(Block block, Map<UnaryOperator<ConditionBuilder>, MultiVariant> shown) {
+		List<EnumProperty<AmpRear>> modes = List.of(AmplifierBlock.MODE, AmplifierBlock.MODE_CD);
+		for (int pair = 0; pair < modes.size(); pair++) {
+			Identifier back = Models.model(block, pair == 0 ? "_back_ab" : "_back_cd");
+			FaceModels faces = models.faces(block, back, Map.of(TextureSlot.BACK, "_back"));
+			for (AmpRear mode : AmpRear.values()) {
+				EnumProperty<AmpRear> rear = modes.get(pair);
+				shown.put(c -> c.term(rear, mode),
+						Models.variant(faces.model(TextureSlot.BACK, backTexture(mode))));
+			}
+		}
+	}
+
+	/** Each channel's meter, in the look of its LED, while that LED is lit; the dark front shows it otherwise. */
+	private void meters(Block block, Map<UnaryOperator<ConditionBuilder>, MultiVariant> shown) {
+		for (int channel = 0; channel < AmpSettings.MAX_CHANNELS; channel++) {
+			Identifier meter = Models.model(block, "_meter_" + (char) ('a' + channel));
+			FaceModels faces = models.faces(block, meter, Map.of(TextureSlot.FRONT, "_front"));
+			for (AmpLed led : AmpLed.values()) {
+				if (led != AmpLed.OFF) {
+					EnumProperty<AmpLed> property = AmplifierBlock.ledProperty(channel);
+					shown.put(c -> c.term(property, led),
+							Models.variant(faces.model(TextureSlot.FRONT, "_front_" + led.getSerializedName())));
+				}
+			}
+		}
+	}
+
+	/**
+	 * Writes the blockstate and item model of the line splitter: its dark body, and each LED, shown lit over it while
+	 * its block state is on. The models are written by {@code tools/textures/amplifiers.py}.
+	 *
+	 * @param block the splitter
+	 */
+	void splitter(Block block) {
+		Identifier body = Models.model(block);
+		List<BooleanProperty> leds = new ArrayList<>(List.of(SplitterBlock.INPUT));
+		leds.addAll(SplitterBlock.OUTPUTS);
 		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
 			VariantMutator turn = turn(facing);
-			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing), front.with(turn));
-			parts.with(BlockModelGenerators.condition().term(AmplifierBlock.FACING, facing), back.with(turn));
+			parts.with(BlockModelGenerators.condition().term(SplitterBlock.FACING, facing), Models.variant(body).with(turn));
+			for (BooleanProperty led : leds) {
+				parts.with(BlockModelGenerators.condition().term(SplitterBlock.FACING, facing).term(led, true),
+						Models.variant(Models.model(block, "_" + led.getName())).with(turn));
+			}
 		}
 		models.generators().blockStateOutput.accept(parts);
-		models.item(block.asItem(), ItemModelUtils.composite(plain(Models.model(body)), plain(Models.model(body, "_back"))));
+		Item item = block.asItem();
+		models.item(item, handAndIcon(plain(body), plain(models.icon(item, ""))));
 	}
 
 	/** The rotation of a model facing north to {@code facing}. */

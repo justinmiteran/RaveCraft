@@ -51,10 +51,8 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		amps.amplifier(AmpBlocks.COMPACT);
 		amps.amplifier(AmpBlocks.TOURING);
 		amps.processor(AmpBlocks.SYSTEM_PROCESSOR);
-		// shortcut: the splitter and the festival amp wear the compact and touring amps' quiet body and back, their LEDs
-		// not drawn, until their own textures (Task 8).
-		amps.standIn(AmpBlocks.LINE_SPLITTER, AmpBlocks.COMPACT);
-		amps.standIn(AmpBlocks.FESTIVAL, AmpBlocks.TOURING);
+		amps.festival(AmpBlocks.FESTIVAL);
+		amps.splitter(AmpBlocks.LINE_SPLITTER);
 		MixerBlocks.all().forEach(new MixerModels(models)::mixer);
 		new StandModels(models).generate();
 		StoneModels.generate(generators);

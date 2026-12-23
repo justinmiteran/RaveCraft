@@ -304,6 +304,8 @@
   "block.ravecraft.system_processor": "Processeur de diffusion",
   "block.ravecraft.line_splitter": "Répartiteur de ligne",
   "item.ravecraft.passive_crossover": "Filtre passif",
+  "item.ravecraft.heatsink": "Dissipateur",
+  "item.ravecraft.power_stage": "Étage de puissance",
   "tooltip.ravecraft.amplifier.watts": "%s W par canal (%s W en bridgé)",
   "tooltip.ravecraft.speaker.passive": "Passive : à brancher derrière un ampli",
   "tooltip.ravecraft.speaker.active": "Active : ampli intégré",

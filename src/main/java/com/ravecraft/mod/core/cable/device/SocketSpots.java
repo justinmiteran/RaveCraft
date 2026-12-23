@@ -18,7 +18,7 @@ public final class SocketSpots {
 	private static final Spots RUBBER_SUB = new Spots(5.5, 10.5, 7.5, 16);
 	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14);
 	private static final Spots MOLDED_SUB = new Spots(5.5, 10.5, 9.5, 16);
-	private static final Spots FESTIVAL_SUB = MOLDED_SUB;
+	private static final Spots FESTIVAL_SUB = new Spots(5.5, 10.5, 7.5, 15);
 
 	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);

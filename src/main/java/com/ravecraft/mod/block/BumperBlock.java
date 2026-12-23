@@ -27,7 +27,7 @@ public class BumperBlock extends Block {
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
 	/** The frame at the bottom, where the first speaker hangs, and the shackle up to the ceiling. */
-	private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 4, 16), Block.box(7, 4, 7, 9, 16, 9));
+	private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 1, 16, 4, 15), Block.box(7, 4, 7, 9, 16, 9));
 
 	/**
 	 * A bumper facing north by default.

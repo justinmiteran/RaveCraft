@@ -3,14 +3,24 @@ package com.ravecraft.mod.core.speaker;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.ravecraft.mod.core.geometry.Vec;
 
 class ColumnCurveTest {
 	private static final double EPSILON = 0.001;
+	/** How far a drawn socket may be from its spot: its plate stands out of the case by 0.05 pixel. */
+	private static final double DRAWN = 0.051;
 
 	@Test
 	void aims() {
@@ -78,6 +88,51 @@ class ColumnCurveTest {
 			double y = ColumnCurve.socket(place, 0).y();
 			assertTrue(y > 0 && y < 16, "place " + place);
 		}
+	}
+
+	/** The models are written by tools/textures/line_array.py, which computes the poses on its own. */
+	@Test
+	void modelsMatch() throws IOException {
+		for (int place = 0; place <= ColumnRules.MAX_BLOCKS; place++) {
+			JsonArray elements = elements(place);
+			assertDrawn(place, true, elements.get(0).getAsJsonObject());
+			JsonObject plate = socketPlate(elements);
+			assertDrawn(place, false, plate);
+			ColumnCurve.Pose pose = ColumnCurve.pose(place, false);
+			double middle = (coordinate(plate, "from", 1) + coordinate(plate, "to", 1)) / 2;
+			assertEquals(8 + pose.up(), middle, DRAWN, "height of the sockets of place " + place);
+			assertEquals(14 + pose.back(), coordinate(plate, "to", 2), DRAWN, "depth of the sockets of place " + place);
+		}
+	}
+
+	private static JsonArray elements(int place) throws IOException {
+		String name = place == ColumnRules.GROUND ? "line_array" : "line_array_place_" + place;
+		try (InputStream in = ColumnCurveTest.class.getResourceAsStream("/assets/ravecraft/models/block/" + name + ".json")) {
+			return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject()
+					.getAsJsonArray("elements");
+		}
+	}
+
+	private static JsonObject socketPlate(JsonArray elements) {
+		return elements.asList().stream().map(JsonElement::getAsJsonObject)
+				.filter(element -> element.getAsJsonObject("faces").toString().contains("\"#back\"")).findFirst().orElseThrow();
+	}
+
+	/** A level part has no rotation; any other turns about the centre of the cell, moved like its module. */
+	private static void assertDrawn(int place, boolean upper, JsonObject element) {
+		ColumnCurve.Pose pose = ColumnCurve.pose(place, upper);
+		assertEquals(pose.aimDeg() != 0, element.has("rotation"), "rotation of place " + place);
+		if (element.has("rotation")) {
+			JsonObject rotation = element.getAsJsonObject("rotation");
+			assertEquals("x", rotation.get("axis").getAsString());
+			assertEquals(-pose.aimDeg(), rotation.get("angle").getAsDouble(), EPSILON, "angle of place " + place);
+			assertEquals(8 + pose.up(), coordinate(rotation, "origin", 1), EPSILON, "height of place " + place);
+			assertEquals(8 + pose.back(), coordinate(rotation, "origin", 2), EPSILON, "depth of place " + place);
+		}
+	}
+
+	private static double coordinate(JsonObject json, String point, int axis) {
+		return json.getAsJsonArray(point).get(axis).getAsDouble();
 	}
 
 	private static void assertPose(int place, boolean upper, double up, double back) {

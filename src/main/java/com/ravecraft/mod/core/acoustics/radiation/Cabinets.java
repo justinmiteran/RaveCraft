@@ -47,11 +47,18 @@ public final class Cabinets {
 	private static final Cabinet HOME_SUB = new Cabinet(0.75, 0.6875, 0.75,
 			List.of(new Driver(0, 0, 0, 0, 0, 0.125, 0, 120)));
 
-	/** The line array module: the molded top's horn between two 25 cm woofers, in a flat box. */
-	private static final Cabinet LINE_ARRAY = new Cabinet(1, 0.5, 0.625, List.of(
-			new Driver(0, 0, -0.33, 0, 0, 0.13, 0, 1300),
-			new Driver(0, 0, 0, 0, 0, 0.09, 1300, 0),
-			new Driver(0, 0, 0.33, 0, 0, 0.13, 0, 1300)));
+	private static final double LINE_WOOFER_RIGHT = 0.2;
+	private static final double LINE_WOOFER_RADIUS = 0.13;
+	private static final double LINE_CROSSOVER_HZ = 500;
+	private static final int LINE_SLOTS = 7;
+	private static final double HALF = 0.5;
+	private static final double LINE_SLOT_SPAN = 0.42;
+	private static final double LINE_SLOT_RADIUS = 0.015;
+	/**
+	 * The line array module: two 25 cm woofers on each side of a waveguide, a tall slot drawn as a column of small
+	 * pistons, so the module is wide across and narrow up and down.
+	 */
+	private static final Cabinet LINE_ARRAY = new Cabinet(1, 0.5, 0.625, lineArrayDrivers());
 	/** The festival sub: two 46 cm woofers, one above the other. */
 	private static final Cabinet FESTIVAL_SUB = new Cabinet(1, 1, 1, List.of(
 			new Driver(0, 0, 0, -0.25, 0, 0.23, 0, 120),
@@ -78,6 +85,17 @@ public final class Cabinets {
 			double azimuth = side * FULL_TURN_DEG / PORTABLE_SIDES;
 			drivers.add(new Driver(azimuth, 0, 0, 0, 0, PORTABLE_WOOFER_RADIUS, 0, PORTABLE_CROSSOVER_HZ));
 			drivers.add(new Driver(azimuth, 0, 0, 0, 0, PORTABLE_TWEETER_RADIUS, PORTABLE_CROSSOVER_HZ, 0));
+		}
+		return drivers;
+	}
+
+	private static List<Driver> lineArrayDrivers() {
+		List<Driver> drivers = new ArrayList<>();
+		drivers.add(new Driver(0, 0, -LINE_WOOFER_RIGHT, 0, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
+		drivers.add(new Driver(0, 0, LINE_WOOFER_RIGHT, 0, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
+		for (int i = 0; i < LINE_SLOTS; i++) {
+			double up = LINE_SLOT_SPAN * (i / (LINE_SLOTS - 1.0) - HALF);
+			drivers.add(new Driver(0, 0, 0, up, 0, LINE_SLOT_RADIUS, LINE_CROSSOVER_HZ, 0));
 		}
 		return drivers;
 	}

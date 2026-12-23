@@ -2,7 +2,9 @@ package com.ravecraft.mod.core.acoustics.radiation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ravecraft.mod.core.dsp.Decibels;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -16,16 +18,27 @@ class CabinetsTest {
 	}
 
 	@Test
-	void theModuleIsAFlatBoxWithAHornBetweenTwoWoofers() {
+	void theModuleIsAFlatBoxWithASlotBetweenTwoWoofers() {
 		Cabinet module = Cabinets.of(SpeakerKind.LINE_ARRAY);
 		assertEquals(1, module.width(), 1e-9);
 		assertEquals(0.5, module.height(), 1e-9);
-		assertEquals(3, module.drivers().size());
-		Driver horn = Cabinets.of(SpeakerKind.MOLDED_TOP).drivers().get(1);
-		assertEquals(horn.radius(), module.drivers().get(1).radius(), 1e-9);
-		assertEquals(horn.lowHz(), module.drivers().get(1).lowHz(), 1e-9);
-		assertEquals(-module.drivers().get(0).right(), module.drivers().get(2).right(), 1e-9);
+		assertEquals(-module.drivers().get(0).right(), module.drivers().get(1).right(), 1e-9);
 		assertEquals(0.13, module.drivers().get(0).radius(), 1e-9);
+		List<Driver> slot = module.drivers().subList(2, module.drivers().size());
+		assertTrue(slot.size() > 2);
+		assertTrue(slot.stream().allMatch(driver -> driver.right() == 0 && Math.abs(driver.up()) < module.height() / 2));
+	}
+
+	@Test
+	void theModuleIsWideAcrossAndNarrowUpAndDown() {
+		RadiationPattern module = RadiationPattern.of(Cabinets.of(SpeakerKind.LINE_ARRAY));
+		BandGains axis = module.at(0, 0);
+		BandGains across = module.at(30, 0);
+		BandGains down = module.at(0, -30);
+		assertTrue(Decibels.fromAmplitude(across.mid() / axis.mid()) > -2);
+		assertTrue(Decibels.fromAmplitude(across.high() / axis.high()) > -2);
+		assertTrue(Decibels.fromAmplitude(down.mid() / axis.mid()) < -5);
+		assertTrue(Decibels.fromAmplitude(down.high() / axis.high()) < -5);
 	}
 
 	@Test

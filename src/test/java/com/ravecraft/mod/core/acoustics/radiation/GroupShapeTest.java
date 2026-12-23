@@ -1,6 +1,7 @@
 package com.ravecraft.mod.core.acoustics.radiation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Member;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
@@ -62,5 +63,32 @@ class GroupShapeTest {
 	private static GroupShape twoSubs() {
 		return GroupShape.of(SpeakerKind.RUBBER_SUB, List.of(
 				new Oriented(new DevicePos(0, 0, 0), 0, -1), new Oriented(new DevicePos(1, 0, 0), 0, -1)));
+	}
+
+	@Test
+	void tiltLowersEveryDriver() {
+		GroupShape shape = GroupShape.of(SpeakerKind.LINE_ARRAY, List.of(
+				new Oriented(new DevicePos(0, 0, 0), 0, -1, 7), new Oriented(new DevicePos(0, 1, 0), 0, -1, 0)));
+		assertEquals(new Member(0, 0, 0, 0, 7), shape.members().get(0));
+		Cabinet single = Cabinets.of(SpeakerKind.LINE_ARRAY);
+		List<Driver> tilted = shape.members(single).get(0).drivers();
+		for (int i = 0; i < single.drivers().size(); i++) {
+			assertEquals(single.drivers().get(i).elevationDeg() - 7, tilted.get(i).elevationDeg(), 1e-9);
+			Driver flat = single.drivers().get(i);
+			double tilt = Math.toRadians(7);
+			assertEquals(flat.up() * Math.cos(tilt) - flat.front() * Math.sin(tilt), tilted.get(i).up(), 1e-9);
+			assertEquals(flat.up() * Math.sin(tilt) + flat.front() * Math.cos(tilt), tilted.get(i).front(), 1e-9);
+		}
+		assertEquals(-7, shape.cabinet(single).drivers().get(0).elevationDeg(), 1e-9);
+		assertEquals(0, shape.cabinet(single).drivers().get(single.drivers().size()).elevationDeg(), 1e-9);
+	}
+
+	@Test
+	void tiltsMakeDistinctShapes() {
+		DevicePos pos = new DevicePos(0, 0, 0);
+		GroupShape straight = GroupShape.of(SpeakerKind.LINE_ARRAY, List.of(new Oriented(pos, 0, -1)));
+		GroupShape tilted = GroupShape.of(SpeakerKind.LINE_ARRAY, List.of(new Oriented(pos, 0, -1, 5)));
+		assertNotEquals(straight, tilted);
+		assertEquals(straight, GroupShape.of(SpeakerKind.LINE_ARRAY, List.of(new Oriented(pos, 0, -1, 0))));
 	}
 }

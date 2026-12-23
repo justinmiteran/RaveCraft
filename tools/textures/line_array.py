@@ -143,6 +143,15 @@ def festival_sub(covered, led=LED_DARK):
 
 
 # --- The bumper ---
+def links(m, bottom, top):
+    """Adds a chain of flat links in the middle of the block, every other one turned a quarter."""
+    for n in range(math.ceil((top - bottom - .5) / 1.5)):
+        y0, y1 = bottom + 1.5 * n, min(bottom + 2 + 1.5 * n, top)
+        dx, dz = (.5, .15) if n % 2 else (.15, .5)
+        m.cube([8 - dx, y0, 8 - dz], [8 + dx, y1, 8 + dz], flat(ls.STEEL[1 if n % 2 else 2]))
+    return m
+
+
 def bumper():
     """A flat steel frame on the link plates of the first speaker, its shackle carried up to the ceiling by a chain."""
     m = Model()
@@ -151,11 +160,7 @@ def bumper():
         m.cube([x + STEP, 0, 1.5 + STEP], [x + 1 - STEP, 2, 3.5 - STEP], steel)
         m.cube([x, 0, 11], [x + 1, 2, 13], steel)
     m.cube([7, 4, 7], [9, 6, 9], steel)
-    for n in range(7):  # flat links, every other one turned a quarter
-        y0, y1 = 6 + 1.5 * n, min(8 + 1.5 * n, 16)
-        dx, dz = (.5, .15) if n % 2 else (.15, .5)
-        m.cube([8 - dx, y0, 8 - dz], [8 + dx, y1, 8 + dz], flat(ls.STEEL[1 if n % 2 else 2]))
-    return m
+    return links(m, 6, 16)
 
 
 def bumper_icon():

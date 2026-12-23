@@ -12,6 +12,7 @@ FOLDERS = [  # (folder, name prefixes)
     ("speaker/home", tuple(f"{wood}_" for wood in WOODS)),
     ("speaker/linked", ("rubber_top", "rubber_sub", "molded_top", "molded_sub", "speaker_grille")),
     ("speaker/line_array", ("line_array", "festival_sub")),
+    ("hoist", ("chain_hoist",)),
     ("stand", ("speaker_tripod", "speaker_truss")),
     ("player", ("media_player",)),
     ("amplifier", ("compact_amplifier", "touring_amplifier", "festival_amplifier", "system_processor",

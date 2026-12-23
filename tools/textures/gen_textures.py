@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw
 
 import amplifiers  # the compact and touring amps and the passive crossover
 import cable_parts  # parts of the linked speakers and their cables
+import chain_hoist  # the motor a line array column hangs from
 import digital_mixer  # the digital mixer
 import gui_sprites  # sprites shared by the screens
 import home_speaker_icons  # inventory icons of the home speakers
@@ -44,8 +45,8 @@ ENTITY_DIR = ASSETS / "textures/entity"
 ICON = ASSETS / "icon.png"
 PREVIEW = ROOT / "art/textures/preview"  # one sheet per family: block_amplifier.png, item_part.png, gui.png...
 
-FAMILIES = [portable_speakers, materials, machines, cable_parts, network_tester, linked_speakers, line_array, amplifiers, mixers,
-            digital_mixer, home_speakers, home_speaker_icons, gui_sprites]
+FAMILIES = [portable_speakers, materials, machines, cable_parts, network_tester, linked_speakers, line_array, chain_hoist, amplifiers,
+            mixers, digital_mixer, home_speakers, home_speaker_icons, gui_sprites]
 
 
 def merged(table):

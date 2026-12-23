@@ -142,8 +142,8 @@ public class LinkedSpeakerGameTest {
 		expected.addAll(HomeSpeakerBlocks.all());
 		expected.addAll(List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
 				ModBlocks.MOLDED_SUB, LineArrayBlocks.SPEAKER, LineArrayBlocks.FESTIVAL_SUB,
-				LineArrayBlocks.BUMPER, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS, ModItems.AUDIO_CABLE,
-				ModItems.NETWORK_TESTER));
+				LineArrayBlocks.BUMPER, LineArrayBlocks.HOIST, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS,
+				ModItems.AUDIO_CABLE, ModItems.NETWORK_TESTER));
 		expected.addAll(ModBlocks.machines());
 		expected.addAll(ModItems.components());
 		expected.add(ModItems.SPEAKER_GRILLE);
@@ -191,6 +191,8 @@ public class LinkedSpeakerGameTest {
 				ModItems.FEMALE_CONNECTOR);
 		ComponentsGameTest.crafted(h, "line_array_bumper", 1, Items.IRON_CHAIN, null, Items.IRON_CHAIN,
 				Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT);
+		ComponentsGameTest.crafted(h, "chain_hoist", 1, Items.IRON_INGOT, ModItems.NEODYMIUM_MAGNET, Items.IRON_INGOT,
+				Items.IRON_CHAIN, Items.REDSTONE, Items.IRON_CHAIN, null, Items.IRON_CHAIN, null);
 	}
 
 	@GameTest

@@ -15,7 +15,8 @@ public final class SocketReports {
 	}
 
 	/**
-	 * What each socket of an amplifier, a media player, a mixer block or a system processor carries.
+	 * What each socket of an amplifier, a media player, a mixer block, a system processor or a line splitter
+	 * carries.
 	 *
 	 * @param graph the cables
 	 * @param flow the signal of the player of the block's system; an empty flow when it has none
@@ -29,10 +30,11 @@ public final class SocketReports {
 			Map<SocketRef, ChannelLoad> loads) {
 		SocketContext context = new SocketContext(graph, flow, pos, stereo, loads);
 		return switch (device) {
-			case Device.Amplifier amp -> Optional.of(AmpSockets.of(context, amp.settings()));
+			case Device.Amplifier amp -> Optional.of(AmpSockets.of(context, amp.model(), amp.settings()));
 			case Device.MediaPlayer _ -> Optional.of(PlayerSockets.of(context));
 			case Device.Mixer mixer -> Optional.of(MixerSockets.of(context, mixer));
 			case Device.Processor processor -> Optional.of(ProcessorSockets.of(context, processor.settings()));
+			case Device.Splitter _ -> Optional.of(SplitterSockets.of(context));
 			case Device.Speaker _ -> Optional.empty();
 		};
 	}

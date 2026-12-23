@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.amp.ChannelLoad;
@@ -60,8 +61,12 @@ class AmpLoadsTest {
 	}
 
 	private Map<SocketRef, ChannelLoad> load() {
+		return load(AmpPowers.DEFAULT);
+	}
+
+	private Map<SocketRef, ChannelLoad> load(AmpPowers powers) {
 		Flow flow = SignalFlow.from(graph, PLAYER);
-		return AmpLoads.of(flow, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS);
+		return AmpLoads.of(flow, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS, powers);
 	}
 
 	@Test
@@ -73,16 +78,41 @@ class AmpLoadsTest {
 
 	@Test
 	void gainOffNeverLoads() {
-		Map<SocketRef, ChannelLoad> loads = tops(10, AmpSettings.DEFAULT.withGainA(AmpSettings.GAIN_OFF), AmpTrips.NONE);
+		Map<SocketRef, ChannelLoad> loads = tops(10, AmpSettings.DEFAULT.withGain(0, AmpSettings.GAIN_OFF), AmpTrips.NONE);
 		assertEquals(LoadState.NORMAL, loads.get(OUT_A).state());
 		assertEquals(0, loads.get(OUT_A).demandWatts());
 	}
 
 	@Test
 	void bridgedDoublesOutputAAndLeavesBEmpty() {
-		Map<SocketRef, ChannelLoad> loads = tops(5, AmpSettings.DEFAULT.withMode(AmpMode.BRIDGED), AmpTrips.NONE);
+		Map<SocketRef, ChannelLoad> loads = tops(5, AmpSettings.DEFAULT.withMode(0, AmpMode.BRIDGED), AmpTrips.NONE);
 		assertEquals(800, loads.get(OUT_A).availableWatts());
 		assertSame(ChannelLoad.NONE, loads.get(OUT_B));
+	}
+
+	@Test
+	void bridgedFestivalPairGives5000W() {
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		store.putDevice(AMP, Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH, AmpSettings.DEFAULT.withMode(1, AmpMode.BRIDGED)));
+		store.putDevice(at(4), Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH));
+		cable(PLAYER, 0, AMP, 2);
+		cable(AMP, 6, at(4), 0);
+		Map<SocketRef, ChannelLoad> loads = load();
+		assertEquals(5000, loads.get(new SocketRef(AMP, 6)).availableWatts());
+		assertEquals(TOP_WATTS, loads.get(new SocketRef(AMP, 6)).demandWatts(), 1e-6);
+		assertSame(ChannelLoad.NONE, loads.get(new SocketRef(AMP, 7)));
+		assertEquals(2500, loads.get(new SocketRef(AMP, 4)).availableWatts());
+		assertEquals(2500, loads.get(new SocketRef(AMP, 5)).availableWatts());
+	}
+
+	@Test
+	void usesConfiguredAmpWatts() {
+		AmpPowers powers = new AmpPowers(Map.of(AmpModel.COMPACT, 800.0));
+		tops(1, AmpSettings.DEFAULT, AmpTrips.NONE);
+		assertEquals(800, load(powers).get(OUT_A).availableWatts());
+		store.putDevice(AMP, Device.amplifier(AmpModel.COMPACT, Facing4.NORTH,
+				AmpSettings.DEFAULT.withMode(0, AmpMode.BRIDGED)));
+		assertEquals(1600, load(powers).get(OUT_A).availableWatts());
 	}
 
 	@Test
@@ -97,7 +127,7 @@ class AmpLoadsTest {
 
 	@Test
 	void trippedChannelIsProtected() {
-		Map<SocketRef, ChannelLoad> loads = tops(1, AmpSettings.DEFAULT, new AmpTrips(true, false));
+		Map<SocketRef, ChannelLoad> loads = tops(1, AmpSettings.DEFAULT, AmpTrips.NONE.with(0));
 		assertEquals(LoadState.PROTECTED, loads.get(OUT_A).state());
 	}
 
@@ -117,7 +147,7 @@ class AmpLoadsTest {
 		cable(master, 5, AMP, 0);
 		cable(AMP, 2, at(4), 0);
 		Flow merged = Flow.merge(List.of(SignalFlow.from(graph, PLAYER), SignalFlow.from(graph, second)));
-		assertEquals(load(), AmpLoads.of(merged, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS));
+		assertEquals(load(), AmpLoads.of(merged, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS, AmpPowers.DEFAULT));
 	}
 
 	/** Player into input A of a processor at 1, its output 1 into the amp, three passive tops on output A. */

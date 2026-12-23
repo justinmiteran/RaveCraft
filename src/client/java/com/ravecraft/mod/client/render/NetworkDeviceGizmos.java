@@ -3,6 +3,7 @@ package com.ravecraft.mod.client.render;
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.TowerSpeakerBlock;
+import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.network.ChainPlace;
 import com.ravecraft.mod.core.cable.network.NetworkFocus;
@@ -13,6 +14,7 @@ import com.ravecraft.mod.core.cable.signal.Mute;
 import com.ravecraft.mod.world.cable.NetworkView;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.language.I18n;
@@ -91,14 +93,15 @@ final class NetworkDeviceGizmos {
 		}
 	}
 
-	/** The media player, the amplifiers, the processors and the silent speakers stay lit whatever is aimed at. */
+	/** The media player, the amplifiers, the processors, the splitters and the silent speakers stay lit whatever is aimed at. */
 	private static boolean alwaysLit(NetworkView.Entry entry) {
-		return entry.player() || entry.amp() || entry.processor() || entry.mute() != Mute.NONE;
+		boolean lineDevice = entry.processor() || entry.splitter();
+		return entry.player() || entry.amp() || lineDevice || entry.mute() != Mute.NONE;
 	}
 
 	/**
-	 * Ivory for the media player, violet for an amplifier (red in protection), yellow for a processor, red for a silent
-	 * speaker, else its output's colour.
+	 * Ivory for the media player, violet for an amplifier (red in protection), yellow for a processor, white for a splitter, red
+	 * for a silent speaker, else its output's colour.
 	 */
 	private static int colour(NetworkView.Entry entry) {
 		if (entry.player()) {
@@ -107,19 +110,18 @@ final class NetworkDeviceGizmos {
 		if (entry.amp()) {
 			return isProtected(entry.pos()) ? NetworkPalette.RED : NetworkPalette.VIOLET;
 		}
-		if (entry.processor()) {
-			return NetworkPalette.YELLOW;
+		if (entry.processor() || entry.splitter()) {
+			return entry.processor() ? NetworkPalette.YELLOW : NetworkPalette.COPY_WHITE;
 		}
 		return entry.mute() != Mute.NONE ? NetworkPalette.RED : NetworkPalette.outputColour(entry.place());
 	}
 
-	/** Whether the amplifier at {@code pos} shows a tripped protection on either LED. */
+	/** Whether the amplifier at {@code pos} shows a tripped protection on any LED. */
 	private static boolean isProtected(BlockPos pos) {
 		ClientLevel level = Minecraft.getInstance().level;
 		BlockState state = level == null ? null : level.getBlockState(pos);
-		return state != null && state.hasProperty(AmplifierBlock.LED_A)
-				&& (state.getValue(AmplifierBlock.LED_A) == AmpLed.PROTECT
-						|| state.getValue(AmplifierBlock.LED_B) == AmpLed.PROTECT);
+		return state != null && IntStream.range(0, AmpSettings.MAX_CHANNELS)
+				.anyMatch(channel -> AmplifierBlock.led(state, channel) == AmpLed.PROTECT);
 	}
 
 	/** The box round a device: its block, and the half block above for a tower. */

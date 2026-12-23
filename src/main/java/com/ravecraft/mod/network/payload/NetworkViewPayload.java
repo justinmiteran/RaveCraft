@@ -32,6 +32,7 @@ public record NetworkViewPayload(Optional<NetworkView> view) implements CustomPa
 			PLACE, NetworkView.Entry::place,
 			ByteBufCodecs.BOOL, NetworkView.Entry::amp,
 			ByteBufCodecs.BOOL, NetworkView.Entry::processor,
+			ByteBufCodecs.BOOL, NetworkView.Entry::splitter,
 			MUTE, NetworkView.Entry::mute,
 			NetworkView.Entry::new);
 	private static final StreamCodec<ByteBuf, NetworkSnapshot.Wire> WIRE = StreamCodec.composite(
@@ -46,6 +47,7 @@ public record NetworkViewPayload(Optional<NetworkView> view) implements CustomPa
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::speakers,
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::amps,
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::processors,
+			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::splitters,
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::muted,
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::loose,
 			ByteBufCodecs.VAR_INT, NetworkSnapshot.Summary::length,

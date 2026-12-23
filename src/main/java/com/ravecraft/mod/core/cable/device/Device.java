@@ -8,11 +8,11 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Optional;
 
 /**
- * A device a cable plugs into: a media player, an amplifier, a mixer, a system processor or a speaker. The graph remembers it, so a chain still holds while
+ * A device a cable plugs into: a media player, an amplifier, a mixer, a system processor, a line splitter or a speaker. The graph remembers it, so a chain still holds while
  * some of its chunks are unloaded. Each kind of device gives its {@link SocketPlan}.
  */
 public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Device.Mixer, Device.Speaker,
-		Device.Processor {
+		Device.Processor, Device.Splitter {
 	/** The most sockets any device has: those of a digital mixer block. */
 	int MAX_SOCKETS = 9;
 
@@ -75,6 +75,16 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	}
 
 	/**
+	 * A line splitter.
+	 *
+	 * @param facing where its front looks
+	 * @return the device
+	 */
+	static Device splitter(Facing4 facing) {
+		return new Splitter(facing);
+	}
+
+	/**
 	 * A speaker.
 	 *
 	 * @param model its kind
@@ -102,7 +112,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	/**
 	 * Whether this device is on.
 	 *
-	 * @return true for a media player or an amplifier that is on, always true for a mixer or a processor, always false for a speaker
+	 * @return true for a media player or an amplifier that is on, always true for a mixer, a processor or a splitter, always false for a speaker
 	 */
 	boolean powered();
 
@@ -193,7 +203,8 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	}
 
 	/**
-	 * An amplifier: sockets 0 and 1 are its inputs A and B, sockets 2 and 3 its outputs A and B.
+	 * An amplifier with {@code n} channels: sockets 0 to {@code n - 1} are its inputs A, B…, the next {@code n} its outputs
+	 * in the same order (0-1 in, 2-3 out with two channels; 0-3 in, 4-7 out on the festival amplifier).
 	 *
 	 * @param model its model
 	 * @param facing where its front looks
@@ -203,7 +214,7 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	record Amplifier(AmpModel model, Facing4 facing, AmpSettings settings, AmpTrips trips) implements Device {
 		@Override
 		public SocketPlan plan() {
-			return SocketPlan.AMPLIFIER;
+			return SocketPlan.amplifier(model.channels());
 		}
 
 		@Override
@@ -271,6 +282,33 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 		@Override
 		public SocketPlan plan() {
 			return SocketPlan.PROCESSOR;
+		}
+
+		@Override
+		public Optional<SpeakerKind> kind() {
+			return Optional.empty();
+		}
+
+		@Override
+		public boolean powered() {
+			return true;
+		}
+
+		@Override
+		public Device withPowered(boolean on) {
+			return this;
+		}
+	}
+
+	/**
+	 * A passive line splitter: socket 0 is its input, sockets 1 to 4 copies of it. It has no switch and is always on.
+	 *
+	 * @param facing where its front looks
+	 */
+	record Splitter(Facing4 facing) implements Device {
+		@Override
+		public SocketPlan plan() {
+			return SocketPlan.SPLITTER;
 		}
 
 		@Override

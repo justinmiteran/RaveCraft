@@ -31,6 +31,8 @@ public final class ModItems {
 	public static final Item MEMBRANE = register("membrane", Item::new);
 	public static final Item SPEAKER_DRIVER = register("speaker_driver", Item::new);
 	public static final Item AMPLIFIER_BOARD = register("amplifier_board", Item::new);
+	public static final Item HEATSINK = register("heatsink", Item::new);
+	public static final Item POWER_STAGE = register("power_stage", Item::new);
 	public static final Item PASSIVE_CROSSOVER = register("passive_crossover", Item::new);
 	public static final Item WOOFER = register("woofer", Item::new);
 	public static final Item HORN_DRIVER = register("horn_driver", Item::new);
@@ -73,7 +75,8 @@ public final class ModItems {
 				IRON_MAGNET, NEODYMIUM_MAGNET,
 				MEMBRANE, REINFORCED_MEMBRANE,
 				PLASTIC_SHEET, PLASTIC_CASING,
-				CIRCUIT_BOARD, SIMPLE_CIRCUIT, CHIP, AMPLIFIER_BOARD, PASSIVE_CROSSOVER, DISPLAY_SCREEN,
+				CIRCUIT_BOARD, SIMPLE_CIRCUIT, CHIP, AMPLIFIER_BOARD, HEATSINK, POWER_STAGE, PASSIVE_CROSSOVER,
+				DISPLAY_SCREEN,
 				SPEAKER_DRIVER, WOOFER, LARGE_WOOFER, HORN_DRIVER);
 	}
 

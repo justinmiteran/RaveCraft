@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.signal.Mute;
 import com.ravecraft.mod.core.sockets.Channel;
@@ -95,10 +96,14 @@ class SocketsLangTest {
 		for (int socket = 0; socket < MixerModel.DIGITAL.plan().size(); socket++) {
 			keys.add(KEY + "socket.mixer." + socket);
 		}
+		for (AmpModel model : AmpModel.values()) {
+			RearPlan rear = RearPlan.amp(model);
+			rear.groups().forEach(group -> group.sockets().forEach(socket -> keys.add(KEY + "socket." + rear.id() + "." + socket)));
+		}
 		for (RearPlan.Kind kind : RearPlan.Kind.values()) {
 			keys.add(KEY + kind.id());
 		}
-		keys.addAll(List.of(KEY + "letter.a", KEY + "letter.b"));
+		keys.addAll(List.of(KEY + "letter.a", KEY + "letter.b", KEY + "letter.c", KEY + "letter.d"));
 		assertTranslated(keys);
 	}
 

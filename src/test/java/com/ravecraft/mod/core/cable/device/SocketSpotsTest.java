@@ -37,6 +37,17 @@ class SocketSpotsTest {
 		assertEquals(new Vec(10 + Pixels.of(x), 64 + Pixels.of(3.5), -3 + Pixels.of(15)), SocketSpots.of(amp, POS, socket));
 	}
 
+	/** Inputs A-D on the top row over outputs A-D, each B (D) west of its A (C), as on the festival amp's back. */
+	@ParameterizedTest
+	@CsvSource({"0, 5.5, 5.5", "1, 1.5, 5.5", "2, 14.5, 5.5", "3, 10.5, 5.5", "4, 5.5, 2.5", "5, 1.5, 2.5", "6, 14.5, 2.5",
+			"7, 10.5, 2.5"})
+	void festivalInputsSitOverTheirOutputs(int socket, double x, double y) {
+		Device amp = Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH, AmpSettings.DEFAULT);
+		Vec spot = SocketSpots.of(amp, POS, socket);
+		assertEquals(new Vec(10 + Pixels.of(x), 64 + Pixels.of(y), -3 + Pixels.of(15)), spot);
+		assertEquals(OptionalInt.of(socket), SocketSpots.aimed(amp, POS, spot, false));
+	}
+
 	@ParameterizedTest
 	@CsvSource({"0, 1", "1, 0", "2, 3", "3, 2"})
 	void ampSocketsSeenFromBehindGoBAThenBA(int socket, int rank) {
@@ -47,6 +58,15 @@ class SocketSpotsTest {
 	@CsvSource({"0, 1", "1, 0"})
 	void playerLeftOutputIsOnTheRightSeenFromBehind(int socket, int rank) {
 		assertEquals(rank, SocketSpots.playerRearRank(socket));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"0, 7.5, 5.5", "1, 14.5, 2.5", "2, 10.5, 2.5", "3, 5.5, 2.5", "4, 1.5, 2.5"})
+	void splitterInputSitsOverItsFourOutputs(int socket, double x, double y) {
+		Device splitter = Device.splitter(Facing4.NORTH);
+		Vec spot = SocketSpots.of(splitter, POS, socket);
+		assertEquals(new Vec(10 + Pixels.of(x), 64 + Pixels.of(y), -3 + Pixels.of(15)), spot);
+		assertEquals(OptionalInt.of(socket), SocketSpots.aimed(splitter, POS, spot, false));
 	}
 
 	@ParameterizedTest

@@ -124,12 +124,14 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	 * @param speakers how many speakers it has
 	 * @param amps how many amplifiers it has
 	 * @param processors how many system processors it has
+	 * @param splitters how many line splitters it has
 	 * @param muted how many of its speakers stay silent
 	 * @param loose how many loose cables hang from it
 	 * @param length the length of all its cables, rounded to the block
 	 * @param partial whether some devices or cables were left out of the lists
 	 */
-	public record Summary(boolean player, int speakers, int amps, int processors, int muted, int loose, int length, boolean partial) {
+	public record Summary(boolean player, int speakers, int amps, int processors, int splitters, int muted,
+			int loose, int length, boolean partial) {
 	}
 
 	/**
@@ -263,10 +265,11 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 		int speakers = (int) nodes.stream().filter(node -> node.device().kind().isPresent()).count();
 		int amps = (int) nodes.stream().filter(node -> node.device() instanceof Device.Amplifier).count();
 		int processors = (int) nodes.stream().filter(node -> node.device() instanceof Device.Processor).count();
+		int splitters = (int) nodes.stream().filter(node -> node.device() instanceof Device.Splitter).count();
 		int muted = (int) nodes.stream().filter(node -> node.mute() != Mute.NONE).count();
 		int loose = (int) all.stream().filter(Wire::loose).count();
 		double length = all.stream().mapToDouble(Wire::length).sum();
-		return new Summary(player, speakers, amps, processors, muted, loose, (int) Math.round(length), partial);
+		return new Summary(player, speakers, amps, processors, splitters, muted, loose, (int) Math.round(length), partial);
 	}
 
 	/** Where a socket of a known device is, in the world. */

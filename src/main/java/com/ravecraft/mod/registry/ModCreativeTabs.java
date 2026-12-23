@@ -33,6 +33,7 @@ public final class ModCreativeTabs {
 		ModBlocks.sources().forEach(output::accept);
 		AmpBlocks.all().forEach(output::accept);
 		output.accept(AmpBlocks.SYSTEM_PROCESSOR);
+		output.accept(AmpBlocks.LINE_SPLITTER);
 		MixerBlocks.all().forEach(output::accept);
 		HomeSpeakerBlocks.all().forEach(output::accept);
 		List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP, ModBlocks.MOLDED_SUB)

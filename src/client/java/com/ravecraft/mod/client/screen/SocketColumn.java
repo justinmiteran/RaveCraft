@@ -66,8 +66,8 @@ record SocketColumn(String id, RearPlan.Group group, int index, int x, int y) {
 	}
 
 	/**
-	 * A group's name over its plate, whose rim tells what its sockets are: steel in, copper out, green for an Aux, turquoise for
-	 * a Matrix. An Aux's and a Matrix's name take their colour too.
+	 * A group's name over its plate, whose rim tells what its sockets are: steel in, copper out, white for a splitter's copy, green for
+	 * an Aux, turquoise for a Matrix. An Aux's and a Matrix's name take their colour too.
 	 */
 	static void plate(GuiGraphicsExtractor graphics, Font font, int x, int y, RearPlan.Group group) {
 		int w = group.sockets().size() > 1 ? PAIR_W : SINGLE_W;
@@ -81,11 +81,12 @@ record SocketColumn(String id, RearPlan.Group group, int index, int x, int y) {
 		graphics.fill(x + 1, top + 1, x + w - 1, top + PLATE_H - 1, PLATE);
 	}
 
-	/** Steel in, copper out, green for an Aux, turquoise for a Matrix. */
+	/** Steel in, copper out, white for a copy, green for an Aux, turquoise for a Matrix. */
 	private static int rim(RearPlan.Kind kind) {
 		return switch (kind) {
 			case INPUTS, VOIE -> STEEL;
 			case OUTPUTS, MASTER, OUTPUT -> SpeakerSprites.COPPER;
+			case COPY -> NetworkPalette.COPY_WHITE;
 			case AUX -> VoieStrip.GREEN;
 			case MATRIX -> VoieStrip.TURQUOISE;
 		};
@@ -142,18 +143,28 @@ record SocketColumn(String id, RearPlan.Group group, int index, int x, int y) {
 		return x + JACK_DX + index * JACK_PITCH;
 	}
 
-	/** Orange for A and left, blue for B and right; a single socket takes its line's colour: green for an Aux, else copper. */
+	/**
+	 * Orange for A and left, blue for B and right; a single socket takes its line's colour: green for an Aux, white for a
+	 * copy, grey for a splitter's input, which has no line, else copper.
+	 */
 	private int color() {
 		if (!paired()) {
-			return group.kind() == RearPlan.Kind.AUX ? VoieStrip.GREEN : SpeakerSprites.COPPER;
+			return switch (group.kind()) {
+				case AUX -> VoieStrip.GREEN;
+				case COPY -> NetworkPalette.COPY_WHITE;
+				case INPUTS -> DASH;
+				default -> SpeakerSprites.COPPER;
+			};
 		}
 		return index == 0 ? NetworkPalette.BLUE : NetworkPalette.ORANGE;
 	}
 
+	/** An amp's or a processor's channel letter, B (or D) first seen from behind; a player's side otherwise. */
 	private String letterKey() {
-		boolean amp = group.kind() == RearPlan.Kind.INPUTS || group.kind() == RearPlan.Kind.OUTPUTS && "amp".equals(id);
-		if (amp) {
-			return KEY + (index == 0 ? "letter.b" : "letter.a");
+		boolean lettered = group.kind() == RearPlan.Kind.INPUTS || group.kind() == RearPlan.Kind.OUTPUTS && !"player".equals(id);
+		if (lettered) {
+			char letter = (char) ('a' + 2 * (group.number() - 1) + (index == 0 ? 1 : 0));
+			return KEY + "letter." + letter;
 		}
 		return KEY + (index == 0 ? "channel.right" : "channel.left");
 	}

@@ -94,13 +94,13 @@ class SignalFlowProcessorTest {
 
 	@Test
 	void gainAddsToTheSignal() {
-		assertEquals(-9, top(topBehind(OUT_1, output -> output.withGain(-6), AmpSettings.DEFAULT.withGainA(-3))).gainDb(), 1e-9);
+		assertEquals(-9, top(topBehind(OUT_1, output -> output.withGain(-6), AmpSettings.DEFAULT.withGain(0, -3))).gainDb(), 1e-9);
 	}
 
 	@Test
 	void theLimiterLeavesTheGainToTheClient() {
 		Flow flow = topBehind(OUT_1, output -> output.withLimiter(Limiter.DEFAULT.withOn(true).withThreshold(-10)),
-				AmpSettings.DEFAULT.withGainA(-3));
+				AmpSettings.DEFAULT.withGain(0, -3));
 		assertEquals(-3, top(flow).gainDb(), 1e-9);
 	}
 
@@ -124,7 +124,7 @@ class SignalFlowProcessorTest {
 	void anAmpAfterTheProcessorLeavesTheGainAtItsOutput() {
 		UnaryOperator<ProcessorOutput> change = output -> output.withGain(-6)
 				.withLimiter(Limiter.DEFAULT.withOn(true).withThreshold(-10));
-		assertEquals(-6, top(topBehind(OUT_1, change, AmpSettings.DEFAULT.withGainA(-12))).band().gainDb(), 1e-9);
+		assertEquals(-6, top(topBehind(OUT_1, change, AmpSettings.DEFAULT.withGain(0, -12))).band().gainDb(), 1e-9);
 	}
 
 	@Test

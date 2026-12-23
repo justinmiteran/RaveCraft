@@ -24,6 +24,10 @@ public final class SocketSpots {
 	// Both amps: inputs A, B, then outputs A, B. Each B sits west of its A, so that seen from the front A is on the left
 	// like the left output of the player, and cables from a player do not cross.
 	private static final double[] AMP_X = {5.5, 1.5, 14.5, 10.5};
+	// The festival amp, on the same four columns: inputs A to D on the top row, each output on the low row under its
+	// input; each B (D) west of its A (C).
+	private static final double[] FESTIVAL_AMP_X = {5.5, 1.5, 14.5, 10.5};
+	private static final int FESTIVAL_INPUTS = 4;
 	private static final double AMP_Y = 3.5;
 	private static final double AMP_Z = 15;
 	// A processor, on the amps' columns: inputs A and B on the top row, over outputs 3 and 4, then outputs 1 to 4 on the
@@ -32,6 +36,9 @@ public final class SocketSpots {
 	private static final double PROCESSOR_IN_Y = 5.5;
 	private static final double PROCESSOR_OUT_Y = 2.5;
 	private static final int PROCESSOR_INPUTS = 2;
+	// A splitter, as on its back: its input in the middle of the top row, over outputs 1 to 4 on the low row from the east,
+	// so that seen from the front output 1 comes first.
+	private static final double[] SPLITTER_X = {7.5, 14.5, 10.5, 5.5, 1.5};
 	// A mixer block, by socket: voie 1 L and R, voie 2 L and R, Aux, Master L and R, Matrix L and R. As on the player, each L
 	// sits east of its R, on the left seen from the front; the Master outputs take the place of voie 2. The voies and the
 	// Master are on the top row, the Aux and the Matrix on the low one.
@@ -69,9 +76,13 @@ public final class SocketSpots {
 	 */
 	public static Vec of(Device device, DevicePos pos, int socket) {
 		return switch (device) {
-			case Device.Amplifier _ -> turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
+			case Device.Amplifier amp -> amp.model().pairs() > 1 ? turned(device.facing(), pos,
+					FESTIVAL_AMP_X[socket % FESTIVAL_INPUTS], socket < FESTIVAL_INPUTS ? PROCESSOR_IN_Y : PROCESSOR_OUT_Y, AMP_Z)
+					: turned(device.facing(), pos, AMP_X[socket], AMP_Y, AMP_Z);
 			case Device.Processor _ -> turned(device.facing(), pos, PROCESSOR_X[socket],
 					socket < PROCESSOR_INPUTS ? PROCESSOR_IN_Y : PROCESSOR_OUT_Y, AMP_Z);
+			case Device.Splitter _ -> turned(device.facing(), pos, SPLITTER_X[socket],
+					socket == 0 ? PROCESSOR_IN_Y : PROCESSOR_OUT_Y, AMP_Z);
 			case Device.Mixer mixer -> turned(device.facing(), pos, MIXER_X[socket], mixerY(mixer.model(), socket), MIXER_Z);
 			case Device.Speaker speaker -> twoSockets(speaker(speaker.model()), device.facing(), pos, socket);
 			case Device.MediaPlayer _ -> twoSockets(PLAYER, device.facing(), pos, socket);

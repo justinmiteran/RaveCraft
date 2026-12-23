@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.sockets;
 
+import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.Port;
 import com.ravecraft.mod.core.cable.device.Side;
@@ -7,6 +8,7 @@ import com.ravecraft.mod.core.cable.device.SocketPlan;
 import com.ravecraft.mod.core.processor.ProcessorSettings;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * The rear of a device as the sockets popup lays it out, seen from behind: its blocks side by side, each with its
@@ -21,9 +23,9 @@ import java.util.List;
 public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Group> groups) {
 	private static final int PLAYER_WIDTH = 64;
 	private static final int PLAYER_X = 16;
-	private static final int AMP_WIDTH = 104;
-	private static final int AMP_IN_X = 14;
-	private static final int AMP_OUT_X = 58;
+	/** The left margin of an amplifier's first plate, and the pitch of its plates: inputs, then outputs, pair by pair. */
+	private static final int AMP_X = 14;
+	private static final int AMP_PITCH = 44;
 	private static final int MIXER_WIDTH = 80;
 	private static final int VOIE_X = 43;
 	private static final int VOIE_PITCH = 38;
@@ -36,6 +38,9 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	private static final int SINGLE_PLATE = 17;
 	/** The input pair's plate, centred over outputs 4 and 3. */
 	private static final int PROCESSOR_IN_X = PROCESSOR_OUT_X + (PROCESSOR_OUT_PITCH + SINGLE_PLATE - PAIR_PLATE) / 2;
+
+	/** The input's plate, centred over the four outputs. */
+	private static final int SPLITTER_IN_X = PROCESSOR_OUT_X + 3 * PROCESSOR_OUT_PITCH / 2;
 
 	/** What a group's sockets are. */
 	public enum Kind {
@@ -52,7 +57,9 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 		/** A digital mixer's Matrix outputs. */
 		MATRIX("matrix"),
 		/** One numbered output of a system processor. */
-		OUTPUT("output");
+		OUTPUT("output"),
+		/** One numbered output of a line splitter, a copy of its input. */
+		COPY("copy");
 
 		private final String id;
 
@@ -120,13 +127,29 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
-	 * An amplifier's rear.
+	 * An amplifier's rear, seen from behind, each pair's B before its A. A two-channel amp has its inputs then its outputs
+	 * on one row and keeps the id {@code amp}; one with more pairs has its inputs on the top row over its outputs, as on
+	 * the block, and adds its count to the id ({@code amp_4}).
 	 *
+	 * @param model the amplifier's model
 	 * @return its plan
 	 */
-	public static RearPlan amp() {
-		return new RearPlan("amp", 1, AMP_WIDTH, 1, List.of(ampPair(Kind.INPUTS, AMP_IN_X, Port.AMP_IN),
-				ampPair(Kind.OUTPUTS, AMP_OUT_X, Port.AMP_OUT)));
+	public static RearPlan amp(AmpModel model) {
+		boolean stacked = model.pairs() > 1;
+		List<Group> groups = new ArrayList<>(ampRow(model, Port.AMP_IN, 0, 0));
+		groups.addAll(ampRow(model, Port.AMP_OUT, stacked ? 1 : 0, stacked ? 0 : model.pairs()));
+		int slots = stacked ? model.pairs() : groups.size();
+		String id = stacked ? "amp_" + model.channels() : "amp";
+		return new RearPlan(id, 1, 2 * AMP_X + (slots - 1) * AMP_PITCH + PAIR_PLATE, stacked ? 2 : 1, groups);
+	}
+
+	/** An amplifier's inputs or outputs, pair by pair on {@code row} from plate {@code firstSlot}, each B before its A. */
+	private static List<Group> ampRow(AmpModel model, Port port, int row, int firstSlot) {
+		SocketPlan plan = SocketPlan.amplifier(model.channels());
+		Kind kind = port == Port.AMP_IN ? Kind.INPUTS : Kind.OUTPUTS;
+		return IntStream.range(0, model.pairs()).mapToObj(pair -> new Group(kind, pair + 1, 0,
+				AMP_X + (firstSlot + pair) * AMP_PITCH, row,
+				List.of(plan.socket(port, 2 * pair + 1, Side.NONE), plan.socket(port, 2 * pair, Side.NONE)))).toList();
 	}
 
 	/**
@@ -144,6 +167,23 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 			groups.add(new Group(Kind.OUTPUT, output + 1, 0, x, 1, List.of(plan.socket(Port.PROCESSOR_OUT, output, Side.NONE))));
 		}
 		return new RearPlan("processor", 1, PROCESSOR_WIDTH, 2, groups);
+	}
+
+	/**
+	 * A line splitter's rear, laid out like a processor's: its input on the top row, outputs 4 to 1 on the low row.
+	 *
+	 * @return its plan
+	 */
+	public static RearPlan splitter() {
+		SocketPlan plan = SocketPlan.SPLITTER;
+		List<Group> groups = new ArrayList<>();
+		groups.add(new Group(Kind.INPUTS, 1, 0, SPLITTER_IN_X, 0, List.of(plan.socket(Port.SPLITTER_IN, 0, Side.NONE))));
+		List<Integer> outputs = plan.sockets(Port.SPLITTER_OUT);
+		for (int output = 0; output < outputs.size(); output++) {
+			int x = PROCESSOR_OUT_X + (outputs.size() - 1 - output) * PROCESSOR_OUT_PITCH;
+			groups.add(new Group(Kind.COPY, output + 1, 0, x, 1, List.of(outputs.get(output))));
+		}
+		return new RearPlan("splitter", 1, PROCESSOR_WIDTH, 2, groups);
 	}
 
 	/**
@@ -182,12 +222,6 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 		return List.of(plan.partner(left).orElseThrow(), left);
 	}
 
-	/** The A and B sockets of an amplifier port, seen from behind: B first. */
-	private static Group ampPair(Kind kind, int x, Port port) {
-		SocketPlan plan = SocketPlan.AMPLIFIER;
-		return new Group(kind, 1, 0, x, 0, List.of(plan.socket(port, 1, Side.NONE), plan.socket(port, 0, Side.NONE)));
-	}
-
 	/**
 	 * Where a block stands seen from behind: the last one, the Master, comes first.
 	 *
@@ -209,11 +243,24 @@ public record RearPlan(String id, int blocks, int blockWidth, int rows, List<Gro
 	}
 
 	/**
-	 * Whether the device has a setting (stereo, bridged...) to name beside the title: a mixer and a processor have none.
+	 * Whether the device has a setting (stereo, bridged...) to name beside the title: a mixer, a processor and a splitter have none.
 	 *
 	 * @return true for a player or an amplifier
 	 */
 	public boolean hasSetting() {
-		return groups.stream().noneMatch(group -> group.kind() == Kind.MASTER || group.kind() == Kind.OUTPUT);
+		return groups.stream().noneMatch(group -> group.kind() == Kind.MASTER || group.kind() == Kind.OUTPUT
+				|| group.kind() == Kind.COPY);
+	}
+
+	/**
+	 * How many setting badges the title shows: one per pair of an amplifier, one for a player, none without a setting.
+	 *
+	 * @return the number of badges
+	 */
+	public int settings() {
+		if (!hasSetting()) {
+			return 0;
+		}
+		return Math.max(1, (int) groups.stream().filter(group -> group.kind() == Kind.INPUTS).count());
 	}
 }

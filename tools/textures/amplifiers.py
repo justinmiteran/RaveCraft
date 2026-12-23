@@ -1,7 +1,9 @@
-"""The compact and touring amplifiers, the system processor and the passive crossover icon: block textures, icons and,
-with `python tools/textures/amplifiers.py`, the block models and their Blockbench sources. All original; the user picked
-each design from rendered proposals (compact: level meters; touring: copper face with handles; processor: crossover
-curve, output meters and limiter lights; crossover: two coils).
+"""The compact, touring and festival amplifiers, the system processor, the line splitter and the passive crossover icon:
+block textures, icons and, with `python tools/textures/amplifiers.py`, the block models and their Blockbench sources. All
+original; the user picked each design from rendered proposals (compact: level meters; touring: copper face with handles;
+festival: brushed silver face, dark steel fins, four meters over their protection LEDs; processor: crossover curve,
+output meters and limiter lights; splitter: the compact's rubber with an input LED and four output LEDs; crossover:
+two coils).
 Both amps are 8 pixels high, so that two fit in one block of a future rack."""
 from __future__ import annotations
 
@@ -217,6 +219,183 @@ def passive_crossover():
     return i
 
 
+FESTIVAL, SPLITTER = "festival_amplifier", "line_splitter"
+SILVER = [(96, 100, 110), (130, 135, 145), (164, 169, 178), (196, 200, 208)]  # brushed silver, darkest first
+DARK_STEEL = [(40, 43, 50), (58, 61, 68), (78, 82, 90), (101, 106, 115)]
+RECESS, PROTECT_DARK = (30, 32, 38), (80, 22, 20)
+WHITE, WHITE_OFF = (236, 236, 240), (96, 98, 106)
+# Festival front: texture x of the meters of channels A to D, each 2 wide over its protection LED, and their colours.
+FESTIVAL_METERS_X, CHANNEL_COLORS = (7, 9, 11, 13), (ORANGE, BLUE, ORANGE, BLUE)
+CHANNELS = "abcd"
+# A lit part (meter, LED) is a face of its own just in front of the face, shown by the blockstate over the dark front.
+OVERLAY_Z = 1.9
+# Splitter front, row 4: the input LED, then outputs 1 to 4 from the left (SocketSpots.SPLITTER_X, seen from the front).
+SPLITTER_LEDS_X, SPLITTER_LED_Y = (3, 6, 8, 10, 12), 4
+SPLITTER_LEDS = ("input", "output_1", "output_2", "output_3", "output_4")
+
+
+def rect(i, x, y, w, h, c):
+    for yy in range(y, y + h):
+        for xx in range(x, x + w):
+            put(i, xx, yy, c)
+
+
+def brushed(tones, seed=2):
+    """A brushed metal plate: lit top-left edge, dark bottom-right edge, a few lighter streaks inside."""
+    def mat(w, h, *_):
+        i = img(w, h)
+        for y in range(h):
+            for x in range(w):
+                t = tones[1] if (x * 7 + y * 13 + x * y + seed) % 11 else tones[2]
+                if y == 0 or x == 0:
+                    t = tones[3]
+                if y == h - 1 or (x == w - 1 and w > 1):
+                    t = tones[0]
+                put(i, x, y, t)
+        return i
+    return mat
+
+
+def fins(w, h, *_):
+    """Dark steel heatsink fins, lit from the top left."""
+    i = img(w, h)
+    for y in range(h):
+        for x in range(w):
+            t = DARK_STEEL[3] if y == 0 or x == 0 else DARK_STEEL[0] if y == h - 1 else DARK_STEEL[1 + (x + y) % 2]
+            put(i, x, y, t)
+    return i
+
+
+def festival_meter(f, channel, led, frame):
+    """A channel's meter over its protection LED: dark when off, bars bouncing on a signal, on a dark red screen when it
+    clips, meter and LED blinking red when protected."""
+    x0 = FESTIVAL_METERS_X[channel]
+    red = led == "protect" and frame // (FRAMES // 2) % 2 == 0
+    lit, rim = (RED, RED_D) if red else (CLIP_SCREEN, CLIP_EDGE) if led == "clip" else (SCREEN, SCREEN_EDGE)
+    for y in range(4):
+        for x in range(2):
+            put(f, x0 + x, 1 + y, rim if y == 0 or x == 0 else lit)
+    if led in ("signal", "clip"):
+        bouncing_bars(f, frame, x0 + 1, 4, 1, 3, CHANNEL_COLORS[channel], channel)
+    put(f, x0 + 1, 6, RED if red else PROTECT_DARK)
+
+
+def festival_front(powered=False, led="off", frame=0):
+    """Brushed silver face: the fins' dark recess on the left, four meters, the power LED top right. Every channel
+    shows {@code led}: the blockstate only takes each channel's own column from it."""
+    f = brushed(SILVER)(16, H)
+    rect(f, 1, 1, 5, 6, RECESS)
+    for channel in range(len(CHANNELS)):
+        festival_meter(f, channel, led, frame)
+    put(f, 15, 1, LED_LIT if powered else LED_DARK)
+    return f
+
+
+def festival_amplifier(powered=False):
+    """The touring amp's case with the silver face, and dark steel fins standing out of its recess."""
+    m = body(festival_front(powered))
+    sides = ("north", "east", "west", "up", "down")
+    for x in (11, 13, 15):  # front texture x 1 to 5 is model x 15 to 11
+        m.cube([x - 1, 1, 0.8], [x, H - 1, 2], fins, only=sides)
+    m.cube([10, 1, 1.7], [15, H - 1, 2], fins, only=sides)
+    return m
+
+
+def festival_back_face(mode="stereo"):
+    """Inputs A to D on the top row over outputs A to D with their copper lines, each on its column (SocketSpots.
+    FESTIVAL_AMP_X). The dots over the inputs follow the mode: pair A-B on the left half, C-D on the right one, each
+    half shown by its pair's mode."""
+    i = rubber(16, H, 4)
+    for x, dot in zip(SOCKETS_X, MODE_DOTS[mode][:2] * 2):
+        jack(i, x, PROCESSOR_IN_Y, dot)
+        jack(i, x, PROCESSOR_OUT_Y, None, COPPER)
+    return i
+
+
+def festival_back(pair):
+    """The back of pair 0 (A-B, west half) or 1 (C-D, east half), flat on the case."""
+    x0 = 8 * pair
+    m = Model()
+    m.cube([x0, 0, 15], [x0 + 8, H, 15], rubber, only=("south",),
+           south=Face(festival_back_face().crop((x0, 0, x0 + 8, H)), "back"))
+    return m
+
+
+def festival_meter_overlay(channel):
+    """A channel's meter and protection LED alone, just in front of the face."""
+    x = FESTIVAL_METERS_X[channel]
+    m = Model()
+    m.cube([16 - x - 2, 1, OVERLAY_Z], [16 - x, H - 1, OVERLAY_Z], rubber, only=("north",),
+           north=Face(festival_front().crop((x, 1, x + 2, H - 1)), "front"))
+    return m
+
+
+def splitter_front(lit=False):
+    """The compact amp's rubber with a dark inset: the green input LED, a separator, then the four white output LEDs."""
+    f = rubber(16, H, 2)
+    rect(f, 2, 2, 12, 4, SCREEN)
+    rect(f, 2, 2, 12, 1, SCREEN_EDGE)
+    rect(f, 5, 3, 1, 2, (40, 42, 50))
+    for k, x in enumerate(SPLITTER_LEDS_X):
+        put(f, x, SPLITTER_LED_Y, (LED_LIT if lit else LED_DARK) if k == 0 else WHITE if lit else WHITE_OFF)
+    return f
+
+
+def splitter_back_face():
+    """The input on top in the middle, over the four outputs and their white « copy » lines (SocketSpots.SPLITTER_X)."""
+    i = rubber(16, H, 4)
+    jack(i, 6, PROCESSOR_IN_Y, None)
+    for x in SOCKETS_X:
+        jack(i, x, PROCESSOR_OUT_Y, None, WHITE)
+    return i
+
+
+def line_splitter():
+    """The whole splitter, dark: its LEDs light as faces of their own."""
+    m = body(splitter_front())
+    m.cube([0, 0, 15], [16, H, 15], rubber, only=("south",), south=Face(splitter_back_face(), "back"))
+    return m
+
+
+def splitter_led(k):
+    """LED {@code k} (the input, then outputs 1 to 4) lit, just in front of the face."""
+    x, y = SPLITTER_LEDS_X[k], SPLITTER_LED_Y
+    m = Model()
+    m.cube([16 - x - 1, H - y - 1, OVERLAY_Z], [16 - x, H - y, OVERLAY_Z], rubber, only=("north",),
+           north=Face(splitter_front(True).crop((x, y, x + 1, y + 1)), "front_on"))
+    return m
+
+
+def festival_parts():
+    return [festival_amplifier(), festival_back(0), festival_back(1), *map(festival_meter_overlay, range(4))]
+
+
+def splitter_parts():
+    return [line_splitter(), *map(splitter_led, range(len(SPLITTER_LEDS)))]
+
+
+def big_block_textures():
+    """The festival amp's and the splitter's packed and face textures; the lit meters are animated."""
+    out = {FESTIVAL: lambda: pack(festival_parts(), rubber)[0],
+           f"{FESTIVAL}_front": lambda: padded(festival_front(), (0, 16 - H)),
+           f"{FESTIVAL}_front_on": lambda: padded(festival_front(True), (0, 16 - H)),
+           SPLITTER: lambda: pack(splitter_parts(), rubber)[0],
+           f"{SPLITTER}_front": lambda: padded(splitter_front(), (0, 16 - H)),
+           f"{SPLITTER}_front_on": lambda: padded(splitter_front(True), (0, 16 - H)),
+           f"{SPLITTER}_back": lambda: padded(splitter_back_face(), (0, 16 - H))}
+    for mode in MODE_DOTS:
+        suffix = "" if mode == "stereo" else f"_{mode}"
+        out[f"{FESTIVAL}_back{suffix}"] = lambda m=mode: padded(festival_back_face(m), (0, 16 - H))
+    return out
+
+
+def festival_meters():
+    """The powered fronts with every meter showing one LED state, <amp>_front_<led>: each channel's overlay shows its
+    own column of them."""
+    return {f"{FESTIVAL}_front_{led}": (lambda s=led: [padded(festival_front(True, s, t), (0, 16 - H))
+                                                       for t in range(FRAMES)], FRAMETIME) for led in LEDS[1:]}
+
+
 def block_textures():
     out = {}
     for name, shape in AMPS.items():
@@ -229,7 +408,7 @@ def block_textures():
     out[PROCESSOR] = lambda: pack([system_processor()], rubber)[0]
     out[f"{PROCESSOR}_front"] = lambda: system_processor().textures()["front"]
     out[f"{PROCESSOR}_back"] = lambda: system_processor().textures()["back"]
-    return out
+    return out | big_block_textures()
 
 
 def animated_fronts():
@@ -243,11 +422,13 @@ def animated_fronts():
                     continue
                 out[f"{name}_front_on_{a}_{b}"] = (lambda s=shape, st=(True, a, b):
                                                    [s(st, t).textures()["front"] for t in range(FRAMES)], FRAMETIME)
-    return out
+    return out | festival_meters()
 
 
 def icons():
-    out = {"passive_crossover": passive_crossover, PROCESSOR: lambda: icon(lambda _: processor_body(), None)}
+    out = {"passive_crossover": passive_crossover, PROCESSOR: lambda: icon(lambda _: processor_body(), None),
+           FESTIVAL: lambda: icon(festival_amplifier, False), f"{FESTIVAL}_on": lambda: icon(festival_amplifier, True),
+           SPLITTER: lambda: icon(lambda _: body(splitter_front()), None)}
     for name, shape in AMPS.items():
         out[name] = lambda s=shape: icon(s, OFF)
         out[f"{name}_on"] = lambda s=shape: icon(s, ON)
@@ -270,7 +451,28 @@ def write_models():
     sheet, spots = pack([system_processor()], rubber)
     write_model(PROCESSOR, "", system_processor(), spots)
     write_source(PROCESSOR, system_processor(), spots, sheet | system_processor().textures())
-    print("wrote the models of", ", ".join([*AMPS, PROCESSOR]))
+    write_big_models()
+    print("wrote the models of", ", ".join([*AMPS, PROCESSOR, FESTIVAL, SPLITTER]))
+
+
+def write_big_models():
+    """The festival amp: its body, the back of each pair and each channel's meter; the splitter: its body and each LED."""
+    body_, back_ab, back_cd, *meters_ = festival_parts()
+    sheet, spots = pack(festival_parts(), rubber)
+    write_model(FESTIVAL, "", body_, spots)
+    write_model(FESTIVAL, "_back_ab", back_ab, spots)
+    write_model(FESTIVAL, "_back_cd", back_cd, spots)
+    for channel, meter in zip(CHANNELS, meters_):
+        write_model(FESTIVAL, f"_meter_{channel}", meter, spots)
+    whole = festival_amplifier(True)
+    whole.cube([0, 0, 15], [16, H, 15], rubber, only=("south",), south=Face(festival_back_face(), "back"))
+    write_source(FESTIVAL, whole, spots, sheet | whole.textures())
+    splitter, *leds = splitter_parts()
+    sheet, spots = pack(splitter_parts(), rubber)
+    write_model(SPLITTER, "", splitter, spots)
+    for name, led in zip(SPLITTER_LEDS, leds):
+        write_model(SPLITTER, f"_{name}", led, spots)
+    write_source(SPLITTER, splitter, spots, sheet | splitter.textures())
 
 
 if __name__ == "__main__":

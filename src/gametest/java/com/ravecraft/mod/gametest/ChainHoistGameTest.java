@@ -1,12 +1,12 @@
 package com.ravecraft.mod.gametest;
 
+import com.ravecraft.mod.block.LineArrayBlock;
 import com.ravecraft.mod.registry.LineArrayBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import java.util.Map;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
@@ -25,13 +25,29 @@ public class ChainHoistGameTest {
 	/** Reaches the items of a whole column from its middle. */
 	private static final double REACH = 5;
 
-	/** Hangs a motor at {@code hoist} under stone, {@code chain} blocks of chain, a bumper and its speakers. */
+	/**
+	 * Hangs a motor at {@code hoist} under stone, {@code chain} blocks of chain, a bumper and its speakers. Goes from the
+	 * bottom up, since a block checks what it hangs from only when that changes: each one must hold under the next.
+	 */
 	static void hoisted(GameTestHelper h, BlockPos hoist, int chain, int speakers) {
-		LineArrayGameTest.column(h, hoist.below(chain + 1), speakers, Direction.NORTH);
-		h.setBlock(hoist.above(), Blocks.STONE);
-		h.setBlock(hoist, LineArrayBlocks.HOIST);
-		for (int i = 1; i <= chain; i++) {
+		BlockPos bumper = hoist.below(chain + 1);
+		for (int place = speakers; place >= 1; place--) {
+			h.setBlock(bumper.below(place), LineArrayBlocks.SPEAKER.defaultBlockState().setValue(LineArrayBlock.PLACE, place));
+		}
+		h.setBlock(bumper, LineArrayBlocks.BUMPER);
+		for (int i = chain; i >= 1; i--) {
 			h.setBlock(hoist.below(i), LineArrayBlocks.HOIST_CHAIN);
+		}
+		h.setBlock(hoist, LineArrayBlocks.HOIST);
+		h.setBlock(hoist.above(), Blocks.STONE);
+
+		h.assertBlockPresent(LineArrayBlocks.HOIST, hoist);
+		for (int i = 1; i <= chain; i++) {
+			h.assertBlockPresent(LineArrayBlocks.HOIST_CHAIN, hoist.below(i));
+		}
+		h.assertBlockPresent(LineArrayBlocks.BUMPER, bumper);
+		for (int place = 1; place <= speakers; place++) {
+			h.assertBlockPresent(LineArrayBlocks.SPEAKER, bumper.below(place));
 		}
 	}
 

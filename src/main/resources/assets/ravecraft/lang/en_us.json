@@ -301,6 +301,7 @@
   "block.ravecraft.compact_amplifier": "Compact Amplifier",
   "block.ravecraft.touring_amplifier": "Touring Amplifier",
   "block.ravecraft.system_processor": "System Processor",
+  "block.ravecraft.line_splitter": "Line Splitter",
   "item.ravecraft.passive_crossover": "Passive Crossover",
   "tooltip.ravecraft.amplifier.watts": "%s W per channel (%s W bridged)",
   "tooltip.ravecraft.speaker.passive": "Passive: plug it behind an amp",

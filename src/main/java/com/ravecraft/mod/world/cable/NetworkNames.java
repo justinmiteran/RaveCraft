@@ -16,6 +16,7 @@ public final class NetworkNames {
 	private static final String MEDIA_PLAYER = "media_player";
 	private static final String PORTABLE = "portable_speaker";
 	private static final String PARTY = "party_speaker";
+	private static final String SPLITTER = "line_splitter";
 
 	private NetworkNames() {
 	}
@@ -44,6 +45,9 @@ public final class NetworkNames {
 
 	/** The id of the block a device of that kind is. */
 	private static String blockName(Device device) {
+		if (device instanceof Device.Splitter) {
+			return SPLITTER;
+		}
 		if (device.kind().isEmpty()) {
 			return MEDIA_PLAYER;
 		}

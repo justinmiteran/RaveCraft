@@ -7,6 +7,7 @@ import com.ravecraft.mod.blockentity.MachineBlockEntity;
 import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.blockentity.ProcessorBlockEntity;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
+import com.ravecraft.mod.blockentity.SplitterBlockEntity;
 import java.util.Set;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,6 +34,11 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<ProcessorBlockEntity> PROCESSOR = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("system_processor"),
 			new BlockEntityType<>(ProcessorBlockEntity::new, Set.of(AmpBlocks.SYSTEM_PROCESSOR)));
+
+	/** The line splitter. */
+	public static final BlockEntityType<SplitterBlockEntity> SPLITTER = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, RaveCraft.id("line_splitter"),
+			new BlockEntityType<>(SplitterBlockEntity::new, Set.of(AmpBlocks.LINE_SPLITTER)));
 
 	/** Every mixer block. */
 	public static final BlockEntityType<MixerBlockEntity> MIXER = Registry.register(

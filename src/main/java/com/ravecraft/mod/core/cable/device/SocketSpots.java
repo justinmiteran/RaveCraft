@@ -35,8 +35,9 @@ public final class SocketSpots {
 	private static final double PROCESSOR_IN_Y = 5.5;
 	private static final double PROCESSOR_OUT_Y = 2.5;
 	private static final int PROCESSOR_INPUTS = 2;
-	// shortcut: a splitter's input over its outputs 1 to 4, from the east like a processor's; its block sets the real spots.
-	private static final double[] SPLITTER_X = {8, 14.5, 10.5, 5.5, 1.5};
+	// A splitter, as on its back: its input in the middle of the top row, over outputs 1 to 4 on the low row from the east,
+	// so that seen from the front output 1 comes first.
+	private static final double[] SPLITTER_X = {7.5, 14.5, 10.5, 5.5, 1.5};
 	// A mixer block, by socket: voie 1 L and R, voie 2 L and R, Aux, Master L and R, Matrix L and R. As on the player, each L
 	// sits east of its R, on the left seen from the front; the Master outputs take the place of voie 2. The voies and the
 	// Master are on the top row, the Aux and the Matrix on the low one.

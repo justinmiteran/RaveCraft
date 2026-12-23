@@ -50,7 +50,7 @@ class SocketSpotsTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({"0, 8, 5.5", "1, 14.5, 2.5", "2, 10.5, 2.5", "3, 5.5, 2.5", "4, 1.5, 2.5"})
+	@CsvSource({"0, 7.5, 5.5", "1, 14.5, 2.5", "2, 10.5, 2.5", "3, 5.5, 2.5", "4, 1.5, 2.5"})
 	void splitterInputSitsOverItsFourOutputs(int socket, double x, double y) {
 		Device splitter = Device.splitter(Facing4.NORTH);
 		Vec spot = SocketSpots.of(splitter, POS, socket);

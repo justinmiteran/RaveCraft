@@ -11,6 +11,7 @@ import com.ravecraft.mod.registry.ModRecipes;
 import com.ravecraft.mod.registry.ModTags;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -186,6 +188,46 @@ public class ComponentsGameTest {
 				new ItemStack(ModBlocks.PORTABLE_SPEAKER), new ItemStack(Items.COPPER_INGOT), iron,
 				new ItemStack(Items.REDSTONE_BLOCK), iron).isEmpty(), "old party craft gone");
 		h.succeed();
+	}
+
+	@GameTest
+	public void heatsinkCraftsAndMinecartStill(GameTestHelper h) {
+		crafted(h, "heatsink", 2, Items.IRON_INGOT, null, Items.IRON_INGOT, null, Items.IRON_INGOT, null,
+				Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT);
+		ItemStack iron = new ItemStack(Items.IRON_INGOT);
+		Optional<?> minecart = crafts(h, iron, ItemStack.EMPTY, iron, iron, iron, iron, ItemStack.EMPTY, ItemStack.EMPTY,
+				ItemStack.EMPTY);
+		h.assertTrue(minecart.isPresent() && ((RecipeHolder<?>) minecart.get()).id().identifier().getPath().equals("minecart"),
+				"minecart still crafts");
+		h.succeed();
+	}
+
+	/**
+	 * Each shaped craft of the mod, filled with the first item of each cell, is matched by no other crafting recipe.
+	 *
+	 * @param h the test helper
+	 */
+	@GameTest
+	public void modShapedCraftsCollideWithNothing(GameTestHelper h) {
+		Collection<RecipeHolder<?>> all = h.getLevel().getServer().getRecipeManager().getRecipes();
+		for (RecipeHolder<?> holder : all) {
+			if (holder.value() instanceof ShapedRecipe shaped
+					&& RaveCraft.MOD_ID.equals(holder.id().identifier().getNamespace())) {
+				CraftingInput input = sample(shaped);
+				for (RecipeHolder<?> other : all) {
+					h.assertFalse(other != holder && other.value() instanceof CraftingRecipe crafting
+							&& crafting.matches(input, h.getLevel()), holder.id() + " collides with " + other.id());
+				}
+			}
+		}
+		h.succeed();
+	}
+
+	private static CraftingInput sample(ShapedRecipe recipe) {
+		List<ItemStack> grid = recipe.getIngredients().stream()
+				.map(cell -> cell.map(i -> new ItemStack(i.items().findFirst().orElseThrow())).orElse(ItemStack.EMPTY))
+				.toList();
+		return CraftingInput.of(recipe.getWidth(), recipe.getHeight(), grid);
 	}
 
 	private static Optional<?> crafts(GameTestHelper h, ItemStack... grid) {

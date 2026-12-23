@@ -142,7 +142,7 @@ final class TableRecipes extends KeyedRecipes {
 		Key female = key(ModItems.FEMALE_CONNECTOR);
 		shapedCraft(RecipeCategory.REDSTONE, AmpBlocks.LINE_SPLITTER, "fBI", new Key[] {female,
 				key(ModItems.CIRCUIT_BOARD), iron()}, "fff", "fBf", "III");
-		shapedCraft(RecipeCategory.MISC, ModItems.HEATSINK, HEATSINKS, "I", new Key[] {iron()}, "I I", "III");
+		shapedCraft(RecipeCategory.MISC, ModItems.HEATSINK, HEATSINKS, "I", new Key[] {iron()}, "I I", " I ", "III");
 		shapedCraft(RecipeCategory.MISC, ModItems.POWER_STAGE, "HApGW", new Key[] {key(ModItems.HEATSINK), board,
 				key(ModItems.CHIP), key(ConventionalItemTags.GOLD_INGOTS, Items.GOLD_INGOT), key(ModItems.COPPER_WIRE)},
 				"HAH", "pGp", "WWW");

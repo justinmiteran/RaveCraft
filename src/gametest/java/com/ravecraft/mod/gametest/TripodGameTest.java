@@ -8,12 +8,14 @@ import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.speaker.Tripod;
+import com.ravecraft.mod.registry.LineArrayBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.world.cable.CableDevice;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -227,6 +229,18 @@ public class TripodGameTest {
 		h.assertBlockPresent(Blocks.AIR, BASE);
 		h.assertBlockPresent(Blocks.AIR, BASE.above());
 		h.assertValueEqual(dropped(h, ModBlocks.SPEAKER_TRIPOD.asItem()), 1, "tripods dropped");
+		h.succeed();
+	}
+
+	@GameTest
+	public void lowersWithoutPullingAHangingSpeaker(GameTestHelper h) {
+		tripod(h, 2);
+		LineArrayGameTest.column(h, BASE.above(3), 1, Direction.NORTH);
+		moved(h, false, Tripod.Move.OK);
+		shape(h, 1);
+		h.assertBlockPresent(LineArrayBlocks.SPEAKER, BASE.above(2));
+		h.assertBlockPresent(Blocks.AIR, BASE.above());
+		h.assertValueEqual(dropped(h, LineArrayBlocks.SPEAKER.asItem()), 0, "speakers dropped");
 		h.succeed();
 	}
 

@@ -23,5 +23,6 @@ class ColumnRulesTest {
 	@Test
 	void hangingWinsOverStanding() {
 		assertEquals(new ColumnRules.At(4), ColumnRules.spot(3, 0));
+		assertEquals(new ColumnRules.At(ColumnRules.GROUND), ColumnRules.spot(8, 0));
 	}
 }

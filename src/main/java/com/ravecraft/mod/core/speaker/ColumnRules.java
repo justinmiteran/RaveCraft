@@ -31,14 +31,14 @@ public final class ColumnRules {
 	}
 
 	/**
-	 * Where a new speaker goes. Hanging wins over standing.
+	 * Where a new speaker goes. Hanging wins over standing when both are possible.
 	 *
 	 * @param held what is above: -1 nothing that holds a speaker, 0 a bumper, 1 to 8 a hanging speaker of that place
 	 * @param stacked what is below: -1 nothing that takes a speaker, 0 a festival sub, n for n speakers on a sub
 	 * @return its place, or why there is none
 	 */
 	public static Spot spot(int held, int stacked) {
-		if (held >= 0) {
+		if (held >= 0 && (held < MAX_BLOCKS || stacked < 0)) {
 			return held < MAX_BLOCKS ? new At(held + 1) : Refusal.FULL;
 		}
 		if (stacked >= 0) {

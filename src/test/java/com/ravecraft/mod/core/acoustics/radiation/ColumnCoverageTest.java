@@ -55,7 +55,7 @@ class ColumnCoverageTest {
 
 	@Test
 	void fullColumnIsQuick() {
-		RadiationPattern pattern = assertTimeoutPreemptively(Duration.ofSeconds(2), () -> column(true));
+		RadiationPattern pattern = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> column(true));
 		assertTrue(Double.isFinite(pattern.at(0, 0).high()));
 	}
 

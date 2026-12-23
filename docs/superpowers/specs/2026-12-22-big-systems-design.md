@@ -30,7 +30,7 @@ Critères de réussite :
 | G3 | Blocs de la chaîne | Processeur de diffusion, répartiteur de ligne, ampli de festival |
 | G4 | Protection | Un limiteur sur chaque sortie du processeur |
 | G5 | Pose du line array | Suspendu sous un bumper avec un angle par module, ou posé au sol sur un caisson (D) |
-| G6 | Effet de l'angle | Par module (B) : chaque module vise sa zone, la colonne reste une seule source ; pas de calcul d'interférences |
+| G6 | Effet de l'angle | Par module (B) : chaque module vise sa zone, chaque partie alimentée de la colonne est une source (4 au plus) ; pas de calcul d'interférences |
 | G7 | Ordre | Processeur, puis répartiteur et ampli de festival, puis line array (approche 1) |
 | G8 | Release | La `v0.3.0` sort après la vérification en jeu de la tranche 2 ; aucune PR de cette tranche n'est fusionnée avant |
 

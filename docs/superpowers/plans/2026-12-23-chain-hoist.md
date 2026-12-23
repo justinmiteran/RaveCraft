@@ -114,7 +114,7 @@ Rules: the motor survives under `ceiling`. A chain survives under a motor or a c
   - Tab order: `LineArrayBlocks.HOIST` right after `LineArrayBlocks.BUMPER`. Recipe: the grid below gives one `chain_hoist`.
 - [ ] **Step 2: Run `timeout 590 ./gradlew runGameTest </dev/null`.** Expected: compilation fails, `LineArrayBlocks.HOIST` does not exist.
 - [ ] **Step 3: Implement the blocks, their data and texts**
-  - Recipe `"IMI", "CRC", " C "`: `I` `iron()`, `M` `ModItems.NEODYMIUM_MAGNET`, `C` `ConventionalItemTags.CHAINS`, `R` the conventional redstone dust tag; check its constant in the Fabric sources.
+  - Recipe `"IMI", "CRC", " C "`: `I` `iron()`, `M` `ModItems.NEODYMIUM_MAGNET`, `C` `ConventionalItemTags.CHAINS`, `R` the redstone key of `KeyedRecipes` (`ConventionalItemTags.REDSTONE_DUSTS`).
   - Names: « Chain Hoist » / « Moteur à chaîne », « Hoist Chain » / « Chaîne du moteur ». `message.ravecraft.column_place` stays true as it is.
   - Chain blockstate: the single variant `minecraft:block/iron_chain`.
 - [ ] **Step 4: Draw the motor** in `tools/textures/chain_hoist.py`, on the model of `line_array.py` (`pack`, `write_model`, `write_source`). Shape: `motor()` of `art/proposals/linearray2/hoist_top.py`, validated by the user, so it is not redrawn: body 5×6×5, yellow plate in front, chain bag on the side, hook up to y 16. Steel, rubber and yellow from the mod's palette, vanilla-like grain, no black outline, no logo. Flat icon as for the bumper. Regenerate, look at the previews, and render the block from the front, back and side, plus once with 3 chains and a bumper.
@@ -207,7 +207,7 @@ How a step works:
 | `item.ravecraft.hoist_remote` | Hoist Remote | Télécommande de moteur |
 | `item.ravecraft.hoist_remote.tooltip` | Click: up. Sneak-click: down. On a hoist: link | Clic : monter. Clic accroupi : descendre. Sur un moteur : relier |
 
-  The tooltip shows that line, then the `linked` count. Recipe, one column: `"B", "R", "P"`: any button (vanilla tag, checked in the sources), redstone dust, `ModItems.PLASTIC_CASING`. The remote goes in `c:tools` and right after the network tester in the tab, as that item does.
+  The tooltip shows that line, then the `linked` count. Recipe, one column: `"B", "R", "P"`: any button (`BlockItemTags.BUTTONS.item()`, the vanilla `buttons` tag), the same redstone key, `ModItems.PLASTIC_CASING`. The remote goes in `c:tools` and right after the network tester in the tab, as that item does.
 - [ ] **Step 4: Draw the picked icon** in `tools/textures/hoist_remote.py`, regenerate and look at the preview.
 - [ ] **Step 5: Run the tests, then the full build.** Expected: PASS.
 - [ ] **Step 6: Commit** `Add the hoist remote`

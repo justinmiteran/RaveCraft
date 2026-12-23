@@ -54,11 +54,17 @@ public final class Cabinets {
 	private static final double HALF = 0.5;
 	private static final double LINE_SLOT_SPAN = 0.42;
 	private static final double LINE_SLOT_RADIUS = 0.015;
+	/**
+	 * The arc a slot follows, as a half angle: from its middle to either end, in degrees. Like a real waveguide it sends
+	 * out a slightly curved wavefront; a flat one would beam the highs within some 2 degrees, narrower than the steps of
+	 * {@link RadiationPattern}, and a tilted speaker would lose them where it points.
+	 */
+	private static final double LINE_ARC_HALF_DEG = 13;
 	/** How far below and above the centre of the block its two modules sit. */
 	private static final double LINE_MODULE_OFFSET = 0.25;
 	/**
 	 * The line array block: two modules one above the other, each with two 25 cm woofers on each side of a waveguide, a
-	 * tall slot drawn as a column of small pistons, so it is wide across and narrow up and down.
+	 * tall slot drawn as a shallow arc of small pistons, so it is wide across and narrow up and down.
 	 */
 	private static final Cabinet LINE_ARRAY = new Cabinet(1, 1, 0.625, lineArrayDrivers());
 	/** The festival sub: two 46 cm woofers, one above the other. */
@@ -102,9 +108,11 @@ public final class Cabinets {
 	private static void addLineModule(List<Driver> drivers, double centre) {
 		drivers.add(new Driver(0, 0, -LINE_WOOFER_RIGHT, centre, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
 		drivers.add(new Driver(0, 0, LINE_WOOFER_RIGHT, centre, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
+		double arcRadius = LINE_SLOT_SPAN * HALF / Math.sin(Math.toRadians(LINE_ARC_HALF_DEG));
 		for (int i = 0; i < LINE_SLOTS; i++) {
-			double up = centre + LINE_SLOT_SPAN * (i / (LINE_SLOTS - 1.0) - HALF);
-			drivers.add(new Driver(0, 0, 0, up, 0, LINE_SLOT_RADIUS, LINE_CROSSOVER_HZ, 0));
+			double up = LINE_SLOT_SPAN * (i / (LINE_SLOTS - 1.0) - HALF);
+			double setBack = arcRadius - Math.sqrt(arcRadius * arcRadius - up * up);
+			drivers.add(new Driver(0, 0, 0, centre + up, -setBack, LINE_SLOT_RADIUS, LINE_CROSSOVER_HZ, 0));
 		}
 	}
 

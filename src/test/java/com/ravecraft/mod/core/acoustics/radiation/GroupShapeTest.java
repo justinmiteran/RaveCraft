@@ -111,10 +111,7 @@ class GroupShapeTest {
 		assertFalse(twoSubs().plain());
 	}
 
-	/**
-	 * Place 8, facing north: an ear in front and below hears more than one as far in front and above. Told by the mids,
-	 * as the beam of the highs is narrower than the steps of the pattern.
-	 */
+	/** Place 8, facing north: an ear in front and below hears more than one as far in front and above. */
 	@Test
 	void positiveTiltPointsTheSoundDown() {
 		GroupShape shape = lone(ColumnCurve.aimDeg(ColumnRules.MAX_BLOCKS));
@@ -124,6 +121,7 @@ class GroupShapeTest {
 		BandGains below = north.heard(pattern, 0, -6, -20);
 		BandGains above = north.heard(pattern, 0, 6, -20);
 		assertTrue(below.mid() > above.mid(), below + " / " + above);
+		assertTrue(below.high() > above.high(), below + " / " + above);
 	}
 
 	private static GroupShape lone(int tiltDeg) {

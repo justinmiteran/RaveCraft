@@ -177,7 +177,7 @@ Réglables dans le fichier des profils (`config/ravecraft/server.json5`) comme l
 2. `feat/festival-amp` : répartiteur et ampli de festival, couleur blanche dans la charte.
 3. `feat/line-array` : enceinte line array, caisson de festival, bumper, colonnes et courbe automatique.
 4. Moteur à chaîne, dans sa propre PR.
-5. Plus tard, avec sa propre spec : soundsystem de rave.
+5. `feat/rave-wall` : soundsystem de rave, avec sa propre spec, [2026-12-24-rave-wall-design.md](2026-12-24-rave-wall-design.md).
 
 Chaque PR a son plan, ses tests et sa vérification en jeu. Aucune n'est fusionnée avant la `v0.3.0`.
 

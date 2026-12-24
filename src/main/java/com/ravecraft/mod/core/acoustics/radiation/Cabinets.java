@@ -73,7 +73,7 @@ public final class Cabinets {
 			new Driver(0, 0, 0, 0.25, 0, 0.23, 0, 120)));
 
 	private static final double RAVE_SUB_CUT_HZ = 120;
-	private static final double RAVE_MOUTH_RIGHT = 0.75;
+	private static final double RAVE_MOUTH_RIGHT = 0.72;
 	private static final double RAVE_MOUTH_RADIUS = 0.15;
 	/** The rave sub: a 46 cm woofer between two horn mouths. */
 	private static final Cabinet RAVE_SUB = new Cabinet(2, 1, 1, List.of(
@@ -87,6 +87,7 @@ public final class Cabinets {
 	private static final Cabinet RAVE_MID = new Cabinet(1, 1, 0.875, List.of(
 			new Driver(0, 0, 0, -RAVE_MID_UP, 0, RAVE_MID_RADIUS, 0, RAVE_CROSSOVER_HZ),
 			new Driver(0, 0, 0, RAVE_MID_UP, 0, RAVE_MID_RADIUS, 0, RAVE_CROSSOVER_HZ)));
+	// Drawn at 0.58 and 0.81: there, the highs at 60 degrees would come out louder than the mid's sound.
 	private static final double RAVE_TWEETER_INNER = 0.62;
 	private static final double RAVE_TWEETER_OUTER = 0.86;
 	private static final double RAVE_TWEETER_RADIUS = 0.0125;

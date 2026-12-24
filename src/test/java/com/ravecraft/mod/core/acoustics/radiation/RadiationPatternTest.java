@@ -194,7 +194,7 @@ class RadiationPatternTest {
 		return RadiationPattern.ofGroup(shape.cabinet(single), shape.members(single), single);
 	}
 
-	/** The high plays the high band, taken at 8 kHz, the mid the mid band, taken at 1 kHz. */
+	/** The high is taken over the high band, 4 to 12 kHz, the mid over the mid band, 500 Hz to 2 kHz. */
 	@ParameterizedTest
 	@ValueSource(ints = {-60, -30, 30, 60})
 	void theRaveHighIsNarrowerAcrossThanTheRaveMid(int azimuth) {

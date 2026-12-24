@@ -37,7 +37,7 @@ public record SpeakerPlace(DevicePos pos, SpeakerKind kind, OutputChannel channe
 	}
 
 	/**
-	 * A speaker facing north no mixer table or processor feeds.
+	 * A speaker facing north, fed by no mixer table or processor.
 	 *
 	 * @param pos its block
 	 * @param kind its model
@@ -50,7 +50,7 @@ public record SpeakerPlace(DevicePos pos, SpeakerKind kind, OutputChannel channe
 	}
 
 	/**
-	 * A speaker facing north no amplifier feeds.
+	 * A speaker facing north, fed by no amplifier, mixer table or processor.
 	 *
 	 * @param pos its block
 	 * @param kind its model

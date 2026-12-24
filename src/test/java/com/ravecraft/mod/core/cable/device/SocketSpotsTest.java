@@ -28,6 +28,18 @@ class SocketSpotsTest {
 		check(Device.speaker(kind, Facing4.NORTH), x0, x1, y, z);
 	}
 
+	/** Facing east, the other block is north of the main one: the sockets stay round the edge between the two. */
+	@ParameterizedTest
+	@CsvSource({"RAVE_SUB, 7.5, 16", "RAVE_HIGH, 4, 11"})
+	void wideSpeakersFacingEast(SpeakerKind kind, double y, double z) {
+		Device east = Device.speaker(kind, Facing4.EAST);
+		for (int socket = 0; socket < 2; socket++) {
+			double along = socket == 0 ? -2.5 : 2.5;
+			assertEquals(new Vec(10 + Pixels.of(16 - z), 64 + Pixels.of(y), -3 + Pixels.of(along)),
+					SocketSpots.of(east, POS, socket));
+		}
+	}
+
 	@Test
 	void playerFacingNorth() {
 		check(Device.player(Facing4.NORTH, false), 11.5, 4.5, 2.5, 15);

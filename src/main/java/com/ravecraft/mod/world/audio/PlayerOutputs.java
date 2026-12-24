@@ -1,8 +1,8 @@
 package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
-import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.device.Facing4;
+import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
 import com.ravecraft.mod.core.speaker.OutputChannel;

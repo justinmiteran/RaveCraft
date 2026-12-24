@@ -8,11 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Member;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.speaker.ColumnCurve;
 import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class GroupShapeTest {
 	@Test
@@ -62,6 +65,18 @@ class GroupShapeTest {
 		assertEquals(0, turned.right(), 1e-9);
 		assertEquals(single.drivers().get(0).up(), turned.up(), 1e-9);
 		assertEquals(single.width(), members.get(1).width(), 1e-9);
+	}
+
+	@ParameterizedTest
+	@EnumSource(Facing4.class)
+	void twoWideSubsSideBySideMakeOneWideCabinet(Facing4 facing) {
+		int stepX = -facing.rightZ();
+		int stepZ = facing.rightX();
+		DevicePos second = new DevicePos(2 * facing.rightX(), 0, 2 * facing.rightZ());
+		Cabinet cabinet = GroupShape.of(SpeakerKind.RAVE_SUB, List.of(new Oriented(new DevicePos(0, 0, 0), stepX, stepZ),
+				new Oriented(second, stepX, stepZ))).cabinet(Cabinets.of(SpeakerKind.RAVE_SUB));
+		assertEquals(4, cabinet.width(), 1e-9);
+		assertEquals(0, cabinet.drivers().stream().mapToDouble(Driver::right).average().orElseThrow(), 1e-9);
 	}
 
 	private static GroupShape twoSubs() {

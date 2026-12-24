@@ -1,8 +1,14 @@
 package com.ravecraft.mod.core.acoustics.occlusion;
 
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
+import com.ravecraft.mod.core.cable.device.SpeakerCells;
 import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -99,6 +105,24 @@ class OcclusionTracerTest {
 		PathLoss loss = traceX(new TestGrid().solid(0, 0, 0, STONE).solid(6, 0, 0, STONE));
 		assertEquals(0, loss.lossDb());
 		assertEquals(0, loss.highLossDb());
+	}
+
+	/** Only the main half is in the grid: {@code BlockAcoustics} leaves the other one open. */
+	@ParameterizedTest
+	@EnumSource(Facing4.class)
+	void aWideSpeakerDoesNotMuffleItself(Facing4 facing) {
+		for (int at : new int[] {0, -7, 29_999_900, -29_999_900}) {
+			DevicePos main = new DevicePos(at, 0, at);
+			TestGrid grid = new TestGrid().solid(at, 0, at, material("wood"));
+			Vec source = SpeakerCells.tracePoint(SpeakerKind.RAVE_SUB, main, facing);
+			for (int side = -6; side <= 6; side++) {
+				// Eight blocks in front, then to the side: the front is a quarter turn from the right.
+				Vec listener = new Vec(source.x() - 8 * facing.rightZ() + side * facing.rightX(), 0.6,
+						source.z() + 8 * facing.rightX() + side * facing.rightZ());
+				assertEquals(new Occlusion(0, 0), new OcclusionTracer(grid, S).occlusion(listener, source, 1, 64,
+						new TraceBudget(100_000)), "at " + at + ", side " + side);
+			}
+		}
 	}
 
 	@Test

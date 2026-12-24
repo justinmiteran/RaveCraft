@@ -60,7 +60,7 @@ final class RenderOutput {
 	volatile DeviceProfile profile = DeviceProfile.PORTABLE;
 	/** What the processor it plays behind lets through; its cuts are already in {@code profile}. */
 	volatile ProcessorBand band = ProcessorBand.NONE;
-	/** The centres of its speaker blocks (empty: it is heard from x, y, z alone), how many, and the group's shape. */
+	/** Where its speakers are traced from (empty: it is heard from x, y, z alone), how many, and the group's shape. */
 	volatile List<Vec> members = List.of();
 	volatile int count = 1;
 	volatile @Nullable GroupShape shape;
@@ -188,7 +188,7 @@ final class RenderOutput {
 	/**
 	 * Client thread: the speakers it sounds from.
 	 *
-	 * @param blocks the centres of its speaker blocks, or none for a speaker heard from where it is placed
+	 * @param blocks the trace points of its speakers, or none for a speaker heard from where it is placed
 	 * @param groupShape the shape of the group, or null for a level speaker alone
 	 */
 	void group(List<Vec> blocks, @Nullable GroupShape groupShape) {

@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A numbered group, with what its output is placed from: its centre and blocks, computed once per notice, and
+ * A numbered group, with what its output is placed from: its centre and trace points, computed once per notice, and
  * its shape, built again only when a member's block changes. Client thread only.
  */
 final class LinkedGroup {
@@ -61,12 +61,12 @@ final class LinkedGroup {
 	LinkedGroup(Numbered numbered) {
 		this.numbered = numbered;
 		this.centre = CableDevice.point(numbered.group().centre());
-		List<Vec> centres = new ArrayList<>();
+		List<Vec> points = new ArrayList<>();
 		for (SpeakerPlace member : numbered.group().members()) {
-			centres.add(SpeakerCells.centre(member.kind(), member.pos(), member.facing()));
+			points.add(SpeakerCells.tracePoint(member.kind(), member.pos(), member.facing()));
 		}
-		this.blocks = List.copyOf(centres);
-		this.states = new BlockState[centres.size()];
+		this.blocks = List.copyOf(points);
+		this.states = new BlockState[points.size()];
 	}
 
 	Numbered numbered() {
@@ -77,6 +77,7 @@ final class LinkedGroup {
 		return centre;
 	}
 
+	/** Where each member is traced from. */
 	List<Vec> blocks() {
 		return blocks;
 	}

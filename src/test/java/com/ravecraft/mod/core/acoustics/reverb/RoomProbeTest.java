@@ -10,9 +10,16 @@ import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.occlusion.TestGrid;
 import com.ravecraft.mod.core.acoustics.occlusion.TraceBudget;
 import com.ravecraft.mod.core.acoustics.occlusion.VoxelSample;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
+import com.ravecraft.mod.core.cable.device.SpeakerCells;
+import com.ravecraft.mod.core.geometry.Vec;
+import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 
 
@@ -43,6 +50,16 @@ class RoomProbeTest {
 		assertEquals(0, shape.openness());
 		assertTrue(shape.meanFreePath() >= 3 && shape.meanFreePath() <= 6, "mfp " + shape.meanFreePath());
 		assertEquals(6, shape.rt60(6));
+	}
+
+	@ParameterizedTest
+	@EnumSource(Facing4.class)
+	void aWideSpeakerDoesNotHideItsRoom(Facing4 facing) {
+		TestGrid.Box room = TestGrid.box(-10, 0, -10, 10, 8, 10);
+		Vec from = SpeakerCells.tracePoint(SpeakerKind.RAVE_SUB, new DevicePos(0, 0, 0), facing);
+		List<RayHit> empty = measure(new TestGrid().shell(room, STONE), from.x(), from.y(), from.z(), 32, 64);
+		assertEquals(empty, measure(new TestGrid().shell(room, STONE).solid(0, 0, 0, material("wood")), from.x(), from.y(),
+				from.z(), 32, 64));
 	}
 
 	@Test

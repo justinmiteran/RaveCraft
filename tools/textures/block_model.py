@@ -78,7 +78,8 @@ class Model:
 
     def images(self):
         """The (cube, side, image) of every face that has no texture of its own."""
-        return [(c, side, f.image if isinstance(f, Tinted) else f) for c in self.cubes for side, f in c.faces.items() if not isinstance(f, Face)]
+        return [(c, side, f.image if isinstance(f, Tinted) else f)
+                for c in self.cubes for side, f in c.faces.items() if not isinstance(f, Face)]
 
     def named(self):
         return {f.key: f.image for c in self.cubes for f in c.faces.values() if isinstance(f, Face)}

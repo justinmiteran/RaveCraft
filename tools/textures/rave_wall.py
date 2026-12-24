@@ -208,11 +208,90 @@ def rave_high(covered, led=LED_DARK):
     return m
 
 
+# --- The icons, flat and larger than life ---
+def icon_case(x0, y0, w, h):
+    """The front of the box, its corners in steel."""
+    i, case = img(16, 16), board(.12, 6)(w, h)
+    for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        put(case, x, y, ls.STEEL[3 if y == 0 else 1])
+    i.paste(case, (x0, y0))
+    return i
+
+
+def icon_covered(x0, y0, w, h):
+    """The covered icon in two layers: the grille, tinted in game, then the box and the logo."""
+    grille, over = img(16, 16), icon_case(x0, y0, w, h)
+    grille.paste(ls.grille(w - 2, h - 2), (x0 + 1, y0 + 1))
+    over.paste((0, 0, 0, 0), (x0 + 1, y0 + 1, x0 + w - 1, y0 + h - 1))
+    for y, row in enumerate(ls.EQ_LOGO):
+        for x, c in enumerate(row):
+            if c == "#":
+                put(over, x0 + (w - 7) // 2 + x, y0 + (h - 4) // 2 + y, ls.eq_color(x, y))
+    grille.paste((0, 0, 0, 0), mask=over.getchannel("A"))
+    return grille, over
+
+
+def icon_horn(bare, paint, x0, y0, w, h):
+    """A horn from the front: a lit rim, a dark wall, the throat."""
+    for y in range(h):
+        for x in range(w):
+            edge = min(x, w - 1 - x, y, h - 1 - y)
+            if edge >= 2:
+                put(bare, x0 + x, y0 + y, THROAT)
+            else:
+                put(paint, x0 + x, y0 + y, INSIDE[0 if edge else 3 if y == h - 1 else 2 if x == 0 or y else 1])
+
+
+def sub_front(bare, paint):
+    for y in range(4, 12):
+        for k, tone in enumerate((3, 1, 0)):
+            put(paint, 1 + k, y, INSIDE[tone])
+            put(paint, 14 - k, y, INSIDE[tone])
+    ls.disc(bare, 8, 8, 4, cap=1)
+    for x, y in ((7, 7), (8, 7), (7, 8), (8, 8)):
+        put(bare, x, y, ls.COPPER_L if (x, y) == (7, 7) else ls.COPPER)
+
+
+def mid_front(bare, paint):
+    for y0 in (2, 8):
+        icon_horn(bare, paint, 2, y0, 12, 5)
+        for x in (5, 10):
+            for y in range(y0, y0 + 5):
+                paint.putpixel((x, y), (0, 0, 0, 0))
+                put(bare, x, y, BLACK[2])
+
+
+def high_front(bare, paint):
+    icon_horn(bare, paint, 5, 5, 6, 5)
+    for x in (1, 3, 11, 13):
+        for k, c in enumerate((ls.STEEL[4], ls.STEEL[2], ls.STEEL[2], ls.COPPER_L)):
+            put(bare, x + k % 2, 6 + k // 2, c)
+
+
+def icon_bare(case, front):
+    """The bare icon in two layers that never overlap: what keeps its colour, and the inside, tinted in game."""
+    bare, paint = icon_case(*case), img(16, 16)
+    front(bare, paint)
+    bare.paste((0, 0, 0, 0), mask=paint.getchannel("A"))
+    return bare, paint
+
+
 # --- What gen_textures writes ---
 SPEAKERS = {"rave_sub": rave_sub, "rave_mid": rave_mid, "rave_high": rave_high}
-BLOCKS = {}
+ICONS = {"rave_sub": ((0, 3, 16, 10), sub_front), "rave_mid": ((1, 1, 14, 14), mid_front),
+         "rave_high": ((0, 4, 16, 7), high_front)}  # x, y, width and height of the box
+
+
+def icons(name):
+    case, front = ICONS[name]
+    return {name: lambda: icon_covered(*case)[0], f"{name}_overlay": lambda: icon_covered(*case)[1],
+            f"{name}_bare": lambda: icon_bare(case, front)[0], f"{name}_bare_paint": lambda: icon_bare(case, front)[1]}
+
+
+BLOCKS, ITEMS = {}, {}
 for _name, _shape in SPEAKERS.items():
     BLOCKS |= ls.speaker_textures(_name, _shape, board())
+    ITEMS |= icons(_name)
 
 
 def write_models():

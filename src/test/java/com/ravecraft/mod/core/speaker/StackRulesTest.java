@@ -32,7 +32,7 @@ class StackRulesTest {
 
 	@ParameterizedTest
 	@CsvSource({"RUBBER_TOP, TOP", "MOLDED_SUB, SUB", "BOOKSHELF, NONE", "TOWER, NONE", "HOME_SUB, NONE",
-			"FESTIVAL_SUB, FESTIVAL_SUB", "LINE_ARRAY, LINE_ARRAY"})
+			"FESTIVAL_SUB, FESTIVAL_SUB", "LINE_ARRAY, LINE_ARRAY", "RAVE_SUB, SUB", "RAVE_MID, TOP", "RAVE_HIGH, NONE"})
 	void whatASpeakerOffersAbove(SpeakerKind kind, StackRules.Support offered) {
 		assertEquals(offered, StackRules.supportOf(kind));
 	}
@@ -54,5 +54,14 @@ class StackRulesTest {
 	@CsvSource({"TOWER, true", "HOME_SUB, true", "BOOKSHELF, false", "RUBBER_SUB, false", "MOLDED_TOP, false"})
 	void groundOnlySpeakers(SpeakerKind kind, boolean groundOnly) {
 		assertEquals(groundOnly, StackRules.groundOnly(kind));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"GROUND, true, true", "SUB, true, true", "FESTIVAL_SUB, true, true", "TOP, false, true",
+			"STAND, false, false", "LINE_ARRAY, false, false", "NONE, false, false"})
+	void raveSpeakersStandOnTheGroundASubOrATop(StackRules.Support below, boolean sub, boolean midAndHigh) {
+		assertEquals(sub, StackRules.accepts(SpeakerKind.RAVE_SUB, below));
+		assertEquals(midAndHigh, StackRules.accepts(SpeakerKind.RAVE_MID, below));
+		assertEquals(midAndHigh, StackRules.accepts(SpeakerKind.RAVE_HIGH, below));
 	}
 }

@@ -10,6 +10,7 @@ import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.ColumnCurve;
 import com.ravecraft.mod.core.speaker.ColumnRules;
@@ -54,7 +55,7 @@ final class LinkedGroup {
 		for (StreamOutputsNotice.Output output : now.outputs()) {
 			BlockPos pos = output.pos();
 			places.add(new SpeakerPlace(new DevicePos(pos.getX(), pos.getY(), pos.getZ()), output.kind(), output.channel(),
-					output.gainDb(), output.drive(), output.paths(), output.band()));
+					output.gainDb(), output.drive(), output.paths(), output.band(), Facing4.NORTH));
 		}
 		return SpeakerGroups.of(places);
 	}

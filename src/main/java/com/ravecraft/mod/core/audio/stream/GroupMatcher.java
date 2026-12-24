@@ -100,7 +100,8 @@ public final class GroupMatcher {
 	/** The speakers of a group, whatever blocks the tables they hear have. */
 	private static List<SpeakerPlace> bare(Group group) {
 		return group.members().stream().map(place -> new SpeakerPlace(place.pos(), place.kind(), place.channel(),
-				place.gainDb(), place.drive(), place.paths().stream().map(RoutedPath::bare).toList(), place.band())).toList();
+				place.gainDb(), place.drive(), place.paths().stream().map(RoutedPath::bare).toList(), place.band(),
+				place.facing())).toList();
 	}
 
 	/** Matches the groups of one still without a number to the unused groups of one before, like speakers. */

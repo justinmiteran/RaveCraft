@@ -39,6 +39,13 @@ public record DeviceProfile(double powerWatts, double sensitivityDb, double bass
 	/** The festival sub: 2500 W at 80.5 dB (about 210 blocks), only from 30 to 120 Hz. */
 	public static final DeviceProfile FESTIVAL_SUB = new DeviceProfile(2500, 80.5, 0, 80, 30, 120);
 
+	/** The rave sub: 2500 W at 85 dB (the longest range a server allows), only from 35 to 120 Hz. */
+	public static final DeviceProfile RAVE_SUB = new DeviceProfile(2500, 85, 0, 80, 35, 120);
+	/** The rave mid: 600 W at 83 dB (about 140 blocks), only from 120 to 2500 Hz. */
+	public static final DeviceProfile RAVE_MID = new DeviceProfile(600, 83, 0, 80, 120, 2500);
+	/** The rave high: 300 W at 89 dB (about 195 blocks), nothing under 2500 Hz. */
+	public static final DeviceProfile RAVE_HIGH = new DeviceProfile(300, 89, 0, 80, 2500, 0);
+
 	/**
 	 * A device that plays the whole spectrum.
 	 *

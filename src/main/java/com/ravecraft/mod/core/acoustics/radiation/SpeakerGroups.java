@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.acoustics.radiation;
 
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.SpeakerCells;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
@@ -16,8 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Splits the speakers of a player into groups: speakers of the same model and channel that touch by a face, within a box of at most
- * {@link #MAX_SIDE} blocks per side. A group is heard as one bigger speaker.
+ * Splits the speakers of a player into groups: speakers of the same model and channel that touch by a face of any of their
+ * blocks, within a box of at most {@link #MAX_SIDE} blocks per side. A group is heard as one bigger speaker.
  */
 public final class SpeakerGroups {
 	/** The most blocks a group spans along any axis. */
@@ -118,9 +119,9 @@ public final class SpeakerGroups {
 		 * @return the centre, in blocks
 		 */
 		public Vec centre() {
-			Box box = new Box(members.get(0).pos());
+			Box box = new Box(anchor().pos());
 			for (SpeakerPlace member : members) {
-				box = box.with(member.pos());
+				box = box.with(member);
 			}
 			return new Vec((box.minX + box.maxX + 1) * HALF, (box.minY + box.maxY + 1) * HALF + kind().centreLift(),
 				(box.minZ + box.maxZ + 1) * HALF);
@@ -135,11 +136,7 @@ public final class SpeakerGroups {
 		public double nearest(Vec ear) {
 			double best = Double.MAX_VALUE;
 			for (SpeakerPlace member : members) {
-				DevicePos p = member.pos();
-				double dx = p.x() + HALF - ear.x();
-				double dy = p.y() + HALF + member.kind().centreLift() - ear.y();
-				double dz = p.z() + HALF - ear.z();
-				best = Math.min(best, Math.sqrt(dx * dx + dy * dy + dz * dz));
+				best = Math.min(best, SpeakerCells.centre(member.kind(), member.pos(), member.facing()).distance(ear));
 			}
 			return best;
 		}
@@ -156,6 +153,15 @@ public final class SpeakerGroups {
 				Math.max(maxX, p.x()), Math.max(maxY, p.y()), Math.max(maxZ, p.z()));
 		}
 
+		/** This box grown around every block of a speaker. */
+		Box with(SpeakerPlace place) {
+			Box grown = this;
+			for (DevicePos cell : cells(place)) {
+				grown = grown.with(cell);
+			}
+			return grown;
+		}
+
 		boolean fits() {
 			return maxX - minX < MAX_SIDE && maxY - minY < MAX_SIDE && maxZ - minZ < MAX_SIDE;
 		}
@@ -170,15 +176,15 @@ public final class SpeakerGroups {
 	public static List<Group> of(List<SpeakerPlace> places) {
 		List<SpeakerPlace> sorted = new ArrayList<>(places);
 		sorted.sort(ORDER);
-		Map<DevicePos, SpeakerPlace> byPos = new HashMap<>();
+		Map<DevicePos, SpeakerPlace> byCell = new HashMap<>();
 		for (SpeakerPlace place : sorted) {
-			byPos.put(place.pos(), place);
+			cells(place).forEach(cell -> byCell.put(cell, place));
 		}
 		Map<DevicePos, Boolean> taken = new HashMap<>();
 		List<Group> groups = new ArrayList<>();
 		for (SpeakerPlace seed : sorted) {
 			if (taken.putIfAbsent(seed.pos(), Boolean.TRUE) == null) {
-				groups.add(grow(seed, byPos, taken));
+				groups.add(grow(seed, byCell, taken));
 			}
 		}
 		return groups;
@@ -200,17 +206,19 @@ public final class SpeakerGroups {
 		return places.stream().map(sizeOf::get).toList();
 	}
 
-	/** Grows the group of {@code seed} by breadth-first search, refusing blocks that would overflow the box. */
-	private static Group grow(SpeakerPlace seed, Map<DevicePos, SpeakerPlace> byPos, Map<DevicePos, Boolean> taken) {
+	/** Grows the group of {@code seed} by breadth-first search, refusing speakers that would overflow the box. */
+	private static Group grow(SpeakerPlace seed, Map<DevicePos, SpeakerPlace> byCell, Map<DevicePos, Boolean> taken) {
 		List<SpeakerPlace> members = new ArrayList<>();
 		Deque<SpeakerPlace> queue = new ArrayDeque<>();
-		Box box = new Box(seed.pos());
+		Box box = new Box(seed.pos()).with(seed);
 		queue.add(seed);
 		while (!queue.isEmpty()) {
 			SpeakerPlace current = queue.poll();
 			members.add(current);
-			for (int[] step : STEPS) {
-				box = tryAdd(neighbour(current, step, byPos, taken), box, taken, queue);
+			for (DevicePos cell : cells(current)) {
+				for (int[] step : STEPS) {
+					box = tryAdd(neighbour(current, cell, step, byCell, taken), box, taken, queue);
+				}
 			}
 		}
 		members.sort(ORDER);
@@ -223,7 +231,7 @@ public final class SpeakerGroups {
 		if (next == null) {
 			return box;
 		}
-		Box grown = box.with(next.pos());
+		Box grown = box.with(next);
 		if (!grown.fits()) {
 			return box;
 		}
@@ -232,17 +240,29 @@ public final class SpeakerGroups {
 		return grown;
 	}
 
-	private static SpeakerPlace neighbour(SpeakerPlace from, int[] step, Map<DevicePos, SpeakerPlace> byPos, Map<DevicePos, Boolean> taken) {
-		DevicePos p = from.pos();
-		DevicePos at = new DevicePos(p.x() + step[0], p.y() + step[1], p.z() + step[2]);
-		SpeakerPlace found = byPos.get(at);
-		boolean usable = found != null && playsLike(found, from) && !taken.containsKey(at);
+	/** The speaker one step away from {@code cell}, a block of {@code from}, when it may join; null otherwise. */
+	private static SpeakerPlace neighbour(SpeakerPlace from, DevicePos cell, int[] step, Map<DevicePos, SpeakerPlace> byCell,
+			Map<DevicePos, Boolean> taken) {
+		SpeakerPlace found = byCell.get(new DevicePos(cell.x() + step[0], cell.y() + step[1], cell.z() + step[2]));
+		boolean usable = found != null && playsLike(found, from) && !taken.containsKey(found.pos());
 		return usable ? found : null;
+	}
+
+	private static List<DevicePos> cells(SpeakerPlace place) {
+		return SpeakerCells.of(place.kind(), place.pos(), place.facing());
 	}
 
 	/** Whether two speakers play the same model, channel, gain, drive, band and paths, so they may join. */
 	private static boolean playsLike(SpeakerPlace a, SpeakerPlace b) {
-		return a.kind() == b.kind() && a.channel() == b.channel() && sameLevel(a, b) && a.paths().equals(b.paths());
+		return sameModel(a, b) && a.channel() == b.channel() && sameLevel(a, b) && a.paths().equals(b.paths());
+	}
+
+	/**
+	 * Whether two speakers are of the same model and, when it is wide, face the same way: {@link GroupShape} places the
+	 * speakers by their main block, which is off the centre of a wide one.
+	 */
+	private static boolean sameModel(SpeakerPlace a, SpeakerPlace b) {
+		return a.kind() == b.kind() && (!a.kind().isWide() || a.facing() == b.facing());
 	}
 
 	/** Whether two speakers get the same amplifier gain and drive, through the same processor band. */

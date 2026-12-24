@@ -19,6 +19,10 @@ public final class SocketSpots {
 	private static final Spots MOLDED_TOP = new Spots(5.5, 10.5, 7.5, 14);
 	private static final Spots MOLDED_SUB = new Spots(5.5, 10.5, 9.5, 16);
 	private static final Spots FESTIVAL_SUB = new Spots(5.5, 10.5, 7.5, 15);
+	// The two wide rave speakers, on each side of the line between their two blocks: the second one is west of the main.
+	private static final Spots RAVE_SUB = new Spots(-2.5, 2.5, 7.5, 16);
+	private static final Spots RAVE_MID = new Spots(5.5, 10.5, 7.5, 14);
+	private static final Spots RAVE_HIGH = new Spots(-2.5, 2.5, 4, 11);
 
 	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);
@@ -202,6 +206,9 @@ public final class SocketSpots {
 		speakers.put(SpeakerKind.MOLDED_TOP, MOLDED_TOP);
 		speakers.put(SpeakerKind.MOLDED_SUB, MOLDED_SUB);
 		speakers.put(SpeakerKind.FESTIVAL_SUB, FESTIVAL_SUB);
+		speakers.put(SpeakerKind.RAVE_SUB, RAVE_SUB);
+		speakers.put(SpeakerKind.RAVE_MID, RAVE_MID);
+		speakers.put(SpeakerKind.RAVE_HIGH, RAVE_HIGH);
 		speakers.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
 		speakers.put(SpeakerKind.TOWER, TOWER);
 		speakers.put(SpeakerKind.HOME_SUB, HOME_SUB);

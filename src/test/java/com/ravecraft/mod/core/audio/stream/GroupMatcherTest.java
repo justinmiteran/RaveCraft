@@ -9,6 +9,7 @@ import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Result;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.cable.signal.HopOut;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
@@ -47,7 +48,8 @@ class GroupMatcherTest {
 	}
 
 	private static SpeakerPlace banded(int x, ProcessorBand band) {
-		return new SpeakerPlace(new DevicePos(x, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0, 0, List.of(), band);
+		return new SpeakerPlace(new DevicePos(x, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0, 0, List.of(), band,
+				Facing4.NORTH);
 	}
 
 	@Test
@@ -114,7 +116,8 @@ class GroupMatcherTest {
 	}
 
 	private static SpeakerPlace with(SpeakerPlace place, RoutedPath path) {
-		return new SpeakerPlace(place.pos(), place.kind(), place.channel(), 0, 0, List.of(path), ProcessorBand.NONE);
+		return new SpeakerPlace(place.pos(), place.kind(), place.channel(), 0, 0, List.of(path), ProcessorBand.NONE,
+				place.facing());
 	}
 
 	@Test
@@ -124,5 +127,18 @@ class GroupMatcherTest {
 		Group now = onTable(new DevicePos(10, 0, 0), master);
 		Result result = GroupMatcher.match(List.of(new Numbered(3, before, false)), List.of(now));
 		assertEquals(List.of(new Numbered(3, now, false)), result.now());
+	}
+
+	@Test
+	void aWideSpeakerTurnedAroundIsAnotherGroup() {
+		List<Group> north = groups(sub(0, Facing4.NORTH), sub(2, Facing4.NORTH));
+		List<Group> south = groups(sub(0, Facing4.SOUTH), sub(2, Facing4.SOUTH));
+		Result result = GroupMatcher.match(List.of(new Numbered(3, north.get(0), false)), south);
+		assertEquals(List.of(new Numbered(4, south.get(0), true)), result.now());
+	}
+
+	private static SpeakerPlace sub(int x, Facing4 facing) {
+		return new SpeakerPlace(new DevicePos(x, 0, 0), SpeakerKind.RAVE_SUB, OutputChannel.BOTH, 0, 0, List.of(),
+				ProcessorBand.NONE, facing);
 	}
 }

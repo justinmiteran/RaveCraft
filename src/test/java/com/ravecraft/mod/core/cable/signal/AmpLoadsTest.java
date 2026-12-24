@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.cable.signal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.acoustics.DeviceProfiles;
 import com.ravecraft.mod.core.amp.AmpMode;
@@ -114,13 +115,44 @@ class AmpLoadsTest {
 		cable(PLAYER, 0, AMP, 0);
 		cable(AMP, 4, at(4), 0);
 		SocketRef out = new SocketRef(AMP, 4);
-		assertEquals(2000, lineArrayLoad().get(out).demandWatts(), 1e-6);
+		assertEquals(2000, realLoad().get(out).demandWatts(), 1e-6);
 		store.putDevice(at(6), Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.NORTH, 2));
 		cable(at(4), 1, at(6), 0);
-		assertEquals(4000, lineArrayLoad().get(out).demandWatts(), 1e-6);
+		assertEquals(4000, realLoad().get(out).demandWatts(), 1e-6);
 	}
 
-	private Map<SocketRef, ChannelLoad> lineArrayLoad() {
+	/** A processor feeds A-B in parallel, C and D: a sub on each of A and B, two mids chained on C, a high on D. */
+	@Test
+	void aRaveWallTwoBlocksWideLoadsNoFestivalOutputPastItsPower() {
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		DevicePos processor = at(1);
+		store.putDevice(processor, Device.processor(Facing4.NORTH, ProcessorSettings.DEFAULT));
+		store.putDevice(AMP, Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH,
+				AmpSettings.DEFAULT.withMode(0, AmpMode.PARALLEL)));
+		cable(PLAYER, 0, processor, 0);
+		cable(PLAYER, 1, processor, 1);
+		cable(processor, 2, AMP, 0);
+		cable(processor, 3, AMP, 2);
+		cable(processor, 4, AMP, 3);
+		List<SpeakerKind> wall = List.of(SpeakerKind.RAVE_SUB, SpeakerKind.RAVE_SUB, SpeakerKind.RAVE_MID,
+				SpeakerKind.RAVE_HIGH, SpeakerKind.RAVE_MID);
+		for (int i = 0; i < wall.size(); i++) {
+			store.putDevice(at(4 + 2 * i), Device.speaker(wall.get(i), Facing4.NORTH));
+		}
+		for (int output = 0; output < 4; output++) {
+			cable(AMP, 4 + output, at(4 + 2 * output), 0);
+		}
+		cable(at(8), 1, at(12), 0);
+		Map<SocketRef, ChannelLoad> loads = realLoad();
+		double[] demands = {2500, 2500, 1200, 300};
+		for (int output = 0; output < demands.length; output++) {
+			ChannelLoad load = loads.get(new SocketRef(AMP, 4 + output));
+			assertEquals(demands[output], load.demandWatts(), 1e-6);
+			assertTrue(load.demandWatts() <= load.availableWatts(), load.toString());
+		}
+	}
+
+	private Map<SocketRef, ChannelLoad> realLoad() {
 		return AmpLoads.of(SignalFlow.from(graph, PLAYER), pos -> Optional.ofNullable(store.device(pos)),
 				kind -> DeviceProfiles.DEFAULT.of(kind).powerWatts(), AmpPowers.DEFAULT);
 	}

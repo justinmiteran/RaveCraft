@@ -23,10 +23,18 @@ public enum SpeakerKind {
 	/** The line array: mids and highs, two modules a block, in a column. */
 	LINE_ARRAY("line_array"),
 	/** The festival sub: the deepest lows. */
-	FESTIVAL_SUB("festival_sub");
+	FESTIVAL_SUB("festival_sub"),
+	/** The rave sub: a wooden cabinet two blocks wide. */
+	RAVE_SUB("rave_sub"),
+	/** The rave mid. */
+	RAVE_MID("rave_mid"),
+	/** The rave high: two blocks wide, half a block high. */
+	RAVE_HIGH("rave_high");
 
 	/** The tower's drivers sit a quarter block above its lower block's centre. */
 	private static final double TOWER_LIFT = 0.25;
+	/** The rave high fills the lower half of its blocks. */
+	private static final double RAVE_HIGH_LIFT = -0.25;
 
 	private final String id;
 
@@ -53,23 +61,45 @@ public enum SpeakerKind {
 	}
 
 	/**
+	 * Whether this is one of the rave speakers.
+	 *
+	 * @return true for the rave sub, mid and high
+	 */
+	public boolean isRave() {
+		return this == RAVE_SUB || this == RAVE_MID || this == RAVE_HIGH;
+	}
+
+	/**
+	 * Whether this speaker is two blocks wide.
+	 *
+	 * @return true for the rave sub and the rave high
+	 */
+	public boolean isWide() {
+		return this == RAVE_SUB || this == RAVE_HIGH;
+	}
+
+	/**
 	 * Whether this speaker has no amplifier inside and must be fed by an amplifier's output.
 	 *
-	 * @return true for the PA tops and subs
+	 * @return true for the PA and rave speakers
 	 */
 	public boolean passive() {
 		return switch (this) {
 			case RUBBER_TOP, RUBBER_SUB, MOLDED_TOP, MOLDED_SUB, LINE_ARRAY, FESTIVAL_SUB -> true;
-			default -> false;
+			default -> isRave();
 		};
 	}
 
 	/**
 	 * How far above its block's centre the speaker's cabinet centre is, where its sound comes from.
 	 *
-	 * @return the lift, in blocks
+	 * @return the lift, in blocks, negative when the centre is lower
 	 */
 	public double centreLift() {
-		return this == TOWER ? TOWER_LIFT : 0;
+		return switch (this) {
+			case TOWER -> TOWER_LIFT;
+			case RAVE_HIGH -> RAVE_HIGH_LIFT;
+			default -> 0;
+		};
 	}
 }

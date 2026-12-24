@@ -49,7 +49,7 @@ Le caisson et les aigus occupent deux blocs côte à côte, construits comme un 
 | Enceinte | Se pose sur |
 |---|---|
 | Caisson de rave | le sol, un caisson du mod |
-| Médium, aigus | le sol, un caisson ou une tête du mod |
+| Médium, aigus | le sol, un caisson ou une tête du mod (pas une enceinte line array) |
 
 - Une enceinte de deux blocs a besoin d'un appui valable **sous ses deux moitiés**. Un décalage d'un bloc, comme des briques, est donc permis.
 - Rien ne se pose sur les aigus.
@@ -90,7 +90,7 @@ Repères : deux caissons de festival, 5 000 W pour la même largeur, font 117,5 
 - **Charge** : un mur de 2 blocs de large demande 6 500 W. Un ampli de festival suffit : un caisson par sortie sur la paire A-B (en mode parallèle, elle prend une seule entrée), les deux médiums sur C, les aigus sur D.
 - **Processeur** : trois sorties suffisent en mono (basses, médiums, aigus). En stéréo, il en faut deux.
 - **Directivité** : basses dans toutes les directions, médiums larges, aigus plus serrés. Elle se calcule depuis la place des haut-parleurs dans le caisson (`Cabinets`), comme pour les autres modèles.
-- **Groupes** : les enceintes voisines de même sorte et de même signal forment un groupe, comme aujourd'hui. Le calcul regarde maintenant toutes les cases d'une enceinte, pas seulement sa principale : deux caissons côte à côte, ou décalés comme des briques, se touchent donc bien. Un groupe reste limité à 8 blocs de côté.
+- **Groupes** : les enceintes voisines de même sorte et de même signal forment un groupe, comme aujourd'hui. Le calcul regarde maintenant toutes les cases d'une enceinte, pas seulement sa principale : deux caissons côte à côte, ou décalés comme des briques, se touchent donc bien. Un groupe reste limité à 8 blocs de côté, et deux enceintes larges tournées dans des sens différents ne se groupent pas.
 - Le son part du centre de l'enceinte : entre les deux moitiés pour les larges, plus bas que le centre du bloc pour les aigus.
 
 ## 6. Recettes
@@ -120,7 +120,7 @@ Communs : P planches, D colorant noir, G grille, A filtre passif, f connecteur f
 ## 8. Cas limites
 
 - Place pour une seule moitié, limite de hauteur du monde ou zone protégée sur l'une des deux cases : pose refusée, rien n'est posé.
-- Un piston ne pousse pas ces enceintes, comme les autres enceintes à block entity.
+- Un piston casse ces enceintes comme il casse l'enceinte colonne : un seul objet tombe.
 - Explosion ou commande qui enlève une seule moitié : l'autre part aussi, sans donner deux objets.
 - Les deux moitiés dans deux chunks différents, dont un non chargé : la moitié de remplissage ne se casse pas d'elle-même tant que l'autre n'est pas chargée.
 - Monde existant : rien ne change sans les nouveaux blocs, et les groupes des enceintes actuelles restent les mêmes.

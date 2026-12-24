@@ -240,7 +240,8 @@ def face_json(cube, side, face, spots, named):
         uv = [v * UV / n for v in (x, y, x + image.width, y + image.height)]
     out = {"uv": uv, "texture": "#" + ref}
     high, axis = SIDES[side]
-    if not cube.rotation and (cube.end if high else cube.start)[axis] == 16 * high:
+    beside = cube.start[0] < 0 and axis  # over the second block of a wide model, whose neighbour is another one
+    if not cube.rotation and not beside and (cube.end if high else cube.start)[axis] == 16 * high:
         out["cullface"] = side
     if isinstance(face, Tinted) or isinstance(face, Face) and face.tint:
         out["tintindex"] = 0

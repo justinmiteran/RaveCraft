@@ -23,14 +23,14 @@ class SocketSpotsTest {
 			"MOLDED_SUB, 5.5, 10.5, 9.5, 16", "BOOKSHELF, 10, 6, 4, 13", "TOWER, 10, 6, 6, 12.5",
 			"HOME_SUB, 10.5, 5.5, 4.5, 14.5", "FESTIVAL_SUB, 5.5, 10.5, 7.5, 15",
 			"LINE_ARRAY, 5.5, 10.5, 4, 14", "RAVE_SUB, -2.5, 2.5, 7.5, 16", "RAVE_MID, 5.5, 10.5, 7.5, 14",
-			"RAVE_HIGH, -2.5, 2.5, 4, 11"})
+			"RAVE_HIGH, -2.5, 2.5, 3.5, 11"})
 	void speakersFacingNorth(SpeakerKind kind, double x0, double x1, double y, double z) {
 		check(Device.speaker(kind, Facing4.NORTH), x0, x1, y, z);
 	}
 
 	/** Facing east, the other block is north of the main one: the sockets stay round the edge between the two. */
 	@ParameterizedTest
-	@CsvSource({"RAVE_SUB, 7.5, 16", "RAVE_HIGH, 4, 11"})
+	@CsvSource({"RAVE_SUB, 7.5, 16", "RAVE_HIGH, 3.5, 11"})
 	void wideSpeakersFacingEast(SpeakerKind kind, double y, double z) {
 		Device east = Device.speaker(kind, Facing4.EAST);
 		for (int socket = 0; socket < 2; socket++) {

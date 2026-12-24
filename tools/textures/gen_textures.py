@@ -32,6 +32,7 @@ import materials  # shale family, ores, raw materials
 import mixers  # the analog mixer
 import network_tester  # the hand-held network tester
 import portable_speakers  # the portable and party speakers, and the mod logo
+import rave_wall  # the rave sub, mid and high
 from folders import folder
 from pixels import S
 
@@ -46,8 +47,8 @@ ENTITY_DIR = ASSETS / "textures/entity"
 ICON = ASSETS / "icon.png"
 PREVIEW = ROOT / "art/textures/preview"  # one sheet per family: block_amplifier.png, item_part.png, gui.png...
 
-FAMILIES = [portable_speakers, materials, machines, cable_parts, network_tester, linked_speakers, line_array, chain_hoist,
-            hoist_remote, amplifiers, mixers, digital_mixer, home_speakers, home_speaker_icons, gui_sprites]
+FAMILIES = [portable_speakers, materials, machines, cable_parts, network_tester, linked_speakers, line_array, rave_wall,
+            chain_hoist, hoist_remote, amplifiers, mixers, digital_mixer, home_speakers, home_speaker_icons, gui_sprites]
 
 
 def merged(table):

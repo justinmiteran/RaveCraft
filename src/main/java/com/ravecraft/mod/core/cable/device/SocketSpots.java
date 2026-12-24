@@ -22,7 +22,7 @@ public final class SocketSpots {
 	// The two wide rave speakers, on each side of the line between their two blocks: the second one is west of the main.
 	private static final Spots RAVE_SUB = new Spots(-2.5, 2.5, 7.5, 16);
 	private static final Spots RAVE_MID = new Spots(5.5, 10.5, 7.5, 14);
-	private static final Spots RAVE_HIGH = new Spots(-2.5, 2.5, 4, 11);
+	private static final Spots RAVE_HIGH = new Spots(-2.5, 2.5, 3.5, 11);
 
 	private static final Spots BOOKSHELF = new Spots(10, 6, 4, 13);
 	private static final Spots TOWER = new Spots(10, 6, 6, 12.5);

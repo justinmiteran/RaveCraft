@@ -1,6 +1,7 @@
 package com.ravecraft.mod.network.payload;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.Facing4;
@@ -13,6 +14,7 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -80,6 +82,16 @@ class StreamOutputsPayloadTest {
 						List.of(), ProcessorBand.NONE, Facing4.WEST)));
 		assertEquals(List.of(Facing4.EAST, Facing4.WEST),
 				roundTrip(payload).outputs().stream().map(StreamOutputsNotice.Output::facing).toList());
+	}
+
+	@Test
+	void anUnknownFacingIsRejected() {
+		ByteBuf buf = Unpooled.buffer();
+		StreamOutputsPayload.OUTPUT_CODEC.encode(buf, new StreamOutputsNotice.Output(new BlockPos(1, 2, 3),
+				SpeakerKind.RAVE_SUB, OutputChannel.BOTH, 0.0, 0, List.of(), ProcessorBand.NONE, Facing4.NORTH));
+		// The facing is the last byte.
+		buf.setByte(buf.writerIndex() - 1, Facing4.values().length);
+		assertThrows(DecoderException.class, () -> StreamOutputsPayload.OUTPUT_CODEC.decode(buf));
 	}
 
 	@Test

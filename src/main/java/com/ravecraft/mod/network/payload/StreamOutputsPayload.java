@@ -81,7 +81,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 			ByteBufCodecs.FLOAT.map(Float::doubleValue, Double::floatValue), Output::drive,
 			PATH_CODEC.apply(ByteBufCodecs.list(MAX_OUTPUT_PATHS)), Output::paths,
 			BAND_CODEC, Output::band,
-			ByteBufCodecs.idMapper(i -> Facing4.values()[i], Facing4::ordinal), Output::facing,
+			SpeakerHostPayload.ordinalCodec(Facing4.values()), Output::facing,
 			Output::new);
 
 	public static final Type<StreamOutputsPayload> TYPE = new Type<>(RaveCraft.id("stream_outputs"));

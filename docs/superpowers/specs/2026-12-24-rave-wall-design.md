@@ -61,7 +61,7 @@ Le caisson et les aigus occupent deux blocs côte à côte, construits comme un 
 - **Extérieur** : contreplaqué peint en noir, éclats de bois sur les bords, coins en acier, poignées sur les côtés. Il ne se teint pas.
 - **Intérieur** (bouches, fentes, pavillon) : même peinture, usure légère, dans la couleur de l'enceinte.
 - **Grille** : comme sur toutes les enceintes, avec le logo du mod ; un clic accroupi à main vide l'enlève, un clic avec une grille la remet.
-- **Arrière** : charte des enceintes (plaque acier, ligne de cuivre entre les deux prises, LED). Sur les enceintes de deux blocs, la plaque est au milieu. L'arrière et les icônes d'inventaire sont montrés à l'utilisateur, avec des variantes, avant d'être dessinés pour de bon.
+- **Arrière** : charte des enceintes (plaque acier, ligne de cuivre entre les deux prises, LED). Sur les enceintes de deux blocs, la plaque est au milieu. Choix de l’utilisateur : arrière simple (peinture noire usée et coins acier, rien d’autre), icônes à plat et agrandies pour remplir la case (caisson 16x10, médium 14x14, aigus 16x7), plutôt qu’à l’échelle.
 
 ### 4.1 La couleur
 

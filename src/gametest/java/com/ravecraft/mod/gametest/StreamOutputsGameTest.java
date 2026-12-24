@@ -1,7 +1,9 @@
 package com.ravecraft.mod.gametest;
 
+import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
 import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.Port;
 import com.ravecraft.mod.core.cable.device.Side;
@@ -27,9 +29,11 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** What a playing media player tells clients: the speakers its sound comes out of. */
@@ -102,6 +106,20 @@ public class StreamOutputsGameTest {
 			h.assertFalse(listeners.contains(owner), "the owner plays it itself");
 			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner, far, near);
 		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void theOutputsTellWhereTheSpeakersLook(GameTestHelper h) {
+		UUID id = poweredPlayer(h);
+		h.setBlock(TOP.below(), Blocks.STONE);
+		h.setBlock(TOP, HomeSpeakerBlocks.of(SpeakerKind.BOOKSHELF, HomeSpeakerWood.OAK).defaultBlockState()
+				.setValue(LinkedSpeakerBlock.FACING, Direction.EAST));
+		CableNetworkGameTest.link(h, PLAYER, 0, TOP, 0, Segment.NO_COLOR);
+		ServerPlayer owner = Clicks.player(h);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		h.assertValueEqual(StreamOutputNotices.of(h.getLevel().getServer()).noticeOf(session(h, id)).orElseThrow()
+				.outputs().getFirst().facing(), Facing4.EAST, "facing told");
+		SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
 	}
 
 	@GameTest(maxTicks = 40)

@@ -1,9 +1,11 @@
 package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
+import com.ravecraft.mod.core.cable.device.SpeakerCells;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableGesture;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -89,13 +91,14 @@ public class LinkedSpeakerBlock extends StandingDeviceBlock {
 	}
 
 	/**
-	 * Where the speaker's sound comes from: its block's centre, raised by its kind's {@link SpeakerKind#centreLift()}.
+	 * Where the speaker's sound comes from.
 	 *
-	 * @param pos the speaker's position, the lower half's for a tower
+	 * @param pos the speaker's position, the main half's when it has two
+	 * @param state its state
 	 * @return the centre of its cabinet
 	 */
-	public Vec3 soundCentre(BlockPos pos) {
-		return Vec3.atCenterOf(pos).add(0, kind.centreLift(), 0);
+	public Vec3 soundCentre(BlockPos pos, BlockState state) {
+		return CableDevice.point(SpeakerCells.centre(kind, CableDevice.pos(pos), CableDevice.facing(state.getValue(FACING))));
 	}
 
 	@Override

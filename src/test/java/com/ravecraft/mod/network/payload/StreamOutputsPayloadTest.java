@@ -3,6 +3,7 @@ package com.ravecraft.mod.network.payload;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.cable.signal.HopOut;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
@@ -31,8 +32,8 @@ class StreamOutputsPayloadTest {
 	@Test
 	void roundTripsTheOutputs() {
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(
-				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, -6.0, 1.8f, List.of(), ProcessorBand.NONE),
-				new StreamOutputsNotice.Output(new BlockPos(-4, 5, 6), SpeakerKind.MOLDED_SUB, OutputChannel.BOTH, 0.0, 0, List.of(), ProcessorBand.NONE)));
+				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, -6.0, 1.8f, List.of(), ProcessorBand.NONE, Facing4.NORTH),
+				new StreamOutputsNotice.Output(new BlockPos(-4, 5, 6), SpeakerKind.MOLDED_SUB, OutputChannel.BOTH, 0.0, 0, List.of(), ProcessorBand.NONE, Facing4.NORTH)));
 		ByteBuf buf = Unpooled.buffer();
 		StreamOutputsPayload.CODEC.encode(buf, payload);
 		StreamOutputsPayload decoded = StreamOutputsPayload.CODEC.decode(buf);
@@ -44,7 +45,7 @@ class StreamOutputsPayloadTest {
 	void holdsTheFirstOutputsOnly() {
 		List<StreamOutputsNotice.Output> outputs = new ArrayList<>();
 		for (int i = 0; i < 300; i++) {
-			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_SUB, OutputChannel.RIGHT, 0.0, 0, List.of(), ProcessorBand.NONE));
+			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_SUB, OutputChannel.RIGHT, 0.0, 0, List.of(), ProcessorBand.NONE, Facing4.NORTH));
 		}
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, outputs);
 		assertEquals(StreamOutputsPayload.MAX_OUTPUTS, payload.outputs().size(), "capped");
@@ -66,8 +67,19 @@ class StreamOutputsPayloadTest {
 	@Test
 	void pathsRoundTrip() {
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(new StreamOutputsNotice.Output(
-				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0, List.of(PATH), ProcessorBand.NONE)));
+				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0, List.of(PATH), ProcessorBand.NONE, Facing4.NORTH)));
 		assertEquals(payload, roundTrip(payload));
+	}
+
+	@Test
+	void facingsRoundTrip() {
+		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(
+				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RAVE_SUB, OutputChannel.BOTH, 0.0, 0,
+						List.of(), ProcessorBand.NONE, Facing4.EAST),
+				new StreamOutputsNotice.Output(new BlockPos(2, 2, 3), SpeakerKind.RAVE_SUB, OutputChannel.BOTH, 0.0, 0,
+						List.of(), ProcessorBand.NONE, Facing4.WEST)));
+		assertEquals(List.of(Facing4.EAST, Facing4.WEST),
+				roundTrip(payload).outputs().stream().map(StreamOutputsNotice.Output::facing).toList());
 	}
 
 	@Test
@@ -75,9 +87,9 @@ class StreamOutputsPayloadTest {
 		ProcessorBand band = new ProcessorBand(new DevicePos(-7, 64, 9), 3, 0, 18_000, -30, true, true, -4.5);
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(
 				new StreamOutputsNotice.Output(new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0,
-						List.of(), band),
+						List.of(), band, Facing4.NORTH),
 				new StreamOutputsNotice.Output(new BlockPos(2, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
-						List.of(), ProcessorBand.NONE)));
+						List.of(), ProcessorBand.NONE, Facing4.NORTH)));
 		assertEquals(payload, roundTrip(payload));
 	}
 
@@ -85,7 +97,7 @@ class StreamOutputsPayloadTest {
 	void aSilentBandGainRoundTrips() {
 		ProcessorBand band = new ProcessorBand(new DevicePos(1, 2, 3), 0, 0, 0, -3, true, false, Double.NEGATIVE_INFINITY);
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(new StreamOutputsNotice.Output(
-				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0, List.of(), band)));
+				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0, List.of(), band, Facing4.NORTH)));
 		assertEquals(payload, roundTrip(payload));
 	}
 
@@ -94,7 +106,7 @@ class StreamOutputsPayloadTest {
 		List<StreamOutputsNotice.Output> outputs = new ArrayList<>();
 		for (int i = 0; i < 40; i++) {
 			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH,
-					0.0, 0, java.util.Collections.nCopies(16, PATH), ProcessorBand.NONE));
+					0.0, 0, java.util.Collections.nCopies(16, PATH), ProcessorBand.NONE, Facing4.NORTH));
 		}
 		StreamOutputsPayload decoded = roundTrip(new StreamOutputsPayload(SPEAKER, OVERWORLD, outputs));
 		assertEquals(StreamOutputsPayload.MAX_PATHS,
@@ -111,7 +123,7 @@ class StreamOutputsPayloadTest {
 		RoutedPath path = new RoutedPath(OutputChannel.LEFT, List.of(
 				new Hop(table.getFirst(), 1, 0, true, HopOut.MATRIX_R, table.get(3), 0, -1, table)));
 		StreamOutputsPayload payload = new StreamOutputsPayload(SPEAKER, OVERWORLD, List.of(new StreamOutputsNotice.Output(
-				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0, List.of(path), ProcessorBand.NONE)));
+				new BlockPos(1, 2, 3), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0, List.of(path), ProcessorBand.NONE, Facing4.NORTH)));
 		assertEquals(payload, roundTrip(payload));
 	}
 
@@ -129,7 +141,7 @@ class StreamOutputsPayloadTest {
 		List<StreamOutputsNotice.Output> outputs = new ArrayList<>();
 		for (int i = 0; i < StreamOutputsPayload.MAX_OUTPUTS; i++) {
 			outputs.add(new StreamOutputsNotice.Output(new BlockPos(i, 0, 0), SpeakerKind.RUBBER_TOP,
-					OutputChannel.BOTH, 0.0, 0, java.util.Collections.nCopies(16, path), ProcessorBand.NONE));
+					OutputChannel.BOTH, 0.0, 0, java.util.Collections.nCopies(16, path), ProcessorBand.NONE, Facing4.NORTH));
 		}
 		ByteBuf buf = Unpooled.buffer();
 		StreamOutputsPayload.CODEC.encode(buf, new StreamOutputsPayload(SPEAKER, OVERWORLD, outputs));

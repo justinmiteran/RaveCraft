@@ -4,7 +4,7 @@ import com.ravecraft.mod.core.cable.clip.ClipHit;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.registry.ModItems;
-import com.ravecraft.mod.world.TallSpeaker;
+import com.ravecraft.mod.world.SplitSpeaker;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
@@ -58,7 +58,7 @@ public final class NetworkTesterGesture {
 	 * that of the loose end the click lands near.
 	 */
 	private static Optional<DevicePos> aimed(ServerPlayer player, BlockHitResult hit) {
-		BlockPos pos = TallSpeaker.base(player.level(), hit.getBlockPos());
+		BlockPos pos = SplitSpeaker.base(player.level(), hit.getBlockPos());
 		DevicePos clicked = CableDevice.pos(pos);
 		CableNetwork network = CableNetwork.get(player.level());
 		if (network.graph().device(clicked).isPresent() || player.level().getBlockEntity(pos) instanceof CableDevice) {

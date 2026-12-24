@@ -1,7 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
-import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.ChannelLayout;
@@ -60,7 +59,7 @@ final class PlayerOutputs {
 		List<SpeakerPlace> places = new ArrayList<>();
 		for (SpeakerOutput output : outputs) {
 			output.block().ifPresent(block -> places.add(new SpeakerPlace(CableDevice.pos(block), output.kind(), output.channel(),
-					output.gainDb(), output.drive(), output.paths(), output.band(), Facing4.NORTH)));
+					output.gainDb(), output.drive(), output.paths(), output.band(), output.facing())));
 		}
 		List<Integer> grouped = SpeakerGroups.sizes(places);
 		List<Integer> sizes = new ArrayList<>();
@@ -81,7 +80,7 @@ final class PlayerOutputs {
 				OutputChannel channel = placed.band().channel(OutputChannel.of(layout, placed.socket(), linked.kind()));
 				List<RoutedPath> paths = placed.paths().stream().map(path -> path.route(layout, linked.kind())).toList();
 				outputs.add(new SpeakerOutput(linked.soundCentre(), Optional.of(placed.pos()), linked.kind(), channel,
-						placed.gainDb(), placed.drive(), paths, placed.band()));
+						placed.gainDb(), placed.drive(), paths, placed.band(), linked.facing()));
 			}
 		}
 		return List.copyOf(outputs);

@@ -137,8 +137,22 @@ class GroupMatcherTest {
 		assertEquals(List.of(new Numbered(4, south.get(0), true)), result.now());
 	}
 
+	@Test
+	void aRowOfOneBlockSpeakersTurnedInPlaceKeepsItsNumber() {
+		List<Group> north = groups(placed(0, SpeakerKind.RUBBER_TOP, Facing4.NORTH),
+				placed(1, SpeakerKind.RUBBER_TOP, Facing4.NORTH));
+		List<Group> turned = groups(placed(0, SpeakerKind.RUBBER_TOP, Facing4.NORTH),
+				placed(1, SpeakerKind.RUBBER_TOP, Facing4.EAST));
+		Result result = GroupMatcher.match(List.of(new Numbered(3, north.get(0), false)), turned);
+		assertEquals(List.of(new Numbered(3, turned.get(0), false)), result.now());
+	}
+
 	private static SpeakerPlace sub(int x, Facing4 facing) {
-		return new SpeakerPlace(new DevicePos(x, 0, 0), SpeakerKind.RAVE_SUB, OutputChannel.BOTH, 0, 0, List.of(),
+		return placed(x, SpeakerKind.RAVE_SUB, facing);
+	}
+
+	private static SpeakerPlace placed(int x, SpeakerKind kind, Facing4 facing) {
+		return new SpeakerPlace(new DevicePos(x, 0, 0), kind, OutputChannel.BOTH, 0, 0, List.of(),
 				ProcessorBand.NONE, facing);
 	}
 }

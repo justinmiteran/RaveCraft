@@ -2,6 +2,7 @@ package com.ravecraft.mod.client.audio.render;
 
 import com.ravecraft.mod.block.LineArrayBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
+import com.ravecraft.mod.core.cable.device.SpeakerCells;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape.Oriented;
 import com.ravecraft.mod.core.acoustics.radiation.GroupShape;
@@ -10,7 +11,6 @@ import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups;
 import com.ravecraft.mod.core.audio.stream.GroupMatcher.Numbered;
 import com.ravecraft.mod.core.cable.device.DevicePos;
-import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import com.ravecraft.mod.core.speaker.ColumnCurve;
 import com.ravecraft.mod.core.speaker.ColumnRules;
@@ -31,9 +31,6 @@ import org.jspecify.annotations.Nullable;
  * its shape, built again only when a member's block changes. Client thread only.
  */
 final class LinkedGroup {
-	/** From a block's corner to its centre. */
-	private static final double HALF = 0.5;
-
 	private final Numbered numbered;
 	private final Vec3 centre;
 	private final List<Vec> blocks;
@@ -55,7 +52,7 @@ final class LinkedGroup {
 		for (StreamOutputsNotice.Output output : now.outputs()) {
 			BlockPos pos = output.pos();
 			places.add(new SpeakerPlace(new DevicePos(pos.getX(), pos.getY(), pos.getZ()), output.kind(), output.channel(),
-					output.gainDb(), output.drive(), output.paths(), output.band(), Facing4.NORTH));
+					output.gainDb(), output.drive(), output.paths(), output.band(), output.facing()));
 		}
 		return SpeakerGroups.of(places);
 	}
@@ -66,8 +63,7 @@ final class LinkedGroup {
 		this.centre = new Vec3(middle.x(), middle.y(), middle.z());
 		List<Vec> centres = new ArrayList<>();
 		for (SpeakerPlace member : numbered.group().members()) {
-			DevicePos pos = member.pos();
-			centres.add(new Vec(pos.x() + HALF, pos.y() + HALF + member.kind().centreLift(), pos.z() + HALF));
+			centres.add(SpeakerCells.centre(member.kind(), member.pos(), member.facing()));
 		}
 		this.blocks = List.copyOf(centres);
 		this.states = new BlockState[centres.size()];

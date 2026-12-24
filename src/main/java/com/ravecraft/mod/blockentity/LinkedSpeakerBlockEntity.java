@@ -71,7 +71,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 	@Override
 	public Vec3 soundCentre() {
 		return getBlockState().getBlock() instanceof LinkedSpeakerBlock block
-				? block.soundCentre(worldPosition) : Vec3.atCenterOf(worldPosition);
+				? block.soundCentre(worldPosition, getBlockState()) : Vec3.atCenterOf(worldPosition);
 	}
 
 	private int defaultColor() {
@@ -120,8 +120,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 
 	@Override
 	public Optional<Device> device() {
-		return Optional.of(Device.speaker(kind(),
-				CableDevice.facing(getBlockState().getValue(LinkedSpeakerBlock.FACING)),
+		return Optional.of(Device.speaker(kind(), facing(),
 				getBlockState().getValueOrElse(LineArrayBlock.PLACE, ColumnRules.GROUND)));
 	}
 

@@ -12,6 +12,7 @@ import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModCreativeTabs;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.registry.RaveBlocks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -142,7 +143,8 @@ public class LinkedSpeakerGameTest {
 		expected.addAll(HomeSpeakerBlocks.all());
 		expected.addAll(List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
 				ModBlocks.MOLDED_SUB, LineArrayBlocks.SPEAKER, LineArrayBlocks.FESTIVAL_SUB,
-				LineArrayBlocks.BUMPER, LineArrayBlocks.HOIST, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS,
+				LineArrayBlocks.BUMPER, LineArrayBlocks.HOIST, RaveBlocks.SUB, RaveBlocks.MID, RaveBlocks.HIGH,
+				ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS,
 				ModItems.AUDIO_CABLE, ModItems.NETWORK_TESTER, ModItems.HOIST_REMOTE));
 		expected.addAll(ModBlocks.machines());
 		expected.addAll(ModItems.components());

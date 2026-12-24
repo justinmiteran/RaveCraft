@@ -16,6 +16,7 @@ import com.ravecraft.mod.core.speaker.ColumnCurve;
 import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.network.payload.StreamOutputsPayload;
 import com.ravecraft.mod.world.audio.StreamOutputsNotice;
+import com.ravecraft.mod.world.cable.CableDevice;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -59,8 +60,7 @@ final class LinkedGroup {
 
 	LinkedGroup(Numbered numbered) {
 		this.numbered = numbered;
-		Vec middle = numbered.group().centre();
-		this.centre = new Vec3(middle.x(), middle.y(), middle.z());
+		this.centre = CableDevice.point(numbered.group().centre());
 		List<Vec> centres = new ArrayList<>();
 		for (SpeakerPlace member : numbered.group().members()) {
 			centres.add(SpeakerCells.centre(member.kind(), member.pos(), member.facing()));

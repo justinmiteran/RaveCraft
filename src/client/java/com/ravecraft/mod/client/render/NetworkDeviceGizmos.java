@@ -3,6 +3,7 @@ package com.ravecraft.mod.client.render;
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.TowerSpeakerBlock;
+import com.ravecraft.mod.block.WideSpeakerBlock;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.network.ChainPlace;
@@ -24,6 +25,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -126,11 +128,16 @@ final class NetworkDeviceGizmos {
 				.anyMatch(channel -> AmplifierBlock.led(state, channel) == AmpLed.PROTECT);
 	}
 
-	/** The box round a device: its block, and the half block above for a tower. */
+	/** The box round a device: its block, with the half block above for a tower, or both blocks of a wide speaker. */
 	private static AABB outline(BlockPos pos) {
 		ClientLevel level = Minecraft.getInstance().level;
-		boolean tower = level != null && level.getBlockState(pos).getBlock() instanceof TowerSpeakerBlock;
-		return new AABB(pos).expandTowards(0, tower ? TOWER_TOP : 0, 0).inflate(OUTLINE_PADDING);
+		BlockState state = level == null ? Blocks.AIR.defaultBlockState() : level.getBlockState(pos);
+		AABB box = switch (state.getBlock()) {
+			case TowerSpeakerBlock _ -> new AABB(pos).expandTowards(0, TOWER_TOP, 0);
+			case WideSpeakerBlock _ -> AABB.encapsulatingFullBlocks(pos, WideSpeakerBlock.otherHalf(state, pos));
+			default -> new AABB(pos);
+		};
+		return box.inflate(OUTLINE_PADDING);
 	}
 
 	/**

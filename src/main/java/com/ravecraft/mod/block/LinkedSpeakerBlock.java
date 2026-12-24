@@ -41,6 +41,9 @@ public class LinkedSpeakerBlock extends StandingDeviceBlock {
 	/** Colour of an undyed grille (black), tinted over the light grey grille texture. */
 	public static final int DEFAULT_COLOR = 0x57575B;
 
+	/** Colour of the undyed inside of a rave speaker without its grille: black paint, tinted over light grey boards. */
+	public static final int BARE_RAVE_COLOR = 0x393735;
+
 	private final SpeakerKind kind;
 	private final int defaultColor;
 
@@ -82,12 +85,13 @@ public class LinkedSpeakerBlock extends StandingDeviceBlock {
 	}
 
 	/**
-	 * The colour of the grille while it is undyed.
+	 * The colour of the speaker while it is undyed: its grille's, or its inside's on a rave speaker without one.
 	 *
+	 * @param state its state
 	 * @return the RGB colour
 	 */
-	public int defaultColor() {
-		return defaultColor;
+	public int defaultColor(BlockState state) {
+		return kind.isRave() && !state.getValue(GRILLE) ? BARE_RAVE_COLOR : defaultColor;
 	}
 
 	/**

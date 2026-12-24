@@ -169,6 +169,15 @@ public class TowerSpeakerGameTest {
 	}
 
 	@GameTest
+	public void anUpperHalfOfAnotherWoodIsNotItsOwn(GameTestHelper h) {
+		place(h, POS);
+		h.setBlock(POS.above(), HomeSpeakerBlocks.of(SpeakerKind.TOWER, HomeSpeakerWood.BIRCH).defaultBlockState()
+				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		h.assertBlockNotPresent(tower(), POS);
+		h.succeed();
+	}
+
+	@GameTest
 	public void theUpperHalfDoesNotMuffleTheTower(GameTestHelper h) {
 		BlockAcoustics acoustics = new BlockAcoustics(OcclusionSettings.DEFAULT);
 		BlockState upper = tower().defaultBlockState()

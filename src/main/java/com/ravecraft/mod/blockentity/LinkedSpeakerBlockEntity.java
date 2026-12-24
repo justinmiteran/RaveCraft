@@ -76,7 +76,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 
 	private int defaultColor() {
 		return getBlockState().getBlock() instanceof LinkedSpeakerBlock block
-				? block.defaultColor() : LinkedSpeakerBlock.DEFAULT_COLOR;
+				? block.defaultColor(getBlockState()) : LinkedSpeakerBlock.DEFAULT_COLOR;
 	}
 
 	/**

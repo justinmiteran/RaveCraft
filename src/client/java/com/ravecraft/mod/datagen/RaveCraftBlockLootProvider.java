@@ -2,6 +2,7 @@ package com.ravecraft.mod.datagen;
 
 import com.ravecraft.mod.block.TowerSpeakerBlock;
 import com.ravecraft.mod.block.TripodBlock;
+import com.ravecraft.mod.block.WideSpeakerBlock;
 import com.ravecraft.mod.core.world.OreDrops;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.LineArrayBlocks;
@@ -96,6 +97,10 @@ public class RaveCraftBlockLootProvider extends FabricBlockLootSubProvider {
 			// Like vanilla doors: only the lower half drops the tower.
 			item.when(MatchBlock.blockMatches(blocks, block, StatePropertiesPredicate.Builder.properties()
 					.hasProperty(TowerSpeakerBlock.HALF, DoubleBlockHalf.LOWER)));
+		} else if (block instanceof WideSpeakerBlock) {
+			// Like vanilla beds: only the main half drops the speaker.
+			item.when(MatchBlock.blockMatches(blocks, block, StatePropertiesPredicate.Builder.properties()
+					.hasProperty(WideSpeakerBlock.FILLER, false)));
 		}
 		add(block, LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
 				.setRolls(ContextIntProviders.exactly(1)).add(item))));

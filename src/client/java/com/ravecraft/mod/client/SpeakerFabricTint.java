@@ -14,7 +14,7 @@ public final class SpeakerFabricTint implements BlockTintSource {
 	@Override
 	public int color(BlockState state) {
 		return ARGB.opaque(state.getBlock() instanceof LinkedSpeakerBlock speaker
-				? speaker.defaultColor() : SpeakerBlock.DEFAULT_COLOR);
+				? speaker.defaultColor(state) : SpeakerBlock.DEFAULT_COLOR);
 	}
 
 	@Override

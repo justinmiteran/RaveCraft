@@ -1,9 +1,11 @@
 package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
+import com.ravecraft.mod.core.cable.device.SpeakerCells;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
+import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableGesture;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -30,7 +32,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A top or a sub, played by the media player it is cabled to. Its grille comes off with a sneak-click and takes a
- * dye ({@link SpeakerGrille}); its LED is lit while its player is on. It stands where {@link SpeakerSupport} allows.
+ * dye ({@link SpeakerGrille}), which also colours the inside of a rave speaker; its LED is lit while its player is
+ * on. It stands where {@link SpeakerSupport} allows.
  */
 public class LinkedSpeakerBlock extends StandingDeviceBlock {
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -38,6 +41,9 @@ public class LinkedSpeakerBlock extends StandingDeviceBlock {
 
 	/** Colour of an undyed grille (black), tinted over the light grey grille texture. */
 	public static final int DEFAULT_COLOR = 0x57575B;
+
+	/** Colour of the undyed inside of a rave speaker without its grille: black paint, tinted over light grey boards. */
+	public static final int BARE_RAVE_COLOR = 0x393735;
 
 	private final SpeakerKind kind;
 	private final int defaultColor;
@@ -80,22 +86,24 @@ public class LinkedSpeakerBlock extends StandingDeviceBlock {
 	}
 
 	/**
-	 * The colour of the grille while it is undyed.
+	 * The colour of the speaker while it is undyed: its grille's, or its inside's on a rave speaker without one.
 	 *
+	 * @param state its state
 	 * @return the RGB colour
 	 */
-	public int defaultColor() {
-		return defaultColor;
+	public int defaultColor(BlockState state) {
+		return kind.isRave() && !state.getValue(GRILLE) ? BARE_RAVE_COLOR : defaultColor;
 	}
 
 	/**
-	 * Where the speaker's sound comes from: its block's centre, raised by its kind's {@link SpeakerKind#centreLift()}.
+	 * Where the speaker's sound comes from.
 	 *
-	 * @param pos the speaker's position, the lower half's for a tower
+	 * @param pos the speaker's position, the main half's when it has two
+	 * @param state its state
 	 * @return the centre of its cabinet
 	 */
-	public Vec3 soundCentre(BlockPos pos) {
-		return Vec3.atCenterOf(pos).add(0, kind.centreLift(), 0);
+	public Vec3 soundCentre(BlockPos pos, BlockState state) {
+		return CableDevice.point(SpeakerCells.centre(kind, CableDevice.pos(pos), CableDevice.facing(state.getValue(FACING))));
 	}
 
 	@Override

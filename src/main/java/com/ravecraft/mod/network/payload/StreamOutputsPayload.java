@@ -2,6 +2,7 @@ package com.ravecraft.mod.network.payload;
 
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.device.MixerTables;
 import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.cable.signal.HopOut;
@@ -80,6 +81,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 			ByteBufCodecs.FLOAT.map(Float::doubleValue, Double::floatValue), Output::drive,
 			PATH_CODEC.apply(ByteBufCodecs.list(MAX_OUTPUT_PATHS)), Output::paths,
 			BAND_CODEC, Output::band,
+			SpeakerHostPayload.ordinalCodec(Facing4.values()), Output::facing,
 			Output::new);
 
 	public static final Type<StreamOutputsPayload> TYPE = new Type<>(RaveCraft.id("stream_outputs"));
@@ -102,7 +104,7 @@ public record StreamOutputsPayload(UUID speakerId, ResourceKey<Level> dimension,
 			int kept = Math.min(Math.min(output.paths().size(), MAX_OUTPUT_PATHS), left);
 			left -= kept;
 			capped.add(kept == output.paths().size() ? output : new Output(output.pos(), output.kind(), output.channel(),
-					output.gainDb(), output.drive(), output.paths().subList(0, kept), output.band()));
+					output.gainDb(), output.drive(), output.paths().subList(0, kept), output.band(), output.facing()));
 		}
 		return List.copyOf(capped);
 	}

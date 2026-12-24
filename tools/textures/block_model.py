@@ -49,6 +49,11 @@ class Face(NamedTuple):
     box: tuple | None = None  # the part of the image this face shows, in pixels; the whole image when None
 
 
+class Tinted(NamedTuple):
+    """A face packed like an ordinary one, drawn in light grey for the game to tint."""
+    image: Image.Image
+
+
 class Cube(NamedTuple):
     start: list
     end: list
@@ -73,7 +78,8 @@ class Model:
 
     def images(self):
         """The (cube, side, image) of every face that has no texture of its own."""
-        return [(c, side, f) for c in self.cubes for side, f in c.faces.items() if not isinstance(f, Face)]
+        return [(c, side, f.image if isinstance(f, Tinted) else f)
+                for c in self.cubes for side, f in c.faces.items() if not isinstance(f, Face)]
 
     def named(self):
         return {f.key: f.image for c in self.cubes for f in c.faces.values() if isinstance(f, Face)}
@@ -230,13 +236,15 @@ def face_json(cube, side, face, spots, named):
         x0, y0, x1, y1 = face.box or (0, 0, *face.image.size)
         uv, ref = [c * UV / n for c in (u + x0, v + y0, u + x1, v + y1)], face.key
     else:
-        ref, x, y, n = spots[face.tobytes() + bytes(face.size)]
-        uv = [v * UV / n for v in (x, y, x + face.width, y + face.height)]
+        image = face.image if isinstance(face, Tinted) else face
+        ref, x, y, n = spots[image.tobytes() + bytes(image.size)]
+        uv = [v * UV / n for v in (x, y, x + image.width, y + image.height)]
     out = {"uv": uv, "texture": "#" + ref}
     high, axis = SIDES[side]
-    if not cube.rotation and (cube.end if high else cube.start)[axis] == 16 * high:
+    beside = cube.start[0] < 0 and axis  # over the second block of a wide model, whose neighbour is another one
+    if not cube.rotation and not beside and (cube.end if high else cube.start)[axis] == 16 * high:
         out["cullface"] = side
-    if isinstance(face, Face) and face.tint:
+    if isinstance(face, Tinted) or isinstance(face, Face) and face.tint:
         out["tintindex"] = 0
     return out
 

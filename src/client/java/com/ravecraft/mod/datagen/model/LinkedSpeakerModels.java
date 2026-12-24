@@ -14,6 +14,7 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import java.util.Map;
+import java.util.function.BiFunction;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.TextureSlot;
@@ -43,15 +44,20 @@ final class LinkedSpeakerModels {
 		}
 	}
 
-	/** A PA speaker: its LED is on its back, with or without the grille. */
+	/** A PA speaker, in one block. */
 	void paSpeaker(Block block) {
+		models.facing(block, PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)
+				.generate(looks(block)));
+		item(block, LinkedSpeakerBlock.DEFAULT_COLOR);
+	}
+
+	/** The looks of a speaker whose LED is on its back: with its grille or not, then lit or not. */
+	BiFunction<Boolean, Boolean, MultiVariant> looks(Block block) {
 		Map<TextureSlot, String> back = Map.of(TextureSlot.BACK, "_back");
 		FaceModels withGrille = models.faces(block, Models.model(block), back);
 		FaceModels bare = models.faces(block, Models.model(block, BARE), back);
-		models.facing(block, PropertyDispatch.initial(LinkedSpeakerBlock.GRILLE, LinkedSpeakerBlock.LIT)
-				.generate((grille, lit) -> Models.variant((grille ? withGrille : bare)
-						.model(TextureSlot.BACK, lit ? "_back_on" : "_back"))));
-		item(block, LinkedSpeakerBlock.DEFAULT_COLOR);
+		return (grille, lit) -> Models.variant((grille ? withGrille : bare)
+				.model(TextureSlot.BACK, lit ? "_back_on" : "_back"));
 	}
 
 	/**
@@ -90,7 +96,7 @@ final class LinkedSpeakerModels {
 		Item item = block.asItem();
 		models.item(item, handAndIcon(
 				covered(tinted(Models.model(block), undyedGrille), plain(Models.model(block, BARE))),
-				covered(tinted(models.layeredIcon(item, "", OVERLAY), undyedGrille),
+				covered(tinted(models.layeredIcon(item, "", "", OVERLAY), undyedGrille),
 						plain(models.icon(item, BARE)))));
 	}
 }

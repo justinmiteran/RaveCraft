@@ -41,7 +41,7 @@ final class SpeakerModels {
 		int fabric = SpeakerBlock.DEFAULT_COLOR;
 		models.item(item, handAndIcon(
 				powered(tinted(on, fabric), tinted(off, fabric)),
-				powered(tinted(models.layeredIcon(item, ON, OVERLAY + ON), fabric),
-						tinted(models.layeredIcon(item, "", OVERLAY), fabric))));
+				powered(tinted(models.layeredIcon(item, ON, "", OVERLAY + ON), fabric),
+						tinted(models.layeredIcon(item, "", "", OVERLAY), fabric))));
 	}
 }

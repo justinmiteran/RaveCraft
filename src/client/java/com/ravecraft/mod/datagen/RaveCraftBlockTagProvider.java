@@ -7,6 +7,7 @@ import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModTags;
+import com.ravecraft.mod.registry.RaveBlocks;
 import com.ravecraft.mod.world.acoustics.AcousticTags;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -50,6 +51,7 @@ public class RaveCraftBlockTagProvider extends FabricTagsProvider.BlockTagsProvi
 		pickaxe.add(key(AmpBlocks.LINE_SPLITTER));
 		addAll(pickaxe, MixerBlocks.all());
 		addAll(builder(BlockTags.MINEABLE_WITH_AXE), HomeSpeakerBlocks.all());
+		addAll(builder(BlockTags.MINEABLE_WITH_AXE), RaveBlocks.all());
 		pickaxe.add(key(ModBlocks.SPEAKER_TRUSS));
 		pickaxe.add(key(ModBlocks.SPEAKER_TRIPOD));
 		addAll(pickaxe, ModBlocks.ores());

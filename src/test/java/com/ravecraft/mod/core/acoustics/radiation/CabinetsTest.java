@@ -8,6 +8,8 @@ import com.ravecraft.mod.core.dsp.Decibels;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class CabinetsTest {
 	@Test
@@ -65,5 +67,17 @@ class CabinetsTest {
 		assertEquals(3, Cabinets.of(SpeakerKind.TOWER).drivers().size());
 		assertEquals(1, Cabinets.of(SpeakerKind.HOME_SUB).drivers().size());
 		assertEquals(0.125, Cabinets.of(SpeakerKind.HOME_SUB).drivers().get(0).radius(), 1e-9);
+	}
+
+	@ParameterizedTest
+	@CsvSource({"RAVE_SUB, 2, 1, 1, 3", "RAVE_MID, 1, 1, 0.875, 2", "RAVE_HIGH, 2, 0.5, 0.6875, 5"})
+	void raveCabinetsMatchTheirSizeAndDrivers(SpeakerKind kind, double width, double height, double depth, int drivers) {
+		Cabinet cabinet = Cabinets.of(kind);
+		assertEquals(width, cabinet.width(), 1e-9);
+		assertEquals(height, cabinet.height(), 1e-9);
+		assertEquals(depth, cabinet.depth(), 1e-9);
+		assertEquals(drivers, cabinet.drivers().size());
+		assertEquals(0, cabinet.drivers().stream().mapToDouble(Driver::right).sum(), 1e-9);
+		assertEquals(0, cabinet.drivers().stream().mapToDouble(Driver::up).sum(), 1e-9);
 	}
 }

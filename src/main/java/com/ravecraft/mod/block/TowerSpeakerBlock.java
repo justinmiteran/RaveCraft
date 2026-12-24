@@ -1,13 +1,13 @@
 package com.ravecraft.mod.block;
 
 import com.ravecraft.mod.core.speaker.SpeakerKind;
-import com.ravecraft.mod.world.TallSpeaker;
+import com.ravecraft.mod.world.SplitSpeaker;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -15,11 +15,12 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -29,7 +30,10 @@ import org.jspecify.annotations.Nullable;
  * The tower speaker, a block and a half tall, built like a door: the lower half is the speaker, with its block entity
  * and its model; the upper half only fills the space above and hands every click to the lower one.
  */
-public class TowerSpeakerBlock extends LinkedSpeakerBlock implements TallSpeaker {
+public class TowerSpeakerBlock extends SplitSpeakerBlock {
+	/** Which half a block is. */
+	public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+
 	private final Map<Direction, VoxelShape> upperShapes;
 
 	/**
@@ -45,6 +49,22 @@ public class TowerSpeakerBlock extends LinkedSpeakerBlock implements TallSpeaker
 		super(properties, SpeakerKind.TOWER, lower, defaultColor);
 		this.upperShapes = Shapes.rotateHorizontal(upper);
 		registerDefaultState(defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER));
+	}
+
+	@Override
+	public boolean isFiller(BlockState state) {
+		return state.getValue(HALF) == DoubleBlockHalf.UPPER;
+	}
+
+	@Override
+	public BlockPos mainPos(BlockState filler, BlockPos pos) {
+		return pos.below();
+	}
+
+	@Override
+	public List<BlockPos> cells(BlockPlaceContext context) {
+		BlockPos pos = context.getClickedPos();
+		return List.of(pos, pos.above());
 	}
 
 	private boolean isLower(BlockState state) {
@@ -78,7 +98,8 @@ public class TowerSpeakerBlock extends LinkedSpeakerBlock implements TallSpeaker
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
-		if (directionToNeighbour == Direction.UP && !TallSpeaker.isUpper(state) && !TallSpeaker.isUpper(neighbourState)) {
+		if (directionToNeighbour == Direction.UP && !isFiller(state)
+				&& !(neighbourState.is(this) && isFiller(neighbourState))) {
 			return Blocks.AIR.defaultBlockState();
 		}
 		return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
@@ -86,33 +107,11 @@ public class TowerSpeakerBlock extends LinkedSpeakerBlock implements TallSpeaker
 
 	@Override
 	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-		return TallSpeaker.isUpper(state) ? isLower(level.getBlockState(pos.below())) : super.canSurvive(state, level, pos);
-	}
-
-	/** Only the lower half drops the tower: a player who breaks the upper half in creative removes the lower first. */
-	@Override
-	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		BlockState lower = level.getBlockState(pos.below());
-		if (!level.isClientSide() && player.preventsBlockDrops() && TallSpeaker.isUpper(state) && isLower(lower)) {
-			level.setBlock(pos.below(), lower.getFluidState().createLegacyBlock(),
-					Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
-		}
-		return super.playerWillDestroy(level, pos, state, player);
+		return SplitSpeaker.filler(state) ? isLower(level.getBlockState(pos.below())) : super.canSurvive(state, level, pos);
 	}
 
 	@Override
 	protected VoxelShape outline(BlockState state) {
-		return TallSpeaker.isUpper(state) ? upperShapes.get(state.getValue(FACING)) : super.outline(state);
-	}
-
-	/** A click on the upper half reaches the lower half. */
-	@Override
-	protected BlockPos speakerPos(LevelReader level, BlockPos pos) {
-		return TallSpeaker.base(level, pos);
-	}
-
-	@Override
-	public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-		return TallSpeaker.isUpper(state) ? null : super.newBlockEntity(pos, state);
+		return SplitSpeaker.filler(state) ? upperShapes.get(state.getValue(FACING)) : super.outline(state);
 	}
 }

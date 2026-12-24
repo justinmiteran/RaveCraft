@@ -127,6 +127,7 @@ Communs : P planches, D colorant noir, G grille, A filtre passif, f connecteur f
 - Explosion ou commande qui enlève une seule moitié : l'autre part aussi, sans donner deux objets.
 - Les deux moitiés dans deux chunks différents, dont un non chargé : la moitié de remplissage ne se casse pas d'elle-même tant que l'autre n'est pas chargée.
 - Une structure copiée puis tournée garde les deux moitiés, et tous les appareils orientés du mod tournent avec elle ; les câbles ne sont pas copiés. Une structure en miroir n'est pas prise en charge et peut perdre les enceintes de deux blocs de large.
+- Le son des autres enceintes traverse la moitié de remplissage, comme le haut de l'enceinte colonne ; seule la moitié principale lui fait obstacle.
 - Monde existant : rien ne change sans les nouveaux blocs, et les groupes des enceintes actuelles restent les mêmes.
 
 ## 9. Tests

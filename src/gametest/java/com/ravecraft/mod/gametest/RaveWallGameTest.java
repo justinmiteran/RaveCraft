@@ -62,11 +62,9 @@ public class RaveWallGameTest {
 	private static final double DROP_RADIUS = 3;
 	private static final int RGB = 0xFFFFFF;
 	private static final int RED = 0xB02E26;
-	private static final int GRILLE_BLACK = 0x57575B;
-	private static final int PAINT_BLACK = 0x393735;
 
 	/** A stone floor and a player on its edge who looks south, so places speakers facing north. */
-	private static Reader ready(GameTestHelper h) {
+	static Reader ready(GameTestHelper h) {
 		for (int x = 0; x < SIZE; x++) {
 			for (int z = 0; z < SIZE; z++) {
 				h.setBlock(x, POS.getY() - 1, z, Blocks.STONE);
@@ -78,7 +76,7 @@ public class RaveWallGameTest {
 	}
 
 	/** Sets a whole wide speaker facing {@code facing}, its main half at {@code pos}. */
-	private static void place(GameTestHelper h, Block block, BlockPos pos, Direction facing) {
+	static void place(GameTestHelper h, Block block, BlockPos pos, Direction facing) {
 		BlockState main = block.defaultBlockState().setValue(LinkedSpeakerBlock.FACING, facing);
 		h.setBlock(pos, main);
 		h.setBlock(pos.relative(facing.getCounterClockWise()), main.setValue(WideSpeakerBlock.FILLER, true));
@@ -167,7 +165,7 @@ public class RaveWallGameTest {
 		done(h, player);
 	}
 
-	private static LinkedSpeakerBlockEntity speaker(GameTestHelper h, BlockPos pos) {
+	static LinkedSpeakerBlockEntity speaker(GameTestHelper h, BlockPos pos) {
 		return h.getBlockEntity(pos, LinkedSpeakerBlockEntity.class);
 	}
 
@@ -319,20 +317,6 @@ public class RaveWallGameTest {
 		h.assertValueEqual(BlockPos.containing(spot.x(), spot.y(), spot.z() - Pixels.ONE), h.absolutePos(half),
 				"the half holding socket " + socket);
 		Clicks.clickAt(h, player, h.absolutePos(half), new Vec3(spot.x(), spot.y(), spot.z()), stack, false);
-	}
-
-	@GameTest
-	public void grilleOnTheFiller(GameTestHelper h) {
-		Reader player = ready(h);
-		place(h, RaveBlocks.SUB, POS, Direction.NORTH);
-		h.assertValueEqual(speaker(h, POS).fabricColor() & RGB, GRILLE_BLACK, "undyed grille");
-		click(h, player, FILLER, ItemStack.EMPTY, true);
-		h.assertBlockProperty(POS, LinkedSpeakerBlock.GRILLE, false);
-		h.assertTrue(player.getInventory().contains(new ItemStack(ModItems.SPEAKER_GRILLE)), "grille taken");
-		h.assertValueEqual(speaker(h, POS).fabricColor() & RGB, PAINT_BLACK, "undyed inside");
-		ItemStack picked = h.getBlockState(FILLER).getCloneItemStack(h.getLevel(), h.absolutePos(FILLER), false);
-		h.assertValueEqual(picked.get(ModDataComponents.GRILLE), false, "picked from the filler without its grille");
-		done(h, player);
 	}
 
 	@GameTest

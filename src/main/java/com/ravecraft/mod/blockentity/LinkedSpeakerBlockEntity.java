@@ -33,12 +33,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/** A placed top or sub: the colour of its grille and its name. */
+/** A placed top or sub: the colour of its grille, which is also that of a rave speaker's inside, and its name. */
 public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinted, CableDevice, LinkedSpeaker {
 	private static final String COLOR_KEY = "color";
 	private static final String NAME_KEY = "CustomName";
 
-	/** Dye applied to the grille, or null when undyed or without grille. */
+	/** Dye applied to the grille, or null when undyed; without its grille, only a rave speaker has one. */
 	private @Nullable DyedItemColor color;
 	private @Nullable Component customName;
 	private List<CableView> cables = List.of();
@@ -80,7 +80,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 	}
 
 	/**
-	 * Dyes the grille (null: undyed, or taken off) and sends it to the clients tracking the chunk.
+	 * Dyes the speaker (null: undyed, or its grille taken off) and sends it to the clients tracking the chunk.
 	 *
 	 * @param color the new dye, or null
 	 */
@@ -147,7 +147,8 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 	@Override
 	protected void applyImplicitComponents(DataComponentGetter components) {
 		super.applyImplicitComponents(components);
-		color = getBlockState().getValue(LinkedSpeakerBlock.GRILLE) ? components.get(DataComponents.DYED_COLOR) : null;
+		color = kind().isRave() || getBlockState().getValue(LinkedSpeakerBlock.GRILLE)
+				? components.get(DataComponents.DYED_COLOR) : null;
 		customName = components.get(DataComponents.CUSTOM_NAME);
 	}
 

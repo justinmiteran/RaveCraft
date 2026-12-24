@@ -33,6 +33,7 @@
 			"com.ravecraft.mod.gametest.HomeSpeakerGameTest",
 			"com.ravecraft.mod.gametest.TowerSpeakerGameTest",
 			"com.ravecraft.mod.gametest.RaveWallGameTest",
+			"com.ravecraft.mod.gametest.RaveColorGameTest",
 			"com.ravecraft.mod.gametest.LineArrayCableGameTest",
 			"com.ravecraft.mod.gametest.LineArrayGameTest",
 			"com.ravecraft.mod.gametest.ChainHoistGameTest",

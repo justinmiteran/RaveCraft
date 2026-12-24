@@ -12,7 +12,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Takes the grille off a linked speaker, with its colour, and puts one back on. */
+/**
+ * Takes the grille off a linked speaker and puts one back on. The colour goes with the grille, except on a rave speaker,
+ * whose inside keeps it.
+ */
 final class SpeakerGrille {
 	private SpeakerGrille() {
 	}
@@ -27,7 +30,9 @@ final class SpeakerGrille {
 		}
 		if (level.getBlockEntity(pos) instanceof LinkedSpeakerBlockEntity speaker && !level.isClientSide()) {
 			ItemStack grille = speaker.grille();
-			speaker.setDyedColor(null);
+			if (!speaker.kind().isRave()) {
+				speaker.setDyedColor(null);
+			}
 			level.setBlock(pos, state.setValue(LinkedSpeakerBlock.GRILLE, false), Block.UPDATE_ALL);
 			if (!player.hasInfiniteMaterials() || !player.getInventory().contains(grille)) {
 				player.getInventory().placeItemBackInInventory(grille, Prediction.SERVER_ONLY);
@@ -36,12 +41,17 @@ final class SpeakerGrille {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** A grille in hand goes back on a speaker that has none, with the grille's colour. */
+	/**
+	 * A grille in hand goes back on a speaker that has none, with the grille's colour; an undyed one leaves a rave
+	 * speaker's colour.
+	 */
 	static InteractionResult putOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player) {
 		if (level.getBlockEntity(pos) instanceof LinkedSpeakerBlockEntity speaker && !level.isClientSide()) {
 			DyedItemColor color = stack.get(DataComponents.DYED_COLOR);
 			level.setBlock(pos, state.setValue(LinkedSpeakerBlock.GRILLE, true), Block.UPDATE_ALL);
-			speaker.setDyedColor(color);
+			if (color != null || !speaker.kind().isRave()) {
+				speaker.setDyedColor(color);
+			}
 			stack.consume(1, player);
 		}
 		return InteractionResult.SUCCESS;

@@ -32,7 +32,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A top or a sub, played by the media player it is cabled to. Its grille comes off with a sneak-click and takes a
- * dye ({@link SpeakerGrille}); its LED is lit while its player is on. It stands where {@link SpeakerSupport} allows.
+ * dye ({@link SpeakerGrille}), which also colours the inside of a rave speaker; its LED is lit while its player is
+ * on. It stands where {@link SpeakerSupport} allows.
  */
 public class LinkedSpeakerBlock extends StandingDeviceBlock {
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;

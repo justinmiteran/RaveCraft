@@ -86,7 +86,7 @@ final class TableRecipes extends KeyedRecipes {
 		homeSpeakers();
 		lineArray();
 		raveWall();
-		ModBlocks.linkedSpeakers().forEach(this::dyedGrille);
+		ModBlocks.linkedSpeakers().forEach(this::dyedSpeaker);
 		shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRIPOD, 1, "SIC", new Key[] {sheet, iron(), copper()},
 				" S ", "ICI", "I I");
 		shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRUSS, TRUSSES, "IX",
@@ -201,12 +201,13 @@ final class TableRecipes extends KeyedRecipes {
 				key(ModItems.HORN_DRIVER), key(ModItems.LARGE_HORN_DRIVER), grille, crossover, female}, "PDP", "hLh", "GAf");
 	}
 
-	/** Dyes the grille of a top or a sub, which must have one. */
-	private void dyedGrille(Block speaker) {
-		Ingredient covered = DefaultCustomIngredients.components(Ingredient.of(speaker),
-				components -> components.set(ModDataComponents.GRILLE, true));
+	/** Dyes a top or a sub, which must have its grille unless it is a rave speaker, whose inside takes the dye too. */
+	private void dyedSpeaker(Block speaker) {
+		Ingredient dyeable = RaveBlocks.all().contains(speaker) ? Ingredient.of(speaker)
+				: DefaultCustomIngredients.components(Ingredient.of(speaker),
+						components -> components.set(ModDataComponents.GRILLE, true));
 		CustomCraftingRecipeBuilder.customCrafting(RecipeCategory.MISC, (commonInfo, bookInfo) -> new DyeRecipe(
-				commonInfo, bookInfo, covered, tag(ItemTags.DYES), new ItemStackTemplate(speaker.asItem())))
+				commonInfo, bookInfo, dyeable, tag(ItemTags.DYES), new ItemStackTemplate(speaker.asItem())))
 				.unlockedBy(getHasName(speaker), has(speaker))
 				.group(getItemName(speaker) + "_dye")
 				.save(output, ResourceKey.create(Registries.RECIPE, RaveCraft.id(getItemName(speaker) + "_dyed")));

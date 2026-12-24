@@ -89,9 +89,11 @@ public class LinkedSpeakerGameTest {
 			ItemStack made = craft(h, new ItemStack(block), red).orElse(ItemStack.EMPTY);
 			h.assertTrue(made.is(block.asItem()), block + " dyed");
 			h.assertValueEqual(made.get(DataComponents.DYED_COLOR).rgb() & RGB, RED, block + " colour");
-			ItemStack bare = new ItemStack(block);
-			bare.set(ModDataComponents.GRILLE, false);
-			h.assertTrue(craft(h, bare, red).isEmpty(), block + " without grille is not dyed");
+			if (!RaveBlocks.all().contains(block)) {
+				ItemStack bare = new ItemStack(block);
+				bare.set(ModDataComponents.GRILLE, false);
+				h.assertTrue(craft(h, bare, red).isEmpty(), block + " without grille is not dyed");
+			}
 		}
 		ItemStack grille = craft(h, new ItemStack(ModItems.SPEAKER_GRILLE), red,
 				new ItemStack(Items.DYE.pick(DyeColor.BLUE))).orElse(ItemStack.EMPTY);
@@ -235,7 +237,7 @@ public class LinkedSpeakerGameTest {
 	}
 
 	/** Breaks the block at {@code pos} and takes what it drops. */
-	private static ItemStack broken(GameTestHelper h, BlockPos pos) {
+	static ItemStack broken(GameTestHelper h, BlockPos pos) {
 		h.getLevel().destroyBlock(h.absolutePos(pos), true);
 		List<ItemEntity> drops = h.getEntities(EntityTypes.ITEM, pos, 2);
 		h.assertValueEqual(drops.size(), 1, "one drop");
@@ -245,7 +247,7 @@ public class LinkedSpeakerGameTest {
 	}
 
 	/** What the grid crafts: up to 9 items, in rows of 3 when there are 9, otherwise in one row. */
-	private static Optional<ItemStack> craft(GameTestHelper h, ItemStack... items) {
+	static Optional<ItemStack> craft(GameTestHelper h, ItemStack... items) {
 		int width = items.length == 9 ? 3 : items.length;
 		CraftingInput input = CraftingInput.of(width, items.length / width, List.of(items));
 		return h.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel())

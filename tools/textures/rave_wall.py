@@ -12,7 +12,8 @@ from line_array import small_driver
 from linked_speakers import LED_DARK, steel
 
 BLACK = [(20, 19, 19), (29, 28, 28), (36, 35, 34), (47, 45, 43)]
-INSIDE = [(79, 76, 73), (114, 111, 104), (141, 135, 126), (182, 176, 160)]  # near black under the default colour
+INSIDE = [(143,) * 3, (189,) * 3, (219,) * 3, (255,) * 3]  # tinted by the game, light so that a dye stays bright
+INSIDE_DEFAULT = 0x393735  # the tint of an undyed inside: the black paint the user picked
 BARE_WOOD = [(70, 50, 31), (84, 61, 38), (104, 76, 45)]
 THROAT, MOUTH_END = (9, 9, 10), (12, 11, 11)
 WEAR, LIP_WEAR, EDGE_WEAR, INSIDE_WEAR = .1, .08, .1, .06  # chips per pixel of width and height
@@ -70,7 +71,7 @@ def board(wear=0, seed=3, corners=False):
 def painted(m, start, end, sides, shade=1, seed=3, chips=True):
     """Adds a board of the inside: its tinted {@code sides}, then its chips on a cube at the same place, like the side
     of vanilla's grass block."""
-    tones = [tuple(int(v * shade) for v in c) for c in INSIDE]
+    tones = [tuple(min(255, int(v * shade)) for v in c) for c in INSIDE]
     wood = {}
 
     def mat(w, h):

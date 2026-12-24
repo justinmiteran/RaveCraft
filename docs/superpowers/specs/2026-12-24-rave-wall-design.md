@@ -74,7 +74,7 @@ Une seule couleur par enceinte, pour l'intérieur et pour la grille :
 
 Pour les autres enceintes, rien ne change : leur couleur part avec leur grille.
 
-Les textures intérieures sont dessinées en gris clair et teintées par le jeu, comme la grille. Les éclats de bois sont une deuxième couche non teintée, comme l'herbe sur le côté du bloc d'herbe de Minecraft ; ils gardent donc la même couleur avec tous les colorants.
+Les textures intérieures sont dessinées en gris clair et teintées par le jeu, comme la grille. Seule différence, sans teinture : l'intérieur prend un noir à lui (`0x393735`) et la grille garde son gris habituel (`0x57575B`), car on ne voit jamais les deux à la fois. Les éclats de bois sont une deuxième couche non teintée, comme l'herbe sur le côté du bloc d'herbe de Minecraft ; ils gardent donc la même couleur avec tous les colorants.
 
 ## 5. Le son
 

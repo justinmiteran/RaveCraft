@@ -509,12 +509,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						15.0,
+						14.0,
 						0.0,
-						16.0,
+						15.0,
 						14.0
 					],
-					"texture": 7,
+					"texture": 12,
 					"tint": 0
 				},
 				"east": {
@@ -591,12 +591,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						14.0,
-						0.0,
 						15.0,
+						0.0,
+						16.0,
 						14.0
 					],
-					"texture": 12
+					"texture": 7
 				},
 				"east": {
 					"uv": [
@@ -670,12 +670,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						15.0,
+						14.0,
 						0.0,
-						16.0,
+						15.0,
 						14.0
 					],
-					"texture": 7,
+					"texture": 12,
 					"tint": 0
 				},
 				"east": {
@@ -752,12 +752,12 @@
 			"faces": {
 				"north": {
 					"uv": [
-						14.0,
-						0.0,
 						15.0,
+						0.0,
+						16.0,
 						14.0
 					],
-					"texture": 12
+					"texture": 7
 				},
 				"east": {
 					"uv": [
@@ -2087,7 +2087,7 @@
 			"visible": true,
 			"internal": true,
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAApElEQVR4nGPctmHBfwYSwMw5K1H4LDBBZWV5gprv3n2IIcYCIkCaQZJ21qZ4DZCWEGM4dPQ0pgHSEmJgDAJPX7yCK0bm4wIsuBShi4FciM2bLNicic0wXGHEgstmbAFGlAvQwwQdoBvMAtOA7GdsYYLLQBYQgR41yNEJk8PmJbgBdtamOF0A8zdeA/A5EV0ea0J6SiCx4ANgA3A5jxjARLZOagEANpRKgXAuZ1MAAAAASUVORK5CYII="
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsklEQVR4nK1Syw3DIAwNlefwCEzCMmzCsadOwbVL0FMkTixCZCRS5NgkrfIkQPjzeLYxtda6/IAQQjvX96ud0I3W2tPklNLBBrRRMjmdc1MCRFxijEcCRGyLUErZg8c7xzN+zE5QhCBuI4VSmSDJlMi0HoH2stSwSwp4Tzg4MfSEsWapJxoh0MZHM46z+6SSCIZ+Ys5ZHZcm3Xv/HeNMIveLH6mcvD5DI9Dqu4LH35l3YQMInVK9X9YD7AAAAABJRU5ErkJggg=="
 		},
 		{
 			"uuid": "06cfce17-1546-5a69-a59d-1712c008cd97",
@@ -2121,7 +2121,7 @@
 			"visible": true,
 			"internal": true,
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuElEQVR4nGM8cXDDfwYCoG/SAjCtqaGAIr5j12EGFhDj8uVbDKSAC5duMAgLCoDZTCDi0bMXcMnd+4+B+chi2MDb9x8QBoAATJO6uhIDshghwAIi5KQkUASRNWIzBOb8Fy9eQwxAByADQRpv3rxHnAtwGQJzGShc0P0PcwULsX4lGIikAhQXwAB6YMIAeliANMNcwIJPIy6vwTRT5AUYYAER6DYRij6MdEBMfCODq9dvw9kUe4FiAAAv4lVJe53xrgAAAABJRU5ErkJggg=="
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArUlEQVR4nKWSwQ3DIAxFaeUVGIAVGJgNuLAGEgcWgDsnJqByKlOgSSDiHQhx9D/fJq9SSmETlFLHk3Pe1Y0xDHCTc2ZP8N5XszcuIYT6UWt9vLe1M1JKPwOERFJK1tZmAC5CiK7YCs9MKH6M8WswgoYodM6tJbgyoWQ4l7F/SgGrvU6H+JQuATEOkxhngWJKAHfCq9ZIvNUCAbiMJ82u7+8/WLnvFmtt3W+3sM0HHVFUftOkDkMAAAAASUVORK5CYII="
 		},
 		{
 			"uuid": "dd013402-3d91-56f1-9f2e-18425d43cc2f",
@@ -2138,7 +2138,7 @@
 			"visible": true,
 			"internal": true,
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAfklEQVR4nGNkIAAWz5vwH5fckmUbGVhwSboZyaNoPHz0LFZ1TLgM2HXuISMIw/gSYiKkGYAOXrx6w0CRAbgAEwO9DJAQE8EaDkzEGnDy9AXKXAAz5OHDJyiuYWEgEsjLy2CNERZiDcDmf5BrWBjIAMguYCLHALLCgCqxQBMAAFAzJM4TIr20AAAAAElFTkSuQmCC"
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAfklEQVR4nGNkIACePn36H5fc7NmzGVhwSboZyaNoPHr0KFZ1LLgM2HXuISOUCTZIWloa5BoMdUwMRAJsmkkyABdgYqCXAdLS0mBMtgG7d++mzAUwQ65du4biGhYGIoGWlhbWGGEh1gBs/ge5hoWBDIDsAiZyDCArDKgSCzQBAJmnJlAMvjY4AAAAAElFTkSuQmCC"
 		},
 		{
 			"uuid": "ba5aa186-59ae-5d9d-9291-0393bb915ebb",
@@ -2155,7 +2155,7 @@
 			"visible": true,
 			"internal": true,
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjUlEQVR4nGNkwAPqqwv+YxPfseswmD55+iwjCwMR4MKlGwwvXrzGKsdCjAHCggJgDANXr98mzYC37z/glGMh1gW4DGMixgBchuF0gZuR/H+aeOEqUuCR5QVtTVUwJuiCXeceMoJoS0+G/1TxwgsciYhoAyQkRHEayESMATCAniKJdgHMRmxeITkhUR0AABV3L7VVdhGiAAAAAElFTkSuQmCC"
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiklEQVR4nGNkwAM2bdr0H4c4mJ4zZw4jCwMR4NKlSwwPHjzAKsdCjAGioqJgDAOnT58mzYDXr1/jlGMh1gW4DGMixgBchuF0gZuR/H+aeOE0UuCR5QVTU1MwJuiCXeceMoLoHAaG/1TxwgMciYhoAxQUFHAayESMATCAniKJdgHMRmxeITkhUR0AAFClL1B2UNB9AAAAAElFTkSuQmCC"
 		},
 		{
 			"uuid": "001ca589-c07e-5629-bb7a-22cc7d26482c",
@@ -2172,7 +2172,7 @@
 			"visible": true,
 			"internal": true,
 			"saved": false,
-			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiUlEQVR4nGNcPG/CfwYoWLJsI5jeuWc/IwMSOHFwA1hN36QFYL7Qz7twORYQcfv2QwZyAQuIOHn6AmUGyMvLgDkPHz4hStOMLZfhXmQi22pkF0iIiWB1QYaPLjyAcQEmqrjgxas3ZBvABPMCzBvogYUcYDgNGFAvsJAS/zi9IC8vA09MA+OCAQUANh4tMS/4jwIAAAAASUVORK5CYII="
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAfElEQVR4nGN8+vTpfwYomD17NphuaGhgZEAC////B6uZN28emP/p0ye4HAuIePDgAQO5gAVE7N69m2wDmECElpYWGJNtACWABURIS0uDOdeuXUORzPDRhQcwbV3w9OlT2nhhxpbL4PQwnYHh/yD3wjU0p9M1IbFQxQUDCgCifSxBvosB8wAAAABJRU5ErkJggg=="
 		},
 		{
 			"uuid": "d83cf568-8989-5340-a364-60311975e280",

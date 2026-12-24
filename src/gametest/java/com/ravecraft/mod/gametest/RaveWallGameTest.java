@@ -305,8 +305,11 @@ public class RaveWallGameTest {
 	@GameTest
 	public void aFillerWaitsForItsUnloadedHalf(GameTestHelper h) {
 		LevelReader unloaded = (LevelReader) Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
-				new Class<?>[] {LevelReader.class}, (_, method, args) -> method.getName().equals("hasChunkAt") ? false
-						: method.invoke(h.getLevel(), args));
+				new Class<?>[] {LevelReader.class}, (_, method, args) -> {
+					h.assertFalse(method.getName().equals("getBlockState") && args[0].equals(h.absolutePos(POS)),
+							"read its main half, which is not loaded");
+					return method.getName().equals("hasChunkAt") ? false : method.invoke(h.getLevel(), args);
+				});
 		BlockState filler = RaveBlocks.SUB.defaultBlockState().setValue(WideSpeakerBlock.FILLER, true);
 		h.assertTrue(filler.canSurvive(unloaded, h.absolutePos(FILLER)), "stays while its main half is not loaded");
 		h.assertTrue(Block.updateFromNeighbourShapes(filler, h.getLevel(), h.absolutePos(FILLER)).isAir(),

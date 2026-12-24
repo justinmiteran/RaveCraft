@@ -63,13 +63,18 @@ public class RaveWallGameTest {
 	private static final int RGB = 0xFFFFFF;
 	private static final int RED = 0xB02E26;
 
-	/** A stone floor and a player on its edge who looks south, so places speakers facing north. */
-	static Reader ready(GameTestHelper h) {
+	/** A stone floor under the whole test. */
+	static void floor(GameTestHelper h) {
 		for (int x = 0; x < SIZE; x++) {
 			for (int z = 0; z < SIZE; z++) {
 				h.setBlock(x, POS.getY() - 1, z, Blocks.STONE);
 			}
 		}
+	}
+
+	/** The floor and a player on its edge who looks south, so places speakers facing north. */
+	static Reader ready(GameTestHelper h) {
+		floor(h);
 		Reader player = Clicks.reader(h, STAND);
 		player.setYRot(Direction.SOUTH.toYRot());
 		return player;
@@ -82,7 +87,7 @@ public class RaveWallGameTest {
 		h.setBlock(pos.relative(facing.getCounterClockWise()), main.setValue(WideSpeakerBlock.FILLER, true));
 	}
 
-	static void assertHalves(GameTestHelper h, Block block, BlockPos main, BlockPos filler) {
+	private static void assertHalves(GameTestHelper h, Block block, BlockPos main, BlockPos filler) {
 		h.assertBlockPresent(block, main);
 		h.assertBlockPresent(block, filler);
 		h.assertBlockProperty(main, WideSpeakerBlock.FILLER, false);
@@ -304,7 +309,8 @@ public class RaveWallGameTest {
 						: method.invoke(h.getLevel(), args));
 		BlockState filler = RaveBlocks.SUB.defaultBlockState().setValue(WideSpeakerBlock.FILLER, true);
 		h.assertTrue(filler.canSurvive(unloaded, h.absolutePos(FILLER)), "stays while its main half is not loaded");
-		h.assertFalse(filler.canSurvive(h.getLevel(), h.absolutePos(FILLER)), "goes without a main half");
+		h.assertTrue(Block.updateFromNeighbourShapes(filler, h.getLevel(), h.absolutePos(FILLER)).isAir(),
+				"goes without a main half");
 		h.succeed();
 	}
 

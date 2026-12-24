@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Tint layer 0 of a speaker: the portable's fabric or a speaker's grille, coloured by the stored dye. */
+/** Tint layer 0 of a speaker: the portable's fabric, a speaker's grille or a bare rave speaker's inside, in the stored dye. */
 public final class SpeakerFabricTint implements BlockTintSource {
 	@Override
 	public int color(BlockState state) {

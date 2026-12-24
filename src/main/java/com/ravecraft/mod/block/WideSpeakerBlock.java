@@ -104,7 +104,10 @@ public class WideSpeakerBlock extends SplitSpeakerBlock {
 		return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
 	}
 
-	/** The main half needs a support under both halves; the filler needs its main half, once that one is loaded. */
+	/**
+	 * The main half needs a support under both halves; the filler stands as long as its main half does. A filler alone
+	 * stays: a structure places it before its main half, and {@link #updateShape} removes one that has lost it.
+	 */
 	@Override
 	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
 		BlockPos other = otherHalf(state, pos);
@@ -115,7 +118,7 @@ public class WideSpeakerBlock extends SplitSpeakerBlock {
 			return true;
 		}
 		BlockState main = level.getBlockState(other);
-		return isOther(main, state) && main.canSurvive(level, other);
+		return !isOther(main, state) || main.canSurvive(level, other);
 	}
 
 	/** No ambient occlusion: the filler would darken one side of the cabinet, which the main half draws whole. */

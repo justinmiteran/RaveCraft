@@ -138,7 +138,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 		color = input.read(COLOR_KEY, DyedItemColor.CODEC).orElse(null);
 		customName = parseCustomNameSafe(input, NAME_KEY);
 		cables = CableDevice.received(input);
-		// The grille tint is baked into the chunk mesh: rebuild it when the server sends a new colour.
+		// The tint is baked into the chunk mesh: rebuild it when the server sends a new colour.
 		if (level != null && level.isClientSide() && !Objects.equals(previous, color)) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		}
@@ -170,7 +170,7 @@ public class LinkedSpeakerBlockEntity extends BlockEntity implements FabricTinte
 		output.discard(NAME_KEY);
 	}
 
-	/** The client needs the colour to tint the grille. */
+	/** The client needs the colour to tint the grille, or the inside of a rave speaker. */
 	@Override
 	public ClientboundBlockEntityDataPacket getUpdatePacket() {
 		return ClientboundBlockEntityDataPacket.create(this);

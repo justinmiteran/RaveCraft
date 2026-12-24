@@ -82,7 +82,7 @@ public class RaveWallGameTest {
 		h.setBlock(pos.relative(facing.getCounterClockWise()), main.setValue(WideSpeakerBlock.FILLER, true));
 	}
 
-	private static void assertHalves(GameTestHelper h, Block block, BlockPos main, BlockPos filler) {
+	static void assertHalves(GameTestHelper h, Block block, BlockPos main, BlockPos filler) {
 		h.assertBlockPresent(block, main);
 		h.assertBlockPresent(block, filler);
 		h.assertBlockProperty(main, WideSpeakerBlock.FILLER, false);
@@ -148,17 +148,12 @@ public class RaveWallGameTest {
 		Reader player = ready(h);
 		h.setBlock(FILLER, Blocks.STONE);
 		BlockPos left = POS.east();
-		ItemStack red = LinkedSpeakerGameTest.dyed(new ItemStack(RaveBlocks.SUB));
-		red.set(DataComponents.CUSTOM_NAME, Component.literal("Boom"));
-		click(h, player, POS.below(), red, false);
+		ItemStack sub = LinkedSpeakerGameTest.dyed(new ItemStack(RaveBlocks.SUB));
+		sub.set(DataComponents.CUSTOM_NAME, Component.literal("Boom"));
+		sub.set(ModDataComponents.GRILLE, false);
+		click(h, player, POS.below(), sub, false);
 		assertHalves(h, RaveBlocks.SUB, left, POS);
 		h.assertValueEqual(speaker(h, left).fabricColor() & RGB, RED, "colour kept");
-		h.setBlock(left, Blocks.AIR);
-		ItemStack bare = new ItemStack(RaveBlocks.SUB);
-		bare.set(DataComponents.CUSTOM_NAME, Component.literal("Boom"));
-		bare.set(ModDataComponents.GRILLE, false);
-		click(h, player, POS.below(), bare, false);
-		assertHalves(h, RaveBlocks.SUB, left, POS);
 		DataComponentMap kept = speaker(h, left).collectComponents();
 		h.assertValueEqual(kept.get(DataComponents.CUSTOM_NAME), Component.literal("Boom"), "name kept");
 		h.assertValueEqual(kept.get(ModDataComponents.GRILLE), false, "no grille");
@@ -270,6 +265,22 @@ public class RaveWallGameTest {
 	private static void push(GameTestHelper h, BlockPos pos) {
 		h.setBlock(pos.west(), Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
 		h.setBlock(pos.west().north(), Blocks.REDSTONE_BLOCK);
+	}
+
+	@GameTest
+	public void waterStaysInTheFillersCell(GameTestHelper h) {
+		Reader player = ready(h);
+		for (BlockPos half : List.of(POS, FILLER)) {
+			h.setBlock(FILLER, Blocks.WATER);
+			click(h, player, POS.below(), new ItemStack(RaveBlocks.SUB), false);
+			assertHalves(h, RaveBlocks.SUB, POS, FILLER);
+			h.assertBlockProperty(FILLER, WideSpeakerBlock.WATERLOGGED, true);
+			h.assertBlockProperty(POS, WideSpeakerBlock.WATERLOGGED, false);
+			player.gameMode.destroyBlock(h.absolutePos(half));
+			h.assertBlockPresent(Blocks.WATER, FILLER);
+			h.assertBlockPresent(Blocks.AIR, POS);
+		}
+		done(h, player);
 	}
 
 	@GameTest

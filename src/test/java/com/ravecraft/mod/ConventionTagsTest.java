@@ -39,6 +39,7 @@ class ConventionTagsTest {
 			Map.entry("minecraft:iron_chain", "c:chains"),
 			Map.entry("minecraft:quartz", "c:gems/quartz"),
 			Map.entry("minecraft:amethyst_shard", "c:gems/amethyst"),
+			Map.entry("minecraft:black_dye", "c:dyes/black"),
 			Map.entry("minecraft:glass", "c:glass_blocks/colorless"),
 			Map.entry("ravecraft:raw_neodymium", "c:raw_materials/neodymium"),
 			Map.entry("ravecraft:neodymium_ingot", "c:ingots/neodymium"),

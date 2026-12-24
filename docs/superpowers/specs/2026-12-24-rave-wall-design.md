@@ -74,7 +74,7 @@ Une seule couleur par enceinte, pour l'intérieur et pour la grille :
 
 Pour les autres enceintes, rien ne change : leur couleur part avec leur grille.
 
-Les textures intérieures sont dessinées en gris clair et teintées par le jeu, comme la grille. Seule différence, sans teinture : l'intérieur prend un noir à lui (`0x393735`) et la grille garde son gris habituel (`0x57575B`), car on ne voit jamais les deux à la fois. Les éclats de bois sont une deuxième couche non teintée, comme l'herbe sur le côté du bloc d'herbe de Minecraft ; ils gardent donc la même couleur avec tous les colorants.
+Les textures intérieures sont dessinées en gris clair et teintées par le jeu, comme la grille. Seule différence, sans teinture : l'intérieur prend un noir à lui (`0x393735`, éclairci en `0x514E4C` sur l'icône d'inventaire pour que sa forme se voie) et la grille garde son gris habituel (`0x57575B`), car on ne voit jamais les deux à la fois. Les éclats de bois sont une deuxième couche non teintée, comme l'herbe sur le côté du bloc d'herbe de Minecraft ; ils gardent donc la même couleur avec tous les colorants.
 
 ## 5. Le son
 
@@ -123,6 +123,7 @@ Communs : P planches, D colorant noir, G grille, A filtre passif, f connecteur f
 - Un piston casse ces enceintes comme il casse l'enceinte colonne : un seul objet tombe.
 - Explosion ou commande qui enlève une seule moitié : l'autre part aussi, sans donner deux objets.
 - Les deux moitiés dans deux chunks différents, dont un non chargé : la moitié de remplissage ne se casse pas d'elle-même tant que l'autre n'est pas chargée.
+- Une structure copiée puis tournée garde les deux moitiés ; une structure en miroir n'est pas prise en charge et peut perdre les enceintes de deux blocs de large.
 - Monde existant : rien ne change sans les nouveaux blocs, et les groupes des enceintes actuelles restent les mêmes.
 
 ## 9. Tests

@@ -13,6 +13,10 @@ public record Glide(double start) {
 	public static final int PACE_TICKS = 7;
 	/** Where the top of a chain disappears in its motor, in blocks above the bottom of the motor's cell. */
 	private static final double MOTOR_TOP = 0.75;
+	/** How thick the collar at the foot of a tripod's sliding mast is, in blocks. */
+	public static final double COLLAR = 0.5 / 16;
+	/** The lowest a sliding mast goes in the part of the tripod under it, whose pole starts just below, in blocks. */
+	private static final double MAST_FLOOR = 4.0 / 16;
 
 	/**
 	 * The step after this one, starting where the blocks are drawn at that moment.
@@ -43,6 +47,26 @@ public record Glide(double start) {
 	 */
 	public double shift(double age) {
 		return start * (1 - Math.clamp(age / TICKS, 0.0, 1.0));
+	}
+
+	/**
+	 * Where the mast of a tripod's plate starts: it reaches the part it slides in, and never comes out under it.
+	 *
+	 * @param shift how far above its cell the plate is drawn, in blocks
+	 * @return the bottom of the mast, in blocks above the bottom of the plate's own model
+	 */
+	public static double mastBottom(double shift) {
+		return shift > 0 ? -shift : Math.max(0, MAST_FLOOR - 1 - shift);
+	}
+
+	/**
+	 * Whether the collar the mast slides through is seen: it stays at the joint, covered by the plate once that is down.
+	 *
+	 * @param shift how far above its cell the plate is drawn, in blocks
+	 * @return false when the plate is all the way down
+	 */
+	public static boolean collarShown(double shift) {
+		return shift + 1 >= COLLAR;
 	}
 
 	/**

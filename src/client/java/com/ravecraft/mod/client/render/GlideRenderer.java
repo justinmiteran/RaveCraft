@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.core.speaker.Glide;
 import com.ravecraft.mod.registry.LineArrayBlocks;
+import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.world.LiftNotice.Piece;
 import com.ravecraft.mod.world.LiftNotice.Role;
 import java.util.ArrayList;
@@ -14,11 +15,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
 
 /** Draws the blocks that tripods and chain hoists move, on their way to their new cells, as the game draws a piston's. */
 public final class GlideRenderer {
@@ -32,27 +30,7 @@ public final class GlideRenderer {
 	 * @param shift how far above its cell its bottom is, in blocks
 	 * @param height how tall it is drawn, 1 for its own height
 	 */
-	private record Drawn(MovingBlockRenderState block, double shift, double height) {
-	}
-
-	/** A moving block that still knows its block entity, which holds the dye of a speaker. */
-	private static final class GlidingBlock extends MovingBlockRenderState {
-		private final @Nullable BlockEntity entity;
-
-		private GlidingBlock(ClientLevel level, Piece piece) {
-			entity = level.getBlockEntity(piece.pos());
-			randomSeedPos = piece.pos();
-			blockPos = piece.pos();
-			blockState = piece.state();
-			biome = level.getBiome(piece.pos());
-			cardinalLighting = level.cardinalLighting();
-			lightEngine = level.getLightEngine();
-		}
-
-		@Override
-		public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
-			return pos.equals(blockPos) ? entity : null;
-		}
+	private record Drawn(GlidingBlock block, double shift, double height) {
 	}
 
 	/** Takes the moving blocks at the end of each extraction and submits them with the frame. */
@@ -74,9 +52,11 @@ public final class GlideRenderer {
 		return piece.role() == Role.VANISHES || level.getBlockState(piece.pos()).is(piece.state().getBlock());
 	}
 
+	/** How a piece is drawn now: how far from its cell, and how tall for the chain that comes out of the hoist. */
 	private static Drawn drawn(ClientLevel level, Glides.Moving moving, Piece piece, float partialTicks) {
 		double shift = moving.shift(piece, partialTicks);
-		GlidingBlock block = new GlidingBlock(level, piece);
+		GlidingBlock block = new GlidingBlock(level, piece, shift,
+				piece.role() != Role.STAYS && piece.state().is(ModBlocks.SPEAKER_TRIPOD));
 		if (!piece.state().is(LineArrayBlocks.HOIST_CHAIN)) {
 			return new Drawn(block, shift, 1);
 		}

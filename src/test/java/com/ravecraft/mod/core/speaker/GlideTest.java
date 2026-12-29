@@ -1,6 +1,8 @@
 package com.ravecraft.mod.core.speaker;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +34,21 @@ class GlideTest {
 			glide = glide.next(true, 8);
 		}
 		assertEquals(1.25, glide.shift(0), 1e-6);
+	}
+
+	@Test
+	void theMastStaysInTheTripod() {
+		assertEquals(0, Glide.mastBottom(0), EPS);
+		assertEquals(0, Glide.mastBottom(-0.75), EPS);
+		assertEquals(0.25, Glide.mastBottom(-1), EPS);
+		assertEquals(-0.2, Glide.mastBottom(0.2), EPS, "still above the joint, when two steps follow each other");
+	}
+
+	@Test
+	void thePlateCoversTheCollarOnceDown() {
+		assertTrue(Glide.collarShown(0));
+		assertTrue(Glide.collarShown(-0.9));
+		assertFalse(Glide.collarShown(-1));
 	}
 
 	@Test

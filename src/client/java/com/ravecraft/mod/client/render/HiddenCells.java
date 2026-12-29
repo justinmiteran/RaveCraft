@@ -71,7 +71,9 @@ public final class HiddenCells {
 		@Override
 		public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state,
 				RandomSource random, Predicate<@Nullable Direction> cullTest) {
-			if (level instanceof MovingBlockRenderState
+			if (level instanceof GlidingBlock block) {
+				block.emit(emitter, () -> super.emitQuads(emitter, level, pos, state, random, cullTest));
+			} else if (level instanceof MovingBlockRenderState
 					|| !ClientParts.of(Minecraft.getInstance()).hiddenCells().contains(pos)) {
 				super.emitQuads(emitter, level, pos, state, random, cullTest);
 			}

@@ -88,7 +88,7 @@ Demandé par l'utilisateur pour le moteur **et** le trépied : 0,5 seconde par b
 
 - **Seulement à l'écran.** Le serveur déplace les blocs d'un coup, comme avant ; la hitbox et le son arrivent donc avant l'image. Rien n'est enregistré.
 - Le serveur annonce chaque pas aux joueurs qui voient les blocs (`LiftNotice`, envoyé par `LiftPayload`). Le client cache ces blocs dans le terrain (`HiddenCells`, par l'API de modèles de Fabric, sans mixin) et les dessine en mouvement (`GlideRenderer`), comme le jeu le fait pour un piston, avec la couleur des grilles.
-- Moteur : la chaîne sort du moteur ou y rentre. Trépied : le plateau et son mât coulissent dans la partie du dessous. Les câbles branchés suivent.
+- Moteur : la chaîne sort du moteur ou y rentre. Trépied : le plateau et son mât coulissent dans la partie du dessous. Le mât ne descend jamais sous cette partie, et la bague en cuivre reste fixe au joint (`GlidingBlock`). Les câbles branchés suivent.
 - **Clic maintenu** : un pas tous les 8 ticks, à la main comme à la télécommande ; les clics plus rapprochés sont ignorés. Un pas qui commence avant la fin du précédent repart de la position affichée, ce qui donne un mouvement continu.
 - Les blocs restent dessinés 5 ticks à l'arrivée, le temps que le terrain les montre de nouveau : pas de clignotement.
 - Tests : `GlideTest` (positions, enchaînement, chaîne dans le moteur) et `LiftGlideGameTest` (pièces annoncées, paquet, rythme des clics).

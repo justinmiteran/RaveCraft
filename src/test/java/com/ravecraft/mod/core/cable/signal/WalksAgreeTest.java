@@ -106,10 +106,10 @@ class WalksAgreeTest {
 					cable(store, 4, 1, 6, 0);
 				}),
 				new Case("amp in stereo", ampCase(AmpSettings.DEFAULT, AmpTrips.NONE)),
-				new Case("amp in parallel", ampCase(AmpSettings.DEFAULT.withMode(AmpMode.PARALLEL), AmpTrips.NONE)),
-				new Case("amp bridged", ampCase(AmpSettings.DEFAULT.withMode(AmpMode.BRIDGED), AmpTrips.NONE)),
+				new Case("amp in parallel", ampCase(AmpSettings.DEFAULT.withMode(0, AmpMode.PARALLEL), AmpTrips.NONE)),
+				new Case("amp bridged", ampCase(AmpSettings.DEFAULT.withMode(0, AmpMode.BRIDGED), AmpTrips.NONE)),
 				new Case("amp off", ampCase(AmpSettings.DEFAULT.withOn(false), AmpTrips.NONE)),
-				new Case("amp protected", ampCase(AmpSettings.DEFAULT, new AmpTrips(true, false))),
+				new Case("amp protected", ampCase(AmpSettings.DEFAULT, AmpTrips.NONE.with(0))),
 				new Case("table Master", tableCase(ANALOG, ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT))),
 				new Case("table Aux", tableCase(ANALOG, ANALOG.plan().socket(Port.AUX_OUT, 0, Side.NONE))),
 				new Case("table Matrix", tableCase(DIGITAL, DIGITAL.plan().socket(Port.MATRIX_OUT, 0, Side.LEFT))),
@@ -129,6 +129,14 @@ class WalksAgreeTest {
 					cable(store, 10, ANALOG.plan().socket(Port.MASTER_OUT, 0, Side.LEFT), 12, 0);
 					cable(store, 12, 2, 2, 0);
 					cable(store, 2, 2, 4, 0);
+				}),
+				new Case("splitter", store -> {
+					put(store, 2, Device.splitter(Facing4.NORTH));
+					put(store, 4, bookshelf());
+					put(store, 6, top());
+					cable(store, 0, 0, 2, 0);
+					cable(store, 2, 1, 4, 0);
+					cable(store, 2, 4, 6, 0);
 				}),
 				new Case("two tables", store -> {
 					put(store, 10, mixer(ANALOG));

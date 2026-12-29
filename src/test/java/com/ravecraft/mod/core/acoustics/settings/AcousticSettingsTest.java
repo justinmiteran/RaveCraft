@@ -6,6 +6,7 @@ import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.DeviceProfiles;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
@@ -26,11 +27,11 @@ class AcousticSettingsTest {
 		AcousticSettings wild = new AcousticSettings(10, 0, 5, 2000, 200,
 				DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(0, 200, 5, 1)),
 				OcclusionSettings.DEFAULT,
-				ReverbSettings.DEFAULT, new CableLimits(900, 0, -3));
+				ReverbSettings.DEFAULT, new CableLimits(900, 0, -3), AmpPowers.DEFAULT);
 		AcousticSettings clamped = wild.clamped(warnings::add);
 		assertEquals(new AcousticSettings(3, 0.05, 30, 512, 130,
 				DeviceProfiles.DEFAULT.with(SpeakerKind.PORTABLE, new DeviceProfile(0.1, 115, 0, 40)),
-				OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(64, 1, 0)), clamped);
+				OcclusionSettings.DEFAULT, ReverbSettings.DEFAULT, new CableLimits(64, 1, 0), AmpPowers.DEFAULT), clamped);
 		assertEquals(12, warnings.size(), warnings.toString());
 	}
 
@@ -41,7 +42,7 @@ class AcousticSettingsTest {
 				d.interfaceHighRatio(), d.dimensions(), d.materials(), d.detours(), d.bendLossDb(), d.bendHighLossDb());
 		AcousticSettings s = AcousticSettings.DEFAULT;
 		AcousticSettings wild = new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(),
-				s.maxRange(), s.referenceLevelDb(), s.profiles(), loud, s.reverb(), s.cables());
+				s.maxRange(), s.referenceLevelDb(), s.profiles(), loud, s.reverb(), s.cables(), s.amps());
 		assertEquals(120, wild.clamped(w -> { }).occlusion().maxLossDb());
 	}
 

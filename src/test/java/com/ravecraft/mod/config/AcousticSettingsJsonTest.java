@@ -12,6 +12,8 @@ import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.io.StringReader;
@@ -196,7 +198,7 @@ class AcousticSettingsJsonTest {
 				d.bendHighLossDb());
 		AcousticSettings s = AcousticSettings.DEFAULT;
 		AcousticSettings withCustom = new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(),
-				s.maxRange(), s.referenceLevelDb(), s.profiles(), custom, s.reverb(), s.cables());
+				s.maxRange(), s.referenceLevelDb(), s.profiles(), custom, s.reverb(), s.cables(), s.amps());
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(withCustom, out);
 		AcousticSettingsJson.Result r = result(out.toString());
@@ -212,7 +214,7 @@ class AcousticSettingsJsonTest {
 				new EchoSettings(20, 30, 6, 0.3, 0.4, 0.25, 0.7), media);
 		AcousticSettings s = AcousticSettings.DEFAULT;
 		AcousticSettings withCustom = new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(),
-				s.maxRange(), s.referenceLevelDb(), s.profiles(), s.occlusion(), custom, s.cables());
+				s.maxRange(), s.referenceLevelDb(), s.profiles(), s.occlusion(), custom, s.cables(), s.amps());
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(withCustom, out);
 		AcousticSettingsJson.Result r = result(out.toString());
@@ -290,7 +292,7 @@ class AcousticSettingsJsonTest {
 	void writesTheReferenceLevel() {
 		AcousticSettings d = AcousticSettings.DEFAULT;
 		AcousticSettings loud = new AcousticSettings(d.rolloff(), d.fadeFraction(), d.audibilityThresholdDb(),
-				d.maxRange(), 110, d.profiles(), d.occlusion(), d.reverb(), d.cables());
+				d.maxRange(), 110, d.profiles(), d.occlusion(), d.reverb(), d.cables(), d.amps());
 		StringWriter out = new StringWriter();
 		AcousticSettingsJson.write(loud, out);
 		assertEquals(110, read(out.toString()).referenceLevelDb());
@@ -314,5 +316,33 @@ class AcousticSettingsJsonTest {
 		FluidReverb water = d.reverb().media().stream().filter(f -> f.medium().equals("water")).findFirst().orElseThrow();
 		assertTrue(s.reverb().media().contains(water), s.reverb().media().toString());
 		assertFalse(r.complete());
+	}
+
+	@Test
+	void readsAmplifierWatts() {
+		AcousticSettings s = read("{\"amplifiers\": {\"compactWatts\": 800}}");
+		assertEquals(800, s.amps().watts(AmpModel.COMPACT));
+		assertEquals(1000, s.amps().watts(AmpModel.TOURING));
+		assertEquals(AmpPowers.DEFAULT, read("{}").amps());
+		assertEquals(List.of(), warnings);
+	}
+
+	@Test
+	void clampsAmplifierWattsWithAWarning() {
+		assertEquals(0.1, read("{\"amplifiers\": {\"touringWatts\": -1}}").amps().watts(AmpModel.TOURING));
+		assertTrue(warnings.stream().anyMatch(w -> w.contains("amplifiers.touringWatts")), warnings.toString());
+	}
+
+	@Test
+	void amplifierWattsRoundTrip() {
+		AcousticSettings d = AcousticSettings.DEFAULT;
+		AcousticSettings custom = new AcousticSettings(d.rolloff(), d.fadeFraction(), d.audibilityThresholdDb(),
+				d.maxRange(), d.referenceLevelDb(), d.profiles(), d.occlusion(), d.reverb(), d.cables(),
+				new AmpPowers(Map.of(AmpModel.COMPACT, 500.0, AmpModel.FESTIVAL, 3000.0)));
+		StringWriter out = new StringWriter();
+		AcousticSettingsJson.write(custom, out);
+		AcousticSettingsJson.Result r = result(out.toString());
+		assertEquals(custom, r.settings());
+		assertTrue(r.complete());
 	}
 }

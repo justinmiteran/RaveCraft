@@ -61,7 +61,8 @@ public final class AcousticSettingsJson {
 					ReverbJson.read(r, o, d.reverb()),
 					new CableLimits(r.number(o, "maxCableLength", d.cables().maxLength()),
 							(int) r.number(o, "maxLinkedSpeakers", d.cables().maxSpeakers()),
-							(int) r.number(o, "maxCableClips", d.cables().maxClips())));
+							(int) r.number(o, "maxCableClips", d.cables().maxClips())),
+					AmpsJson.read(r, o, d.amps(), warn));
 			if (o.has(OcclusionJson.OLD_AIR_KEY)) {
 				r.incomplete();
 			}

@@ -35,7 +35,12 @@ public class AmplifierBlock extends StandingDeviceBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	public static final EnumProperty<AmpLed> LED_A = EnumProperty.create("led_a", AmpLed.class);
 	public static final EnumProperty<AmpLed> LED_B = EnumProperty.create("led_b", AmpLed.class);
+	/** The LEDs of channels C and D, which only a four-channel amp has. */
+	public static final EnumProperty<AmpLed> LED_C = EnumProperty.create("led_c", AmpLed.class);
+	public static final EnumProperty<AmpLed> LED_D = EnumProperty.create("led_d", AmpLed.class);
 	public static final EnumProperty<AmpRear> MODE = EnumProperty.create("mode", AmpRear.class);
+	/** The rear of pair C-D, which only a four-channel amp has. */
+	public static final EnumProperty<AmpRear> MODE_CD = EnumProperty.create("mode_cd", AmpRear.class);
 
 	private final AmpModel model;
 
@@ -63,16 +68,63 @@ public class AmplifierBlock extends StandingDeviceBlock {
 	}
 
 	/**
-	 * The state that shows {@code settings}: lit when on, the rear of its mode, dark LEDs when off. Once on, the cables
-	 * light the LEDs.
+	 * The state that shows {@code settings}: lit when on, the rear of each pair's mode, dark LEDs when off. Once on, the
+	 * cables light the LEDs.
 	 *
 	 * @param state the current state
 	 * @param settings the settings
 	 * @return the state to show
 	 */
 	public static BlockState showing(BlockState state, AmpSettings settings) {
-		BlockState shown = state.setValue(POWERED, settings.on()).setValue(MODE, AmpRear.of(settings.mode()));
-		return settings.on() ? shown : shown.setValue(LED_A, AmpLed.OFF).setValue(LED_B, AmpLed.OFF);
+		BlockState shown = state.setValue(POWERED, settings.on());
+		for (int pair = 0; pair < AmpSettings.MAX_PAIRS; pair++) {
+			EnumProperty<AmpRear> rear = pair == 0 ? MODE : MODE_CD;
+			if (shown.hasProperty(rear)) {
+				shown = shown.setValue(rear, AmpRear.of(settings.mode(pair)));
+			}
+		}
+		for (int channel = 0; channel < AmpSettings.MAX_CHANNELS && !settings.on(); channel++) {
+			shown = withLed(shown, channel, AmpLed.OFF);
+		}
+		return shown;
+	}
+
+	/**
+	 * {@code state} with a channel's LED set, when the block has that channel.
+	 *
+	 * @param state an amplifier's state
+	 * @param channel 0 for A to 3 for D
+	 * @param led what the LED shows
+	 * @return the state to show
+	 */
+	public static BlockState withLed(BlockState state, int channel, AmpLed led) {
+		return state.hasProperty(ledProperty(channel)) ? state.setValue(ledProperty(channel), led) : state;
+	}
+
+	/**
+	 * What a channel's LED shows.
+	 *
+	 * @param state a block's state
+	 * @param channel 0 for A to 3 for D
+	 * @return its LED, off when the block has no such channel
+	 */
+	public static AmpLed led(BlockState state, int channel) {
+		return state.hasProperty(ledProperty(channel)) ? state.getValue(ledProperty(channel)) : AmpLed.OFF;
+	}
+
+	/**
+	 * The block state property of a channel's LED.
+	 *
+	 * @param channel 0 for A to 3 for D
+	 * @return its property, which only a four-channel amp has for C and D
+	 */
+	public static EnumProperty<AmpLed> ledProperty(int channel) {
+		return switch (channel) {
+			case 0 -> LED_A;
+			case 1 -> LED_B;
+			case 2 -> LED_C;
+			default -> LED_D;
+		};
 	}
 
 	@Override

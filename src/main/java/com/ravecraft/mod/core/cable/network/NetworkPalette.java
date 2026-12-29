@@ -23,6 +23,8 @@ public final class NetworkPalette {
 	public static final int VIOLET = 0xFFB57CE6;
 	/** A system processor: yellow, a colour no output and no other device uses. */
 	public static final int YELLOW = 0xFFE8D04A;
+	/** A line splitter and its copy outputs: a cool white, the colour of their line. */
+	public static final int COPY_WHITE = 0xFFDDE4EA;
 	private static final int OUTPUT_TWO = 2;
 	private static final int LIT_ALPHA = 0xFF;
 	private static final int DIM_ALPHA = 0x50;

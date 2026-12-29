@@ -189,7 +189,7 @@ Charte des prises, la même partout où un câble se branche (lecteur, amplis, c
 | Point gris au-dessus | Canal d'ampli inutilisé (parallèle, bridgé) |
 | Pas de point | Signal sans côté : Aux, lecteur en mono |
 | Trait dessous | Sortie ; sans trait, c'est une entrée |
-| Couleur du trait | Cuivre : sortie principale (lecteur, ampli, Master) ; vert : Aux ; turquoise : Matrice |
+| Couleur du trait | Cuivre : sortie principale (lecteur, ampli, Master) ; vert : Aux ; turquoise : Matrice ; blanc : recopie (répartiteur) |
 
 - Les prises sont posées à nu sur le bloc, sans plaque. Les deux prises d'une paire stéréo de console se touchent.
 - Exception : les enceintes gardent leur plaque acier et une ligne de cuivre **entre** leurs deux prises, car on branche sur l'une ou l'autre.

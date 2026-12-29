@@ -48,7 +48,7 @@ public final class AmpTripService {
 	 *
 	 * @param level the amplifier's level
 	 * @param amp the amplifier
-	 * @param channel 0 for channel A, 1 for channel B
+	 * @param channel 0 for channel A to 3 for D
 	 * @param ratio its demand relative to the available power
 	 */
 	public void update(ServerLevel level, BlockPos amp, int channel, double ratio) {

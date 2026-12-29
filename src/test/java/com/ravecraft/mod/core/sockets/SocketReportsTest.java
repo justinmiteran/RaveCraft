@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.amp.ChannelLoad;
@@ -44,7 +45,7 @@ class SocketReportsTest {
 	}
 
 	private static AmpSettings mode(AmpMode mode) {
-		return new AmpSettings(true, mode, AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN);
+		return new AmpSettings(true, List.of(mode), List.of(AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN));
 	}
 
 	private void player() {
@@ -67,7 +68,7 @@ class SocketReportsTest {
 		CableGraph graph = SavedCables.restore(devices, segments);
 		Flow flow = graph.systems().playerOf(pos).map(new Signals(graph)::flow)
 				.orElse(new Flow(List.of(), Map.of(), Map.of()));
-		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(devices.get(at)), kind -> TOP_WATTS);
+		Map<SocketRef, ChannelLoad> loads = AmpLoads.of(flow, at -> Optional.ofNullable(devices.get(at)), kind -> TOP_WATTS, AmpPowers.DEFAULT);
 		return SocketReports.of(graph, flow, pos, devices.get(pos), stereo, loads).orElseThrow();
 	}
 
@@ -104,7 +105,7 @@ class SocketReportsTest {
 
 	@Test
 	void protectedAmpOutputWarns() {
-		threeTopsOnOutputA(new AmpTrips(true, false));
+		threeTopsOnOutputA(AmpTrips.NONE.with(0));
 		assertTrue(report(AMP, true).lines().get(2).warnings().contains(SocketWarning.PROTECTED));
 	}
 
@@ -168,7 +169,7 @@ class SocketReportsTest {
 
 	@Test
 	void ampOffWarnsOnCabledOutputs() {
-		playerIntoInputA(new AmpSettings(false, AmpMode.STEREO, AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN));
+		playerIntoInputA(new AmpSettings(false, List.of(AmpMode.STEREO), List.of(AmpSettings.MAX_GAIN, AmpSettings.MAX_GAIN)));
 		speaker(4, SpeakerKind.RUBBER_TOP);
 		cable(AMP, 2, at(4), 0);
 		assertTrue(line(AMP, true, 2).warnings().contains(SocketWarning.AMP_OFF));
@@ -177,7 +178,7 @@ class SocketReportsTest {
 
 	@Test
 	void channelOffWarns() {
-		playerIntoInputA(new AmpSettings(true, AmpMode.PARALLEL, AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF));
+		playerIntoInputA(new AmpSettings(true, List.of(AmpMode.PARALLEL), List.of(AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF)));
 		speaker(6, SpeakerKind.RUBBER_TOP);
 		cable(AMP, 3, at(6), 0);
 		SocketLine line = line(AMP, true, 3);
@@ -306,10 +307,48 @@ class SocketReportsTest {
 
 	@Test
 	void warningsFollowDeclarationOrder() {
-		playerIntoInputA(new AmpSettings(false, AmpMode.BRIDGED, AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF));
+		playerIntoInputA(new AmpSettings(false, List.of(AmpMode.BRIDGED), List.of(AmpSettings.MAX_GAIN, AmpSettings.GAIN_OFF)));
 		speaker(6, SpeakerKind.RUBBER_TOP);
 		cable(AMP, 3, at(6), 0);
 		assertEquals(List.of(SocketWarning.CUT_OUTPUT, SocketWarning.AMP_OFF, SocketWarning.CHANNEL_OFF),
 				line(AMP, true, 3).warnings());
+	}
+
+	/** A festival amp: player L into input A, R into input D; pair A-B stereo, pair C-D bridged. */
+	@Test
+	void festivalPairsFollowTheirOwnMode() {
+		player();
+		devices.put(AMP, Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH,
+				AmpSettings.DEFAULT.withMode(1, AmpMode.BRIDGED)));
+		cable(PLAYER, 0, AMP, 0);
+		cable(PLAYER, 1, AMP, 3);
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		speaker(6, SpeakerKind.RUBBER_TOP);
+		cable(AMP, 4, at(4), 0);
+		cable(AMP, 7, at(6), 0);
+		SocketReport report = report(AMP, true);
+		assertEquals(8, report.lines().size());
+		assertEquals(List.of(SocketWarning.IGNORED_INPUT), report.lines().get(3).warnings());
+		assertTrue(report.lines().get(4).lit(), "output A sounds");
+		assertEquals(Channel.LEFT, report.lines().get(4).channel());
+		assertEquals(TOP_WATTS, report.lines().get(4).load().demandWatts(), 1e-6);
+		assertTrue(report.lines().get(7).warnings().contains(SocketWarning.CUT_OUTPUT));
+		assertFalse(report.lines().get(7).lit());
+	}
+
+	/** A festival amp, pair A-B stereo and C-D parallel: input D's warning and the badges name each pair's own mode. */
+	@Test
+	void festivalWarningsNameTheirOwnPairsMode() {
+		player();
+		devices.put(AMP, Device.amplifier(AmpModel.FESTIVAL, Facing4.NORTH,
+				AmpSettings.DEFAULT.withMode(1, AmpMode.PARALLEL)));
+		cable(PLAYER, 1, AMP, 3);
+		SocketReport report = report(AMP, true);
+		assertEquals(List.of(SocketWarning.IGNORED_INPUT), report.lines().get(3).warnings());
+		assertEquals(Setting.PARALLEL, report.setting(3), "input D names C-D's mode");
+		assertEquals(Setting.STEREO, report.setting(1), "input B names A-B's mode");
+		assertEquals(Setting.PARALLEL, report.setting(7), "output D");
+		assertEquals(Setting.STEREO, report.setting(4), "output A");
+		assertEquals(List.of(Setting.STEREO, Setting.PARALLEL), report.settings());
 	}
 }

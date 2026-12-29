@@ -2,7 +2,7 @@
 sheet and casing, circuit board, simple circuit, chip, reinforced membrane, and the four molds. Imported by
 machines.py. All original: the user picked each one from rounds of Pillow proposals (molds A, plain discs N3,
 circuits A, chip, membrane cone, sheet S2c first rework, casing O2 N3), then the 7d components (membrane A,
-speaker driver and woofer E, amplifier board B); the chosen pixels are kept here as one
+speaker driver and woofer E, amplifier board B), then the festival amp's parts (heatsink A, power stage C); the chosen pixels are kept here as one
 palette per item (darkest tone first) and a 16x16 grid, one letter per palette index, '.' for transparent."""
 from __future__ import annotations
 
@@ -372,6 +372,52 @@ WOOFER = ([
 
 
 
+HEATSINK = ([
+    (14, 14, 18), (24, 24, 30), (36, 37, 44), (50, 51, 60), (52, 55, 62), (66, 68, 79), (74, 78, 86), (150, 84, 56),
+    (98, 103, 112), (124, 129, 138), (212, 146, 108), (152, 157, 165), (184, 188, 195), (214, 217, 222),
+], [
+    "................",
+    "................",
+    ".nnnnnnnnnnnnll.",
+    ".mmmmmmmmmmmmmj.",
+    ".mimimgmgmgmgmg.",
+    ".mimilglglgjgjg.",
+    ".mimimmmmjgjgjg.",
+    ".mimijjajjgjgjg.",
+    ".mimidddddgjgjg.",
+    ".mimidfcbagjgjg.",
+    ".mimidcbcagjgjg.",
+    ".geeedaaaaeeeee.",
+    ".....k.k.k......",
+    ".....h.h.h......",
+    "................",
+    "................",
+])
+
+POWER_STAGE = ([
+    (14, 14, 18), (24, 24, 30), (36, 37, 44), (50, 51, 60), (92, 47, 26), (66, 68, 79), (122, 64, 36), (150, 82, 47),
+    (178, 103, 62), (205, 130, 85), (240, 160, 48), (160, 162, 170), (90, 169, 240), (230, 160, 112), (246, 190, 146),
+    (214, 216, 222),
+], [
+    "................",
+    "................",
+    "................",
+    "....ni.ni.ni....",
+    "....ojdojdojddd.",
+    "...cjhcjhcjhcdb.",
+    "..cdgedgedgedcb.",
+    ".cdccdccdccdcb..",
+    ".fffffffffffffa.",
+    ".ccbbbbcbbbbcba.",
+    ".cbpppppplckmba.",
+    ".cbcbbbbcbbbbca.",
+    ".aaaaaaaaaaaaaa.",
+    "................",
+    "................",
+    "................",
+])
+
+
 def _blank_mold():
     """The blank mold (7d choice A): the sheet mold's frame around a flat grained steel plate."""
     palette, rows = SHEET_MOLD
@@ -414,4 +460,5 @@ ITEMS = {name.lower(): _item(item) for name, item in {
     "REINFORCED_MEMBRANE": REINFORCED_MEMBRANE, "CHIP": CHIP, "SHEET_MOLD": SHEET_MOLD, "CASING_MOLD": CASING_MOLD,
     "MEMBRANE_MOLD": MEMBRANE_MOLD, "BOARD_MOLD": BOARD_MOLD, "MEMBRANE": MEMBRANE,
     "SPEAKER_DRIVER": SPEAKER_DRIVER, "AMPLIFIER_BOARD": AMPLIFIER_BOARD, "WOOFER": WOOFER,
+    "HEATSINK": HEATSINK, "POWER_STAGE": POWER_STAGE,
     "BLANK_MOLD": BLANK_MOLD}.items()}

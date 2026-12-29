@@ -65,11 +65,11 @@ final class AcousticSettingsWriter {
 				  // keeps the cables already laid. 0 turns clips off. Bounds: 0 to 512.
 				  "maxCableClips": %s,
 
-				%s%s%s}
+				%s%s%s%s}
 				""".formatted(n(s.rolloff()), n(s.fadeFraction()), n(s.audibilityThresholdDb()), n(s.maxRange()),
 				n(s.referenceLevelDb()),
 				n(s.cables().maxLength()), s.cables().maxSpeakers(), s.cables().maxClips(),
-				ProfilesText.section(s.profiles()), occlusionText(s.occlusion()), reverbText(s.reverb()));
+				ProfilesText.section(s.profiles()), AmpsJson.section(s.amps()), occlusionText(s.occlusion()), reverbText(s.reverb()));
 		try {
 			out.write(text);
 			out.flush();

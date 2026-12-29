@@ -21,7 +21,11 @@ public enum Port {
 	/** An input of a system processor: A on the left of its pair, B on the right. */
 	PROCESSOR_IN(Direction.IN),
 	/** An output of a system processor. */
-	PROCESSOR_OUT(Direction.OUT);
+	PROCESSOR_OUT(Direction.OUT),
+	/** The input of a line splitter. */
+	SPLITTER_IN(Direction.IN),
+	/** An output of a line splitter: a copy of its input. */
+	SPLITTER_OUT(Direction.OUT);
 
 	private final Direction direction;
 

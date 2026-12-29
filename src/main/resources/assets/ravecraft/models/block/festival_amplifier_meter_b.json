@@ -1,0 +1,36 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "ravecraft:block/amplifier/festival_amplifier_side",
+		"bottom": "ravecraft:block/amplifier/festival_amplifier_bottom",
+		"parts": "ravecraft:block/amplifier/festival_amplifier_parts",
+		"side": "ravecraft:block/amplifier/festival_amplifier_side",
+		"top": "ravecraft:block/amplifier/festival_amplifier_top",
+		"front": "ravecraft:block/amplifier/festival_amplifier_front"
+	},
+	"elements": [
+		{
+			"from": [
+				5,
+				1,
+				1.9
+			],
+			"to": [
+				7,
+				7,
+				1.9
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						9.0,
+						9.0,
+						11.0,
+						15.0
+					],
+					"texture": "#front"
+				}
+			}
+		}
+	]
+}

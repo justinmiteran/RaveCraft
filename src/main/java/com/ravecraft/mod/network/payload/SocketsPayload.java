@@ -56,7 +56,7 @@ public record SocketsPayload(BlockPos pos, List<SocketReport> blocks) implements
 			LOAD, SocketLine::load,
 			SocketLine::new);
 	private static final StreamCodec<ByteBuf, SocketReport> REPORT = StreamCodec.composite(
-			SETTING, SocketReport::setting,
+			SETTING.apply(ByteBufCodecs.list(SocketReport.MAX_SETTINGS)), SocketReport::settings,
 			LINE.apply(ByteBufCodecs.list(SocketReport.MAX_LINES)), SocketReport::lines,
 			SocketReport::new);
 

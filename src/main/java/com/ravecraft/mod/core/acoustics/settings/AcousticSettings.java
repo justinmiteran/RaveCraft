@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.DeviceProfiles;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
@@ -17,20 +18,21 @@ import java.util.function.Consumer;
  * share of the range used to fade out, air absorption of the highs, the level below which a device is no longer
  * heard, the longest range allowed, the level a speaker's sensitivity is
  * measured against, the profile of each kind of speaker, the occlusion model (which also holds the air
- * absorption of the highs), the reverb model, and the limits on cables.
+ * absorption of the highs), the reverb model, the limits on cables, and the watts of the amplifiers.
  */
 public record AcousticSettings(double rolloff, double fadeFraction, double audibilityThresholdDb, double maxRange,
-		double referenceLevelDb, DeviceProfiles profiles, OcclusionSettings occlusion, ReverbSettings reverb, CableLimits cables) {
+		double referenceLevelDb, DeviceProfiles profiles, OcclusionSettings occlusion, ReverbSettings reverb, CableLimits cables,
+		AmpPowers amps) {
 	public static final AcousticSettings DEFAULT =
 			new AcousticSettings(1.0, 0.2, 68, 256, 98, DeviceProfiles.DEFAULT, OcclusionSettings.DEFAULT,
-					ReverbSettings.DEFAULT, CableLimits.DEFAULT);
+					ReverbSettings.DEFAULT, CableLimits.DEFAULT, AmpPowers.DEFAULT);
 
 	private static final Bound ROLLOFF = new Bound(0.25, 3);
 	private static final Bound FADE_FRACTION = new Bound(0.05, 0.5);
 	private static final Bound AUDIBILITY_DB = new Bound(30, 100);
 	private static final Bound MAX_RANGE = new Bound(16, 512);
 	private static final Bound REFERENCE_DB = new Bound(70, 130);
-	private static final Bound POWER_WATTS = new Bound(0.1, 100_000);
+	private static final Bound POWER_WATTS = new Bound(AmpPowers.MIN_WATTS, AmpPowers.MAX_WATTS);
 	private static final Bound SENSITIVITY_DB = new Bound(70, 115);
 	private static final Bound BASS_CUT_DB = new Bound(-24, 0);
 	private static final Bound BASS_CUT_HZ = new Bound(40, 500);
@@ -62,7 +64,8 @@ public record AcousticSettings(double rolloff, double fadeFraction, double audib
 				reverb.clamped(warn),
 				new CableLimits(CABLE_LENGTH.apply("maxCableLength", cables.maxLength(), warn),
 						(int) LINKED_SPEAKERS.apply("maxLinkedSpeakers", cables.maxSpeakers(), warn),
-						(int) CABLE_CLIPS.apply("maxCableClips", cables.maxClips(), warn)));
+						(int) CABLE_CLIPS.apply("maxCableClips", cables.maxClips(), warn)),
+				amps);
 	}
 
 	private DeviceProfiles clampedProfiles(Consumer<String> warn) {

@@ -6,6 +6,7 @@ import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.core.speaker.SpeakerSettings;
@@ -38,12 +39,19 @@ public final class SpeakerTooltip {
 			} else if (stack.getItem() instanceof LinkedSpeakerItem item) {
 				addLinkedLines(item.kind(), lines);
 			} else if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof AmplifierBlock amp) {
-				lines.add(gray("tooltip.ravecraft.amplifier.watts", amp.model().watts(), amp.model().bridgedWatts()));
+				addAmplifierLine(amp, lines);
 			} else if (stack.getItem() instanceof MediaPlayerItem) {
 				lines.add(Minecraft.getInstance().hasShiftDown() ? gray("tooltip.ravecraft.media_player.sockets")
 						: shiftHint());
 			}
 		});
+	}
+
+	/** Adds the watts of an amplifier, as the server sets them. */
+	private static void addAmplifierLine(AmplifierBlock amp, List<Component> lines) {
+		AmpPowers powers = acoustics().renderer().settings().amps();
+		lines.add(gray("tooltip.ravecraft.amplifier.watts", number(powers.watts(amp.model())),
+				number(powers.bridgedWatts(amp.model()))));
 	}
 
 	/** Adds the lines of the speaker item {@code stack}: its specs, with {@code Shift} its volume and track too. */

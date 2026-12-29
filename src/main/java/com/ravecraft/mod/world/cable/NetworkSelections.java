@@ -240,7 +240,7 @@ public final class NetworkSelections {
 				.map(node -> new NetworkView.Entry(CableDevice.blockPos(node.pos()),
 						NetworkNames.key(player.level(), node.pos(), node.device()), node.rank(),
 						node.device().isPlayer(), node.place(), node.device() instanceof Device.Amplifier,
-						node.device() instanceof Device.Processor, node.mute()))
+						node.device() instanceof Device.Processor, node.device() instanceof Device.Splitter, node.mute()))
 				.toList();
 		notices.networkView(player, new NetworkView(devices, snapshot.wires(), snapshot.summary()));
 	}

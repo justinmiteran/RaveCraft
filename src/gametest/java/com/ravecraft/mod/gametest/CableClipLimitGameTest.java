@@ -40,6 +40,6 @@ public class CableClipLimitGameTest {
 	private static AcousticSettings withMaxClips(AcousticSettings s, int maxClips) {
 		return new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(), s.maxRange(),
 				s.referenceLevelDb(), s.profiles(), s.occlusion(), s.reverb(),
-				new CableLimits(s.cables().maxLength(), s.cables().maxSpeakers(), maxClips));
+				new CableLimits(s.cables().maxLength(), s.cables().maxSpeakers(), maxClips), s.amps());
 	}
 }

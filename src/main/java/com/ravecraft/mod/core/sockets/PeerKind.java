@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /** What sits at the far end of a cable, as the sockets popup draws it. */
 public enum PeerKind {
-	PLAYER, AMP, MIXER, PROCESSOR, TOP, SUB, HOME;
+	PLAYER, AMP, MIXER, PROCESSOR, TOP, SUB, HOME, SPLITTER;
 
 	/** The end of the name of every sub. */
 	private static final String SUB_SUFFIX = "_SUB";
@@ -23,6 +23,7 @@ public enum PeerKind {
 			case Device.Amplifier _ -> AMP;
 			case Device.Mixer _ -> MIXER;
 			case Device.Processor _ -> PROCESSOR;
+			case Device.Splitter _ -> SPLITTER;
 			case Device.Speaker speaker -> of(speaker.model());
 		};
 	}

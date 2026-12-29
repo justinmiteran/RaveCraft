@@ -1,6 +1,5 @@
 package com.ravecraft.mod.core.cable.signal;
 
-import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.Port;
@@ -33,8 +32,8 @@ final class AmpRoutes {
 		}
 		AmpSettings settings = amp.settings();
 		List<Channel> found = new ArrayList<>();
-		for (int channel : channels(settings.mode(), role.number())) {
-			int gain = channel == 0 ? settings.gainA() : settings.gainB();
+		for (int channel : channels(settings, role.number())) {
+			int gain = settings.gain(channel);
 			SocketRef output = new SocketRef(input.pos(), amp.plan().socket(Port.AMP_OUT, channel, Side.NONE));
 			found.add(new Channel(output, AmpSettings.decibels(gain), stops(amp, channel)));
 		}
@@ -49,12 +48,14 @@ final class AmpRoutes {
 		return amp.trips().channel(channel) ? Mute.PROTECTED : Mute.NONE;
 	}
 
-	/** The output channels (0 = A, 1 = B) an input feeds in a mode. */
-	private static List<Integer> channels(AmpMode mode, int input) {
-		return switch (mode) {
+	/** The output channels an input feeds, in the mode of its pair: input {@code i} belongs to pair {@code i / 2}. */
+	private static List<Integer> channels(AmpSettings settings, int input) {
+		int first = input - input % 2;
+		boolean leads = input == first;
+		return switch (settings.mode(input / 2)) {
 			case STEREO -> List.of(input);
-			case PARALLEL -> input == 0 ? List.of(0, 1) : List.of();
-			case BRIDGED -> input == 0 ? List.of(0) : List.of();
+			case PARALLEL -> leads ? List.of(first, first + 1) : List.of();
+			case BRIDGED -> leads ? List.of(first) : List.of();
 		};
 	}
 

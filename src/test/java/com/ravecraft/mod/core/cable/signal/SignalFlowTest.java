@@ -105,7 +105,7 @@ class SignalFlowTest {
 	@Test
 	void trippedChannelMutesItsSpeakers() {
 		player(0);
-		amp(2, AmpSettings.DEFAULT, new AmpTrips(true, false));
+		amp(2, AmpSettings.DEFAULT, AmpTrips.NONE.with(0));
 		top(4);
 		cable(0, 0, 2, 0);
 		cable(2, 2, 4, 0);
@@ -115,7 +115,7 @@ class SignalFlowTest {
 	@Test
 	void otherChannelStillSounds() {
 		twoChannels(AmpSettings.DEFAULT);
-		store.putDevice(at(2), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT, new AmpTrips(true, false)));
+		store.putDevice(at(2), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT, AmpTrips.NONE.with(0)));
 		assertEquals(Mute.PROTECTED, flow().mute(at(4)));
 		assertEquals(Mute.NONE, flow().mute(at(6)));
 	}
@@ -220,7 +220,7 @@ class SignalFlowTest {
 		store.putDevice(PLAYER, Device.player(Facing4.NORTH, false));
 		assertEquals(List.of(), flow().fed());
 		assertEquals(Mute.PLAYER_OFF, flow().mute(at(4)));
-		assertEquals(Set.of(), flow().ampsWithSignal(0));
+		assertEquals(Set.of(), flow().ampInputs().keySet());
 	}
 
 	@Test
@@ -232,20 +232,20 @@ class SignalFlowTest {
 
 	@Test
 	void parallelSendsInputAToBothOutputs() {
-		twoChannels(AmpSettings.DEFAULT.withMode(AmpMode.PARALLEL).withGainB(-6));
+		twoChannels(AmpSettings.DEFAULT.withMode(0, AmpMode.PARALLEL).withGain(1, -6));
 		assertEquals(List.of(fed(4, 0, 1, 0.0, out(2, 2)), fed(6, 0, 1, -6.0, out(2, 3))), flow().fed());
 	}
 
 	@Test
 	void bridgedUsesOutputAOnly() {
-		twoChannels(AmpSettings.DEFAULT.withMode(AmpMode.BRIDGED));
+		twoChannels(AmpSettings.DEFAULT.withMode(0, AmpMode.BRIDGED));
 		assertEquals(List.of(at(4)), flow().speakers());
 		assertEquals(Mute.NO_PLAYER, flow().mute(at(6)));
 	}
 
 	@Test
 	void theGainFollowsTheChain() {
-		topBehindAmp(AmpSettings.DEFAULT.withGainA(-6));
+		topBehindAmp(AmpSettings.DEFAULT.withGain(0, -6));
 		top(6);
 		cable(4, 1, 6, 0);
 		assertEquals(List.of(fed(4, 0, 1, -6.0, out(2, 2)), fed(6, 0, 2, -6.0, out(2, 2))), flow().fed());
@@ -287,15 +287,14 @@ class SignalFlowTest {
 
 	@Test
 	void anOffGainStillSounds() {
-		topBehindAmp(AmpSettings.DEFAULT.withGainA(AmpSettings.GAIN_OFF));
+		topBehindAmp(AmpSettings.DEFAULT.withGain(0, AmpSettings.GAIN_OFF));
 		assertEquals(Double.NEGATIVE_INFINITY, flow().fed().get(0).gainDb());
 	}
 
 	@Test
 	void theAmpInputLightsItsSignal() {
 		topBehindAmp(AmpSettings.DEFAULT);
-		assertEquals(Set.of(at(2)), flow().ampsWithSignal(0));
-		assertEquals(Set.of(), flow().ampsWithSignal(1));
+		assertEquals(Set.of(new SocketRef(at(2), 0)), flow().ampInputs().keySet());
 	}
 
 	@Test
@@ -306,7 +305,7 @@ class SignalFlowTest {
 		cable(4, 1, 6, 0);
 		cable(6, 2, 8, 0);
 		assertEquals(Mute.NO_PLAYER, flow().mute(at(8)));
-		assertEquals(Set.of(at(2)), flow().ampsWithSignal(0));
+		assertEquals(Set.of(new SocketRef(at(2), 0)), flow().ampInputs().keySet());
 	}
 
 	@Test

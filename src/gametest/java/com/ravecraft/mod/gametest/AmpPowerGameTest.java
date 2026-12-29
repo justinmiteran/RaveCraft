@@ -120,7 +120,7 @@ public class AmpPowerGameTest {
 	public void fiveTopsTrip(GameTestHelper h) {
 		ServerPlayer owner = chain(h, 5);
 		h.runAfterDelay(TRIPPED, () -> {
-			h.assertTrue(amp(h).trips().a(), "channel A tripped");
+			h.assertTrue(amp(h).trips().channel(0), "channel A tripped");
 			for (BlockPos top : TOPS) {
 				h.assertValueEqual(mute(h, top), Mute.PROTECTED, "top " + top);
 			}
@@ -133,13 +133,13 @@ public class AmpPowerGameTest {
 	public void offOnClears(GameTestHelper h) {
 		ServerPlayer owner = chain(h, 5);
 		h.runAfterDelay(TRIPPED, () -> {
-			h.assertTrue(amp(h).trips().a(), "tripped first");
+			h.assertTrue(amp(h).trips().channel(0), "tripped first");
 			// breaking the 2nd and 3rd tops leaves only the first one on the amp: 150 W
 			h.setBlock(TOPS.get(1), Blocks.AIR);
 			h.setBlock(TOPS.get(2), Blocks.AIR);
 			amp(h).apply(AmpSettings.DEFAULT.withOn(false));
 			amp(h).apply(AmpSettings.DEFAULT);
-			h.assertFalse(amp(h).trips().a(), "cleared by off then on");
+			h.assertFalse(amp(h).trips().channel(0), "cleared by off then on");
 		});
 		h.runAfterDelay(TRIPPED + SETTLE, () -> {
 			h.assertValueEqual(amp(h).load(0).state(), LoadState.NORMAL, "150 W on 400 W");
@@ -156,7 +156,7 @@ public class AmpPowerGameTest {
 			CompoundTag tag = amp.saveWithFullMetadata(h.getLevel().registryAccess());
 			AmplifierBlockEntity copy = new AmplifierBlockEntity(h.absolutePos(AMP), amp.getBlockState());
 			copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
-			h.assertTrue(copy.trips().a(), "trips saved");
+			h.assertTrue(copy.trips().channel(0), "trips saved");
 			// the saved graph rebuilds amplifiers untripped; the block entity puts its trips back as its chunk loads
 			CableNetwork network = CableNetwork.get(h.getLevel());
 			network.devices().updated(h.absolutePos(AMP), Device.amplifier(AmpModel.COMPACT, Facing4.NORTH,
@@ -180,7 +180,7 @@ public class AmpPowerGameTest {
 		ServerPlayer owner = chain(h, 5);
 		h.runAfterDelay(TRIPPED, () -> {
 			AmplifierBlockEntity amp = amp(h);
-			h.assertTrue(amp.trips().a(), "tripped first");
+			h.assertTrue(amp.trips().channel(0), "tripped first");
 			TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
 					h.getLevel().registryAccess());
 			amp.saveCustomOnly(output);
@@ -188,7 +188,7 @@ public class AmpPowerGameTest {
 			AmplifierBlockEntity copy = new AmplifierBlockEntity(h.absolutePos(AMP), amp.getBlockState());
 			copy.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(),
 					output.buildResult()));
-			h.assertFalse(copy.trips().a(), "the item's copy starts untripped");
+			h.assertFalse(copy.trips().channel(0), "the item's copy starts untripped");
 			finish(h, owner);
 		});
 	}
@@ -232,6 +232,6 @@ public class AmpPowerGameTest {
 	private static AcousticSettings withProfile(AcousticSettings s, DeviceProfile molded) {
 		return new AcousticSettings(s.rolloff(), s.fadeFraction(), s.audibilityThresholdDb(), s.maxRange(),
 				s.referenceLevelDb(), s.profiles().with(SpeakerKind.MOLDED_TOP, molded), s.occlusion(), s.reverb(),
-				s.cables());
+				s.cables(), s.amps());
 	}
 }

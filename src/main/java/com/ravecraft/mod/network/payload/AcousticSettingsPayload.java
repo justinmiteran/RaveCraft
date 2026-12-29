@@ -10,6 +10,8 @@ import com.ravecraft.mod.core.acoustics.reverb.EchoSettings;
 import com.ravecraft.mod.core.acoustics.reverb.FluidReverb;
 import com.ravecraft.mod.core.acoustics.reverb.ReverbSettings;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
+import com.ravecraft.mod.core.amp.AmpModel;
+import com.ravecraft.mod.core.amp.AmpPowers;
 import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import io.netty.buffer.ByteBuf;
@@ -39,6 +41,9 @@ public record AcousticSettingsPayload(AcousticSettings settings) implements Cust
 	/** One profile per kind of speaker, in the order of the kinds. */
 	private static final StreamCodec<ByteBuf, DeviceProfiles> PROFILES = StreamCodec.of(
 			AcousticSettingsPayload::encodeProfiles, AcousticSettingsPayload::decodeProfiles);
+	/** The watts of one channel of each amplifier model, in the order of the models. */
+	private static final StreamCodec<ByteBuf, AmpPowers> AMPS = StreamCodec.of(
+			AcousticSettingsPayload::encodeAmps, AcousticSettingsPayload::decodeAmps);
 	private static final StreamCodec<ByteBuf, CableLimits> CABLES = StreamCodec.composite(
 			ByteBufCodecs.DOUBLE, CableLimits::maxLength,
 			ByteBufCodecs.VAR_INT, CableLimits::maxSpeakers,
@@ -122,9 +127,10 @@ public record AcousticSettingsPayload(AcousticSettings settings) implements Cust
 			OCCLUSION, p -> p.settings().occlusion(),
 			REVERB, p -> p.settings().reverb(),
 			CABLES, p -> p.settings().cables(),
-			(rolloff, fade, threshold, maxRange, referenceLevel, profiles, occlusion, reverb, cables) ->
+			AMPS, p -> p.settings().amps(),
+			(rolloff, fade, threshold, maxRange, referenceLevel, profiles, occlusion, reverb, cables, amps) ->
 					new AcousticSettingsPayload(new AcousticSettings(rolloff, fade, threshold, maxRange, referenceLevel,
-							profiles, occlusion, reverb, cables)
+							profiles, occlusion, reverb, cables, amps)
 							.clamped(RaveCraft.LOGGER::warn)));
 
 	private static void encodeProfiles(ByteBuf buf, DeviceProfiles profiles) {
@@ -139,6 +145,20 @@ public record AcousticSettingsPayload(AcousticSettings settings) implements Cust
 			all.put(kind, PROFILE.decode(buf));
 		}
 		return new DeviceProfiles(all);
+	}
+
+	private static void encodeAmps(ByteBuf buf, AmpPowers amps) {
+		for (AmpModel model : AmpModel.values()) {
+			buf.writeDouble(amps.watts(model));
+		}
+	}
+
+	private static AmpPowers decodeAmps(ByteBuf buf) {
+		Map<AmpModel, Double> all = new EnumMap<>(AmpModel.class);
+		for (AmpModel model : AmpModel.values()) {
+			all.put(model, buf.readDouble());
+		}
+		return new AmpPowers(all);
 	}
 
 	@Override

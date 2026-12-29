@@ -12,7 +12,7 @@ public enum AmpLight {
 	 *
 	 * @param on whether the amplifier is on
 	 * @param trips which channels of the amplifier tripped
-	 * @param channel 0 for channel A, 1 for channel B
+	 * @param channel 0 for channel A to 3 for D
 	 * @param state how hard the channel is driven
 	 * @param signal whether the channel's input gets a playing signal
 	 * @return what the LED shows

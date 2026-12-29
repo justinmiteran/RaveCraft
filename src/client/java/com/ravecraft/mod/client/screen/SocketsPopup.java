@@ -6,6 +6,7 @@ import com.ravecraft.mod.client.screen.widget.IconButton;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.core.sockets.RearPlan;
+import com.ravecraft.mod.core.sockets.Setting;
 import com.ravecraft.mod.core.sockets.SocketLine;
 import com.ravecraft.mod.core.sockets.SocketReport;
 import com.ravecraft.mod.network.payload.SocketsRequestPayload;
@@ -33,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SocketsPopup extends AbstractContainerEventHandler implements Popup {
 	private static final int MIN_WIDTH = 178;
-	/** Room beside the title, with the badge of a setting and without. */
+	/** Room beside the title, per badge of a setting and without one. */
 	private static final int BADGE_ROOM = 76;
 	private static final int TITLE_ROOM = 2 * 8;
 	/** Room kept free on each side of the screen. */
@@ -123,7 +124,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 		this.screenHeight = screenHeight;
 		shown = plan.shown(screenWidth - 2 * (MARGIN + FRAME_X));
 		scroll = Math.clamp(scroll, 0, plan.blocks() - shown);
-		int titled = Minecraft.getInstance().font.width(title()) + (plan.hasSetting() ? BADGE_ROOM : TITLE_ROOM);
+		int titled = Minecraft.getInstance().font.width(title()) + (plan.hasSetting() ? plan.settings() * BADGE_ROOM : TITLE_ROOM);
 		int wanted = Math.max(Math.max(MIN_WIDTH, titled), shown * plan.blockWidth() + 2 * FRAME_X);
 		width = Math.min(wanted, screenWidth - 2 * MARGIN);
 		height = FRAME_Y + frameHeight() + 2 + BOTTOM;
@@ -213,8 +214,14 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 		graphics.nextStratum();
 		graphics.fill(0, 0, screenWidth, screenHeight, DIM);
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SpeakerSprites.WINDOW, left, top, width, height);
-		int titleRight = plan.hasSetting() && !reports.isEmpty() ? badge(graphics, font, reports.getFirst())
-				: left + width - BAND_X;
+		int titleRight = left + width - BAND_X;
+		if (plan.hasSetting() && !reports.isEmpty()) {
+			List<Setting> settings = reports.getFirst().settings();
+			for (int pair = settings.size() - 1; pair >= 0; pair--) {
+				titleRight = badge(graphics, font, badgeText(settings, pair), titleRight) - 2;
+			}
+			titleRight += 2;
+		}
 		graphics.text(font, SpeakerSprites.fit(font, title().getString(), titleRight - left - 12), left + 8, top + 6,
 				SpeakerSprites.LABEL, false);
 		AmpPanel.recessed(graphics, left + BAND_X, top + BAND_Y, width - 2 * BAND_X, frameHeight() + 4);
@@ -227,11 +234,19 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 		okButton.extractRenderState(graphics, mouseX, mouseY, a);
 	}
 
-	/** The copper badge of the device's setting at the title's right; returns its left edge. */
-	private int badge(GuiGraphicsExtractor graphics, Font font, SocketReport report) {
-		Component setting = Component.translatable(SocketColumn.KEY + "setting." + report.setting().id());
+	/** A setting's name, after its pair's letters when each pair has its own. */
+	private static Component badgeText(List<Setting> settings, int pair) {
+		Component name = Component.translatable(SocketColumn.KEY + "setting." + settings.get(pair).id());
+		if (settings.size() == 1) {
+			return name;
+		}
+		return Component.literal((char) ('A' + 2 * pair) + "-" + (char) ('B' + 2 * pair) + " ").append(name);
+	}
+
+	/** A copper badge ending at {@code right}, in the title band; returns its left edge. */
+	private int badge(GuiGraphicsExtractor graphics, Font font, Component setting, int right) {
 		int w = font.width(setting) + 6;
-		int x = left + width - BAND_X - w;
+		int x = right - w;
 		graphics.fill(x, top + 4, x + w, top + 15, SpeakerSprites.COPPER_DARK);
 		graphics.fill(x, top + 4, x + w - 1, top + 14, SpeakerSprites.COPPER);
 		graphics.text(font, setting, x + 3, top + 6, SpeakerSprites.TEXT, false);
@@ -257,7 +272,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 			SocketLine line = line(group.block(), column.socket());
 			column.draw(graphics, font, line);
 			if (line != null && column.over(mouseX, mouseY)) {
-				List<Component> tip = new ArrayList<>(column.tooltip(line, reports.get(group.block()).setting()));
+				List<Component> tip = new ArrayList<>(column.tooltip(line, reports.get(group.block()).setting(column.socket())));
 				tip.addAll(1, notes.apply(column.socket()));
 				graphics.setComponentTooltipForNextFrame(font, tip, mouseX, mouseY);
 			}

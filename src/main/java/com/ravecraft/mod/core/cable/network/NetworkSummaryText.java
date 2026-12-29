@@ -6,7 +6,7 @@ import java.util.OptionalInt;
 
 /**
  * The parts of the line the network tester shows on the HUD, as translation keys with their count: media player or
- * not, speakers, amplifiers, system processors, silent speakers and loose ends (when there are any), cable length, and whether the system is shown in part.
+ * not, speakers, amplifiers, system processors, line splitters, silent speakers and loose ends (when there are any), cable length, and whether the system is shown in part.
  */
 public final class NetworkSummaryText {
 	/** The key of the part saying the system has a media player. */
@@ -19,6 +19,8 @@ public final class NetworkSummaryText {
 	public static final String AMPS = "hud.ravecraft.network.amps";
 	/** The key prefix of the system processor count. */
 	public static final String PROCESSORS = "hud.ravecraft.network.processors";
+	/** The key prefix of the line splitter count. */
+	public static final String SPLITTERS = "hud.ravecraft.network.splitters";
 	/** The key prefix of the count of speakers that stay silent. */
 	public static final String MUTED = "hud.ravecraft.network.muted";
 	/** The key prefix of the loose end count. */
@@ -31,7 +33,7 @@ public final class NetworkSummaryText {
 	public static final String SEPARATOR = " · ";
 	private static final String ONE = ".one";
 	private static final String MANY = ".many";
-	private static final int PARTS = 8;
+	private static final int PARTS = 9;
 
 	private NetworkSummaryText() {
 	}
@@ -57,6 +59,7 @@ public final class NetworkSummaryText {
 		parts.add(counted(SPEAKERS, summary.speakers()));
 		addIfAny(parts, AMPS, summary.amps());
 		addIfAny(parts, PROCESSORS, summary.processors());
+		addIfAny(parts, SPLITTERS, summary.splitters());
 		addIfAny(parts, MUTED, summary.muted());
 		addIfAny(parts, LOOSE, summary.loose());
 		parts.add(new Part(LENGTH, OptionalInt.of(summary.length())));

@@ -206,7 +206,7 @@ final class SignalFlow {
 	private void process(Arrival arrival, List<ProcessorRoutes.Output> outputs) {
 		Signal signal = arrival.signal();
 		DevicePos processor = arrival.socket().pos();
-		ampInputs.putIfAbsent(arrival.socket(), signal.output());
+		noteInput(arrival);
 		loop |= signal.tables().contains(processor);
 		Set<DevicePos> crossed = new HashSet<>(signal.tables());
 		crossed.add(processor);

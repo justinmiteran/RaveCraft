@@ -121,6 +121,18 @@ class SignalFlowProcessorTest {
 	}
 
 	@Test
+	void aMutedOutputFeedsNoInputOfTheNextProcessor() {
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		processor(output -> output.withMuted(true));
+		store.putDevice(at(4), Device.processor(Facing4.NORTH, ProcessorSettings.DEFAULT));
+		cable(0, 0, 2, IN_A);
+		cable(2, OUT_1, 4, IN_A);
+		Flow flow = SignalFlow.from(graph, PLAYER);
+		assertTrue(flow.ampInputs().containsKey(new SocketRef(PROCESSOR, IN_A)));
+		assertFalse(flow.ampInputs().containsKey(new SocketRef(at(4), IN_A)));
+	}
+
+	@Test
 	void anAmpAfterTheProcessorLeavesTheGainAtItsOutput() {
 		UnaryOperator<ProcessorOutput> change = output -> output.withGain(-6)
 				.withLimiter(Limiter.DEFAULT.withOn(true).withThreshold(-10));

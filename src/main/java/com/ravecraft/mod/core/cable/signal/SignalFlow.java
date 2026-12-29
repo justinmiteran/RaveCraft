@@ -156,12 +156,17 @@ final class SignalFlow {
 	/** A line signal on an input goes out of the outputs its mode routes it to. */
 	private void amplify(Arrival arrival, List<AmpRoutes.Channel> channels) {
 		Signal signal = arrival.signal();
-		if (signal.level().stops() == Mute.NONE) {
-			ampInputs.putIfAbsent(arrival.socket(), signal.output());
-		}
+		noteInput(arrival);
 		channels.forEach(channel -> leave(channel.output(), new Signal(
 				signal.level().amplified(channel.stops()), signal.output(), signal.step(),
 				signal.gainDb() + channel.gainDb(), channel.output(), signal.tables(), signal.band())));
+	}
+
+	/** Notes an input that gets a signal which may sound. */
+	private void noteInput(Arrival arrival) {
+		if (arrival.signal().level().stops() == Mute.NONE) {
+			ampInputs.putIfAbsent(arrival.socket(), arrival.signal().output());
+		}
 	}
 
 	/**
@@ -192,7 +197,7 @@ final class SignalFlow {
 	private void process(Arrival arrival, List<ProcessorRoutes.Output> outputs) {
 		Signal signal = arrival.signal();
 		DevicePos processor = arrival.socket().pos();
-		ampInputs.putIfAbsent(arrival.socket(), signal.output());
+		noteInput(arrival);
 		loop |= signal.tables().contains(processor);
 		Set<DevicePos> crossed = new HashSet<>(signal.tables());
 		crossed.add(processor);

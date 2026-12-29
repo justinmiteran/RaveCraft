@@ -15,12 +15,17 @@ import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.Removal;
 import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.CableEnd;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.signal.Signals;
+import com.ravecraft.mod.core.geometry.Vec;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class DeviceMovesTest {
@@ -95,5 +100,84 @@ class DeviceMovesTest {
 	void aShorterMoveIsAcceptedOverTheLimit() {
 		graph.connect(end(0, 0, speaker()), end(12, 0, speaker()), Segment.NO_COLOR, LIMITS);
 		assertTrue(graph.moves().canMove(at(12), at(11), new CableLimits(4, 3, Segment.MAX_CLIPS)));
+	}
+
+	private static DevicePos high(int x, int y) {
+		return new DevicePos(x, y, 0);
+	}
+
+	private void wire(DevicePos from, int s0, DevicePos to, int s1, List<Clip> clips) {
+		CableLimits far = new CableLimits(64, 64, Segment.MAX_CLIPS);
+		assertEquals(ConnectResult.CONNECTED, graph.connect(new CableEnd(new SocketRef(from, s0), speaker()),
+				new CableEnd(new SocketRef(to, s1), speaker()), Segment.NO_COLOR, clips, far));
+	}
+
+	/** A clip right under socket 0 of the speaker at {@code x 0}, {@code y} blocks up. */
+	private static Clip under(int y) {
+		return new Clip(new DevicePos(0, y, 1), ClipFace.UP, new Vec(0.625, y + 0.25, 0.8125));
+	}
+
+	@Test
+	void aFullColumnIsNotInItsOwnWay() {
+		for (int y = 1; y < 8; y++) {
+			wire(high(0, y), 1, high(0, y + 1), 0, List.of());
+		}
+		Set<DevicePos> column = IntStream.rangeClosed(1, 8).mapToObj(y -> high(0, y)).collect(Collectors.toSet());
+		assertTrue(graph.moves().canShift(column, -1, LIMITS));
+		assertTrue(graph.moves().canShift(column, 1, LIMITS));
+		graph.place(high(0, 0), speaker());
+		assertFalse(graph.moves().canShift(column, -1, LIMITS));
+	}
+
+	@Test
+	void aCableBetweenTwoMovingDevicesIsNotMeasured() {
+		wire(at(0), 0, at(12), 0, List.of());
+		Set<DevicePos> both = Set.of(at(0), at(12));
+		assertTrue(graph.moves().canShift(both, 1, LIMITS));
+		assertTrue(graph.moves().canShift(both, 1, new CableLimits(1, 64, 128)));
+	}
+
+	@Test
+	void aCableToAStillDeviceIsMeasured() {
+		wire(high(0, 0), 0, high(0, 12), 0, List.of());
+		assertFalse(graph.moves().canShift(Set.of(high(0, 12)), 1, LIMITS));
+		assertTrue(graph.moves().canShift(Set.of(high(0, 12)), -1, LIMITS));
+	}
+
+	@Test
+	void aCableAlreadyTooLongMayShorten() {
+		wire(high(0, 0), 0, high(0, 12), 0, List.of());
+		CableLimits tight = new CableLimits(5, 64, 128);
+		assertTrue(graph.moves().canShift(Set.of(high(0, 12)), -1, tight));
+		assertFalse(graph.moves().canShift(Set.of(high(0, 12)), 1, tight));
+	}
+
+	@Test
+	void aClipRestartsTheLength() {
+		wire(at(0), 0, at(20), 0, List.of(clipAt(10, 10.5, ClipFace.UP)));
+		assertTrue(graph.moves().canShift(Set.of(at(20)), 1, LIMITS));
+	}
+
+	@Test
+	void aLooseCableIsMeasuredToItsFirstClip() {
+		wire(high(0, 12), 0, high(3, 0), 0, List.of(under(0)));
+		graph.moves().remove(high(3, 0));
+		assertFalse(graph.moves().canShift(Set.of(high(0, 12)), 1, LIMITS));
+		assertTrue(graph.moves().canShift(Set.of(high(0, 12)), -1, LIMITS));
+	}
+
+	@Test
+	void clipsStayOnTheirWallsWhenBothEndsMove() {
+		wire(high(0, 0), 0, high(2, 0), 0, List.of(under(-12)));
+		Set<DevicePos> both = Set.of(high(0, 0), high(2, 0));
+		assertFalse(graph.moves().canShift(both, 1, LIMITS));
+		assertTrue(graph.moves().canShift(both, -1, LIMITS));
+	}
+
+	@Test
+	void eachMovingEndOfAClippedCableIsMeasuredApart() {
+		wire(high(0, 0), 0, high(0, 22), 0, List.of(under(15)));
+		Set<DevicePos> both = Set.of(high(0, 0), high(0, 22));
+		assertFalse(graph.moves().canShift(both, 1, new CableLimits(5, 64, 128)));
 	}
 }

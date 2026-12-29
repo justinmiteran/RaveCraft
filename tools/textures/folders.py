@@ -12,6 +12,7 @@ FOLDERS = [  # (folder, name prefixes)
     ("speaker/home", tuple(f"{wood}_" for wood in WOODS)),
     ("speaker/linked", ("rubber_top", "rubber_sub", "molded_top", "molded_sub", "speaker_grille")),
     ("speaker/line_array", ("line_array", "festival_sub")),
+    ("hoist", ("chain_hoist",)),
     ("stand", ("speaker_tripod", "speaker_truss")),
     ("player", ("media_player",)),
     ("amplifier", ("compact_amplifier", "touring_amplifier", "festival_amplifier", "system_processor",
@@ -19,7 +20,7 @@ FOLDERS = [  # (folder, name prefixes)
     ("mixer", ("analog_mixer", "digital_mixer")),
     ("machine", ("coil_winder", "magnetizer", "etcher", "extruder")),
     ("cable", ("audio_cable",)),
-    ("tool", ("network_tester",)),
+    ("tool", ("network_tester", "hoist_remote")),
     ("material", ("shale", "oil_shale", "polished_shale", "chiseled_shale", "deepslate_neodymium_ore", "raw_neodymium",
                   "neodymium_block", "neodymium_ingot", "silicon", "bitumen")),
 ]

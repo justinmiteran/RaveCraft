@@ -208,7 +208,7 @@ public class LineArrayGameTest {
 	}
 
 	/** Clicks the bottom face of the block at {@code pos} with {@code stack}. */
-	private static void hang(GameTestHelper h, ServerPlayer player, BlockPos pos, ItemStack stack) {
+	static void hang(GameTestHelper h, ServerPlayer player, BlockPos pos, ItemStack stack) {
 		BlockPos at = h.absolutePos(pos);
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
 		player.gameMode.useItemOn(player, h.getLevel(), stack, InteractionHand.MAIN_HAND,

@@ -1,26 +1,15 @@
 package com.ravecraft.mod.block;
 
-import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.core.speaker.Tripod;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.world.cable.CableNetwork;
-import java.util.Objects;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Raises and lowers a tripod, with the top on its plate and its cables. */
 public final class TripodLift {
-	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-
 	private TripodLift() {
 	}
 
@@ -94,42 +83,17 @@ public final class TripodLift {
 		BlockPos cell = base.above(from);
 		boolean loaded = isSpeaker(level, cell);
 		if (loaded) {
-			carry(level, cell, base.above(to));
+			SpeakerCarry.carry(level, cell, base.above(to));
 		}
 		for (int part = 0; part < to; part++) {
-			set(level, base.above(part), ModBlocks.SPEAKER_TRIPOD.defaultBlockState()
+			SpeakerCarry.set(level, base.above(part), ModBlocks.SPEAKER_TRIPOD.defaultBlockState()
 					.setValue(TripodBlock.HEIGHT, to).setValue(TripodBlock.PART, part));
 		}
 		if (to < from) {
-			BlockPos left = loaded ? cell : base.above(to);
-			level.setBlock(left, level.getFluidState(left).createLegacyBlock(), FLAGS);
+			SpeakerCarry.empty(level, loaded ? cell : base.above(to));
 		}
 		for (int part = 0; part <= Math.max(from, to); part++) {
-			BlockPos pos = base.above(part);
-			level.updateNeighborsAt(pos, level.getBlockState(pos).getBlock());
-			level.getBlockState(pos).updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
+			SpeakerCarry.settle(level, base.above(part));
 		}
-	}
-
-	private static void carry(ServerLevel level, BlockPos from, BlockPos to) {
-		CableNetwork.get(level).devices().move(from, to);
-		CompoundTag data = speaker(level, from).saveWithoutMetadata(level.registryAccess());
-		set(level, to, level.getBlockState(from));
-		BlockEntity moved = speaker(level, to);
-		try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(moved.problemPath(),
-				RaveCraft.LOGGER)) {
-			moved.loadWithComponents(TagValueInput.create(problems, level.registryAccess(), data));
-		}
-		moved.setChanged();
-	}
-
-	private static BlockEntity speaker(ServerLevel level, BlockPos pos) {
-		return Objects.requireNonNull(level.getBlockEntity(pos), "speaker");
-	}
-
-	/** Writes a block that keeps the water of its cell. */
-	private static void set(ServerLevel level, BlockPos pos, BlockState state) {
-		level.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED,
-				level.getFluidState(pos).is(Fluids.WATER)), FLAGS);
 	}
 }

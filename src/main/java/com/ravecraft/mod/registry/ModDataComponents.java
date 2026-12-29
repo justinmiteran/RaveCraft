@@ -11,6 +11,10 @@ import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.Scenes;
 import com.ravecraft.mod.core.processor.ProcessorSettings;
+import com.ravecraft.mod.core.speaker.HoistLinks;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -18,7 +22,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 
 /**
  * Data components: a speaker's data, whether a linked speaker has its grille, an amplifier's settings, a
- * mixer's settings and scenes, a system processor's settings.
+ * mixer's settings and scenes, a system processor's settings, the hoists of a remote.
  */
 public final class ModDataComponents {
 	public static final DataComponentType<SpeakerData> SPEAKER = Registry.register(
@@ -72,6 +76,16 @@ public final class ModDataComponents {
 			DataComponentType.<Scenes>builder()
 					.persistent(SceneCodecs.SCENES)
 					.networkSynchronized(SceneCodecs.SCENES_STREAM)
+					.build());
+
+	/** The hoists linked to a remote; absent when none was ever linked. */
+	public static final DataComponentType<List<GlobalPos>> HOISTS = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			RaveCraft.id("hoists"),
+			DataComponentType.<List<GlobalPos>>builder()
+					.persistent(GlobalPos.CODEC.sizeLimitedListOf(HoistLinks.MAX))
+					.networkSynchronized(GlobalPos.STREAM_CODEC.apply(ByteBufCodecs.list(HoistLinks.MAX))
+							.map(List::copyOf, Function.identity()))
 					.build());
 
 	private ModDataComponents() {

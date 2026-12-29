@@ -141,9 +141,9 @@ Les enceintes sont passives : elles ne sonnent que derrière un ampli. Chacun de
 
 Chaque bloc passe par 3 ou 4 propositions rendues, choisies par l'utilisateur avant d'être dessinées pour de bon. Les enceintes sont montrées avec et sans grille. Les textures suivent les règles de `CLAUDE.md` (exemples vanilla, faces par côté, dossiers par famille).
 
-### 6.6 Plus tard : le moteur à chaîne
+### 6.6 Le moteur à chaîne
 
-Hors de cette PR. Il montera et descendra la colonne **d'un bloc à la fois**, en déplaçant de vrais blocs avec leurs câbles. Design **A** choisi par l'utilisateur : moteur noir à bande jaune, pendu par son crochet, sac à chaîne sur le côté. Ses règles seront écrites au début de sa PR.
+Hors de cette PR : il a sa propre spec, [2026-12-23-chain-hoist-design.md](2026-12-23-chain-hoist-design.md).
 
 ## 7. Chiffres de départ
 

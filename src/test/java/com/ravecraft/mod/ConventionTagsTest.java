@@ -48,7 +48,8 @@ class ConventionTagsTest {
 			Map.entry("ravecraft:raw_neodymium_block", "c:storage_blocks/raw_neodymium"),
 			Map.entry("ravecraft:neodymium_block", "c:storage_blocks/neodymium"),
 			Map.entry("ravecraft:silicon_block", "c:storage_blocks/silicon"),
-			Map.entry("ravecraft:network_tester", "c:tools"));
+			Map.entry("ravecraft:network_tester", "c:tools"),
+			Map.entry("ravecraft:hoist_remote", "c:tools"));
 	/** Recipe fields that name what is made or how, not what is used. */
 	private static final Set<String> NOT_INGREDIENTS = Set.of("result", "type", "category", "group");
 	/** Convention tag folders that are groups only, without a parent tag. */

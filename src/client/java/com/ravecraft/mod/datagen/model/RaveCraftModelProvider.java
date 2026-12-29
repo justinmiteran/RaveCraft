@@ -67,7 +67,8 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 	public void generateItemModels(ItemModelGenerators flat) {
 		ItemModelGenerators generators = new ItemModelGenerators(flat.itemModelOutput,
 				textures.relocating(flat.modelOutput));
-		Stream.of(ModItems.materials(), ModItems.components(), List.of(ModItems.BLANK_MOLD, ModItems.NETWORK_TESTER),
+		Stream.of(ModItems.materials(), ModItems.components(), List.of(ModItems.BLANK_MOLD, ModItems.NETWORK_TESTER,
+				ModItems.HOIST_REMOTE),
 				ModItems.molds()).flatMap(List::stream)
 				.forEach(item -> generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM));
 		dyed(generators, ModItems.SPEAKER_GRILLE, GRILLE_ITEM_COLOR);

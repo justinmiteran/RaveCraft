@@ -39,11 +39,13 @@ public abstract class PopupScreen extends Screen {
 		opened.layout(width, height);
 	}
 
-	/** Closes the open popup, if any, back to the screen. */
+	/** Closes the open popup, if any, back to the screen, which no press holds any more. */
 	public final void closePopup() {
 		if (popup != null) {
 			popup.close();
 			popup = null;
+			// The click that opened the popup left the screen dragging, and its release went to the popup.
+			setDragging(false);
 		}
 	}
 

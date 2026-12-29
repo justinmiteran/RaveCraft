@@ -22,6 +22,7 @@ import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.CableLimits;
 import com.ravecraft.mod.core.cable.graph.SavedCables;
 import com.ravecraft.mod.core.cable.signal.Mute;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
 import java.util.List;
@@ -107,6 +108,21 @@ class NetworkSnapshotTest {
 		assertEquals(1, snapshot.summary().amps());
 		assertEquals(2, snapshot.summary().speakers());
 		assertEquals(0, snapshot.summary().muted());
+	}
+
+	@Test
+	void aProcessorIsALinkOfTheSystem() {
+		DevicePos amp = at(8);
+		CableGraph graph = SavedCables.restore(Map.of(P, player(), A, Device.processor(Facing4.NORTH,
+				ProcessorSettings.DEFAULT), amp, amp(AmpMode.STEREO), B, top()),
+				List.of(link(P, 0, A, 0), link(A, 2, amp, 0), link(amp, 2, B, 0)));
+		NetworkSnapshot snapshot = NetworkSnapshot.of(graph, B).orElseThrow();
+		assertEquals(Map.of(P, NetworkSnapshot.NO_RANK, A, NetworkSnapshot.NO_RANK, amp, NetworkSnapshot.NO_RANK, B, 1),
+				ranks(snapshot));
+		assertEquals(Mute.NONE, node(snapshot, B).mute());
+		assertEquals(1, snapshot.summary().processors());
+		assertEquals(1, snapshot.summary().amps());
+		assertEquals(1, snapshot.summary().speakers());
 	}
 
 	@Test

@@ -241,8 +241,8 @@ final class RenderSession {
 		SpeakerKind kind = heard.numbered().group().kind();
 		double ampGain = Decibels.toAmplitude(heard.numbered().group().gainDb());
 		output.ampGain = ampGain;
-		output.place(heard.centre(), kind, heard.anchorAxis(), HostPointing.volumeOf(host) * ampGain, host.powered(),
-				settings.profile(kind));
+		output.place(heard.centre(), kind, heard.anchorAxis(), HostPointing.volumeOf(host) * ampGain, host.powered());
+		output.tone(settings.profile(kind), heard.numbered().group().band());
 		output.drive = heard.numbered().group().drive();
 	}
 }

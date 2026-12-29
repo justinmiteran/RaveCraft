@@ -58,6 +58,11 @@ class SignalFlowTest {
 		return new SocketRef(at(x), socket);
 	}
 
+	/** A speaker fed with no processor on its way. */
+	private static Fed fed(int x, int output, int step, double gainDb, SocketRef source) {
+		return new Fed(at(x), output, step, gainDb, source, ProcessorBand.NONE);
+	}
+
 	private Flow flow() {
 		return SignalFlow.from(graph, PLAYER);
 	}
@@ -122,7 +127,7 @@ class SignalFlowTest {
 		bookshelf(4);
 		cable(0, 0, 2, 0);
 		cable(2, 1, 4, 0);
-		assertEquals(List.of(new Fed(at(2), 0, 1, 0.0, out(0, 0)), new Fed(at(4), 0, 2, 0.0, out(0, 0))), flow().fed());
+		assertEquals(List.of(fed(2, 0, 1, 0.0, out(0, 0)), fed(4, 0, 2, 0.0, out(0, 0))), flow().fed());
 		assertEquals(List.of(), flow().output(1));
 	}
 
@@ -188,7 +193,7 @@ class SignalFlowTest {
 	@Test
 	void aPassiveTopBehindAnAmpSounds() {
 		topBehindAmp(AmpSettings.DEFAULT);
-		assertEquals(List.of(new Fed(at(4), 0, 1, 0.0, out(2, 2))), flow().fed());
+		assertEquals(List.of(fed(4, 0, 1, 0.0, out(2, 2))), flow().fed());
 		assertEquals(Mute.NONE, flow().mute(at(4)));
 	}
 
@@ -228,7 +233,7 @@ class SignalFlowTest {
 	@Test
 	void parallelSendsInputAToBothOutputs() {
 		twoChannels(AmpSettings.DEFAULT.withMode(AmpMode.PARALLEL).withGainB(-6));
-		assertEquals(List.of(new Fed(at(4), 0, 1, 0.0, out(2, 2)), new Fed(at(6), 0, 1, -6.0, out(2, 3))), flow().fed());
+		assertEquals(List.of(fed(4, 0, 1, 0.0, out(2, 2)), fed(6, 0, 1, -6.0, out(2, 3))), flow().fed());
 	}
 
 	@Test
@@ -243,7 +248,7 @@ class SignalFlowTest {
 		topBehindAmp(AmpSettings.DEFAULT.withGainA(-6));
 		top(6);
 		cable(4, 1, 6, 0);
-		assertEquals(List.of(new Fed(at(4), 0, 1, -6.0, out(2, 2)), new Fed(at(6), 0, 2, -6.0, out(2, 2))), flow().fed());
+		assertEquals(List.of(fed(4, 0, 1, -6.0, out(2, 2)), fed(6, 0, 2, -6.0, out(2, 2))), flow().fed());
 	}
 
 	@Test
@@ -255,7 +260,7 @@ class SignalFlowTest {
 		cable(0, 0, 2, 0);
 		cable(2, 1, 4, 0);
 		cable(4, 2, 6, 0);
-		assertEquals(List.of(new Fed(at(2), 0, 1, 0.0, out(0, 0)), new Fed(at(6), 0, 2, 0.0, out(4, 2))), flow().fed());
+		assertEquals(List.of(fed(2, 0, 1, 0.0, out(0, 0)), fed(6, 0, 2, 0.0, out(4, 2))), flow().fed());
 	}
 
 	@Test

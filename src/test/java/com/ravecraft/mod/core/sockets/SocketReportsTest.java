@@ -20,6 +20,8 @@ import com.ravecraft.mod.core.cable.graph.SavedCables;
 import com.ravecraft.mod.core.cable.signal.AmpLoads;
 import com.ravecraft.mod.core.cable.signal.Flow;
 import com.ravecraft.mod.core.cable.signal.Signals;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
+import com.ravecraft.mod.core.processor.ProcessorSource;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -284,6 +286,22 @@ class SocketReportsTest {
 		CableGraph graph = SavedCables.restore(devices, segments);
 		assertEquals(Optional.empty(),
 				SocketReports.of(graph, new Flow(List.of(), Map.of(), Map.of()), at(4), devices.get(at(4)), true, Map.of()));
+	}
+
+	@Test
+	void speakerBehindAMonoProcessorOutputIsMono() {
+		player();
+		DevicePos processor = at(12);
+		ProcessorSettings settings = ProcessorSettings.DEFAULT.with(0,
+				ProcessorSettings.DEFAULT.output(0).withSource(ProcessorSource.BOTH));
+		devices.put(processor, Device.processor(Facing4.NORTH, settings));
+		amp(AmpSettings.DEFAULT);
+		speaker(4, SpeakerKind.RUBBER_TOP);
+		cable(PLAYER, 0, processor, 0);
+		cable(PLAYER, 1, processor, 1);
+		cable(processor, 2, AMP, 0);
+		cable(AMP, 2, at(4), 0);
+		assertEquals(Channel.MONO, line(AMP, true, 2).channel());
 	}
 
 	@Test

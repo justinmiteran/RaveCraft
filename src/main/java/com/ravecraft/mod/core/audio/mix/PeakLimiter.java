@@ -1,7 +1,7 @@
 package com.ravecraft.mod.core.audio.mix;
 
 import com.ravecraft.mod.core.dsp.Decibels;
-import com.ravecraft.mod.core.mixer.Limiter;
+import com.ravecraft.mod.core.dsp.Limiter;
 
 /**
  * The limiter of an output: from how loud it is, sample by sample, the gain that keeps it under the threshold. It turns

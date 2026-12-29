@@ -116,8 +116,8 @@ final class TableRecipes extends KeyedRecipes {
 	}
 
 	/**
-	 * The two amplifiers, the touring one built on the compact one, the passive crossover of the tops and subs, and the
-	 * two mixers.
+	 * The two amplifiers, the touring one built on the compact one, the passive crossover of the tops and subs, the
+	 * system processor and the two mixers.
 	 */
 	private void amplifiers(Key sheet) {
 		Key board = key(ModItems.AMPLIFIER_BOARD);
@@ -131,6 +131,8 @@ final class TableRecipes extends KeyedRecipes {
 				key(ModItems.CIRCUIT_BOARD), sheet, key(ModItems.SIMPLE_CIRCUIT), iron()}, "fBf", "PSP", "III");
 		shapedCraft(RecipeCategory.REDSTONE, MixerBlocks.DIGITAL, "fDpBI", new Key[] {key(ModItems.FEMALE_CONNECTOR),
 				key(ModItems.DISPLAY_SCREEN), key(ModItems.CHIP), key(ModItems.CIRCUIT_BOARD), iron()}, "fDf", "pBp", "III");
+		shapedCraft(RecipeCategory.REDSTONE, AmpBlocks.SYSTEM_PROCESSOR, "fDpBI", new Key[] {key(ModItems.FEMALE_CONNECTOR),
+				key(ModItems.DISPLAY_SCREEN), key(ModItems.CHIP), key(ModItems.CIRCUIT_BOARD), iron()}, "fDf", "BpB", "fIf");
 	}
 
 	private void top(ItemLike top, Key body) {

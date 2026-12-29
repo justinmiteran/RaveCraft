@@ -19,6 +19,10 @@ public record SocketPlan(List<SocketRole> roles) {
 	/** An amplifier: inputs A and B, then outputs A and B. */
 	public static final SocketPlan AMPLIFIER = new SocketPlan(List.of(mono(Port.AMP_IN, 0), mono(Port.AMP_IN, 1),
 			mono(Port.AMP_OUT, 0), mono(Port.AMP_OUT, 1)));
+	/** A system processor: inputs A and B as a pair, then outputs 1 to 4. */
+	public static final SocketPlan PROCESSOR = new SocketPlan(List.of(new SocketRole(Port.PROCESSOR_IN, 0, Side.LEFT),
+			new SocketRole(Port.PROCESSOR_IN, 0, Side.RIGHT), mono(Port.PROCESSOR_OUT, 0), mono(Port.PROCESSOR_OUT, 1),
+			mono(Port.PROCESSOR_OUT, 2), mono(Port.PROCESSOR_OUT, 3)));
 
 	/** Keeps an immutable copy of the roles. */
 	public SocketPlan {

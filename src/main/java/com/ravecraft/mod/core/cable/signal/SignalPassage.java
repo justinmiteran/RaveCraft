@@ -32,6 +32,7 @@ sealed interface SignalPassage {
 					: new Amplified(AmpRoutes.of(graph, in));
 			case Device.Mixer _ -> powered ? STOPPED
 					: MixerRoutes.of(graph, in).<SignalPassage>map(Mixed::new).orElse(STOPPED);
+			case Device.Processor _ -> powered ? STOPPED : new Processed(ProcessorRoutes.of(graph, in));
 		};
 	}
 
@@ -40,7 +41,10 @@ sealed interface SignalPassage {
 		return new Sounded(new SocketRef(in.pos(), plan.partner(in.socket()).orElseThrow()));
 	}
 
-	/** The signal stops: a player, an amplifier output, a mixer socket that is no active voie input, or power. */
+	/**
+	 * The signal stops: a player, an amplifier output, a mixer socket that is no active voie input, or power into anything
+	 * but a speaker.
+	 */
 	record Stopped() implements SignalPassage {
 	}
 
@@ -65,6 +69,22 @@ sealed interface SignalPassage {
 		 */
 		public Amplified {
 			channels = List.copyOf(channels);
+		}
+	}
+
+	/**
+	 * A line signal on a system processor input goes out of the outputs whose source takes it.
+	 *
+	 * @param outputs the outputs, none on an output socket
+	 */
+	record Processed(List<ProcessorRoutes.Output> outputs) implements SignalPassage {
+		/**
+		 * Copies the list.
+		 *
+		 * @param outputs the outputs
+		 */
+		public Processed {
+			outputs = List.copyOf(outputs);
 		}
 	}
 

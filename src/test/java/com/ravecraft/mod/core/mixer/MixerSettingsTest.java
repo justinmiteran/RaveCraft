@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.ravecraft.mod.core.cable.device.MixerModel;
+import com.ravecraft.mod.core.dsp.Limiter;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;

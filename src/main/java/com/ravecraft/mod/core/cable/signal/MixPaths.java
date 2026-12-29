@@ -98,8 +98,8 @@ public final class MixPaths {
 	}
 
 	/**
-	 * Goes into a device as {@link SignalPassage} says: through an amplifier's channels or a mixer table, or records the
-	 * path at a speaker and goes on out of its other socket.
+	 * Goes into a device as {@link SignalPassage} says: through an amplifier's channels, a processor's outputs or a mixer
+	 * table, or records the path at a speaker and goes on out of its other socket.
 	 */
 	private void enter(SocketRef in, Walk walk) {
 		switch (SignalPassage.of(graph, in, walk.powered())) {
@@ -110,6 +110,7 @@ public final class MixPaths {
 			case SignalPassage.Amplified amplified ->
 					amplified.channels().forEach(channel -> leave(channel.output(), walk.amplified()));
 			case SignalPassage.Mixed mixed -> cross(in, mixed.route(), walk);
+			case SignalPassage.Processed processed -> processed.outputs().forEach(output -> leave(output.out(), walk));
 		}
 	}
 

@@ -17,7 +17,11 @@ public enum Port {
 	/** The Master output of a mixer table, on its Master block. */
 	MASTER_OUT(Direction.OUT),
 	/** A Matrix output of a digital mixer. */
-	MATRIX_OUT(Direction.OUT);
+	MATRIX_OUT(Direction.OUT),
+	/** An input of a system processor: A on the left of its pair, B on the right. */
+	PROCESSOR_IN(Direction.IN),
+	/** An output of a system processor. */
+	PROCESSOR_OUT(Direction.OUT);
 
 	private final Direction direction;
 

@@ -6,6 +6,7 @@ import com.ravecraft.mod.network.AmplifierNetwork;
 import com.ravecraft.mod.network.AudioRelay;
 import com.ravecraft.mod.network.MixerNetwork;
 import com.ravecraft.mod.network.ModPayloads;
+import com.ravecraft.mod.network.ProcessorNetwork;
 import com.ravecraft.mod.network.SocketsNetwork;
 import com.ravecraft.mod.network.SpeakerNetwork;
 import com.ravecraft.mod.registry.AmpBlocks;
@@ -61,6 +62,7 @@ public class RaveCraft implements ModInitializer {
 		AudioRelay.init();
 		SpeakerNetwork.init();
 		AmplifierNetwork.init();
+		ProcessorNetwork.init();
 		MixerNetwork.init();
 		SocketsNetwork.init();
 		SpeakerEvents.init();

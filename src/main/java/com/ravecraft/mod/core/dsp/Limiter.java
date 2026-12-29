@@ -1,4 +1,4 @@
-package com.ravecraft.mod.core.mixer;
+package com.ravecraft.mod.core.dsp;
 
 /**
  * An output's limiter: nothing goes out louder than its threshold.

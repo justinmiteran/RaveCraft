@@ -1,5 +1,7 @@
 package com.ravecraft.mod.core.mixer;
 
+import com.ravecraft.mod.core.dsp.Limiter;
+
 /** The level that leaves a gate, a compressor or a limiter for each level that enters, to draw them. */
 public final class LevelCurve {
 	private LevelCurve() {

@@ -94,10 +94,10 @@ final class CableChanges {
 
 	/**
 	 * Takes what a loaded device says it is: whether a media player is on, the settings and trips of an amplifier, which
-	 * the saved graph does not keep.
+	 * the saved graph does not keep, the settings of a processor, which its block saves last.
 	 */
 	private static void loaded(CableNetwork network, DevicePos pos, BlockPos block, Device device) {
-		if (device instanceof Device.Amplifier) {
+		if (device instanceof Device.Amplifier || device instanceof Device.Processor) {
 			network.devices().updated(block, device);
 		} else {
 			network.devices().powered(pos, device.powered());

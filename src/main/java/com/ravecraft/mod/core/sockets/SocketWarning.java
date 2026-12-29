@@ -12,6 +12,8 @@ public enum SocketWarning {
 	AMP_OFF,
 	/** A cable on an amp output whose gain is off. */
 	CHANNEL_OFF,
+	/** A cable on a muted processor output, or a speaker behind one. */
+	OUTPUT_MUTED,
 	/** An active speaker behind an amp. */
 	ACTIVE_ON_AMP,
 	/** A passive speaker straight on the player. */

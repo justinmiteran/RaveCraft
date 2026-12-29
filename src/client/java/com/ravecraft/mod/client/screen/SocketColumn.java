@@ -71,12 +71,7 @@ record SocketColumn(String id, RearPlan.Group group, int index, int x, int y) {
 	 */
 	static void plate(GuiGraphicsExtractor graphics, Font font, int x, int y, RearPlan.Group group) {
 		int w = group.sockets().size() > 1 ? PAIR_W : SINGLE_W;
-		int rim = switch (group.kind()) {
-			case INPUTS, VOIE -> STEEL;
-			case OUTPUTS, MASTER -> SpeakerSprites.COPPER;
-			case AUX -> VoieStrip.GREEN;
-			case MATRIX -> VoieStrip.TURQUOISE;
-		};
+		int rim = rim(group.kind());
 		Component name = Component.translatable(KEY + group.kind().id(), group.number());
 		boolean coloured = group.kind() == RearPlan.Kind.AUX || group.kind() == RearPlan.Kind.MATRIX;
 		graphics.text(font, name, x + (w - font.width(name) + 1) / 2, y, coloured ? rim : TEXT, true);
@@ -84,6 +79,16 @@ record SocketColumn(String id, RearPlan.Group group, int index, int x, int y) {
 		graphics.fill(x, top, x + w, top + PLATE_H, darker(rim));
 		graphics.fill(x, top, x + w - 1, top + PLATE_H - 1, rim);
 		graphics.fill(x + 1, top + 1, x + w - 1, top + PLATE_H - 1, PLATE);
+	}
+
+	/** Steel in, copper out, green for an Aux, turquoise for a Matrix. */
+	private static int rim(RearPlan.Kind kind) {
+		return switch (kind) {
+			case INPUTS, VOIE -> STEEL;
+			case OUTPUTS, MASTER, OUTPUT -> SpeakerSprites.COPPER;
+			case AUX -> VoieStrip.GREEN;
+			case MATRIX -> VoieStrip.TURQUOISE;
+		};
 	}
 
 	/**
@@ -137,10 +142,10 @@ record SocketColumn(String id, RearPlan.Group group, int index, int x, int y) {
 		return x + JACK_DX + index * JACK_PITCH;
 	}
 
-	/** Orange for A and left, blue for B and right, green for an Aux. */
+	/** Orange for A and left, blue for B and right; a single socket takes its line's colour: green for an Aux, else copper. */
 	private int color() {
 		if (!paired()) {
-			return VoieStrip.GREEN;
+			return group.kind() == RearPlan.Kind.AUX ? VoieStrip.GREEN : SpeakerSprites.COPPER;
 		}
 		return index == 0 ? NetworkPalette.BLUE : NetworkPalette.ORANGE;
 	}

@@ -230,7 +230,7 @@ public final class CableNetwork extends SavedData {
 			BlockPos pos = CableDevice.blockPos(fed.pos());
 			if (CableChanges.device(level(), pos).isPresent()) {
 				loaded.add(new SocketSpeaker(pos, fed.output(), fed.gainDb(),
-						drives.applyAsDouble(fed.source()), paths.getOrDefault(fed.pos(), List.of())));
+						drives.applyAsDouble(fed.source()), paths.getOrDefault(fed.pos(), List.of()), fed.band()));
 			}
 		}
 		return List.copyOf(loaded);

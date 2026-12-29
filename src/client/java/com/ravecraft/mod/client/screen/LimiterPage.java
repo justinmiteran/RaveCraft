@@ -2,8 +2,8 @@ package com.ravecraft.mod.client.screen;
 
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.core.controls.SliderScale;
+import com.ravecraft.mod.core.dsp.Limiter;
 import com.ravecraft.mod.core.mixer.LevelCurve;
-import com.ravecraft.mod.core.mixer.Limiter;
 import com.ravecraft.mod.core.mixer.LogSteps;
 import com.ravecraft.mod.core.mixer.OutputProcessing;
 import com.ravecraft.mod.core.mixer.TableStrip;

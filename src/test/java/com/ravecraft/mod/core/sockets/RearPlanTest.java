@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
 import com.ravecraft.mod.core.sockets.RearPlan.Group;
 import com.ravecraft.mod.core.sockets.RearPlan.Kind;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class RearPlanTest {
+	/** The popup's plate widths (SocketColumn): a stereo pair and a single socket. */
+	private static final int PAIR_W = 32;
+	private static final int SINGLE_W = 17;
+
 	@Test
 	void ampAndPlayerSocketsFollowTheirRear() {
 		List<Integer> amp = RearPlan.amp().groups().stream().flatMap(group -> group.sockets().stream()).toList();
@@ -89,5 +94,25 @@ class RearPlanTest {
 
 	private static List<Integer> numbers(RearPlan plan, Kind kind) {
 		return plan.groups().stream().filter(group -> group.kind() == kind).map(Group::number).sorted().toList();
+	}
+
+	@Test
+	void aProcessorShowsItsInputsOverOutputsFourAndThreeWithoutSetting() {
+		RearPlan plan = RearPlan.processor();
+		assertEquals(2, plan.rows());
+		List<Group> outputs = plan.groups().stream().filter(group -> group.row() == 1)
+				.sorted(Comparator.comparingInt(Group::x)).toList();
+		assertEquals(List.of(5, 4, 3, 2), outputs.stream().flatMap(group -> group.sockets().stream()).toList());
+		assertTrue(outputs.stream().allMatch(group -> group.kind() == Kind.OUTPUT));
+		List<Group> inputs = plan.groups().stream().filter(group -> group.row() == 0).toList();
+		assertEquals(1, inputs.size());
+		assertEquals(List.of(1, 0), inputs.getFirst().sockets());
+		int pairMiddle = inputs.getFirst().x() + PAIR_W / 2;
+		int outputsMiddle = (outputs.get(0).x() + outputs.get(1).x() + SINGLE_W) / 2;
+		assertTrue(Math.abs(pairMiddle - outputsMiddle) <= 1, "the inputs sit over outputs 4 and 3");
+		assertTrue(outputs.getLast().x() + SINGLE_W < plan.blockWidth(), "output 1 fits in the frame");
+		assertEquals(List.of(1, 2, 3, 4), plan.groups().stream().filter(group -> group.kind() == Kind.OUTPUT)
+				.map(Group::number).toList());
+		assertFalse(plan.hasSetting());
 	}
 }

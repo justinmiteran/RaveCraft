@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.ravecraft.mod.RaveCraft;
 import com.ravecraft.mod.component.AmpCodecs;
 import com.ravecraft.mod.component.CoreCodecs;
+import com.ravecraft.mod.component.ProcessorCodecs;
 import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.cable.clip.LooseCable;
 import com.ravecraft.mod.core.cable.clip.Segment;
@@ -16,6 +17,7 @@ import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.SavedCables;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,17 +34,22 @@ public final class CableGraphCodec {
 			AmpCodecs.SETTINGS_FIELDS.forGetter(Device.Amplifier::settings))
 			.apply(i, (model, settings) -> new Device.Amplifier(model, Facing4.NORTH, settings, AmpTrips.NONE)));
 
-	/** A device: an amplifier if it has an amplifier part, a speaker if it has a kind, else a media player. */
+	/**
+	 * A device: an amplifier if it has an amplifier part, a mixer or a processor if it has their part, a speaker if it
+	 * has a kind, else a media player.
+	 */
 	private static final Codec<Placed> PLACED = RecordCodecBuilder.create(i -> i.group(
 			CoreCodecs.POS.fieldOf("pos").forGetter(Placed::pos),
 			CableCodecs.KIND.optionalFieldOf("kind").forGetter(p -> p.device.kind()),
 			AMP.optionalFieldOf("amplifier").forGetter(Placed::amplifier),
 			CableCodecs.MIXER_MODEL.optionalFieldOf("mixer").forGetter(Placed::mixer),
+			ProcessorCodecs.SETTINGS.optionalFieldOf("processor").forGetter(Placed::processor),
 			CableCodecs.FACING.fieldOf("facing").forGetter(p -> p.device.facing()),
 			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()))
-			.apply(i, (pos, kind, amp, mixer, facing, powered) -> new Placed(pos,
+			.apply(i, (pos, kind, amp, mixer, processor, facing, powered) -> new Placed(pos,
 					amp.<Device>map(a -> Device.amplifier(a.model(), facing, a.settings().withOn(powered)))
 							.or(() -> mixer.map(model -> Device.mixer(model, facing)))
+							.or(() -> processor.map(settings -> Device.processor(facing, settings)))
 							.or(() -> kind.map(model -> Device.speaker(model, facing)))
 							.orElseGet(() -> Device.player(facing, powered)))));
 
@@ -66,6 +73,10 @@ public final class CableGraphCodec {
 
 		Optional<MixerModel> mixer() {
 			return device instanceof Device.Mixer mixer ? Optional.of(mixer.model()) : Optional.empty();
+		}
+
+		Optional<ProcessorSettings> processor() {
+			return device instanceof Device.Processor processor ? Optional.of(processor.settings()) : Optional.empty();
 		}
 	}
 

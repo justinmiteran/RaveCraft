@@ -17,6 +17,8 @@ import com.ravecraft.mod.core.cable.device.MixerModel;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.GraphFixture;
+import com.ravecraft.mod.core.dsp.Limiter;
+import com.ravecraft.mod.core.processor.ProcessorSettings;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.List;
 import java.util.Map;
@@ -116,5 +118,37 @@ class AmpLoadsTest {
 		cable(AMP, 2, at(4), 0);
 		Flow merged = Flow.merge(List.of(SignalFlow.from(graph, PLAYER), SignalFlow.from(graph, second)));
 		assertEquals(load(), AmpLoads.of(merged, pos -> Optional.ofNullable(store.device(pos)), kind -> TOP_WATTS));
+	}
+
+	/** Player into input A of a processor at 1, its output 1 into the amp, three passive tops on output A. */
+	private Map<SocketRef, ChannelLoad> topsBehindALimiter(boolean limiting) {
+		DevicePos processor = at(1);
+		Limiter limiter = Limiter.DEFAULT.withOn(limiting).withThreshold(-1);
+		ProcessorSettings settings = ProcessorSettings.DEFAULT.with(0, ProcessorSettings.DEFAULT.output(0).withLimiter(limiter));
+		store.putDevice(PLAYER, Device.player(Facing4.NORTH, true));
+		store.putDevice(processor, Device.processor(Facing4.NORTH, settings));
+		store.putDevice(AMP, Device.amplifier(AmpModel.COMPACT, Facing4.NORTH, AmpSettings.DEFAULT));
+		cable(PLAYER, 0, processor, 0);
+		cable(processor, 2, AMP, 0);
+		DevicePos previous = AMP;
+		int socket = 2;
+		for (int i = 0; i < 3; i++) {
+			DevicePos top = at(4 + 2 * i);
+			store.putDevice(top, Device.speaker(SpeakerKind.RUBBER_TOP, Facing4.NORTH));
+			cable(previous, socket, top, 0);
+			previous = top;
+			socket = 1;
+		}
+		return load();
+	}
+
+	@Test
+	void limiterKeepsThreeTopsUnderBudget() {
+		assertEquals(LoadState.NORMAL, topsBehindALimiter(true).get(OUT_A).state());
+	}
+
+	@Test
+	void withoutTheLimiterThreeTopsClip() {
+		assertEquals(LoadState.CLIPPING, topsBehindALimiter(false).get(OUT_A).state());
 	}
 }

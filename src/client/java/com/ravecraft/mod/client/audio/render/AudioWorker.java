@@ -137,7 +137,7 @@ final class AudioWorker extends Thread {
 		outputs.clear();
 		roster.mixes().forEach(mix -> outputs.addAll(mix.outputs()));
 		AcousticSettings settings = renderer.settings();
-		outputs.forEach(output -> output.voice.configure(output.profile));
+		outputs.forEach(output -> output.voice.configure(output.profile, output.band));
 		boolean paused = renderer.listening().paused();
 		if (paused != wasPaused) {
 			togglePause(paused, now);

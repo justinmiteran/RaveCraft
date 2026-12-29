@@ -8,6 +8,7 @@ import static com.ravecraft.mod.datagen.model.Models.ON;
 import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmpRear;
 import com.ravecraft.mod.block.AmplifierBlock;
+import com.ravecraft.mod.block.ProcessorBlock;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -72,6 +73,24 @@ final class AmpModels {
 		Identifier quiet = frontFaces.model(TextureSlot.FRONT, "_front_on" + leds(AmpLed.OFF, AmpLed.OFF));
 		models.item(item, handAndIcon(ItemModelUtils.composite(plain(quiet), plain(back)),
 				powered(plain(models.icon(item, ON)), plain(models.icon(item, "")))));
+	}
+
+	/**
+	 * Writes the blockstate and item model of the system processor: one model, written by
+	 * {@code tools/textures/amplifiers.py}, turned to its facing, and a flat icon in the inventory.
+	 *
+	 * @param block the processor
+	 */
+	void processor(Block block) {
+		Identifier model = Models.model(block);
+		MultiVariant whole = Models.variant(model);
+		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			parts.with(BlockModelGenerators.condition().term(ProcessorBlock.FACING, facing), whole.with(turn(facing)));
+		}
+		models.generators().blockStateOutput.accept(parts);
+		Item item = block.asItem();
+		models.item(item, handAndIcon(plain(model), plain(models.icon(item, ""))));
 	}
 
 	/** The rotation of a model facing north to {@code facing}. */

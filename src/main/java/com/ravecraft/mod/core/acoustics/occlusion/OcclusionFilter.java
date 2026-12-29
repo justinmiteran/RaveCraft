@@ -15,6 +15,8 @@ public final class OcclusionFilter {
 	public static final double MIN_CUTOFF_HZ = 20;
 	/** Samples per coefficient update while gliding (1 ms at 48 kHz). */
 	private static final int CHUNK = 48;
+	/** A smaller loss is none: rounding can leave a glide to 0 so near it that the cutoff would be infinite. */
+	private static final double UNHEARD_DB = 0.001;
 
 	private final double referenceTan;
 	private final double minK;
@@ -45,7 +47,7 @@ public final class OcclusionFilter {
 		for (int start = 0; start < count; start += CHUNK) {
 			int end = Math.min(count, start + CHUNK);
 			double loss = from + (to - from) * end / count;
-			if (loss <= 0) {
+			if (loss < UNHEARD_DB) {
 				// Untouched, but the state follows the signal so the filter can start from it without a jump.
 				for (int i = start; i < end; i++) {
 					x1 = samples[i];

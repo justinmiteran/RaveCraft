@@ -2,7 +2,7 @@ package com.ravecraft.mod.core.speaker;
 
 /**
  * What a linked speaker may stand on: a sub goes on the floor or on a sub, a top goes on anything solid, a line array
- * speaker only on a festival sub or on another line array speaker.
+ * speaker only on a festival sub or on another line array speaker. The rave speakers are too heavy for a stand.
  */
 public final class StackRules {
 	private StackRules() {
@@ -56,17 +56,18 @@ public final class StackRules {
 	private static boolean acceptsPa(SpeakerKind kind, Support below) {
 		return switch (below) {
 			case GROUND, SUB, FESTIVAL_SUB -> true;
-			case TOP, STAND, LINE_ARRAY -> !isSub(kind);
+			case TOP -> !isSub(kind);
+			case STAND, LINE_ARRAY -> !isSub(kind) && !kind.isRave();
 			case NONE -> false;
 		};
 	}
 
 	/**
-	 * What a speaker offers to the one standing on it. Nothing stands on a home speaker.
+	 * What a speaker offers to the one standing on it. Nothing stands on a home speaker nor on the rave high.
 	 *
 	 * @param kind the speaker underneath
-	 * @return {@code SUB} for a PA sub, {@code TOP} for a PA top, {@code NONE} for a home speaker; the festival sub and
-	 *     the line array speaker offer their own
+	 * @return {@code SUB} for a PA sub, {@code TOP} for a PA top, {@code NONE} for a home speaker and the rave high;
+	 *     the festival sub and the line array speaker offer their own
 	 */
 	public static Support supportOf(SpeakerKind kind) {
 		if (kind.isHome()) {
@@ -75,6 +76,7 @@ public final class StackRules {
 		return switch (kind) {
 			case FESTIVAL_SUB -> Support.FESTIVAL_SUB;
 			case LINE_ARRAY -> Support.LINE_ARRAY;
+			case RAVE_HIGH -> Support.NONE;
 			default -> isSub(kind) ? Support.SUB : Support.TOP;
 		};
 	}
@@ -87,7 +89,7 @@ public final class StackRules {
 	 */
 	public static boolean isSub(SpeakerKind kind) {
 		return switch (kind) {
-			case RUBBER_SUB, MOLDED_SUB, HOME_SUB, FESTIVAL_SUB -> true;
+			case RUBBER_SUB, MOLDED_SUB, HOME_SUB, FESTIVAL_SUB, RAVE_SUB -> true;
 			default -> false;
 		};
 	}

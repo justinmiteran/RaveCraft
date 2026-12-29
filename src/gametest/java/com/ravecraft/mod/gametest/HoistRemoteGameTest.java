@@ -4,24 +4,17 @@ import static com.ravecraft.mod.gametest.CableNetworkGameTest.link;
 import static com.ravecraft.mod.gametest.HoistLiftGameTest.cable;
 import static com.ravecraft.mod.gametest.HoistLiftGameTest.shape;
 
-import com.mojang.authlib.GameProfile;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.speaker.HoistLinks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
-import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -42,21 +35,6 @@ public class HoistRemoteGameTest {
 	private static final int HELD = 4;
 	private static final int UNLOADED = 5000;
 
-	/** An online player in survival who remembers the last message shown to them. */
-	private static final class Reader extends ServerPlayer {
-		private Component read = Component.empty();
-
-		private Reader(GameTestHelper h, CommonListenerCookie cookie) {
-			super(h.getLevel().getServer(), h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
-		}
-
-		@Override
-		public void sendOverlayMessage(Component message) {
-			read = message;
-			super.sendOverlayMessage(message);
-		}
-	}
-
 	/** A player near two columns of two speakers, each under one block of chain, with room to come down. */
 	private static Reader ready(GameTestHelper h) {
 		h.setBlock(STONE, Blocks.STONE);
@@ -64,14 +42,7 @@ public class HoistRemoteGameTest {
 			ChainHoistGameTest.hoisted(h, hoist, 1, SPEAKERS);
 			h.setBlock(hoist.below(SPEAKERS + 3), Blocks.AIR);
 		}
-		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "remote-player"), false);
-		Reader player = new Reader(h, cookie);
-		Connection connection = new Connection(PacketFlow.SERVERBOUND);
-		new EmbeddedChannel(connection);
-		h.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-		player.setGameMode(GameType.SURVIVAL);
-		player.setPos(Vec3.atBottomCenterOf(h.absolutePos(STAND)));
-		return player;
+		return Clicks.reader(h, STAND);
 	}
 
 	private static GlobalPos at(GameTestHelper h, BlockPos hoist) {

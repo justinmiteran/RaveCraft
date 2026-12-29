@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.component.SpeakerData;
 import com.ravecraft.mod.core.queue.SpeakerQueue;
@@ -114,7 +115,8 @@ public interface SpeakerHandle {
 	 */
 	default List<SpeakerOutput> outputs() {
 		Optional<BlockPos> block = host() instanceof SpeakerHost.Block placed ? Optional.of(placed.pos()) : Optional.empty();
-		return kind().map(kind -> List.of(new SpeakerOutput(position(), block, kind, OutputChannel.BOTH, 0, 0, List.of(), ProcessorBand.NONE))).orElse(List.of());
+		return kind().map(kind -> List.of(new SpeakerOutput(position(), block, kind, OutputChannel.BOTH, 0, 0,
+				List.of(), ProcessorBand.NONE, Facing4.NORTH))).orElse(List.of());
 	}
 
 	/**

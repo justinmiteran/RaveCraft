@@ -3,6 +3,7 @@ package com.ravecraft.mod.core.audio.stream;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.audio.stream.OutputMatcher.Placed;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.cable.signal.SpeakerPlace;
 import java.util.ArrayList;
@@ -97,10 +98,11 @@ public final class GroupMatcher {
 		}
 	}
 
-	/** The speakers of a group, whatever blocks the tables they hear have. */
+	/** The speakers of a group, whatever blocks the tables they hear have, and wherever those of one block look. */
 	private static List<SpeakerPlace> bare(Group group) {
 		return group.members().stream().map(place -> new SpeakerPlace(place.pos(), place.kind(), place.channel(),
-				place.gainDb(), place.drive(), place.paths().stream().map(RoutedPath::bare).toList(), place.band())).toList();
+				place.gainDb(), place.drive(), place.paths().stream().map(RoutedPath::bare).toList(), place.band(),
+				place.kind().isWide() ? place.facing() : Facing4.NORTH)).toList();
 	}
 
 	/** Matches the groups of one still without a number to the unused groups of one before, like speakers. */

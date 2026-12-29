@@ -3,6 +3,7 @@ package com.ravecraft.mod.world.cable;
 import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import com.ravecraft.mod.core.cable.device.Facing4;
+import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.world.ClientSide;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.Vec3;
 
 /** A block entity cables plug into. */
 public interface CableDevice {
@@ -76,6 +78,16 @@ public interface CableDevice {
 	 */
 	static BlockPos blockPos(DevicePos pos) {
 		return new BlockPos(pos.x(), pos.y(), pos.z());
+	}
+
+	/**
+	 * A point of the core, as the game names it.
+	 *
+	 * @param point the point, in blocks
+	 * @return the same point
+	 */
+	static Vec3 point(Vec point) {
+		return new Vec3(point.x(), point.y(), point.z());
 	}
 
 	/**

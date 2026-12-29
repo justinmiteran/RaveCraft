@@ -6,7 +6,7 @@ import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMedium;
 import com.ravecraft.mod.core.acoustics.occlusion.OcclusionSettings;
 import com.ravecraft.mod.core.acoustics.occlusion.VoxelSample;
-import com.ravecraft.mod.world.TallSpeaker;
+import com.ravecraft.mod.world.SplitSpeaker;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -184,8 +184,8 @@ public final class BlockAcoustics {
 			}
 			shape = Shapes.block();
 		}
-		// A tower's upper half is part of the speaker: it must not muffle the sound leaving the lower half.
-		AcousticMaterial material = TallSpeaker.isUpper(state) ? null : material(state, shape);
+		// A filler half is part of the speaker: it must not muffle the sound leaving the main half.
+		AcousticMaterial material = SplitSpeaker.filler(state) ? null : material(state, shape);
 		if (material == null) {
 			return new Entry(null, 0, 0, 0);
 		}

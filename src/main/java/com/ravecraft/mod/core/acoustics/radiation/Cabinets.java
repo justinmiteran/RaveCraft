@@ -72,6 +72,33 @@ public final class Cabinets {
 			new Driver(0, 0, 0, -0.25, 0, 0.23, 0, 120),
 			new Driver(0, 0, 0, 0.25, 0, 0.23, 0, 120)));
 
+	private static final double RAVE_SUB_CUT_HZ = 120;
+	private static final double RAVE_MOUTH_RIGHT = 0.72;
+	private static final double RAVE_MOUTH_RADIUS = 0.15;
+	/** The rave sub: a 46 cm woofer between two horn mouths. */
+	private static final Cabinet RAVE_SUB = new Cabinet(2, 1, 1, List.of(
+			new Driver(0, 0, 0, 0, 0, 0.23, 0, RAVE_SUB_CUT_HZ),
+			new Driver(0, 0, -RAVE_MOUTH_RIGHT, 0, 0, RAVE_MOUTH_RADIUS, 0, RAVE_SUB_CUT_HZ),
+			new Driver(0, 0, RAVE_MOUTH_RIGHT, 0, 0, RAVE_MOUTH_RADIUS, 0, RAVE_SUB_CUT_HZ)));
+	private static final double RAVE_CROSSOVER_HZ = 2500;
+	private static final double RAVE_MID_UP = 0.23;
+	private static final double RAVE_MID_RADIUS = 0.12;
+	/** The rave mid: two pistons, one above the other. */
+	private static final Cabinet RAVE_MID = new Cabinet(1, 1, 0.875, List.of(
+			new Driver(0, 0, 0, -RAVE_MID_UP, 0, RAVE_MID_RADIUS, 0, RAVE_CROSSOVER_HZ),
+			new Driver(0, 0, 0, RAVE_MID_UP, 0, RAVE_MID_RADIUS, 0, RAVE_CROSSOVER_HZ)));
+	// Drawn at 0.58 and 0.81: there, the highs at 60 degrees would come out louder than the mid's sound.
+	private static final double RAVE_TWEETER_INNER = 0.62;
+	private static final double RAVE_TWEETER_OUTER = 0.86;
+	private static final double RAVE_TWEETER_RADIUS = 0.0125;
+	/** The rave high: a horn between two pairs of tweeters. */
+	private static final Cabinet RAVE_HIGH = new Cabinet(2, 0.5, 0.6875, List.of(
+			new Driver(0, 0, 0, 0, 0, 0.09, RAVE_CROSSOVER_HZ, 0),
+			new Driver(0, 0, -RAVE_TWEETER_OUTER, 0, 0, RAVE_TWEETER_RADIUS, RAVE_CROSSOVER_HZ, 0),
+			new Driver(0, 0, -RAVE_TWEETER_INNER, 0, 0, RAVE_TWEETER_RADIUS, RAVE_CROSSOVER_HZ, 0),
+			new Driver(0, 0, RAVE_TWEETER_INNER, 0, 0, RAVE_TWEETER_RADIUS, RAVE_CROSSOVER_HZ, 0),
+			new Driver(0, 0, RAVE_TWEETER_OUTER, 0, 0, RAVE_TWEETER_RADIUS, RAVE_CROSSOVER_HZ, 0)));
+
 	private static final Map<SpeakerKind, Cabinet> BY_KIND = byKind();
 
 	private Cabinets() {
@@ -130,6 +157,9 @@ public final class Cabinets {
 		byKind.put(SpeakerKind.HOME_SUB, HOME_SUB);
 		byKind.put(SpeakerKind.LINE_ARRAY, LINE_ARRAY);
 		byKind.put(SpeakerKind.FESTIVAL_SUB, FESTIVAL_SUB);
+		byKind.put(SpeakerKind.RAVE_SUB, RAVE_SUB);
+		byKind.put(SpeakerKind.RAVE_MID, RAVE_MID);
+		byKind.put(SpeakerKind.RAVE_HIGH, RAVE_HIGH);
 		return Collections.unmodifiableMap(byKind);
 	}
 }

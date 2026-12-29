@@ -54,7 +54,7 @@ public record SpeakerHostPayload(UUID speakerId, ResourceKey<Level> dimension, O
 	}
 
 	/** Encodes one of {@code values} by its ordinal, rejecting an ordinal out of range when decoding. */
-	private static <E extends Enum<E>> StreamCodec<ByteBuf, E> ordinalCodec(E[] values) {
+	static <E extends Enum<E>> StreamCodec<ByteBuf, E> ordinalCodec(E[] values) {
 		return ByteBufCodecs.idMapper(id -> {
 			if (id < 0 || id >= values.length) {
 				throw new DecoderException("Unknown " + values[0].getDeclaringClass().getSimpleName() + " " + id);

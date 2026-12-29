@@ -21,6 +21,7 @@ import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.registry.ModMenus;
 import com.ravecraft.mod.registry.ModRecipes;
 import com.ravecraft.mod.registry.ModSounds;
+import com.ravecraft.mod.registry.RaveBlocks;
 import com.ravecraft.mod.world.ServerParts;
 import com.ravecraft.mod.world.audio.SpeakerEvents;
 import com.ravecraft.mod.world.audio.StreamOutputNotices;
@@ -52,6 +53,7 @@ public class RaveCraft implements ModInitializer {
 		AmpBlocks.init();
 		MixerBlocks.init();
 		LineArrayBlocks.init();
+		RaveBlocks.init();
 		ModBlockEntities.init();
 		ModItems.init();
 		ModRecipes.init();

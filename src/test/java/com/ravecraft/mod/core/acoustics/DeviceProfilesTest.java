@@ -11,6 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class DeviceProfilesTest {
 	@Test
@@ -56,5 +57,37 @@ class DeviceProfilesTest {
 		assertEquals(loud, profiles.of(SpeakerKind.PARTY));
 		assertEquals(DeviceProfile.PORTABLE, profiles.of(SpeakerKind.PORTABLE));
 		assertEquals(profiles, DeviceProfiles.DEFAULT.with(SpeakerKind.PARTY, loud));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"RAVE_SUB, 119.0", "RAVE_MID, 110.8", "RAVE_HIGH, 113.8"})
+	void theRaveLevelsMatchTheSpec(SpeakerKind kind, double level) {
+		assertEquals(level, Propagation.levelAt1m(DeviceProfiles.DEFAULT.of(kind)), 0.06);
+	}
+
+	@Test
+	void aRaveSubIsLouderThanTwoFestivalSubs() {
+		assertTrue(Propagation.levelAt1m(DeviceProfile.RAVE_SUB) > Propagation.levelAt1m(DeviceProfile.FESTIVAL_SUB, 2));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = SpeakerKind.class, names = {"RAVE_MID", "RAVE_HIGH"})
+	void theRaveMidAndHighCarryLessFarThanTheLineArray(SpeakerKind kind) {
+		AcousticSettings settings = AcousticSettings.DEFAULT;
+		assertTrue(Propagation.range(settings, settings.profile(kind), 1)
+				< Propagation.range(settings, settings.profile(SpeakerKind.LINE_ARRAY), 1));
+	}
+
+	@Test
+	void twoRaveMidsMatchOneRaveHigh() {
+		assertEquals(Propagation.levelAt1m(DeviceProfile.RAVE_HIGH), Propagation.levelAt1m(DeviceProfile.RAVE_MID, 2), 0.5);
+	}
+
+	@Test
+	void theRaveBandsFollowEachOther() {
+		assertEquals(DeviceProfile.RAVE_SUB.highCutHz(), DeviceProfile.RAVE_MID.lowCutHz());
+		assertEquals(DeviceProfile.RAVE_MID.highCutHz(), DeviceProfile.RAVE_HIGH.lowCutHz());
+		assertEquals(35, DeviceProfile.RAVE_SUB.lowCutHz());
+		assertEquals(0, DeviceProfile.RAVE_HIGH.highCutHz());
 	}
 }

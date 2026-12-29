@@ -1,5 +1,6 @@
 package com.ravecraft.mod.world.audio;
 
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
 import com.ravecraft.mod.core.cable.signal.RoutedPath;
 import com.ravecraft.mod.core.speaker.OutputChannel;
@@ -20,10 +21,11 @@ import net.minecraft.world.phys.Vec3;
  * @param drive the load of its amplifier channel over what it can deliver; 0 without amplifier, above 1 it clips
  * @param paths the ways the signal reaches it through mixer tables; empty when no table is crossed
  * @param band what the system processors on its way let through
+ * @param facing where its front looks; always north for a speaker that plays by itself, which joins no group
  */
 public record SpeakerOutput(Vec3 position, Optional<BlockPos> block, SpeakerKind kind,
 		OutputChannel channel, double gainDb, double drive, List<RoutedPath> paths,
-		ProcessorBand band) {
+		ProcessorBand band, Facing4 facing) {
 	/** Keeps an immutable copy of the block position and of the paths. */
 	public SpeakerOutput {
 		block = block.map(BlockPos::immutable);

@@ -61,11 +61,11 @@ final class ItemModels {
 				TextureMapping.layer0(TextureMapping.getItemTexture(item, suffix)), modelOutput);
 	}
 
-	/** A flat icon of two layers, {@code <item>} under {@code <item><overlay>}, saved as {@code <item><suffix>}. */
-	static Identifier layeredIcon(Item item, String suffix, String overlay,
+	/** A flat icon of two layers, {@code <item><base>} under {@code <item><overlay>}, saved as {@code <item><suffix>}. */
+	static Identifier layeredIcon(Item item, String suffix, String base, String overlay,
 			BiConsumer<Identifier, ModelInstance> modelOutput) {
 		return ModelTemplates.TWO_LAYERED_ITEM.create(ModelLocationUtils.getModelLocation(item, suffix),
-				TextureMapping.layered(TextureMapping.getItemTexture(item), TextureMapping.getItemTexture(item, overlay)),
+				TextureMapping.layered(TextureMapping.getItemTexture(item, base), TextureMapping.getItemTexture(item, overlay)),
 				modelOutput);
 	}
 }

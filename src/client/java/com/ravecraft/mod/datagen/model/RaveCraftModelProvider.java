@@ -47,6 +47,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 		new SpeakerModels(models).generate();
 		new LinkedSpeakerModels(models).generate();
 		new LineArrayModels(models).generate();
+		new RaveModels(models).generate();
 		new MediaPlayerModels(models).generate();
 		AmpModels amps = new AmpModels(models);
 		amps.amplifier(AmpBlocks.COMPACT);
@@ -77,7 +78,7 @@ public class RaveCraftModelProvider extends FabricModelProvider {
 
 	/** An item of two layers, whose first one takes the dye, or {@code undyed}. */
 	private static void dyed(ItemModelGenerators generators, Item item, int undyed) {
-		Identifier icon = ItemModels.layeredIcon(item, "", Models.OVERLAY, generators.modelOutput);
+		Identifier icon = ItemModels.layeredIcon(item, "", "", Models.OVERLAY, generators.modelOutput);
 		generators.itemModelOutput.accept(item, ItemModels.tinted(icon, undyed));
 	}
 }

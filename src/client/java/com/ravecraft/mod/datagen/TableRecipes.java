@@ -11,6 +11,7 @@ import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
 import com.ravecraft.mod.registry.ModTags;
+import com.ravecraft.mod.registry.RaveBlocks;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.advancements.Advancement;
@@ -23,6 +24,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -83,7 +85,8 @@ final class TableRecipes extends KeyedRecipes {
 		sub(ModBlocks.MOLDED_SUB, key(ModItems.PLASTIC_CASING));
 		homeSpeakers();
 		lineArray();
-		ModBlocks.linkedSpeakers().forEach(this::dyedGrille);
+		raveWall();
+		ModBlocks.linkedSpeakers().forEach(this::dyedSpeaker);
 		shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRIPOD, 1, "SIC", new Key[] {sheet, iron(), copper()},
 				" S ", "ICI", "I I");
 		shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRUSS, TRUSSES, "IX",
@@ -183,12 +186,28 @@ final class TableRecipes extends KeyedRecipes {
 				key(BlockItemTags.BUTTONS.item(), Items.STONE_BUTTON), redstone(), casing}, "B", "R", "P");
 	}
 
-	/** Dyes the grille of a top or a sub, which must have one. */
-	private void dyedGrille(Block speaker) {
-		Ingredient covered = DefaultCustomIngredients.components(Ingredient.of(speaker),
-				components -> components.set(ModDataComponents.GRILLE, true));
+	/** The rave sub, mid and high, from any wood: planks painted black on top, then the front, then the back. */
+	private void raveWall() {
+		Key planks = key(ItemTags.PLANKS, Items.OAK_PLANKS);
+		Key black = key(ConventionalItemTags.BLACK_DYES, Items.DYE.pick(DyeColor.BLACK));
+		Key grille = key(ModItems.SPEAKER_GRILLE);
+		Key crossover = key(ModItems.PASSIVE_CROSSOVER);
+		Key female = key(ModItems.FEMALE_CONNECTOR);
+		shapedCraft(RecipeCategory.REDSTONE, RaveBlocks.SUB, "PDNzGAf", new Key[] {planks, black,
+				key(ModItems.NEODYMIUM_MAGNET), key(ModItems.LARGE_WOOFER), grille, crossover, female}, "PDP", "NzN", "GAf");
+		shapedCraft(RecipeCategory.REDSTONE, RaveBlocks.MID, "PDWGAf", new Key[] {planks, black,
+				key(ModItems.WOOFER), grille, crossover, female}, "PDP", "WPW", "GAf");
+		shapedCraft(RecipeCategory.REDSTONE, RaveBlocks.HIGH, "PDhLGAf", new Key[] {planks, black,
+				key(ModItems.HORN_DRIVER), key(ModItems.LARGE_HORN_DRIVER), grille, crossover, female}, "PDP", "hLh", "GAf");
+	}
+
+	/** Dyes a top or a sub, which must have its grille unless it is a rave speaker, whose inside takes the dye too. */
+	private void dyedSpeaker(Block speaker) {
+		Ingredient dyeable = RaveBlocks.all().contains(speaker) ? Ingredient.of(speaker)
+				: DefaultCustomIngredients.components(Ingredient.of(speaker),
+						components -> components.set(ModDataComponents.GRILLE, true));
 		CustomCraftingRecipeBuilder.customCrafting(RecipeCategory.MISC, (commonInfo, bookInfo) -> new DyeRecipe(
-				commonInfo, bookInfo, covered, tag(ItemTags.DYES), new ItemStackTemplate(speaker.asItem())))
+				commonInfo, bookInfo, dyeable, tag(ItemTags.DYES), new ItemStackTemplate(speaker.asItem())))
 				.unlockedBy(getHasName(speaker), has(speaker))
 				.group(getItemName(speaker) + "_dye")
 				.save(output, ResourceKey.create(Registries.RECIPE, RaveCraft.id(getItemName(speaker) + "_dyed")));

@@ -3,7 +3,7 @@ package com.ravecraft.mod.world.cable;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.ClipCover;
 import com.ravecraft.mod.world.ClientSide;
-import com.ravecraft.mod.world.TallSpeaker;
+import com.ravecraft.mod.world.SplitSpeaker;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -42,11 +42,15 @@ public final class ClipGuard {
 		return covered;
 	}
 
-	/** The cells the placed block fills: the aimed one, and the one above for a tower. */
+	/**
+	 * The cells the placed block fills: the aimed one, or both of a speaker in two halves. This runs before the game
+	 * asks the item where it really goes, so it asks first; there are none when the item refuses the placement.
+	 */
 	private static List<BlockPos> cells(BlockPlaceContext context) {
-		BlockPos pos = context.getClickedPos();
-		boolean tower = context.getItemInHand().getItem() instanceof BlockItem item
-				&& item.getBlock() instanceof TallSpeaker;
-		return tower ? List.of(pos, pos.above()) : List.of(pos);
+		if (context.getItemInHand().getItem() instanceof BlockItem item && item.getBlock() instanceof SplitSpeaker split) {
+			BlockPlaceContext placed = item.updatePlacementContext(context);
+			return placed == null ? List.of() : split.cells(placed);
+		}
+		return List.of(context.getClickedPos());
 	}
 }

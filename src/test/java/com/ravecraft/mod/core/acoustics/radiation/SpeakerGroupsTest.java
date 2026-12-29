@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.acoustics.radiation.SpeakerGroups.Group;
 import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.Facing4;
 import com.ravecraft.mod.core.cable.signal.Hop;
 import com.ravecraft.mod.core.cable.signal.HopOut;
 import com.ravecraft.mod.core.cable.signal.ProcessorBand;
@@ -18,6 +19,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class SpeakerGroupsTest {
 	private static SpeakerPlace at(int x, int y, int z, SpeakerKind kind) {
@@ -64,11 +67,11 @@ class SpeakerGroupsTest {
 		RoutedPath voie2 = new RoutedPath(OutputChannel.LEFT,
 				List.of(new Hop(mixer, 1, 0, false, HopOut.MASTER_L, mixer, 0, 0, List.of())));
 		SpeakerPlace one = new SpeakerPlace(new DevicePos(0, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
-				List.of(voie1), ProcessorBand.NONE);
+				List.of(voie1), ProcessorBand.NONE, Facing4.NORTH);
 		SpeakerPlace two = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
-				List.of(voie2), ProcessorBand.NONE);
+				List.of(voie2), ProcessorBand.NONE, Facing4.NORTH);
 		SpeakerPlace twin = new SpeakerPlace(new DevicePos(1, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.LEFT, 0.0, 0,
-				List.of(voie1), ProcessorBand.NONE);
+				List.of(voie1), ProcessorBand.NONE, Facing4.NORTH);
 		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(one, two))));
 		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(one, twin))));
 	}
@@ -84,7 +87,8 @@ class SpeakerGroupsTest {
 	}
 
 	private static SpeakerPlace banded(int x, ProcessorBand band) {
-		return new SpeakerPlace(new DevicePos(x, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0, List.of(), band);
+		return new SpeakerPlace(new DevicePos(x, 0, 0), SpeakerKind.RUBBER_TOP, OutputChannel.BOTH, 0.0, 0, List.of(), band,
+			Facing4.NORTH);
 	}
 
 	@Test
@@ -205,5 +209,52 @@ class SpeakerGroupsTest {
 		List<SpeakerPlace> subs = List.of(at(0, 0, 0, SpeakerKind.FESTIVAL_SUB), at(1, 0, 0, SpeakerKind.FESTIVAL_SUB),
 			at(0, 1, 0, SpeakerKind.FESTIVAL_SUB), at(3, 0, 0, SpeakerKind.FESTIVAL_SUB), sub(2, 0, 0));
 		assertEquals(List.of(3, 1, 1), counts(SpeakerGroups.of(subs)));
+	}
+
+	private static SpeakerPlace rave(int x, int y, int z, Facing4 facing) {
+		return rave(x, y, z, SpeakerKind.RAVE_SUB, facing);
+	}
+
+	private static SpeakerPlace rave(int x, int y, int z, SpeakerKind kind, Facing4 facing) {
+		return new SpeakerPlace(new DevicePos(x, y, z), kind, OutputChannel.BOTH, 0, 0, List.of(), ProcessorBand.NONE, facing);
+	}
+
+	@ParameterizedTest
+	@EnumSource(Facing4.class)
+	void wideSpeakersTouchByAnyCell(Facing4 facing) {
+		int x = facing.rightX();
+		int z = facing.rightZ();
+		List<Group> bricks = SpeakerGroups.of(List.of(rave(0, 0, 0, facing), rave(2 * x, 0, 2 * z, facing), rave(x, 1, z, facing)));
+		assertEquals(List.of(3), counts(bricks));
+		assertEquals(new Vec(0.5 + 1.5 * x, 1, 0.5 + 1.5 * z), bricks.getFirst().centre());
+		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(rave(0, 0, 0, facing), rave(3 * x, 0, 3 * z, facing)))));
+	}
+
+	/** Facing north the filler is to the west, facing south to the east: the first covers x -1 and 0, the second 1 and 2. */
+	@Test
+	void wideSpeakersFacingApartDoNotGroup() {
+		assertEquals(List.of(1, 1), counts(SpeakerGroups.of(List.of(rave(0, 0, 0, Facing4.NORTH), rave(1, 0, 0, Facing4.SOUTH)))));
+	}
+
+	@Test
+	void narrowSpeakersFacingApartStillGroup() {
+		assertEquals(List.of(2), counts(SpeakerGroups.of(List.of(rave(0, 0, 0, SpeakerKind.RAVE_MID, Facing4.NORTH),
+			rave(1, 0, 0, SpeakerKind.RAVE_MID, Facing4.SOUTH)))));
+	}
+
+	@Test
+	void aWideGroupStaysWithinEightBlocks() {
+		List<SpeakerPlace> row = new ArrayList<>();
+		for (int i = 0; i < 5; i++) {
+			row.add(rave(2 * i, 0, 0, Facing4.NORTH));
+		}
+		assertEquals(List.of(4, 1), counts(SpeakerGroups.of(row)));
+	}
+
+	@Test
+	void aRaveHighIsHeardFromBetweenItsHalves() {
+		Group group = SpeakerGroups.of(List.of(rave(0, 0, 0, SpeakerKind.RAVE_HIGH, Facing4.NORTH))).getFirst();
+		assertEquals(new Vec(0, 0.25, 0.5), group.centre());
+		assertEquals(3.0, group.nearest(new Vec(0, 0.25, 3.5)), 1e-9);
 	}
 }

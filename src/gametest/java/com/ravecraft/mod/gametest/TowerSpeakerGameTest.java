@@ -17,7 +17,7 @@ import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
-import com.ravecraft.mod.world.TallSpeaker;
+import com.ravecraft.mod.world.SplitSpeaker;
 import com.ravecraft.mod.world.acoustics.BlockAcoustics;
 import com.ravecraft.mod.world.audio.SpeakerHosts;
 import com.ravecraft.mod.world.audio.SpeakerOutput;
@@ -161,10 +161,19 @@ public class TowerSpeakerGameTest {
 		h.setBlock(POS, tower().defaultBlockState()
 				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
 		BlockPos at = h.absolutePos(POS);
-		h.assertValueEqual(TallSpeaker.base(h.getLevel(), at), at, "base of an orphan upper half");
+		h.assertValueEqual(SplitSpeaker.base(h.getLevel(), at), at, "base of an orphan upper half");
 		place(h, OTHER);
 		BlockPos upper = h.absolutePos(OTHER.above());
-		h.assertValueEqual(TallSpeaker.base(h.getLevel(), upper), upper.below(), "base of an upper half");
+		h.assertValueEqual(SplitSpeaker.base(h.getLevel(), upper), upper.below(), "base of an upper half");
+		h.succeed();
+	}
+
+	@GameTest
+	public void anUpperHalfOfAnotherWoodIsNotItsOwn(GameTestHelper h) {
+		place(h, POS);
+		h.setBlock(POS.above(), HomeSpeakerBlocks.of(SpeakerKind.TOWER, HomeSpeakerWood.BIRCH).defaultBlockState()
+				.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		h.assertBlockNotPresent(tower(), POS);
 		h.succeed();
 	}
 

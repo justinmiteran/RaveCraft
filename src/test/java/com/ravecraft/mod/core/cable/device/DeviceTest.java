@@ -51,7 +51,8 @@ class DeviceTest {
 	@Test
 	void onlyPaTopsAndSubsArePassive() {
 		assertEquals(Set.of(SpeakerKind.RUBBER_TOP, SpeakerKind.RUBBER_SUB, SpeakerKind.MOLDED_TOP,
-				SpeakerKind.MOLDED_SUB, SpeakerKind.LINE_ARRAY, SpeakerKind.FESTIVAL_SUB),
+				SpeakerKind.MOLDED_SUB, SpeakerKind.LINE_ARRAY, SpeakerKind.FESTIVAL_SUB,
+				SpeakerKind.RAVE_SUB, SpeakerKind.RAVE_MID, SpeakerKind.RAVE_HIGH),
 				EnumSet.allOf(SpeakerKind.class).stream().filter(SpeakerKind::passive).collect(Collectors.toSet()));
 	}
 

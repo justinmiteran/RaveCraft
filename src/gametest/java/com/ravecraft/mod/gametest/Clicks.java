@@ -1,9 +1,15 @@
 package com.ravecraft.mod.gametest;
 
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -20,6 +26,18 @@ final class Clicks {
 	static ServerPlayer player(GameTestHelper h) {
 		ServerPlayer player = SharedQueueGameTest.online(h, 2);
 		player.setGameMode(GameType.SURVIVAL);
+		return player;
+	}
+
+	/** An online player in survival, standing at {@code pos}, who remembers the messages. */
+	static Reader reader(GameTestHelper h, BlockPos pos) {
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "remote-player"), false);
+		Reader player = new Reader(h, cookie);
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		h.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+		player.setGameMode(GameType.SURVIVAL);
+		player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos)));
 		return player;
 	}
 

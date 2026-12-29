@@ -78,9 +78,9 @@ final class Models {
 		return ItemModels.icon(item, suffix, generators.modelOutput);
 	}
 
-	/** A flat icon of two layers, {@code <item>} under {@code <item><overlay>}, saved as {@code <item><suffix>}. */
-	Identifier layeredIcon(Item item, String suffix, String overlay) {
-		return ItemModels.layeredIcon(item, suffix, overlay, generators.modelOutput);
+	/** A flat icon of two layers, {@code <item><base>} under {@code <item><overlay>}, saved as {@code <item><suffix>}. */
+	Identifier layeredIcon(Item item, String suffix, String base, String overlay) {
+		return ItemModels.layeredIcon(item, suffix, base, overlay, generators.modelOutput);
 	}
 
 	/** Writes the item model of {@code item}. */

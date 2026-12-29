@@ -5,7 +5,7 @@ import com.ravecraft.mod.core.cable.device.Device;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
 import com.ravecraft.mod.registry.ModItems;
-import com.ravecraft.mod.world.TallSpeaker;
+import com.ravecraft.mod.world.SplitSpeaker;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -24,7 +24,7 @@ public final class CableGesture {
 	}
 
 	/**
-	 * A click on a block with a cable in one hand. A click on a tower's upper half reaches its lower half.
+	 * A click on a block with a cable in one hand. A click on a filler half reaches its main half.
 	 *
 	 * @param player the player
 	 * @param stack the cable in hand
@@ -33,7 +33,7 @@ public final class CableGesture {
 	 * @return what the click did; a pass when no cable plugs into that block
 	 */
 	public static InteractionResult use(Player player, ItemStack stack, BlockPos clicked, Vec3 hit) {
-		BlockPos pos = TallSpeaker.base(player.level(), clicked);
+		BlockPos pos = SplitSpeaker.base(player.level(), clicked);
 		if (SocketAim.device(player.level(), pos).isEmpty()) {
 			return InteractionResult.PASS;
 		}
@@ -165,8 +165,8 @@ public final class CableGesture {
 	}
 
 	/**
-	 * An empty-hand click on a device: unplugs the cable it lands on, if any. A click on a tower's upper half reaches
-	 * its lower half.
+	 * An empty-hand click on a device: unplugs the cable it lands on, if any. A click on a filler half reaches
+	 * its main half.
 	 *
 	 * @param player the player
 	 * @param clicked the device's block
@@ -174,7 +174,7 @@ public final class CableGesture {
 	 * @return success when a cable is unplugged, else pass
 	 */
 	public static InteractionResult unplugClick(Player player, BlockPos clicked, Vec3 hit) {
-		BlockPos pos = TallSpeaker.base(player.level(), clicked);
+		BlockPos pos = SplitSpeaker.base(player.level(), clicked);
 		if (!unplugs(player, pos, hit)) {
 			return InteractionResult.PASS;
 		}

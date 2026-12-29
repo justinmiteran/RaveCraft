@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class RadiationPatternTest {
 	private static final RadiationPattern PARTY = RadiationPattern.of(Cabinets.of(SpeakerKind.PARTY));
@@ -111,7 +112,7 @@ class RadiationPatternTest {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = SpeakerKind.class, names = {"RUBBER_SUB", "MOLDED_SUB", "FESTIVAL_SUB"})
+	@EnumSource(value = SpeakerKind.class, names = {"RUBBER_SUB", "MOLDED_SUB", "FESTIVAL_SUB", "RAVE_SUB"})
 	void aSubTakesItsBassPatternInTheBandsItDoesNotPlay(SpeakerKind kind) {
 		RadiationPattern pattern = RadiationPattern.of(Cabinets.of(kind));
 		for (int azimuth = 0; azimuth < 360; azimuth += 30) {
@@ -191,5 +192,14 @@ class RadiationPatternTest {
 		Cabinet single = Cabinets.of(kind);
 		GroupShape shape = GroupShape.of(kind, speakers);
 		return RadiationPattern.ofGroup(shape.cabinet(single), shape.members(single), single);
+	}
+
+	/** The high is taken over the high band, 4 to 12 kHz, the mid over the mid band, 500 Hz to 2 kHz. */
+	@ParameterizedTest
+	@ValueSource(ints = {-60, -30, 30, 60})
+	void theRaveHighIsNarrowerAcrossThanTheRaveMid(int azimuth) {
+		double high = RadiationPattern.of(Cabinets.of(SpeakerKind.RAVE_HIGH)).at(azimuth, 0).high();
+		double mid = RadiationPattern.of(Cabinets.of(SpeakerKind.RAVE_MID)).at(azimuth, 0).mid();
+		assertTrue(high < mid, () -> "high " + high + ", mid " + mid);
 	}
 }

@@ -2,8 +2,11 @@ package com.ravecraft.mod.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.ravecraft.mod.core.acoustics.DeviceProfile;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMaterial;
 import com.ravecraft.mod.core.acoustics.occlusion.AcousticMedium;
@@ -344,5 +347,19 @@ class AcousticSettingsJsonTest {
 		AcousticSettingsJson.Result r = result(out.toString());
 		assertEquals(custom, r.settings());
 		assertTrue(r.complete());
+	}
+
+	@Test
+	void aFileFromBeforeTheRaveSpeakersTakesTheirDefaults() {
+		StringWriter out = new StringWriter();
+		AcousticSettingsJson.write(AcousticSettings.DEFAULT, out);
+		JsonObject file = JsonParser.parseString(out.toString()).getAsJsonObject();
+		for (SpeakerKind kind : List.of(SpeakerKind.RAVE_SUB, SpeakerKind.RAVE_MID, SpeakerKind.RAVE_HIGH)) {
+			assertNotNull(file.getAsJsonObject("profiles").remove(kind.id()), kind.id());
+		}
+		AcousticSettingsJson.Result old = result(file.toString());
+		assertEquals(AcousticSettings.DEFAULT, old.settings());
+		assertFalse(old.complete());
+		assertEquals(List.of(), warnings);
 	}
 }

@@ -63,7 +63,7 @@ public final class CableRenderer<T extends BlockEntity & CableDevice>
 		if (level == null) {
 			return;
 		}
-		for (HangingCable cable : hanging.of(device, level)) {
+		for (HangingCable cable : hanging.of(device, level, partialTicks)) {
 			state.cables.add(new Drawn(cable, CableMesh.lights(cable.points(), level),
 					ClippedCable.lights(cable.held().clips(), level), HangingCables.back(level, device.getBlockPos()),
 						cable.tail() == null ? HangingCables.back(level, cable.otherEnd()) : Optional.empty()));

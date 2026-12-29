@@ -50,7 +50,7 @@ La vérification porte sur toute la colonne d'un coup, avant tout changement : c
 - portée de **64 blocs** autour du joueur, dans la même dimension ;
 - **tous ou aucun** : si un moteur relié refuse, aucun ne bouge et le message donne la raison. Deux colonnes parties à la même hauteur y restent ;
 - un moteur hors de portée, dans un chunk non chargé ou dans une autre dimension fait refuser le pas ; un moteur cassé à portée est retiré en premier, avec un message, et rien ne bouge à ce clic ;
-- une demi-seconde entre deux clics, pour relier comme pour déplacer ;
+- une demi-seconde entre deux clics pour relier ; pour déplacer, voir la section 9 ;
 - les moteurs reliés sont gardés dans l'objet, et l'infobulle en donne le nombre.
 
 Les deux commandes respectent les droits de construction du joueur à l'endroit du moteur (mode aventure, protection du spawn). En mode aventure, la télécommande ne relie pas non plus de moteur. Tout est décidé par le serveur, avec les clics ordinaires de Minecraft : aucun nouveau paquet réseau.
@@ -78,6 +78,17 @@ Les deux commandes respectent les droits de construction du joueur à l'endroit 
 
 ## 8. Laissé de côté
 
-- Redstone, écran de réglage et mouvement fluide entre deux blocs.
+- Redstone et écran de réglage.
 - Bruit du moteur : à proposer après l'essai en jeu.
 - Moteur pour autre chose qu'une colonne de line array.
+
+## 9. Mouvement animé (ajouté le 2026-12-29, PR `feat/lift-animation`)
+
+Demandé par l'utilisateur pour le moteur **et** le trépied : 0,5 seconde par bloc.
+
+- **Seulement à l'écran.** Le serveur déplace les blocs d'un coup, comme avant ; la hitbox et le son arrivent donc avant l'image. Rien n'est enregistré.
+- Le serveur annonce chaque pas aux joueurs qui voient les blocs (`LiftNotice`, envoyé par `LiftPayload`). Le client cache ces blocs dans le terrain (`HiddenCells`, par l'API de modèles de Fabric, sans mixin) et les dessine en mouvement (`GlideRenderer`), comme le jeu le fait pour un piston, avec la couleur des grilles.
+- Moteur : la chaîne sort du moteur ou y rentre. Trépied : le plateau et son mât coulissent dans la partie du dessous. Le mât ne descend jamais sous cette partie, et la bague en cuivre reste fixe au joint (`GlidingBlock`). Les câbles branchés suivent.
+- **Clic maintenu** : un pas tous les 8 ticks, à la main comme à la télécommande ; les clics plus rapprochés sont ignorés. Un pas qui commence avant la fin du précédent repart de la position affichée, ce qui donne un mouvement continu.
+- Les blocs restent dessinés 5 ticks à l'arrivée, le temps que le terrain les montre de nouveau : pas de clignotement.
+- Tests : `GlideTest` (positions, enchaînement, chaîne dans le moteur) et `LiftGlideGameTest` (pièces annoncées, paquet, rythme des clics).

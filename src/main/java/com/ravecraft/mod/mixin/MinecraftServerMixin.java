@@ -1,5 +1,6 @@
 package com.ravecraft.mod.mixin;
 
+import com.ravecraft.mod.network.LiftNetwork;
 import com.ravecraft.mod.network.NetworkNotices;
 import com.ravecraft.mod.network.NetworkServer;
 import com.ravecraft.mod.network.PacketLimits;
@@ -26,7 +27,7 @@ abstract class MinecraftServerMixin implements ModServer, NetworkServer {
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void ravecraft$build(CallbackInfo ci) {
 		NetworkNotices notices = new NetworkNotices();
-		parts = new ServerParts((MinecraftServer) (Object) this, notices, notices);
+		parts = new ServerParts((MinecraftServer) (Object) this, notices, notices, new LiftNetwork());
 		limits = new PacketLimits();
 	}
 

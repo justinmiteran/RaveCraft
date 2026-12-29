@@ -129,10 +129,13 @@ public class TripodGameTest {
 		ServerPlayer player = Clicks.player(h);
 		Clicks.click(h, player, BASE, ItemStack.EMPTY, false);
 		shape(h, 2);
+		Clicks.rested(h, BASE);
 		Clicks.click(h, player, BASE.above(), ItemStack.EMPTY, false);
 		shape(h, 3);
+		Clicks.rested(h, BASE);
 		Clicks.click(h, player, BASE.above(2), ItemStack.EMPTY, true);
 		shape(h, 2);
+		Clicks.rested(h, BASE);
 		Clicks.click(h, player, BASE, new ItemStack(Items.STICK), false);
 		shape(h, 2);
 		SharedQueueGameTest.leave(h, player);

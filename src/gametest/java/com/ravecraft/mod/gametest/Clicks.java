@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,6 +40,11 @@ final class Clicks {
 		player.setGameMode(GameType.SURVIVAL);
 		player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos)));
 		return player;
+	}
+
+	/** Ends the wait of the tripod or the hoist at {@code pos} after its last step. */
+	static void rested(GameTestHelper h, BlockPos pos) {
+		h.getLevel().getBlockTicks().clearArea(new BoundingBox(h.absolutePos(pos)));
 	}
 
 	/** Clicks the top of the block at {@code pos} with {@code stack} in the main hand. */

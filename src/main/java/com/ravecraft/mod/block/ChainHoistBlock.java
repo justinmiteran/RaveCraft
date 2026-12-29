@@ -79,9 +79,11 @@ public class ChainHoistBlock extends HangingSupport {
 		if (!player.getMainHandItem().isEmpty() || player.getOffhandItem().is(ModItems.HOIST_REMOTE) || !player.mayBuild()) {
 			return InteractionResult.PASS;
 		}
-		if (level instanceof ServerLevel server) {
+		if (level instanceof ServerLevel server && !LiftGlide.waits(server, pos, this)) {
 			HoistRules.Move move = HoistLift.step(server, List.of(pos), player.isSecondaryUseActive());
-			if (move != HoistRules.Move.OK) {
+			if (move == HoistRules.Move.OK) {
+				LiftGlide.rest(server, pos, this);
+			} else {
 				HoistLift.tell(player, move);
 			}
 		}

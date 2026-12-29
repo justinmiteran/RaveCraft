@@ -314,6 +314,7 @@ public class HoistLiftGameTest {
 		CableGestureGameTest.clickSocket(h, player, first, 1, cables);
 		Clicks.click(h, player, STONE, cables, false);
 		ServerPlayer other = Clicks.player(h);
+		Clicks.rested(h, HOIST);
 		Clicks.click(h, other, HOIST, ItemStack.EMPTY, true);
 		shape(h, HOIST, 1, SPEAKERS);
 		started(h, player, first.below());
@@ -374,8 +375,10 @@ public class HoistLiftGameTest {
 		ServerPlayer player = Clicks.player(h);
 		Clicks.click(h, player, HOIST, ItemStack.EMPTY, true);
 		shape(h, HOIST, 2, SPEAKERS);
+		Clicks.rested(h, HOIST);
 		Clicks.click(h, player, HOIST, ItemStack.EMPTY, false);
 		shape(h, HOIST, 1, SPEAKERS);
+		Clicks.rested(h, HOIST);
 		Clicks.click(h, player, HOIST, new ItemStack(Items.STICK), false);
 		shape(h, HOIST, 1, SPEAKERS);
 		player.setGameMode(GameType.ADVENTURE);

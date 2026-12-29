@@ -14,6 +14,7 @@ public final class ServerParts {
 	private final AudioParts audio;
 	private final CableParts cables;
 	private final AcousticConfig acoustics;
+	private final LiftNotices lifts;
 
 	/**
 	 * Builds the state of {@code server}.
@@ -21,11 +22,14 @@ public final class ServerParts {
 	 * @param server the server
 	 * @param audioNotices how the speakers tell players what happens
 	 * @param cableNotices how the cables tell players what happens
+	 * @param lifts how tripods and chain hoists tell players what moved
 	 */
-	public ServerParts(MinecraftServer server, AudioNotices audioNotices, CableNotices cableNotices) {
+	public ServerParts(MinecraftServer server, AudioNotices audioNotices, CableNotices cableNotices,
+			LiftNotices lifts) {
 		this.audio = new AudioParts(server, audioNotices);
 		this.cables = new CableParts(server, cableNotices);
 		this.acoustics = new AcousticConfig(cables::acousticsChanged);
+		this.lifts = lifts;
 	}
 
 	/** Loads the acoustic settings when the server starts. */
@@ -69,5 +73,14 @@ public final class ServerParts {
 	 */
 	public AcousticConfig acoustics() {
 		return acoustics;
+	}
+
+	/**
+	 * How tripods and chain hoists tell players what moved.
+	 *
+	 * @return their notices
+	 */
+	public LiftNotices lifts() {
+		return lifts;
 	}
 }

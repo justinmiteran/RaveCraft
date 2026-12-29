@@ -11,6 +11,7 @@ import com.ravecraft.mod.client.audio.stream.NowPlayingToasts;
 import com.ravecraft.mod.client.audio.stream.ReceivedStreams;
 import com.ravecraft.mod.client.render.ClientNetworkView;
 import com.ravecraft.mod.client.render.ClientPendingCables;
+import com.ravecraft.mod.client.render.Glides;
 import com.ravecraft.mod.client.render.SpeakerMeshRefresh;
 import com.ravecraft.mod.client.screen.SpeakerScreen;
 import java.util.Objects;
@@ -35,6 +36,7 @@ public final class SessionParts {
 	private final ClientPendingCables pendingCables = new ClientPendingCables();
 	private final SpeakerMeshRefresh meshRefresh = new SpeakerMeshRefresh();
 	private final MachineLoopSounds machineLoops = new MachineLoopSounds();
+	private final Glides glides;
 	private final NowPlayingToasts toasts;
 	private final ReceivedStreams receivedStreams;
 	private final LocalPlayback localPlayback;
@@ -47,6 +49,7 @@ public final class SessionParts {
 	 */
 	public SessionParts(ClientParts client) {
 		AcousticRenderer renderer = client.acoustics().renderer();
+		glides = new Glides(client.hiddenCells());
 		toasts = new NowPlayingToasts(renderer, SessionParts::openSpeaker);
 		receivedStreams = new ReceivedStreams(hosts, renderer);
 		localPlayback = new LocalPlayback(receivedStreams, toasts, client.library());
@@ -175,6 +178,15 @@ public final class SessionParts {
 	}
 
 	/**
+	 * The tripods and chain hoists that move on the screen.
+	 *
+	 * @return the movements
+	 */
+	public Glides glides() {
+		return glides;
+	}
+
+	/**
 	 * The latest queue state of each speaker whose screen this player opened.
 	 *
 	 * @return the speaker states
@@ -201,5 +213,6 @@ public final class SessionParts {
 		localPlayback.stopAll();
 		receivedStreams.endAll();
 		machineLoops.stopAll();
+		glides.clear();
 	}
 }

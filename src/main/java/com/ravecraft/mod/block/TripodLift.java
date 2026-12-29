@@ -95,5 +95,6 @@ public final class TripodLift {
 		for (int part = 0; part <= Math.max(from, to); part++) {
 			SpeakerCarry.settle(level, base.above(part));
 		}
+		LiftGlide.show(level, base, LiftGlide.tripod(level, base, from, to, loaded));
 	}
 }

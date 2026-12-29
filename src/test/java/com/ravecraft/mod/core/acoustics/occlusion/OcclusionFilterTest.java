@@ -57,6 +57,19 @@ class OcclusionFilterTest {
 	}
 
 	@Test
+	void everySampleStaysANumberWhenTheLossGoesAway() {
+		// Rounding leaves some of these glides a hair above 0 instead of at 0; one NaN mutes OpenAL for good.
+		for (int i = 1; i <= 20_000; i++) {
+			OcclusionFilter filter = new OcclusionFilter(RATE);
+			double loss = i * 0.00197;
+			filter.process(sine(1000, 4800), 4800, loss);
+			float[] last = sine(1000, 4800);
+			filter.process(last, last.length, 0);
+			assertTrue(Float.isFinite(last[last.length - 1]), "from a loss of " + loss + " dB");
+		}
+	}
+
+	@Test
 	void noLossLeavesTheSignalUntouched() {
 		OcclusionFilter filter = new OcclusionFilter(RATE);
 		float[] in = sine(1000, 4800);

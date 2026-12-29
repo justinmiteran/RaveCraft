@@ -28,10 +28,11 @@ public final class HoistLift {
 	/**
 	 * What hangs from a motor.
 	 *
+	 * @param hoist the motor
 	 * @param chain how many blocks of chain are out
 	 * @param blocks the bumper, then its speakers from the top down; empty when no bumper hangs
 	 */
-	private record Column(int chain, List<BlockPos> blocks) {
+	private record Column(BlockPos hoist, int chain, List<BlockPos> blocks) {
 		private List<BlockPos> speakers() {
 			return blocks.subList(Math.min(1, blocks.size()), blocks.size());
 		}
@@ -59,6 +60,7 @@ public final class HoistLift {
 		}
 		columns.forEach(column -> move(level, column, down));
 		columns.forEach(column -> settle(level, column, down));
+		columns.forEach(column -> show(level, column, down));
 		return HoistRules.Move.OK;
 	}
 
@@ -79,7 +81,7 @@ public final class HoistLift {
 	/** Reads what hangs from the motor at {@code hoist}, nothing when there is no motor. */
 	private static Column column(ServerLevel level, BlockPos hoist) {
 		if (!level.getBlockState(hoist).is(LineArrayBlocks.HOIST)) {
-			return new Column(0, List.of());
+			return new Column(hoist, 0, List.of());
 		}
 		int chain = 0;
 		while (chain < HoistRules.MAX_CHAIN && level.getBlockState(hoist.below(chain + 1)).is(LineArrayBlocks.HOIST_CHAIN)) {
@@ -92,7 +94,7 @@ public final class HoistLift {
 			blocks.add(next);
 			next = next.below();
 		}
-		return new Column(chain, List.copyOf(blocks));
+		return new Column(hoist, chain, List.copyOf(blocks));
 	}
 
 	private static HoistRules.Column state(ServerLevel level, Column column, boolean down) {
@@ -146,5 +148,12 @@ public final class HoistLift {
 	private static void settle(ServerLevel level, Column column, boolean down) {
 		column.blocks().forEach(pos -> SpeakerCarry.settle(level, pos));
 		SpeakerCarry.settle(level, (down ? column.blocks().getLast() : column.blocks().getFirst()).relative(side(down)));
+	}
+
+	/** Shows the players nearby the column gliding to the place it now has. */
+	private static void show(ServerLevel level, Column column, boolean down) {
+		List<BlockPos> moved = column.blocks().stream().map(pos -> pos.relative(side(down))).toList();
+		LiftGlide.show(level, column.hoist(), LiftGlide.hoist(level, column.hoist(), column.chain() + (down ? 1 : -1), moved,
+				down));
 	}
 }

@@ -1,5 +1,6 @@
 package com.ravecraft.mod.client.render;
 
+import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.shape.CableCurve;
 import com.ravecraft.mod.core.cable.shape.ClippedCurve;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -41,10 +43,15 @@ final class HangingCables<T extends BlockEntity & CableDevice> {
 	 *
 	 * @param device the device
 	 * @param level its level
+	 * @param partialTicks how far the frame is into the tick, for the cables of a speaker that glides
 	 * @return its cables as they hang
 	 */
-	List<HangingCable> of(T device, Level level) {
+	List<HangingCable> of(T device, Level level, float partialTicks) {
 		List<CableView> views = device.cables();
+		List<CableView> drawn = gliding(views, device.getBlockPos(), partialTicks);
+		if (!drawn.equals(views)) {
+			return compute(drawn, level, device.getBlockPos());
+		}
 		long time = level.getGameTime();
 		Computed known = computed.get(device);
 		if (known == null || !known.views().equals(views) || Math.abs(time - known.time()) >= GROUND_TICKS) {
@@ -74,6 +81,24 @@ final class HangingCables<T extends BlockEntity & CableDevice> {
 	 */
 	static Optional<Direction> back(Level level, BlockPos pos) {
 		return level.getBlockState(pos).getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
+	}
+
+	/** The same cables, their ends following the speakers that a tripod or a chain hoist moves. */
+	private static List<CableView> gliding(List<CableView> views, BlockPos self, float partialTicks) {
+		Glides glides = SessionParts.current(Minecraft.getInstance()).map(SessionParts::glides).orElse(null);
+		if (glides == null || glides.all().isEmpty()) {
+			return views;
+		}
+		double from = glides.shift(self, partialTicks);
+		return views.stream().map(view -> {
+			double to = view.loose() ? 0 : glides.shift(CableDevice.blockPos(view.otherEnd()), partialTicks);
+			return new CableView(view.socket(), view.otherEnd(), raised(view.from(), from), raised(view.to(), to),
+					view.color(), view.draws(), view.clips(), view.loose());
+		}).toList();
+	}
+
+	private static Vec raised(Vec point, double by) {
+		return new Vec(point.x(), point.y() + by, point.z());
 	}
 
 	/** Each cable this device draws, shaped from the tip of one plug to the tip of the other, lying on the ground. */

@@ -37,6 +37,7 @@
 			"com.ravecraft.mod.gametest.RaveSoundGameTest",
 			"com.ravecraft.mod.gametest.StructureRotationGameTest",
 			"com.ravecraft.mod.gametest.LineArrayCableGameTest",
+			"com.ravecraft.mod.gametest.LiftGlideGameTest",
 			"com.ravecraft.mod.gametest.LineArrayGameTest",
 			"com.ravecraft.mod.gametest.ChainHoistGameTest",
 			"com.ravecraft.mod.gametest.HoistLiftGameTest",

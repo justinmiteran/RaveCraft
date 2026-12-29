@@ -1,6 +1,7 @@
 package com.ravecraft.mod.item;
 
 import com.ravecraft.mod.block.HoistLift;
+import com.ravecraft.mod.core.speaker.Glide;
 import com.ravecraft.mod.core.speaker.HoistLinks;
 import com.ravecraft.mod.core.speaker.HoistRules;
 import com.ravecraft.mod.registry.LineArrayBlocks;
@@ -22,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** The hoist remote: a click on a chain hoist links it, a click elsewhere moves all the linked ones together. */
 public class HoistRemoteItem extends Item {
-	/** Ticks between two clicks, so that a held one neither unlinks at once nor moves too fast. */
+	/** Ticks a click that links waits before the next one, so that a held one does not unlink at once. */
 	private static final int WAIT = 10;
 
 	/**
@@ -58,7 +59,7 @@ public class HoistRemoteItem extends Item {
 			if (links.isEmpty()) {
 				tell(player, "none");
 			} else {
-				player.getCooldowns().addCooldown(remote, WAIT);
+				player.getCooldowns().addCooldown(remote, Glide.PACE_TICKS);
 				move(server, player, remote, links);
 			}
 		}

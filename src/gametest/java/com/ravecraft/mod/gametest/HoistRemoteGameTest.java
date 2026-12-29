@@ -5,6 +5,7 @@ import static com.ravecraft.mod.gametest.HoistLiftGameTest.cable;
 import static com.ravecraft.mod.gametest.HoistLiftGameTest.shape;
 
 import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.speaker.Glide;
 import com.ravecraft.mod.core.speaker.HoistLinks;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.registry.ModItems;
@@ -279,10 +280,10 @@ public class HoistRemoteGameTest {
 			player.gameMode.useItem(player, h.getLevel(), remote, InteractionHand.MAIN_HAND);
 			player.setShiftKeyDown(false);
 			chains(h, 0, 0);
-			IntStream.range(1, WAIT).forEach(tick -> player.getCooldowns().tick());
-			h.assertTrue(player.getCooldowns().isOnCooldown(remote), "still waiting after 9 ticks");
+			IntStream.range(1, Glide.PACE_TICKS).forEach(tick -> player.getCooldowns().tick());
+			h.assertTrue(player.getCooldowns().isOnCooldown(remote), "still waiting one tick before");
 			player.getCooldowns().tick();
-			h.assertFalse(player.getCooldowns().isOnCooldown(remote), "ready after 10 ticks");
+			h.assertFalse(player.getCooldowns().isOnCooldown(remote), "ready for the next step");
 		}
 		SharedQueueGameTest.leave(h, player);
 		h.succeed();

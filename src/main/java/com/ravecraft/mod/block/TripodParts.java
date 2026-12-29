@@ -57,10 +57,12 @@ final class TripodParts {
 		if (!player.getMainHandItem().isEmpty() || !player.mayBuild() || !level.getBlockState(base).is(tripod)) {
 			return InteractionResult.PASS;
 		}
-		if (level instanceof ServerLevel server) {
+		if (level instanceof ServerLevel server && !LiftGlide.waits(server, base, tripod)) {
 			Tripod.Move move = player.isSecondaryUseActive() ? TripodLift.lower(server, base)
 					: TripodLift.raise(server, base);
-			if (move != Tripod.Move.OK) {
+			if (move == Tripod.Move.OK) {
+				LiftGlide.rest(server, base, tripod);
+			} else {
 				player.sendOverlayMessage(Component.translatable("message.ravecraft.tripod." + key(move)));
 			}
 		}

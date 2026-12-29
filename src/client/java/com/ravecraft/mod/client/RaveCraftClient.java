@@ -9,6 +9,8 @@ import com.ravecraft.mod.client.item.property.HasGrille;
 import com.ravecraft.mod.client.item.property.SpeakerPowered;
 import com.ravecraft.mod.client.render.BackSpeakerRenderer;
 import com.ravecraft.mod.client.render.CableRenderer;
+import com.ravecraft.mod.client.render.GlideRenderer;
+import com.ravecraft.mod.client.render.HiddenCells;
 import com.ravecraft.mod.client.render.MixerRenderer;
 import com.ravecraft.mod.client.render.NetworkViewRenderer;
 import com.ravecraft.mod.client.render.PendingCableRenderer;
@@ -63,6 +65,8 @@ public class RaveCraftClient implements ClientModInitializer {
 		});
 		BlockColorRegistry.register(List.of(new SpeakerFabricTint()),
 				Stream.concat(ModBlocks.speakers().stream(), ModBlocks.linkedSpeakers().stream()).toArray(Block[]::new));
+		HiddenCells.register();
+		new GlideRenderer().register();
 		BackSpeakerRenderer.register();
 		new PendingCableRenderer().register();
 		new NetworkViewRenderer().register();

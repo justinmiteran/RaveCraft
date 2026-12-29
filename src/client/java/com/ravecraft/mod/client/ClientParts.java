@@ -2,6 +2,7 @@ package com.ravecraft.mod.client;
 
 import com.ravecraft.mod.client.audio.render.Acoustics;
 import com.ravecraft.mod.client.library.Library;
+import com.ravecraft.mod.client.render.HiddenCells;
 import com.ravecraft.mod.client.screen.ScreenPreferences;
 import net.minecraft.client.Minecraft;
 
@@ -12,6 +13,7 @@ import net.minecraft.client.Minecraft;
 public final class ClientParts {
 	private final Acoustics acoustics = new Acoustics();
 	private final Library library = new Library();
+	private final HiddenCells hiddenCells = new HiddenCells();
 	private final ScreenPreferences screenPreferences = new ScreenPreferences();
 
 	/** Builds the client's state; called once, by the mixin on {@link Minecraft}. */
@@ -35,6 +37,15 @@ public final class ClientParts {
 	 */
 	public Library library() {
 		return library;
+	}
+
+	/**
+	 * The cells the terrain leaves out, read by the threads that build it.
+	 *
+	 * @return the hidden cells
+	 */
+	public HiddenCells hiddenCells() {
+		return hiddenCells;
 	}
 
 	/**

@@ -4,6 +4,7 @@ import com.ravecraft.mod.client.audio.render.Acoustics;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
 import com.ravecraft.mod.core.mixer.MeterScale;
 import com.ravecraft.mod.network.payload.CablePendingPayload;
+import com.ravecraft.mod.network.payload.LiftPayload;
 import com.ravecraft.mod.network.payload.NetworkViewPayload;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
@@ -34,6 +35,7 @@ final class ClientEvents {
 				.current(Minecraft.getInstance()).ifPresent(s -> s.meshRefresh().loaded(blockEntity)));
 		SessionParts.receive(NetworkViewPayload.TYPE, (s, payload) -> s.networkView().set(payload.view().orElse(null)));
 		SessionParts.receive(CablePendingPayload.TYPE, (s, payload) -> s.pendingCables().put(payload));
+		SessionParts.receive(LiftPayload.TYPE, (s, payload) -> s.glides().start(payload.notice()));
 	}
 
 	/**
@@ -56,6 +58,9 @@ final class ClientEvents {
 		session.ifPresent(s -> {
 			s.meshRefresh().tick(client.level);
 			s.networkView().tick(client);
+			if (!client.isPaused()) {
+				s.glides().tick(client.level);
+			}
 		});
 	}
 }

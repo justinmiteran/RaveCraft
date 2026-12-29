@@ -46,12 +46,13 @@ public final class CableGraphCodec {
 			ProcessorCodecs.SETTINGS.optionalFieldOf("processor").forGetter(Placed::processor),
 			Codec.BOOL.optionalFieldOf("splitter", false).forGetter(p -> p.device instanceof Device.Splitter),
 			CableCodecs.FACING.fieldOf("facing").forGetter(p -> p.device.facing()),
-			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()))
-			.apply(i, (pos, kind, amp, mixer, processor, splitter, facing, powered) -> new Placed(pos,
+			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()),
+			Codec.INT.optionalFieldOf("place", 0).forGetter(Placed::place))
+			.apply(i, (pos, kind, amp, mixer, processor, splitter, facing, powered, place) -> new Placed(pos,
 					amp.<Device>map(a -> Device.amplifier(a.model(), facing, a.settings().withOn(powered)))
 							.or(() -> mixer.map(model -> Device.mixer(model, facing)))
 							.or(() -> processor.map(settings -> Device.processor(facing, settings)))
-							.or(() -> kind.map(model -> Device.speaker(model, facing)))
+							.or(() -> kind.map(model -> Device.speaker(model, facing, place)))
 							.orElseGet(() -> splitter ? Device.splitter(facing) : Device.player(facing, powered)))));
 
 	/** The cables of a level and the devices they link. */
@@ -74,6 +75,11 @@ public final class CableGraphCodec {
 
 		Optional<MixerModel> mixer() {
 			return device instanceof Device.Mixer mixer ? Optional.of(mixer.model()) : Optional.empty();
+		}
+
+		/** The place saved for a speaker, 0 for any other device. */
+		int place() {
+			return device instanceof Device.Speaker speaker ? speaker.place() : 0;
 		}
 
 		Optional<ProcessorSettings> processor() {

@@ -70,7 +70,9 @@ public final class TripodLift {
 	}
 
 	private static boolean isSpeaker(ServerLevel level, BlockPos pos) {
-		return level.getBlockState(pos).getBlock() instanceof LinkedSpeakerBlock;
+		BlockState state = level.getBlockState(pos);
+		// A hanging speaker is held from above: the tripod neither carries it nor counts it.
+		return state.getBlock() instanceof LinkedSpeakerBlock && !ColumnPlacement.isHanging(state);
 	}
 
 	/** What would fill the cell the tripod reaches: the top, or the plate itself. */

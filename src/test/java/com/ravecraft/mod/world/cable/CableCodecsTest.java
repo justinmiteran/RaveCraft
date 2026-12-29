@@ -154,6 +154,19 @@ class CableCodecsTest {
 	}
 
 	@Test
+	void thePlaceOfASpeakerSurvivesARoundTrip() {
+		Device hanging = Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.EAST, 5);
+		CableGraph graph = new CableGraph();
+		graph.connect(end(0, 0, PLAYER), end(2, 0, hanging), ORANGE, CableLimits.DEFAULT);
+		JsonElement json = encoded(graph);
+		assertEquals(Optional.of(hanging), decoded(json).device(at(2)));
+		for (JsonElement device : json.getAsJsonObject().getAsJsonArray("devices")) {
+			device.getAsJsonObject().remove("place");
+		}
+		assertEquals(Optional.of(Device.speaker(SpeakerKind.LINE_ARRAY, Facing4.EAST)), decoded(json).device(at(2)));
+	}
+
+	@Test
 	void colourIsWrittenOnlyWhenSet() {
 		String json = encoded(chain()).toString();
 		assertEquals(2, json.split("\"color\"", -1).length, "one colour in " + json);

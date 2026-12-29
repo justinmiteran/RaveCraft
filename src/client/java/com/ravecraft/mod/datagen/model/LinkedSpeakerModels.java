@@ -44,7 +44,7 @@ final class LinkedSpeakerModels {
 	}
 
 	/** A PA speaker: its LED is on its back, with or without the grille. */
-	private void paSpeaker(Block block) {
+	void paSpeaker(Block block) {
 		Map<TextureSlot, String> back = Map.of(TextureSlot.BACK, "_back");
 		FaceModels withGrille = models.faces(block, Models.model(block), back);
 		FaceModels bare = models.faces(block, Models.model(block, BARE), back);
@@ -86,7 +86,7 @@ final class LinkedSpeakerModels {
 	}
 
 	/** The item: the 3D model in hand and a flat icon in the inventory, each with or without its grille. */
-	private void item(Block block, int undyedGrille) {
+	void item(Block block, int undyedGrille) {
 		Item item = block.asItem();
 		models.item(item, handAndIcon(
 				covered(tinted(Models.model(block), undyedGrille), plain(Models.model(block, BARE))),

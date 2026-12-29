@@ -19,7 +19,11 @@ public enum SpeakerKind {
 	/** The home tower speaker: a tall three-way floor speaker. */
 	TOWER("tower_speaker"),
 	/** The home subwoofer. */
-	HOME_SUB("home_sub");
+	HOME_SUB("home_sub"),
+	/** The line array: mids and highs, two modules a block, in a column. */
+	LINE_ARRAY("line_array"),
+	/** The festival sub: the deepest lows. */
+	FESTIVAL_SUB("festival_sub");
 
 	/** The tower's drivers sit a quarter block above its lower block's centre. */
 	private static final double TOWER_LIFT = 0.25;
@@ -51,10 +55,13 @@ public enum SpeakerKind {
 	/**
 	 * Whether this speaker has no amplifier inside and must be fed by an amplifier's output.
 	 *
-	 * @return true for the party tops and subs
+	 * @return true for the PA tops and subs
 	 */
 	public boolean passive() {
-		return this == RUBBER_TOP || this == RUBBER_SUB || this == MOLDED_TOP || this == MOLDED_SUB;
+		return switch (this) {
+			case RUBBER_TOP, RUBBER_SUB, MOLDED_TOP, MOLDED_SUB, LINE_ARRAY, FESTIVAL_SUB -> true;
+			default -> false;
+		};
 	}
 
 	/**

@@ -37,6 +37,7 @@ public final class ModItems {
 	public static final Item WOOFER = register("woofer", Item::new);
 	public static final Item HORN_DRIVER = register("horn_driver", Item::new);
 	public static final Item LARGE_WOOFER = register("large_woofer", Item::new);
+	public static final Item LARGE_HORN_DRIVER = register("large_horn_driver", Item::new);
 	public static final Item MALE_CONNECTOR = register("male_connector", Item::new);
 	public static final Item FEMALE_CONNECTOR = register("female_connector", Item::new);
 	public static final Item DISPLAY_SCREEN = register("display_screen", Item::new);
@@ -77,7 +78,7 @@ public final class ModItems {
 				PLASTIC_SHEET, PLASTIC_CASING,
 				CIRCUIT_BOARD, SIMPLE_CIRCUIT, CHIP, AMPLIFIER_BOARD, HEATSINK, POWER_STAGE, PASSIVE_CROSSOVER,
 				DISPLAY_SCREEN,
-				SPEAKER_DRIVER, WOOFER, LARGE_WOOFER, HORN_DRIVER);
+				SPEAKER_DRIVER, WOOFER, LARGE_WOOFER, HORN_DRIVER, LARGE_HORN_DRIVER);
 	}
 
 	/**

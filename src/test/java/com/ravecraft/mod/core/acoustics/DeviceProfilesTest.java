@@ -2,6 +2,7 @@ package com.ravecraft.mod.core.acoustics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.acoustics.radiation.Propagation;
 import com.ravecraft.mod.core.acoustics.settings.AcousticSettings;
@@ -26,6 +27,26 @@ class DeviceProfilesTest {
 		AcousticSettings settings = AcousticSettings.DEFAULT;
 		assertEquals(level, Propagation.levelAt1m(settings.profile(kind)), 0.06);
 		assertEquals(range, Propagation.range(settings, settings.profile(kind), 1), 1);
+	}
+
+	@ParameterizedTest
+	@CsvSource({"LINE_ARRAY, MOLDED_TOP, 116.0, 240, 256", "FESTIVAL_SUB, MOLDED_SUB, 114.4, 200, 220"})
+	void theFestivalKindsCarryFartherThanTheMoldedOnes(SpeakerKind kind, SpeakerKind molded, double level,
+			double shortest, double longest) {
+		AcousticSettings settings = AcousticSettings.DEFAULT;
+		DeviceProfile profile = settings.profile(kind);
+		assertEquals(level, Propagation.levelAt1m(profile), 0.1);
+		assertTrue(Propagation.levelAt1m(profile) > Propagation.levelAt1m(settings.profile(molded)));
+		double range = Propagation.range(settings, profile, 1);
+		assertTrue(range >= shortest && range <= longest, "range " + range);
+	}
+
+	/** Under the cap, what the column's aim takes away is heard. */
+	@Test
+	void aFullColumnLeavesRoomForItsAim() {
+		AcousticSettings settings = AcousticSettings.DEFAULT;
+		double gain = Propagation.gain(settings, settings.profile(SpeakerKind.LINE_ARRAY), 0.7, 8, 20, 1);
+		assertTrue(gain < 1, "gain " + gain);
 	}
 
 	@Test

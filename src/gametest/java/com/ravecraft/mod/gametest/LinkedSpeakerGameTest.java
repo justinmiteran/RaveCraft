@@ -6,6 +6,7 @@ import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.LinkedSpeakerBlockEntity;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
+import com.ravecraft.mod.registry.LineArrayBlocks;
 import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModCreativeTabs;
@@ -140,7 +141,8 @@ public class LinkedSpeakerGameTest {
 				MixerBlocks.DIGITAL));
 		expected.addAll(HomeSpeakerBlocks.all());
 		expected.addAll(List.of(ModBlocks.RUBBER_TOP, ModBlocks.RUBBER_SUB, ModBlocks.MOLDED_TOP,
-				ModBlocks.MOLDED_SUB, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS, ModItems.AUDIO_CABLE,
+				ModBlocks.MOLDED_SUB, LineArrayBlocks.SPEAKER, LineArrayBlocks.FESTIVAL_SUB,
+				LineArrayBlocks.BUMPER, ModBlocks.SPEAKER_TRIPOD, ModBlocks.SPEAKER_TRUSS, ModItems.AUDIO_CABLE,
 				ModItems.NETWORK_TESTER));
 		expected.addAll(ModBlocks.machines());
 		expected.addAll(ModItems.components());
@@ -167,6 +169,7 @@ public class LinkedSpeakerGameTest {
 		top(h, "molded_top", casing);
 		sub(h, "rubber_sub", sheet);
 		sub(h, "molded_sub", casing);
+		lineArray(h, casing);
 		ItemLike iron = Items.IRON_INGOT;
 		ComponentsGameTest.crafted(h, "speaker_truss", 2, iron, bars, iron, bars, null, bars, iron, bars, iron);
 		ItemStack red = dyed(new ItemStack(ModItems.SPEAKER_GRILLE));
@@ -177,6 +180,17 @@ public class LinkedSpeakerGameTest {
 		h.assertTrue(made.is(ModBlocks.RUBBER_TOP.asItem()), "a red grille makes a top too");
 		h.assertFalse(made.has(DataComponents.DYED_COLOR), "always a black grille");
 		h.succeed();
+	}
+
+	private static void lineArray(GameTestHelper h, ItemLike casing) {
+		ComponentsGameTest.crafted(h, "line_array", 1, casing, ModItems.LARGE_HORN_DRIVER, casing, ModItems.WOOFER,
+				ModItems.SPEAKER_GRILLE, ModItems.WOOFER, ModItems.PASSIVE_CROSSOVER, ModItems.LARGE_HORN_DRIVER,
+				ModItems.FEMALE_CONNECTOR);
+		ComponentsGameTest.crafted(h, "festival_sub", 1, casing, casing, casing, ModItems.LARGE_WOOFER,
+				ModItems.SPEAKER_GRILLE, ModItems.LARGE_WOOFER, ModItems.PASSIVE_CROSSOVER, casing,
+				ModItems.FEMALE_CONNECTOR);
+		ComponentsGameTest.crafted(h, "line_array_bumper", 1, Items.IRON_CHAIN, null, Items.IRON_CHAIN,
+				Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT);
 	}
 
 	@GameTest

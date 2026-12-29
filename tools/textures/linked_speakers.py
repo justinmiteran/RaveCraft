@@ -584,9 +584,22 @@ def tripod_icon():
     return i
 
 
-def speaker_sheet(name):
-    shape, mat = SPEAKERS[name]
+def speaker_sheet(shape, mat):
     return pack([shape(True), shape(False)], mat)
+
+
+def speaker_textures(name, shape, mat):
+    """The textures of a speaker drawn by {@code shape(covered, led)}."""
+    return {name: lambda: speaker_sheet(shape, mat)[0],
+            f"{name}_grille": lambda: shape(True).textures()["grille"],
+            f"{name}_back": lambda: shape(True).textures()["back"],
+            f"{name}_back_on": lambda: shape(True, LED_LIT).textures()["back"]}
+
+
+def speaker_icons(name, shape):
+    """Its icon: the grille, tinted in game, under the rest, or the front without it."""
+    return {name: lambda: grille_layer(shape), f"{name}_overlay": lambda: overlay_layer(shape),
+            f"{name}_bare": lambda: front(shape(False))}
 
 
 def block_textures():
@@ -597,11 +610,8 @@ def block_textures():
            "media_player_front_on": lambda: media_player(True).textures()["front"],
            "media_player_back": lambda: media_player().textures()["back"],
            "media_player_back_mono": lambda: padded(outputs(rubber(16, 6, 4), stereo=False), media_player().spot("back"))}
-    for name, (shape, _) in SPEAKERS.items():
-        out[name] = lambda n=name: speaker_sheet(n)[0]
-        out[f"{name}_grille"] = lambda s=shape: s(True).textures()["grille"]
-        out[f"{name}_back"] = lambda s=shape: s(True).textures()["back"]
-        out[f"{name}_back_on"] = lambda s=shape: s(True, LED_LIT).textures()["back"]
+    for name, (shape, mat) in SPEAKERS.items():
+        out |= speaker_textures(name, shape, mat)
     return out
 
 
@@ -610,9 +620,7 @@ def icons():
            "audio_cable": cable_wire, "audio_cable_overlay": cable_copper,
            "media_player": lambda: player_icon(False), "media_player_on": lambda: player_icon(True)}
     for name, (shape, _) in SPEAKERS.items():
-        out[name] = lambda s=shape: grille_layer(s)
-        out[f"{name}_overlay"] = lambda s=shape: overlay_layer(s)
-        out[f"{name}_bare"] = lambda s=shape: front(s(False))
+        out |= speaker_icons(name, shape)
     return out
 
 
@@ -655,14 +663,18 @@ ITEMS = icons()
 ENTITY = {"cable": cable_entity}
 
 
+def write_speaker(name, shape, mat):
+    """Writes the models of a speaker, with and without its grille, and its Blockbench source."""
+    sheet, spots = speaker_sheet(shape, mat)
+    for suffix, covered in (("", True), ("_bare", False)):
+        write_model(name, suffix, shape(covered), spots)
+    write_source(name, shape(True), spots, sheet | shape(True).textures())
+
+
 def write_models():
     """Writes the block models and their Blockbench sources."""
-    for name, (shape, _) in SPEAKERS.items():
-        sheet, spots = speaker_sheet(name)
-        for suffix, covered in (("", True), ("_bare", False)):
-            write_model(name, suffix, shape(covered), spots)
-        named = shape(True).textures()
-        write_source(name, shape(True), spots, sheet | named)
+    for name, (shape, mat) in SPEAKERS.items():
+        write_speaker(name, shape, mat)
     for name, shape, mat in (("speaker_truss", truss, steel), ("media_player", media_player, rubber)):
         sheet, spots = pack([shape()], mat)
         write_model(name, "", shape(), spots)

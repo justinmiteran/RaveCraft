@@ -184,4 +184,26 @@ class SpeakerGroupsTest {
 	void sizesFollowTheGivenOrder() {
 		assertEquals(List.of(2, 1, 2), SpeakerGroups.sizes(List.of(sub(0, 0, 0), sub(5, 0, 0), sub(1, 0, 0))));
 	}
+
+	private static List<SpeakerPlace> column(int height, SpeakerKind kind) {
+		List<SpeakerPlace> places = new ArrayList<>();
+		for (int y = 0; y < height; y++) {
+			places.add(at(0, y, 0, kind));
+		}
+		return places;
+	}
+
+	@Test
+	void eightStackedLineArraySpeakersAreOneGroup() {
+		assertEquals(List.of(8), counts(SpeakerGroups.of(column(8, SpeakerKind.LINE_ARRAY))));
+		assertEquals(List.of(8, 1), counts(SpeakerGroups.of(column(9, SpeakerKind.LINE_ARRAY))));
+		assertEquals(List.of(8, 1), counts(SpeakerGroups.of(column(9, SpeakerKind.RUBBER_TOP))));
+	}
+
+	@Test
+	void festivalSubsGroupLikeOtherSubs() {
+		List<SpeakerPlace> subs = List.of(at(0, 0, 0, SpeakerKind.FESTIVAL_SUB), at(1, 0, 0, SpeakerKind.FESTIVAL_SUB),
+			at(0, 1, 0, SpeakerKind.FESTIVAL_SUB), at(3, 0, 0, SpeakerKind.FESTIVAL_SUB), sub(2, 0, 0));
+		assertEquals(List.of(3, 1, 1), counts(SpeakerGroups.of(subs)));
+	}
 }

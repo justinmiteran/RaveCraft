@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
+import com.ravecraft.mod.registry.LineArrayBlocks;
 import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlocks;
 import com.ravecraft.mod.registry.ModDataComponents;
@@ -80,6 +81,7 @@ final class TableRecipes extends KeyedRecipes {
 		sub(ModBlocks.RUBBER_SUB, sheet);
 		sub(ModBlocks.MOLDED_SUB, key(ModItems.PLASTIC_CASING));
 		homeSpeakers();
+		lineArray();
 		ModBlocks.linkedSpeakers().forEach(this::dyedGrille);
 		shapedCraft(RecipeCategory.DECORATIONS, ModBlocks.SPEAKER_TRIPOD, 1, "SIC", new Key[] {sheet, iron(), copper()},
 				" S ", "ICI", "I I");
@@ -162,6 +164,20 @@ final class TableRecipes extends KeyedRecipes {
 				"SSS", "GzA", "SSf");
 	}
 
+	/** The line array speaker, its festival sub and the bumper a column hangs from. */
+	private void lineArray() {
+		Key casing = key(ModItems.PLASTIC_CASING);
+		Key grille = key(ModItems.SPEAKER_GRILLE);
+		Key crossover = key(ModItems.PASSIVE_CROSSOVER);
+		Key female = key(ModItems.FEMALE_CONNECTOR);
+		shapedCraft(RecipeCategory.REDSTONE, LineArrayBlocks.SPEAKER, "SdWGAf", new Key[] {casing,
+				key(ModItems.LARGE_HORN_DRIVER), key(ModItems.WOOFER), grille, crossover, female}, "SdS", "WGW", "Adf");
+		shapedCraft(RecipeCategory.REDSTONE, LineArrayBlocks.FESTIVAL_SUB, "SLGAf", new Key[] {casing,
+				key(ModItems.LARGE_WOOFER), grille, crossover, female}, "SSS", "LGL", "ASf");
+		shapedCraft(RecipeCategory.REDSTONE, LineArrayBlocks.BUMPER, "CI",
+				new Key[] {key(ConventionalItemTags.CHAINS, Items.IRON_CHAIN), iron()}, "C C", "III");
+	}
+
 	/** Dyes the grille of a top or a sub, which must have one. */
 	private void dyedGrille(Block speaker) {
 		Ingredient covered = DefaultCustomIngredients.components(Ingredient.of(speaker),
@@ -212,6 +228,8 @@ final class TableRecipes extends KeyedRecipes {
 	/** What the linked speakers and their cables are made of (linked speakers spec 12.2). */
 	private void linkedSpeakerParts() {
 		Key magnet = key(ModItems.NEODYMIUM_MAGNET);
+		shapedCraft(RecipeCategory.MISC, ModItems.LARGE_HORN_DRIVER, "NRIh", new Key[] {magnet,
+				key(ModItems.REINFORCED_MEMBRANE), iron(), key(ModItems.HORN_DRIVER)}, "NRN", "IhI");
 		shapedCraft(RecipeCategory.MISC, ModItems.HORN_DRIVER, "MIVN",
 				new Key[] {key(ModItems.MEMBRANE), iron(), key(ModItems.VOICE_COIL), magnet}, " M ", "IVI", " N ");
 		shapedCraft(RecipeCategory.MISC, ModItems.LARGE_WOOFER, "RIWN", new Key[] {

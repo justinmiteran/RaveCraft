@@ -47,6 +47,31 @@ public final class Cabinets {
 	private static final Cabinet HOME_SUB = new Cabinet(0.75, 0.6875, 0.75,
 			List.of(new Driver(0, 0, 0, 0, 0, 0.125, 0, 120)));
 
+	private static final double LINE_WOOFER_RIGHT = 0.2;
+	private static final double LINE_WOOFER_RADIUS = 0.13;
+	private static final double LINE_CROSSOVER_HZ = 500;
+	private static final int LINE_SLOTS = 7;
+	private static final double HALF = 0.5;
+	private static final double LINE_SLOT_SPAN = 0.42;
+	private static final double LINE_SLOT_RADIUS = 0.015;
+	/**
+	 * The arc a slot follows, as a half angle: from its middle to either end, in degrees. Like a real waveguide it sends
+	 * out a slightly curved wavefront; a flat one would beam the highs within some 2 degrees, narrower than the steps of
+	 * {@link RadiationPattern}, and a tilted speaker would lose them where it points.
+	 */
+	private static final double LINE_ARC_HALF_DEG = 13;
+	/** How far below and above the centre of the block its two modules sit. */
+	private static final double LINE_MODULE_OFFSET = 0.25;
+	/**
+	 * The line array block: two modules one above the other, each with two 25 cm woofers on each side of a waveguide, a
+	 * tall slot drawn as a shallow arc of small pistons, so it is wide across and narrow up and down.
+	 */
+	private static final Cabinet LINE_ARRAY = new Cabinet(1, 1, 0.625, lineArrayDrivers());
+	/** The festival sub: two 46 cm woofers, one above the other. */
+	private static final Cabinet FESTIVAL_SUB = new Cabinet(1, 1, 1, List.of(
+			new Driver(0, 0, 0, -0.25, 0, 0.23, 0, 120),
+			new Driver(0, 0, 0, 0.25, 0, 0.23, 0, 120)));
+
 	private static final Map<SpeakerKind, Cabinet> BY_KIND = byKind();
 
 	private Cabinets() {
@@ -72,6 +97,25 @@ public final class Cabinets {
 		return drivers;
 	}
 
+	private static List<Driver> lineArrayDrivers() {
+		List<Driver> drivers = new ArrayList<>();
+		addLineModule(drivers, -LINE_MODULE_OFFSET);
+		addLineModule(drivers, LINE_MODULE_OFFSET);
+		return drivers;
+	}
+
+	/** Adds the drivers of one module, {@code centre} metres above the centre of the block. */
+	private static void addLineModule(List<Driver> drivers, double centre) {
+		drivers.add(new Driver(0, 0, -LINE_WOOFER_RIGHT, centre, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
+		drivers.add(new Driver(0, 0, LINE_WOOFER_RIGHT, centre, 0, LINE_WOOFER_RADIUS, 0, LINE_CROSSOVER_HZ));
+		double arcRadius = LINE_SLOT_SPAN * HALF / Math.sin(Math.toRadians(LINE_ARC_HALF_DEG));
+		for (int i = 0; i < LINE_SLOTS; i++) {
+			double up = LINE_SLOT_SPAN * (i / (LINE_SLOTS - 1.0) - HALF);
+			double setBack = arcRadius - Math.sqrt(arcRadius * arcRadius - up * up);
+			drivers.add(new Driver(0, 0, 0, centre + up, -setBack, LINE_SLOT_RADIUS, LINE_CROSSOVER_HZ, 0));
+		}
+	}
+
 	/** The cabinet of every kind. */
 	private static Map<SpeakerKind, Cabinet> byKind() {
 		Map<SpeakerKind, Cabinet> byKind = new EnumMap<>(SpeakerKind.class);
@@ -84,6 +128,8 @@ public final class Cabinets {
 		byKind.put(SpeakerKind.BOOKSHELF, BOOKSHELF);
 		byKind.put(SpeakerKind.TOWER, TOWER);
 		byKind.put(SpeakerKind.HOME_SUB, HOME_SUB);
+		byKind.put(SpeakerKind.LINE_ARRAY, LINE_ARRAY);
+		byKind.put(SpeakerKind.FESTIVAL_SUB, FESTIVAL_SUB);
 		return Collections.unmodifiableMap(byKind);
 	}
 }

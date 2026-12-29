@@ -11,6 +11,7 @@ import com.ravecraft.mod.network.SocketsNetwork;
 import com.ravecraft.mod.network.SpeakerNetwork;
 import com.ravecraft.mod.registry.AmpBlocks;
 import com.ravecraft.mod.registry.HomeSpeakerBlocks;
+import com.ravecraft.mod.registry.LineArrayBlocks;
 import com.ravecraft.mod.registry.MixerBlocks;
 import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModBlocks;
@@ -50,6 +51,7 @@ public class RaveCraft implements ModInitializer {
 		HomeSpeakerBlocks.init();
 		AmpBlocks.init();
 		MixerBlocks.init();
+		LineArrayBlocks.init();
 		ModBlockEntities.init();
 		ModItems.init();
 		ModRecipes.init();

@@ -4,6 +4,7 @@ import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.processor.ProcessorSettings;
+import com.ravecraft.mod.core.speaker.ColumnRules;
 import com.ravecraft.mod.core.speaker.SpeakerKind;
 import java.util.Optional;
 
@@ -92,7 +93,19 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 * @return the device
 	 */
 	static Device speaker(SpeakerKind model, Facing4 facing) {
-		return new Speaker(model, facing);
+		return speaker(model, facing, ColumnRules.GROUND);
+	}
+
+	/**
+	 * A speaker at a place in its column.
+	 *
+	 * @param model its kind
+	 * @param facing where its front looks
+	 * @param place 0 on the ground, 1 to {@link ColumnRules#MAX_BLOCKS} hanging; clamped to that range
+	 * @return the device
+	 */
+	static Device speaker(SpeakerKind model, Facing4 facing, int place) {
+		return new Speaker(model, facing, place);
 	}
 
 	/**
@@ -332,8 +345,20 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 *
 	 * @param model its kind
 	 * @param facing where its front looks
+	 * @param place its place in a line array column, 0 for any other speaker
 	 */
-	record Speaker(SpeakerKind model, Facing4 facing) implements Device {
+	record Speaker(SpeakerKind model, Facing4 facing, int place) implements Device {
+		/**
+		 * Keeps the place within the column.
+		 *
+		 * @param model its kind
+		 * @param facing where its front looks
+		 * @param place its place in the column
+		 */
+		public Speaker {
+			place = Math.clamp(place, ColumnRules.GROUND, ColumnRules.MAX_BLOCKS);
+		}
+
 		@Override
 		public SocketPlan plan() {
 			return SocketPlan.SPEAKER;

@@ -1,6 +1,9 @@
 package com.ravecraft.mod.core.speaker;
 
-/** What a linked speaker may stand on: a sub goes on the floor or on a sub, a top goes on anything solid. */
+/**
+ * What a linked speaker may stand on: a sub goes on the floor or on a sub, a top goes on anything solid, a line array
+ * speaker only on a festival sub or on another line array speaker.
+ */
 public final class StackRules {
 	private StackRules() {
 	}
@@ -13,6 +16,10 @@ public final class StackRules {
 		TOP,
 		/** A linked sub. */
 		SUB,
+		/** A festival sub: a sub that also takes line array speakers. */
+		FESTIVAL_SUB,
+		/** A line array speaker: a top that also takes other line array speakers. */
+		LINE_ARRAY,
 		/** A truss, or the plate of a tripod. */
 		STAND,
 		/** Nothing to stand on. */
@@ -27,6 +34,9 @@ public final class StackRules {
 	 * @return true when it may stand there
 	 */
 	public static boolean accepts(SpeakerKind kind, Support below) {
+		if (kind == SpeakerKind.LINE_ARRAY) {
+			return below == Support.FESTIVAL_SUB || below == Support.LINE_ARRAY;
+		}
 		if (groundOnly(kind)) {
 			return below == Support.GROUND;
 		}
@@ -45,8 +55,8 @@ public final class StackRules {
 
 	private static boolean acceptsPa(SpeakerKind kind, Support below) {
 		return switch (below) {
-			case GROUND, SUB -> true;
-			case TOP, STAND -> !isSub(kind);
+			case GROUND, SUB, FESTIVAL_SUB -> true;
+			case TOP, STAND, LINE_ARRAY -> !isSub(kind);
 			case NONE -> false;
 		};
 	}
@@ -55,13 +65,18 @@ public final class StackRules {
 	 * What a speaker offers to the one standing on it. Nothing stands on a home speaker.
 	 *
 	 * @param kind the speaker underneath
-	 * @return {@code SUB} for a PA sub, {@code TOP} for a PA top, {@code NONE} for a home speaker
+	 * @return {@code SUB} for a PA sub, {@code TOP} for a PA top, {@code NONE} for a home speaker; the festival sub and
+	 *     the line array speaker offer their own
 	 */
 	public static Support supportOf(SpeakerKind kind) {
 		if (kind.isHome()) {
 			return Support.NONE;
 		}
-		return isSub(kind) ? Support.SUB : Support.TOP;
+		return switch (kind) {
+			case FESTIVAL_SUB -> Support.FESTIVAL_SUB;
+			case LINE_ARRAY -> Support.LINE_ARRAY;
+			default -> isSub(kind) ? Support.SUB : Support.TOP;
+		};
 	}
 
 	/**
@@ -71,7 +86,9 @@ public final class StackRules {
 	 * @return true for a sub
 	 */
 	public static boolean isSub(SpeakerKind kind) {
-		return kind == SpeakerKind.RUBBER_SUB || kind == SpeakerKind.MOLDED_SUB
-				|| kind == SpeakerKind.HOME_SUB;
+		return switch (kind) {
+			case RUBBER_SUB, MOLDED_SUB, HOME_SUB, FESTIVAL_SUB -> true;
+			default -> false;
+		};
 	}
 }

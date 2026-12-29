@@ -9,7 +9,7 @@ Aujourd'hui, on monte un système de soirée : lecteur ou table, un ou deux ampl
 - un **processeur de diffusion** répartit le signal en bandes, règle le gain de chaque sortie et la limite pour protéger les amplis ;
 - un **répartiteur de ligne** envoie un signal vers plusieurs amplis ;
 - un **ampli de festival** à 4 canaux alimente les gros modèles ;
-- un **line array** (modules accrochés en colonne sous un bumper, ou posés sur un caisson) couvre une grande zone, chaque module visant sa propre distance selon son angle ;
+- un **line array** (enceintes accrochées en colonne sous un bumper, ou posées sur un caisson) couvre une grande zone, chaque enceinte visant sa propre distance selon sa place dans la colonne ;
 - un **caisson de festival** donne les basses.
 
 Le **soundsystem de rave** (caissons et têtes à pavillon, empilés en mur) vient après, avec sa propre petite spec.
@@ -18,7 +18,7 @@ Critères de réussite :
 
 - un processeur entre une table et deux amplis : les caissons ne jouent que sous 100 Hz, les têtes au-dessus, on l'entend en jeu et on le voit sur les vumètres du processeur ;
 - un seuil de limiteur bien réglé garde un ampli surchargé sous 100 % : plus de saturation ni de protection ;
-- une colonne de 8 modules en courbe (angles qui s'ouvrent vers le bas) : le son reste fort et régulier en marchant de 10 à 150 blocs face à la scène ; la même colonne droite (tous les angles à 0°) porte plus loin mais le devant est plus faible ;
+- une colonne de 8 enceintes suspendue à 10 blocs de haut ou plus : le son reste fort et régulier en marchant de 10 à 150 blocs face à la scène ;
 - le joueur comprend son système sans lire la spec : testeur, popup « Prises », écrans avec vraies valeurs.
 
 ## 2. Décisions
@@ -29,10 +29,11 @@ Critères de réussite :
 | G2 | Familles de modèles | Line array (festival) puis soundsystem (rave), dans deux branches successives |
 | G3 | Blocs de la chaîne | Processeur de diffusion, répartiteur de ligne, ampli de festival |
 | G4 | Protection | Un limiteur sur chaque sortie du processeur |
-| G5 | Pose du line array | Suspendu sous un bumper avec un angle par module, ou posé au sol sur un caisson (D) |
-| G6 | Effet de l'angle | Par module (B) : chaque module vise sa zone, la colonne reste une seule source ; pas de calcul d'interférences |
+| G5 | Pose du line array | Bloc par bloc : chaque enceinte est un vrai bloc, posé sous la précédente (sous un bumper) ou empilé sur un caisson |
+| G6 | Courbe | Automatique : l'angle dépend seulement de la place sous le bumper ; ni écran ni réglage ; pas de calcul d'interférences |
 | G7 | Ordre | Processeur, puis répartiteur et ampli de festival, puis line array (approche 1) |
 | G8 | Release | La `v0.3.0` sort après la vérification en jeu de la tranche 2 ; aucune PR de cette tranche n'est fusionnée avant |
+| G9 | Moteur à chaîne | Dans un second temps, dans sa propre PR (6.6) |
 
 ## 3. Processeur de diffusion
 
@@ -100,38 +101,49 @@ Le calcul reste fait sur événement (réglage, câble, mode, marche), jamais pa
 
 ## 6. Line array
 
+Cette section remplace la première conception (multibloc tenu par le bumper, blocs invisibles, écran « Colonne »), jugée trop compliquée et peu fiable. Principe : **chaque bloc de la colonne est une enceinte comme celles d'aujourd'hui**, et réutilise leurs câbles, leur chaînage, leur charge et leurs groupes.
+
 ### 6.1 Les blocs
 
-Tous passifs : ils ne sonnent que derrière un ampli.
+Les enceintes sont passives : elles ne sonnent que derrière un ampli. Chacun de ces blocs fait un bloc de large.
 
-- **Module de line array** : boîte large et plate, 2 haut-parleurs de 10" et un pavillon d'aigus. Directivité très large à l'horizontale, très étroite à la verticale.
-- **Caisson de festival** : double 18", le plus de basses du mod. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
-- **Bumper** : cadre d'accroche, posé sous la face inférieure d'un bloc solide.
+- **Enceinte line array** : un bloc contient **deux modules** l'un sur l'autre. Module au design **D** choisi par l'utilisateur : cadre acier de tournée, barres d'accroche apparentes, logo à gauche sur la grille ; 2 haut-parleurs de 10" et un pavillon d'aigus par module. Directivité très large à l'horizontale, très étroite à la verticale.
+- **Caisson de festival** : double 18", le plus de basses du mod. Design **A** choisi par l'utilisateur : deux 18" côte à côte, évents dessus et dessous, avec les joues et les plaques d'accroche du module. Il se groupe avec les caissons de festival voisins comme les caissons actuels.
+- **Bumper** : cadre d'accroche, design **A** choisi par l'utilisateur (cadre plat en acier, manille au milieu), **sans logo** et sans prise. Il se pose sous la face inférieure d'un bloc solide.
+- **Grilles** : l'enceinte et le caisson ont une version avec et sans grille ; un clic accroupi l'enlève ou la remet, comme sur les enceintes actuelles. Elle porte le logo du mod. Elle s'enlève par bloc, donc pour les deux modules à la fois.
 
-### 6.2 Colonnes
+### 6.2 La colonne
 
-- **Suspendue** : des modules posés l'un sous l'autre sous un bumper. Un module ne se pose sous rien d'autre qu'un bumper ou un module.
-- **Au sol** : des modules posés l'un sur l'autre sur un caisson de festival (extension de `StackRules`).
-- Au plus 16 modules par colonne.
-- Les modules d'une colonne sont reliés en interne : on branche seulement le module le plus proche du point d'accroche (le haut d'une colonne suspendue, le bas d'une colonne au sol), qui a les prises d'entrée. Les autres modules n'ont pas de prise.
+- **Suspendue** : la première enceinte se pose sous un bumper, chaque suivante sous la précédente, **8 blocs au plus** (16 modules). Elle prend l'orientation du bloc qui la tient.
+- **Au sol** : la première se pose sur un caisson de festival, chaque suivante sur la précédente, 8 blocs au plus. La pile est droite.
+- L'enceinte ne se pose nulle part ailleurs ; une pose refusée affiche un message et garde l'objet. Si les deux poses sont possibles (une enceinte dessus, un caisson dessous), la colonne suspendue l'emporte.
+- Chaque enceinte garde dans son état de bloc sa **place** : 1 à 8 sous le bumper, 0 au sol. La place est fixée à la pose et ne change plus : ajouter une enceinte en bas ne change rien au-dessus.
+- **Casse** : une enceinte dont le support disparaît tombe en objet, donc tout ce qui pend dessous (ou qui est empilé dessus, au sol) tombe à la suite. C'est la règle de survie des blocs vanilla, sans liste ni parcours de la colonne. Les enceintes du côté du support restent et continuent de sonner.
 
-### 6.3 L'angle
+### 6.3 La courbe
 
-- Un clic droit sur un module ouvre l'écran **« Colonne »** : un curseur d'angle par module, en crans de 0, 1, 2, 3, 5, 7 et 10°, et un schéma de côté de la courbe et de la zone couverte.
-- L'angle d'un module est son écart avec le module précédent. Un module visé par le testeur montre son angle cumulé.
-- Les angles sont gardés dans chaque module (état du bloc pour le modèle 3D incliné, données du block entity pour le reste) ; un module cassé puis reposé revient à 0°.
-- Le paquet de l'écran passe par le budget « commandes » et la vérification de portée.
+- L'angle de chaque enceinte est lu dans une table de `core`, une valeur par place. La pile au sol est à 0°.
+- Courbe **B**, choisie par l'utilisateur sur rendu Blockbench : **0, 1, 2, 4, 6, 9, 12, 16°** de la place 1 à 8. Le bas de la colonne recule de 0,9 bloc.
+- **Dessin** : un modèle de bloc par place, incliné et décalé pour s'accrocher par l'avant au bloc du dessus. Pas de rendu spécial ni de donnée à synchroniser : la place suffit.
+- **Hitbox** : elle suit la courbe. La forme de chaque bloc est faite de deux boîtes droites, une par module, posées au centre du module dessiné ; elle sert au contour, au clic et à la collision. Le contour et le clic s'arrêtent à un bloc du centre de la case, car le serveur refuse un clic plus loin : seul le dos de la place 8 est coupé, de 2,5 pixels. Elle se calcule en `core` depuis la place, comme le dessin et les prises, donc les trois restent d'accord.
+- **Limite de Minecraft** : la collision marche pour une forme qui dépasse sa case d'un bloc au plus. Le clic, lui, ne touche une forme que si le regard traverse la case du bloc. De face et de dos, tout se vise ; exactement de côté, la partie arrière qui dépasse ne se vise pas. Cela concerne les places 6 à 8 (22, 45 et 76 % de la profondeur).
+- La case derrière la colonne reste libre : un bloc posé juste derrière le bas traverse le dessin.
 
-### 6.4 Le son par module
+### 6.4 Câbles et son
 
-- Chaque module a son motif de directivité (`RadiationPattern`), orienté selon l'angle cumulé de la colonne : le haut vise loin, le bas vise près.
-- La colonne reste **une seule source sonore**, comme un groupe aujourd'hui. Pour chaque auditeur, le gain de chaque bande est la somme des contributions des modules (en puissance), calculée en `core` (classe testée en JUnit).
-- Le motif de la colonne est recalculé seulement quand elle change (angle, module posé ou cassé, câble, réglages acoustiques), hors du fil de rendu, comme les motifs de groupe (`GroupPatterns`).
-- Pas de calcul d'interférences entre modules.
+- Chaque enceinte a au dos, sur son module du bas, les deux prises des enceintes actuelles (plaque acier, ligne de cuivre entre elles, on branche sur l'une ou l'autre). On câble à la main d'une sortie d'ampli vers une enceinte, puis d'enceinte en enceinte.
+- Le bout d'un câble est dessiné à la prise du modèle incliné ; sa position se calcule depuis la place, dans la même classe que l'angle.
+- **Charge** : 2 000 W par enceinte. Un ampli de festival en alimente 4, une par sortie ; une colonne de 8 en demande deux.
+- **Son** : les enceintes voisines qui reçoivent le même signal forment un groupe, comme aujourd'hui. Dans le groupe, chaque enceinte rayonne selon son angle ; les contributions s'additionnent en puissance, sans calcul d'interférences. Le haut porte loin, le bas couvre le public proche.
+- Le testeur montre l'angle de l'enceinte visée.
 
 ### 6.5 Visuels
 
-Chaque bloc (module, caisson, bumper, processeur, répartiteur, ampli de festival) passe par 3 ou 4 propositions rendues, choisies par l'utilisateur avant d'être dessinées pour de bon. Les textures suivent les règles de `CLAUDE.md` (exemples vanilla, faces par côté, dossiers par famille).
+Chaque bloc passe par 3 ou 4 propositions rendues, choisies par l'utilisateur avant d'être dessinées pour de bon. Les enceintes sont montrées avec et sans grille. Les textures suivent les règles de `CLAUDE.md` (exemples vanilla, faces par côté, dossiers par famille).
+
+### 6.6 Plus tard : le moteur à chaîne
+
+Hors de cette PR. Il montera et descendra la colonne **d'un bloc à la fois**, en déplaçant de vrais blocs avec leurs câbles. Design **A** choisi par l'utilisateur : moteur noir à bande jaune, pendu par son crochet, sac à chaîne sur le côté. Ses règles seront écrites au début de sa PR.
 
 ## 7. Chiffres de départ
 
@@ -139,20 +151,22 @@ Réglables dans le fichier des profils (`config/ravecraft/server.json5`) comme l
 
 | Bloc | Puissance | Portée visée | Bande |
 |---|---|---|---|
-| Module de line array | 1 000 W | ~200 blocs dans l'axe pour une colonne de 8 | 70 Hz – 20 kHz |
-| Caisson de festival | 2 500 W | ~150 blocs | 30 – 120 Hz |
+| Enceinte line array (2 modules) | 2 000 W | ~250 blocs pour une enceinte ; plus pour une colonne, jusqu'à la limite de 256 du serveur | 70 Hz – 20 kHz |
+| Caisson de festival | 2 500 W | ~210 blocs | 30 – 120 Hz |
 | Ampli de festival | 4 × 2 500 W, ou 2 × 5 000 W en bridge | | |
 
 ## 8. Progression et recettes
 
-- Module, caisson de festival, bumper et ampli de festival : palier 4. Leurs recettes demandent les composants les plus avancés du mod et un nouveau composant de palier 4, défini dans le plan.
+- Enceinte line array, caisson de festival, bumper et ampli de festival : palier 4. Leurs recettes demandent les composants les plus avancés du mod et un nouveau composant de palier 4, défini dans le plan.
 - Processeur et répartiteur : palier 3, car ils servent aussi aux têtes actuelles.
 - Recettes avec tags `c:` vérifiés à la source, objets ajoutés à `ConventionTagsTest`, traductions `en_us` et `fr_fr`, onglet créatif.
 
 ## 9. Cas limites
 
-- Le bloc support d'un bumper disparaît : le bumper tombe en objet, la colonne aussi ; les câbles deviennent des bouts libres, comme aujourd'hui.
-- Un module cassé au milieu d'une colonne : deux colonnes ; celle qui garde le module branché sonne, l'autre est muette, raison « Colonne coupée » dans le testeur.
+- Le bloc support d'un bumper disparaît : le bumper tombe en objet, puis toute la colonne ; les câbles deviennent des bouts libres, comme aujourd'hui.
+- Une enceinte cassée au milieu d'une colonne : elle et celles qui pendent dessous tombent en objets, leurs câbles deviennent des bouts libres ; le reste continue de sonner s'il est encore alimenté.
+- Une 9e enceinte, ou une pose sans bumper, caisson ni enceinte : refus avec un message, l'objet est gardé.
+- Deux colonnes côte à côte sur le même signal : elles forment un groupe, comme les enceintes actuelles.
 - Processeur sans entrée, ou sortie sans source : sorties muettes, vumètres immobiles.
 - Monde existant : rien ne change sans les nouveaux blocs.
 - Paquets des écrans : quotas, portée, chunk chargé, valeurs bornées à la réception.
@@ -161,12 +175,13 @@ Réglables dans le fichier des profils (`config/ravecraft/server.json5`) comme l
 
 1. `feat/system-processor` : processeur (bloc, réglages, son, charge, écran, testeur, popup), sorties en trait cuivre.
 2. `feat/festival-amp` : répartiteur et ampli de festival, couleur blanche dans la charte.
-3. `feat/line-array` : module, caisson de festival, bumper, colonnes, angles, son par module.
-4. Plus tard, avec sa propre spec : soundsystem de rave.
+3. `feat/line-array` : enceinte line array, caisson de festival, bumper, colonnes et courbe automatique.
+4. Moteur à chaîne, dans sa propre PR.
+5. Plus tard, avec sa propre spec : soundsystem de rave.
 
 Chaque PR a son plan, ses tests et sa vérification en jeu. Aucune n'est fusionnée avant la `v0.3.0`.
 
 ## 11. Tests
 
-- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle cumulé ; somme des modules par auditeur ; règles de pose des colonnes (bumper, sol, 16 au plus, coupure).
-- GameTests : lecteur → processeur → ampli de festival → colonne ; colonne coupée ; bumper qui perd son support ; réglages du processeur et angles gardés dans l'objet ; paquets hors de portée refusés.
+- JUnit (`core`) : bornes de `ProcessorSettings` ; charge avec gain de sortie, limiteur et mute ; préréglages ; routage du répartiteur ; canaux et paires de l'ampli de festival (les deux amplis actuels inchangés) ; angle et décalage de chaque place, au sol et suspendue ; prises et hitbox placées sur le modèle incliné ; hitbox à moins d'un bloc de sa case ; règles de pose (bumper, caisson, 8 au plus) ; niveau d'une colonne de 8 de 10 à 150 blocs ; charge d'une sortie qui alimente plusieurs enceintes.
+- GameTests : lecteur → processeur → ampli de festival → colonne ; pose sous un bumper et sur un caisson ; pose refusée, 9e enceinte comprise ; enceinte cassée au milieu ; bumper qui perd son support ; câble branché à la main puis chaîné ; câbles en bouts libres après une casse ; joueur arrêté par la partie de la hitbox qui dépasse ; prise de la place 8 visée de dos ; réglages du processeur gardés dans l'objet ; paquets hors de portée refusés.

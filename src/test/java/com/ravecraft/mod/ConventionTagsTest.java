@@ -36,6 +36,7 @@ class ConventionTagsTest {
 			Map.entry("minecraft:redstone", "c:dusts/redstone"),
 			Map.entry("minecraft:redstone_block", "c:storage_blocks/redstone"),
 			Map.entry("minecraft:iron_block", "c:storage_blocks/iron"),
+			Map.entry("minecraft:iron_chain", "c:chains"),
 			Map.entry("minecraft:quartz", "c:gems/quartz"),
 			Map.entry("minecraft:amethyst_shard", "c:gems/amethyst"),
 			Map.entry("minecraft:glass", "c:glass_blocks/colorless"),

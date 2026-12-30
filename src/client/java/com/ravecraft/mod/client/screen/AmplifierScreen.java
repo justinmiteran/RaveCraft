@@ -11,7 +11,6 @@ import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.ChannelLoad;
-import com.ravecraft.mod.core.amp.GainScale;
 import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.controls.SendPacer;
 import com.ravecraft.mod.core.mixer.MeterScale;
@@ -195,14 +194,13 @@ public class AmplifierScreen extends PopupScreen {
 		super.removed();
 	}
 
-	/** Whether a signal reaches an output channel: the amplifier is on and its block shows a signal on the input. */
+	/** Whether a signal reaches an output channel: the amplifier is on and its block shows a signal on that channel. */
 	private boolean fed(int channel) {
 		BlockState state = minecraft.level == null ? null : minecraft.level.getBlockState(pos);
 		if (!settings.on() || state == null || !state.hasProperty(AmplifierBlock.LED_A)) {
 			return false;
 		}
-		return GainScale.fed(settings.mode(), channel, state.getValue(AmplifierBlock.LED_A).light().sounds(),
-				state.getValue(AmplifierBlock.LED_B).light().sounds());
+		return state.getValue(channel == 0 ? AmplifierBlock.LED_A : AmplifierBlock.LED_B).light().sounds();
 	}
 
 	@Override

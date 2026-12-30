@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.amp.AmpModel;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.amp.AmpTrips;
 import com.ravecraft.mod.core.amp.ChannelLoad;
+import com.ravecraft.mod.core.amp.GainScale;
 import com.ravecraft.mod.core.amp.LoadState;
 import com.ravecraft.mod.core.amp.PowerLoad;
 import com.ravecraft.mod.core.cable.device.Device;
@@ -118,10 +119,13 @@ public class AmplifierBlockEntity extends BlockEntity implements CableDevice, Pl
 
 	@Override
 	public BlockState showingLeds(BlockState state, boolean signalA, boolean signalB) {
-		return state.setValue(AmplifierBlock.LED_A, led(0, signalA)).setValue(AmplifierBlock.LED_B, led(1, signalB));
+		return state.setValue(AmplifierBlock.LED_A, led(0, signalA, signalB)).setValue(AmplifierBlock.LED_B, led(1, signalA, signalB));
 	}
 
-	private AmpLed led(int channel, boolean signal) {
+	/** The LED of a channel, which shows what leaves it: its mode picks its input, and a gain turned off silences it. */
+	private AmpLed led(int channel, boolean signalA, boolean signalB) {
+		int gain = channel == 0 ? settings.gainA() : settings.gainB();
+		boolean signal = gain > AmpSettings.GAIN_OFF && GainScale.fed(settings.mode(), channel, signalA, signalB);
 		return AmpLed.of(AmpLight.of(settings.on(), trips, channel, load(channel).state(), signal));
 	}
 

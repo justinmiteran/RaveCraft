@@ -126,7 +126,7 @@ Les watts sont dans la fiche (`core`) et l'infobulle. Ils ne changent rien au so
 ### 5.2 Bloc
 
 - Rack posé face au joueur, comme le lecteur ; étanche (`waterlogged`).
-- Avant : deux boutons de gain, une LED marche, une LED de signal par canal (états de bloc `powered`, `signal_a`, `signal_b`). La LED de signal d'un canal s'allume quand son entrée reçoit un signal `LINE` d'un lecteur qui joue.
+- Avant : deux boutons de gain, une LED marche, une LED de signal par canal (états de bloc `powered`, `signal_a`, `signal_b`). La LED de signal d'un canal s'allume quand sa sortie porte le signal d'un lecteur qui joue : le mode choisit l'entrée, et un gain coupé l'éteint.
 - Arrière : les 4 prises, entrées et sorties repérées comme les prises G et D du lecteur.
 - Modèle, textures et icônes choisis parmi **4 propositions rendues** avant d'être codés.
 - Cassé, il laisse ses câbles en bouts libres comme les autres appareils et garde ses réglages dans l'objet.

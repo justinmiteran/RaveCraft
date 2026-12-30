@@ -136,13 +136,14 @@ public record NetworkSnapshot(List<Node> devices, List<Wire> wires, Summary summ
 	 *
 	 * @param graph the cables of the world
 	 * @param anchor any device of the system
-	 * @return the snapshot, or nothing when no cable holds a device there
+	 * @return the snapshot, or nothing when there is no device there or no cable in its system
 	 */
 	public static Optional<NetworkSnapshot> of(CableGraph graph, DevicePos anchor) {
-		if (graph.device(anchor).isEmpty() || !hasCable(graph, anchor)) {
+		Set<DevicePos> members = graph.systems().system(anchor);
+		// A mixer block without any cable still belongs to the system of its table.
+		if (graph.device(anchor).isEmpty() || members.stream().noneMatch(member -> hasCable(graph, member))) {
 			return Optional.empty();
 		}
-		Set<DevicePos> members = graph.systems().system(anchor);
 		Flow flow = new Signals(graph).systemFlow(anchor);
 		Map<DevicePos, ChainPlace> places = places(flow);
 		List<Node> nodes = nodes(graph, members, places, flow);

@@ -27,6 +27,7 @@ import com.ravecraft.mod.world.cable.CableGraphCodec;
 import com.ravecraft.mod.world.cable.SocketSpeaker;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -246,6 +247,8 @@ public class MixerBlockGameTest {
 		NetworkSnapshot snapshot = NetworkSnapshot.of(network(h).graph(), core(h, PLAYER_A)).orElseThrow();
 		h.assertTrue(snapshot.devices().stream().anyMatch(node -> node.pos().equals(core(h, LEFT))),
 				"a table block with no cable is shown");
+		h.assertValueEqual(NetworkSnapshot.of(network(h).graph(), core(h, LEFT)).map(NetworkSnapshot::members)
+				.map(Set::copyOf), Optional.of(Set.copyOf(snapshot.members())), "system from a table block with no cable");
 		h.succeed();
 	}
 

@@ -18,30 +18,45 @@ final class Detour {
 	private static final int SAMPLES = 32;
 	/** How many blocks past the first clip's host the edge of the obstacle is looked for. */
 	private static final int REACH = 8;
+	/** The part left out at each end of a piece, which may graze the edge it lies on. */
+	private static final double INSIDE = 0.1;
 
 	private Detour() {
 	}
 
 	/**
-	 * The points a cable turns at between two clips.
+	 * The points a cable turns at between two clips with a block in the straight way.
 	 *
 	 * @param from the clip the cable comes from
 	 * @param to the clip it goes to
 	 * @param ground the solid blocks
-	 * @return those points in order; empty when the straight way is open, or when no way around was found
+	 * @return those points in order, or nothing when no way around was found
 	 */
-	static List<Vec> between(Clip from, Clip to, CableCurve.Ground ground) {
-		if (!blocked(from.spot(), to.spot(), ground)) {
-			return List.of();
-		}
-		List<Vec> corner = ClipCorner.between(from, to).map(List::of).orElse(List.of());
-		if (!corner.isEmpty() && open(from.spot(), corner, to.spot(), ground)) {
-			return corner;
-		}
-		return Stream.of(from.face(), to.face()).distinct()
+	static Optional<List<Vec>> between(Clip from, Clip to, CableCurve.Ground ground) {
+		Optional<List<Vec>> corner = ClipCorner.between(from, to).map(List::of)
+				.filter(turns -> open(from.spot(), turns, to.spot(), ground));
+		return corner.isPresent() ? corner : Stream.of(from.face(), to.face()).distinct()
 				.flatMap(across -> Arrays.stream(ClipFace.values()).filter(across::squareTo)
 						.flatMap(way -> past(from, to, new Side(across.normal(), way.normal()), ground).stream()))
-				.min(Comparator.comparingDouble(turns -> length(from.spot(), turns, to.spot()))).orElse(corner);
+				.min(Comparator.comparingDouble(turns -> length(from.spot(), turns, to.spot())));
+	}
+
+	/**
+	 * Whether a shaped cable runs through something solid. A piece shorter than a pixel only grazes the edge it lies on.
+	 *
+	 * @param points the cable's points
+	 * @param ground the solid blocks
+	 * @return true when the middle part of one of its pieces is inside a block
+	 */
+	static boolean crosses(List<Vec> points, CableCurve.Ground ground) {
+		for (int i = 1; i < points.size(); i++) {
+			Vec a = points.get(i - 1);
+			Vec b = points.get(i);
+			if (a.distance(b) > Pixels.ONE && blocked(mix(a, b, INSIDE), mix(a, b, 1 - INSIDE), ground)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -131,7 +146,7 @@ final class Detour {
 	}
 
 	/** Whether the straight way from {@code a} to {@code b} runs through something solid. */
-	private static boolean blocked(Vec a, Vec b, CableCurve.Ground ground) {
+	static boolean blocked(Vec a, Vec b, CableCurve.Ground ground) {
 		for (int i = 1; i < SAMPLES; i++) {
 			Vec point = mix(a, b, (double) i / SAMPLES);
 			if (!Double.isNaN(ground.top(point.x(), point.y(), point.z()))) {

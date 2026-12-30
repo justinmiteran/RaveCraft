@@ -3,6 +3,7 @@ package com.ravecraft.mod.world.cable;
 import com.ravecraft.mod.core.cable.clip.CableSpans;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
+import com.ravecraft.mod.core.cable.shape.ClippedCurve;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.world.ServerParts;
 import java.util.List;
@@ -80,12 +81,20 @@ public final class CableClipGesture {
 		return !player.hasInfiniteMaterials() && stack.getCount() < 2 ? "no_spare" : null;
 	}
 
-	/** Fixes {@code clip}, unless its span from the last point is too long. */
+	/** Whether the cable finds a way from the last of {@code clips}, if any, to {@code next}. */
+	static boolean passes(ServerLevel level, List<Clip> clips, Clip next) {
+		return clips.isEmpty() || ClippedCurve.passes(clips.getLast(), next, CableGround.of(level));
+	}
+
+	/** Fixes {@code clip}, unless its span from the last point is too long or has no way around the blocks between. */
 	private static InteractionResult place(ServerPlayer player, ItemStack stack, PendingCables.Start start,
 			Clip clip) {
 		Vec last = PendingCables.last(player.level(), start).orElse(clip.spot());
 		if (!CableSpans.fits(List.of(last, clip.spot()), ServerParts.of(player.level().getServer()).acoustics().get().cables().maxLength())) {
 			return CableRefusals.refuse(player, "too_far");
+		}
+		if (!passes(player.level(), start.clips(), clip)) {
+			return CableRefusals.refuse(player, "no_way");
 		}
 		boolean paid = !player.hasInfiniteMaterials();
 		if (paid) {

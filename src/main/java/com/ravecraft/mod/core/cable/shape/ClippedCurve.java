@@ -5,6 +5,7 @@ import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** The shape of a cable held by clips: one hanging span between each two neighbouring points. */
 public final class ClippedCurve {
@@ -55,7 +56,30 @@ public final class ClippedCurve {
 	/** Where span {@code span} turns around what is in its way: only between two clips. */
 	private static List<Vec> turns(List<Clip> clips, int span, CableCurve.Ground ground) {
 		return span == 0 || span == clips.size() ? List.of()
-				: Detour.between(clips.get(span - 1), clips.get(span), ground);
+				: way(clips.get(span - 1), clips.get(span), ground).orElse(List.of());
+	}
+
+	/**
+	 * Whether a cable can go from one clip to the next without running through a block.
+	 *
+	 * @param from the clip the cable comes from
+	 * @param to the clip it goes to
+	 * @param ground the solid blocks
+	 * @return false when blocks are in the way and no way around them was found
+	 */
+	public static boolean passes(Clip from, Clip to, CableCurve.Ground ground) {
+		return way(from, to, ground).isPresent();
+	}
+
+	/** Where a cable turns between two clips: nowhere when it hangs clear or lies over what is between them. */
+	private static Optional<List<Vec>> way(Clip from, Clip to, CableCurve.Ground ground) {
+		Vec a = from.spot();
+		Vec b = to.spot();
+		if (!Detour.blocked(a, b, ground)) {
+			return Optional.of(List.of());
+		}
+		CableCurve.Ground rest = capped(ground, List.of(from.host(), to.host()), Math.max(a.y(), b.y()));
+		return Detour.crosses(CableCurve.points(a, b, rest), ground) ? Detour.between(from, to, ground) : Optional.of(List.of());
 	}
 
 	/** The blocks holding the clips at the ends of span {@code span}: the clip before it and the clip after it. */

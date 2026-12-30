@@ -87,6 +87,31 @@ class ClippedCurveTest {
 			? Math.floor(y) + 1 : Double.NaN;
 
 	@Test
+	void stillLiesOverALowWallBetweenTwoClipsOnTheGround() {
+		Clip south = Clip.on(new DevicePos(0, -1, 1), ClipFace.UP, new Vec(0.5, 0, 1.5));
+		Clip north = Clip.on(new DevicePos(0, -1, -3), ClipFace.UP, new Vec(0.5, 0, -2.5));
+		List<Vec> points = ClippedCurve.points(south.spot(), List.of(south, north), north.spot(), LOW_WALL);
+		points.forEach(p -> assertEquals(0.5, p.x(), 1e-9, "goes around by " + p));
+		assertTrue(ClippedCurve.passes(south, north, LOW_WALL));
+	}
+
+	/** Solid ground with a wall two blocks high and three blocks long. */
+	private static final CableCurve.Ground LOW_WALL = (x, y, z) -> y < 0 || z >= -1 && z < 0 && y < 2 && x >= -1 && x < 2
+			? Math.floor(y) + 1 : Double.NaN;
+
+	@Test
+	void findsNoWayIntoAClosedRoom() {
+		CableCurve.Ground room = (x, y, z) -> {
+			boolean hollow = Math.floor(x) == 0 && Math.floor(y) == 1 && Math.floor(z) == 0;
+			return hollow || y < 0 || y >= 3 ? Double.NaN : Math.floor(y) + 1;
+		};
+		Clip inside = Clip.on(new DevicePos(0, 0, 0), ClipFace.UP, new Vec(0.5, 1, 0.5));
+		Clip above = Clip.on(new DevicePos(0, 2, 0), ClipFace.UP, new Vec(0.5, 3, 0.5));
+		assertTrue(!ClippedCurve.passes(above, inside, room));
+		assertTrue(ClippedCurve.passes(above, Clip.on(new DevicePos(2, 2, 0), ClipFace.UP, new Vec(2.5, 3, 0.5)), room));
+	}
+
+	@Test
 	void goesStraightBetweenTwoFacesWithNothingInTheWay() {
 		Clip side = Clip.on(HOST, ClipFace.SOUTH, new Vec(0.5, 10.5, 1));
 		Clip under = Clip.on(new DevicePos(0, 12, 3), ClipFace.DOWN, new Vec(0.5, 12, 3.5));

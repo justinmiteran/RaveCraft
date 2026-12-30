@@ -206,6 +206,7 @@
   "message.ravecraft.cable.start_taken": "La prise de départ a été prise",
   "message.ravecraft.cable.start_unloaded": "Le départ du câble est trop loin : rapprochez-vous-en",
   "message.ravecraft.cable.no_hold": "Rien pour fixer le câble",
+  "message.ravecraft.cable.no_way": "Pas de passage : contourne le bloc avec une autre attache",
   "message.ravecraft.cable.too_many_clips": "Trop d'attaches sur ce câble",
   "message.ravecraft.cable.left": "Câble laissé en attente",
   "message.ravecraft.cable.other_color": "Ce câble n'est pas de la même couleur",

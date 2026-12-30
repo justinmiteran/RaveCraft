@@ -2,6 +2,8 @@ package com.ravecraft.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.ravecraft.mod.core.cable.shape.CableCurve;
+import com.ravecraft.mod.core.cable.shape.PlugTip;
 import com.ravecraft.mod.core.geometry.Vec;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,8 +20,6 @@ public final class CablePlug {
 	private static final float PLUG_HALF = 1.5F * CableMesh.PIXEL;
 	/** The depth of each of the plug's two parts, its body and its tip. */
 	private static final float PART_DEPTH = CableMesh.PIXEL;
-	/** How far the plug sticks out of its socket: its body and its tip. */
-	private static final double PLUG_LENGTH = 2 * PART_DEPTH;
 	/** Where the texture keeps each face of the plug, in texels: x, y, width, height. */
 	private static final int[] TIP_END = {0, 8, 3, 3};
 	private static final int[] TIP_ACROSS = {4, 8, 3, 1};
@@ -67,18 +67,18 @@ public final class CablePlug {
 	}
 
 	/**
-	 * Where a cable leaves its plug: the end of the plug's tip, or the socket itself when the device has no back.
+	 * Where a cable leaves its plug (see {@link PlugTip}), or the socket itself when the device has no back.
 	 *
 	 * @param socket the centre of the socket, in the world
 	 * @param out the way out of the device's back, or null when unknown
+	 * @param ground the solid blocks around
 	 * @return the start of the cable, in the world
 	 */
-	public static Vec tip(Vec socket, @Nullable Direction out) {
+	public static Vec tip(Vec socket, @Nullable Direction out, CableCurve.Ground ground) {
 		if (out == null) {
 			return socket;
 		}
-		return new Vec(socket.x() + out.getStepX() * PLUG_LENGTH, socket.y() + out.getStepY() * PLUG_LENGTH,
-				socket.z() + out.getStepZ() * PLUG_LENGTH);
+		return PlugTip.of(socket, new Vec(out.getStepX(), out.getStepY(), out.getStepZ()), ground);
 	}
 
 	/**

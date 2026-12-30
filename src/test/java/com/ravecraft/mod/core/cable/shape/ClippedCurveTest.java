@@ -1,5 +1,6 @@
 package com.ravecraft.mod.core.cable.shape;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ravecraft.mod.core.geometry.Vec;
@@ -32,6 +33,45 @@ class ClippedCurveTest {
 				WALL);
 		double highest = Math.max(east.spot().y(), north.spot().y());
 		points.forEach(p -> assertTrue(p.y() <= highest + 1e-9, "climbs the corner to " + p));
+	}
+
+	@Test
+	void goesAroundTheEdgeFromTheSideToTheUnderside() {
+		Clip side = Clip.on(HOST, ClipFace.SOUTH, new Vec(0.25, 10.5, 1));
+		Clip under = Clip.on(HOST, ClipFace.DOWN, new Vec(0.75, 10, 0.5));
+		staysOutside(ClippedCurve.points(side.spot(), List.of(side, under), under.spot(), BLOCK));
+		staysOutside(ClippedCurve.points(under.spot(), List.of(under, side), side.spot(), BLOCK));
+	}
+
+	@Test
+	void goesAroundTheEdgeFromTheSideToTheTopAndBetweenTwoSides() {
+		Clip side = Clip.on(HOST, ClipFace.SOUTH, new Vec(0.25, 10.5, 1));
+		Clip top = Clip.on(HOST, ClipFace.UP, new Vec(0.75, 11, 0.5));
+		Clip east = Clip.on(HOST, ClipFace.EAST, new Vec(1, 10.25, 0.5));
+		staysOutside(ClippedCurve.points(side.spot(), List.of(side, top), top.spot(), BLOCK));
+		staysOutside(ClippedCurve.points(side.spot(), List.of(side, east), east.spot(), BLOCK));
+	}
+
+	@Test
+	void goesStraightBetweenTwoFacesWithNothingInTheWay() {
+		Clip side = Clip.on(HOST, ClipFace.SOUTH, new Vec(0.5, 10.5, 1));
+		Clip under = Clip.on(new DevicePos(0, 12, 3), ClipFace.DOWN, new Vec(0.5, 12, 3.5));
+		List<Vec> points = ClippedCurve.points(side.spot(), List.of(side, under), under.spot(), BLOCK);
+		assertEquals(CableCurve.points(side.spot(), under.spot()), points);
+	}
+
+	/** Checks each piece of a cable, finely, against the inside of {@link #BLOCK}. */
+	private static void staysOutside(List<Vec> points) {
+		for (int i = 1; i < points.size(); i++) {
+			Vec a = points.get(i - 1);
+			Vec b = points.get(i);
+			for (int k = 0; k <= 20; k++) {
+				double part = k / 20.0;
+				Vec p = new Vec(a.x() + (b.x() - a.x()) * part, a.y() + (b.y() - a.y()) * part,
+						a.z() + (b.z() - a.z()) * part);
+				assertTrue(Double.isNaN(BLOCK.top(p.x(), p.y(), p.z())), "runs inside the block at " + p);
+			}
+		}
 	}
 
 	@Test

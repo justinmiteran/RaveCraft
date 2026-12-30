@@ -44,7 +44,7 @@ public record WireTrace(List<Vec> solid, List<Vec> dashed) {
 		List<Clip> clips = wire.clips();
 		int held = clips.size() - 1;
 		Vec end = clips.get(held).spot();
-		List<Vec> curve = ClippedCurve.points(wire.from(), clips.subList(0, held), end, ground);
+		List<Vec> curve = ClippedCurve.points(wire.from(), clips, end, ground);
 		Vec anchor = held == 0 ? wire.from() : clips.get(held - 1).spot();
 		// Every span ends exactly on its anchor, so the last span starts at the last time the curve passes it.
 		int split = Math.max(curve.lastIndexOf(anchor), 0);

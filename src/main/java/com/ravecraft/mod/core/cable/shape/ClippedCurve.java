@@ -2,24 +2,19 @@ package com.ravecraft.mod.core.cable.shape;
 
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.core.cable.clip.Clip;
-import com.ravecraft.mod.core.cable.clip.ClipCorner;
 import com.ravecraft.mod.core.cable.device.DevicePos;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /** The shape of a cable held by clips: one hanging span between each two neighbouring points. */
 public final class ClippedCurve {
-	/** How many points of the straight way between two clips are checked for a block. */
-	private static final int SAMPLES = 32;
-
 	private ClippedCurve() {
 	}
 
 	/**
 	 * The points of a cable from its first point to its last through its clips, a catenary for each span; the points
-	 * shared by two spans appear once. Between two clips on either side of an edge, the cable goes around that edge when
-	 * the straight way runs through a block. A span ending at a clip is never lifted above its higher end by the block
+	 * shared by two spans appear once. Between two clips, the cable goes around the block in the straight way (see
+	 * {@link Detour}). A span ending at a clip is never lifted above its highest point by the block
 	 * that clip holds on to, so that a cable turning around the corner of that block does not climb it.
 	 *
 	 * @param first where the cable starts: a plug's tip
@@ -38,15 +33,15 @@ public final class ClippedCurve {
 			if (a.equals(b)) {
 				continue;
 			}
-			List<DevicePos> hosts = hosts(clips, i);
-			CableCurve.Ground rest = capped(ground, hosts, Math.max(a.y(), b.y()));
+			List<Vec> stops = new ArrayList<>(turns(clips, i, ground));
+			stops.add(b);
+			double highest = stops.stream().mapToDouble(Vec::y).reduce(a.y(), Math::max);
+			CableCurve.Ground rest = capped(ground, hosts(clips, i), highest);
 			Vec start = a;
-			Optional<Vec> corner = corner(clips, i, ground);
-			if (corner.isPresent()) {
-				hang(points, a, corner.get(), rest);
-				start = corner.get();
+			for (Vec stop : stops) {
+				hang(points, start, stop, rest);
+				start = stop;
 			}
-			hang(points, start, b, rest);
 		}
 		return points;
 	}
@@ -57,27 +52,10 @@ public final class ClippedCurve {
 		points.addAll(span.subList(1, span.size()));
 	}
 
-	/** Where span {@code span} turns around an edge: only between two clips, and when a block is in the straight way. */
-	private static Optional<Vec> corner(List<Clip> clips, int span, CableCurve.Ground ground) {
-		if (span == 0 || span == clips.size()) {
-			return Optional.empty();
-		}
-		Clip from = clips.get(span - 1);
-		Clip to = clips.get(span);
-		return ClipCorner.between(from, to).filter(corner -> blocked(from.spot(), to.spot(), ground));
-	}
-
-	/** Whether the straight way from {@code a} to {@code b} runs through something solid. */
-	private static boolean blocked(Vec a, Vec b, CableCurve.Ground ground) {
-		for (int i = 1; i < SAMPLES; i++) {
-			double part = (double) i / SAMPLES;
-			double top = ground.top(a.x() + (b.x() - a.x()) * part, a.y() + (b.y() - a.y()) * part,
-					a.z() + (b.z() - a.z()) * part);
-			if (!Double.isNaN(top)) {
-				return true;
-			}
-		}
-		return false;
+	/** Where span {@code span} turns around what is in its way: only between two clips. */
+	private static List<Vec> turns(List<Clip> clips, int span, CableCurve.Ground ground) {
+		return span == 0 || span == clips.size() ? List.of()
+				: Detour.between(clips.get(span - 1), clips.get(span), ground);
 	}
 
 	/** The blocks holding the clips at the ends of span {@code span}: the clip before it and the clip after it. */

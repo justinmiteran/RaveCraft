@@ -1,5 +1,9 @@
 package com.ravecraft.mod.gametest;
 
+import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
 import static com.ravecraft.mod.gametest.PortableSpeakerGameTest.powerOn;
 
 import com.ravecraft.mod.blockentity.SpeakerBlockEntity;
@@ -30,6 +34,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Where a portable speaker can stand, water, and the host of a placed speaker. */
 public class PortableSpeakerPlacementGameTest {
+	/** Far enough from every test for nothing else to keep the chunk loaded. */
+	private static final int FAR = 1600;
 	@GameTest
 	public void speakerNeedsSupportBelow(GameTestHelper h) {
 		BlockPos floating = new BlockPos(1, 4, 1);
@@ -156,6 +162,42 @@ public class PortableSpeakerPlacementGameTest {
 			h.assertFalse(SpeakerHosts.of(h.getLevel().getServer()).isTracked(constructionId), "construction id still forgotten");
 			h.assertTrue(SpeakerHosts.of(h.getLevel().getServer()).handle(newId).isPresent(), "new id hosted");
 			h.succeed();
+		});
+	}
+
+	/**
+	 * A player walks away from a playing speaker and comes straight back: its chunk unloads and loads again before the
+	 * speaker counts as lost.
+	 *
+	 * @param h the test
+	 */
+	@GameTest(maxTicks = 200)
+	public void aPlayingSpeakerSurvivesAQuickReloadOfItsChunk(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		BlockPos far = h.absolutePos(BlockPos.ZERO).offset(FAR, 0, 0);
+		int x = SectionPos.blockToSectionCoord(far.getX());
+		int z = SectionPos.blockToSectionCoord(far.getZ());
+		level.setChunkForced(x, z, true);
+		level.setBlock(far, ModBlocks.PORTABLE_SPEAKER.defaultBlockState(), Block.UPDATE_ALL);
+		SpeakerBlockEntity speaker = (SpeakerBlockEntity) level.getBlockEntity(far);
+		speaker.togglePower();
+		UUID id = speaker.data().id();
+		ServerPlayer owner = h.makeMockServerPlayerInLevel();
+		Vec3 away = owner.position();
+		owner.setPos(Vec3.atCenterOf(far));
+		CarriedSpeakerGameTest.play(h, owner, id);
+		owner.setPos(away);
+		level.setChunkForced(x, z, false);
+		h.onEachTick(() -> {
+			if (speaker.isRemoved()) {
+				level.setChunkForced(x, z, true);
+			}
+		});
+		h.succeedWhen(() -> {
+			h.assertTrue(speaker.isRemoved(), "the chunk unloaded");
+			h.assertTrue(SpeakerHosts.of(level.getServer()).handle(id).isPresent(), "the speaker is found again");
+			h.assertTrue(SpeakerPlayback.of(level.getServer()).isPlaying(id), "still playing");
+			level.setChunkForced(x, z, false);
 		});
 	}
 }

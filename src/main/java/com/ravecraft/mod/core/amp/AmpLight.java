@@ -14,7 +14,7 @@ public enum AmpLight {
 	 * @param trips which channels of the amplifier tripped
 	 * @param channel 0 for channel A, 1 for channel B
 	 * @param state how hard the channel is driven
-	 * @param signal whether the channel's input gets a playing signal
+	 * @param signal whether the channel's output carries a playing signal
 	 * @return what the LED shows
 	 */
 	public static AmpLight of(boolean on, AmpTrips trips, int channel, LoadState state, boolean signal) {
@@ -32,7 +32,7 @@ public enum AmpLight {
 	}
 
 	/**
-	 * Whether the channel's input gets a signal that goes through: a signal or clipping.
+	 * Whether a signal leaves the channel: a signal or clipping.
 	 *
 	 * @return true for {@link #SIGNAL} and {@link #CLIP}
 	 */

@@ -4,6 +4,7 @@ import com.ravecraft.mod.block.AmpLed;
 import com.ravecraft.mod.block.AmplifierBlock;
 import com.ravecraft.mod.block.LinkedSpeakerBlock;
 import com.ravecraft.mod.blockentity.AmplifierBlockEntity;
+import com.ravecraft.mod.core.amp.AmpMode;
 import com.ravecraft.mod.core.amp.AmpSettings;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.speaker.HomeSpeakerWood;
@@ -22,7 +23,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 
-/** What lights up along a player, an amp and a speaker: only the speakers that sound, and the amp inputs that get a playing signal. */
+/** What lights up along a player, an amp and a speaker: only the speakers that sound, and the amp channels that carry a playing signal. */
 public class AmpSignalGameTest {
 	private static final BlockPos PLAYER = new BlockPos(1, 2, 1);
 	private static final BlockPos AMP = new BlockPos(4, 2, 1);
@@ -122,6 +123,31 @@ public class AmpSignalGameTest {
 		h.runAfterDelay(3 * SETTLE, () -> {
 			h.assertFalse(signalA(h), "no signal once paused");
 			h.assertBlockProperty(PLAYER, PlayerBlock.PLAYING, false);
+			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
+		});
+	}
+
+	/**
+	 * The lights show what leaves each channel: in parallel, input A lights both, and a gain turned all the way down
+	 * darkens its own channel only.
+	 *
+	 * @param h the test
+	 */
+	@GameTest(maxTicks = 40)
+	public void aChannelTurnedOffGoesDark(GameTestHelper h) {
+		UUID id = chain(h, null);
+		AmpSettings parallel = AmpSettings.DEFAULT.withMode(AmpMode.PARALLEL);
+		h.getBlockEntity(AMP, AmplifierBlockEntity.class).apply(parallel);
+		ServerPlayer owner = Clicks.player(h);
+		CarriedSpeakerGameTest.play(h, owner, id);
+		h.runAfterDelay(SETTLE, () -> {
+			h.assertBlockProperty(AMP, AmplifierBlock.LED_A, AmpLed.SIGNAL);
+			h.assertBlockProperty(AMP, AmplifierBlock.LED_B, AmpLed.SIGNAL);
+			h.getBlockEntity(AMP, AmplifierBlockEntity.class).apply(parallel.withGainA(AmpSettings.GAIN_OFF));
+		});
+		h.runAfterDelay(2 * SETTLE, () -> {
+			h.assertBlockProperty(AMP, AmplifierBlock.LED_A, AmpLed.OFF);
+			h.assertBlockProperty(AMP, AmplifierBlock.LED_B, AmpLed.SIGNAL);
 			SharedQueueGameTest.finish(h, h.absolutePos(PLAYER), owner);
 		});
 	}

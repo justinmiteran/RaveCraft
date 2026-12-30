@@ -95,8 +95,8 @@ final class HangingCables<T extends BlockEntity & CableDevice> {
 			Level level) {
 		BlockPos otherEnd = CableDevice.blockPos(view.otherEnd());
 		@Nullable Direction otherOut = view.loose() ? null : back(level, otherEnd).orElse(null);
-		Vec start = CablePlug.tip(view.from(), selfOut);
-		Vec end = CablePlug.tip(view.to(), otherOut);
+		Vec start = CablePlug.tip(view.from(), selfOut, ground);
+		Vec end = CablePlug.tip(view.to(), otherOut, ground);
 		List<Vec> curve = ClippedCurve.points(start, view.clips(), end, ground);
 		List<Vec> points = CablePlug.throughPlugs(view.from(), selfOut, curve, view.to(), otherOut);
 		LooseTail tail = null;

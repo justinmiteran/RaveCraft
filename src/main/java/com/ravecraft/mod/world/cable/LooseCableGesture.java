@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -105,13 +106,19 @@ public final class LooseCableGesture {
 		if (cable.isEmpty()) {
 			return null;
 		}
-		if (cable.get().color() != start.color()) {
-			return CableRefusals.refuse(player, "other_color");
+		String refusal = refusal(player.level(), start, cable.get());
+		return refusal != null ? CableRefusals.refuse(player, refusal) : weld(player, stack, start, cable.get());
+	}
+
+	/** Why a started cable cannot be welded onto {@code cable}, as the end of a message key, or null when it can. */
+	private static @Nullable String refusal(ServerLevel level, PendingCables.Start start, LooseCable cable) {
+		if (cable.color() != start.color()) {
+			return "other_color";
 		}
-		if (!CableChanges.loaded(player.level(), start.pos())) {
-			return CableRefusals.refuse(player, "start_unloaded");
+		if (!CableChanges.loaded(level, start.pos())) {
+			return "start_unloaded";
 		}
-		return weld(player, stack, start, cable.get());
+		return CableClipGesture.passes(level, start.clips(), cable.end()) ? null : "no_way";
 	}
 
 	/**

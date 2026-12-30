@@ -120,6 +120,24 @@ public class CableClipGestureGameTest {
 	}
 
 	@GameTest
+	public void aClipWithNoWayAroundTheBlocksIsRefused(GameTestHelper h) {
+		devices(h);
+		BlockPos host = FLOOR.above(4);
+		BlockPos.betweenClosed(host.offset(-1, 0, -1), host.offset(1, 2, 1)).forEach(pos -> h.setBlock(pos, Blocks.STONE));
+		h.setBlock(host.above(), Blocks.AIR);
+		ServerPlayer player = Clicks.player(h);
+		ItemStack stack = cables(4);
+		Clicks.click(h, player, PLAYER, stack, false);
+		Clicks.click(h, player, host.above(2), stack, false);
+		h.assertValueEqual(stack.getCount(), 3, "cables after a clip on the roof");
+		Clicks.click(h, player, host, stack, false);
+		h.assertValueEqual(stack.getCount(), 3, "cables after a clip in the closed room");
+		h.assertValueEqual(PendingCables.of(h.getLevel().getServer()).held(player).orElseThrow().clips().size(), 1, "clips");
+		SharedQueueGameTest.leave(h, player);
+		h.succeed();
+	}
+
+	@GameTest
 	public void unplugGivesBackOneItemPerClipAndOne(GameTestHelper h) {
 		devices(h);
 		layClips(h, RED, 2);

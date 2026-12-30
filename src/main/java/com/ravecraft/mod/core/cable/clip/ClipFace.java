@@ -31,4 +31,15 @@ public enum ClipFace {
 	public Vec normal() {
 		return normal;
 	}
+
+	/**
+	 * Whether this face is at a right angle to another one.
+	 *
+	 * @param other the other face
+	 * @return false for the same face and for the opposite one
+	 */
+	public boolean squareTo(ClipFace other) {
+		Vec n = other.normal;
+		return normal.x() * n.x() + normal.y() * n.y() + normal.z() * n.z() == 0;
+	}
 }

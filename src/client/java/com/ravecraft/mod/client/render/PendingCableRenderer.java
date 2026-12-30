@@ -3,6 +3,7 @@ package com.ravecraft.mod.client.render;
 import com.ravecraft.mod.client.SessionParts;
 import com.ravecraft.mod.core.cable.clip.Segment;
 import com.ravecraft.mod.core.cable.device.SocketSpots;
+import com.ravecraft.mod.core.cable.shape.CableCurve;
 import com.ravecraft.mod.core.cable.shape.ClippedCurve;
 import com.ravecraft.mod.core.geometry.Vec;
 import com.ravecraft.mod.world.cable.CableDevice;
@@ -89,8 +90,9 @@ public final class PendingCableRenderer {
 			Vec socket = SocketSpots.of(found, CableDevice.pos(start.pos()), start.socket());
 			Optional<Direction> out = level.getBlockState(start.pos())
 					.getOptionalValue(HorizontalDirectionalBlock.FACING).map(Direction::getOpposite);
-			Vec tip = CablePlug.tip(socket, out.orElse(null));
-			List<Vec> curve = ClippedCurve.points(tip, start.clips(), hand, CableGround.of(level));
+			CableCurve.Ground ground = CableGround.of(level);
+			Vec tip = CablePlug.tip(socket, out.orElse(null), ground);
+			List<Vec> curve = ClippedCurve.points(tip, start.clips(), hand, ground);
 			List<Vec> points = CablePlug.throughPlugs(socket, out.orElse(null), curve, hand, null);
 			int color = start.color() == Segment.NO_COLOR ? CableMesh.UNDYED : start.color();
 			Clips clips = new Clips(new ClippedCable.Held(start.clips(), ClippedCable.poses(tip, start.clips(), hand)),

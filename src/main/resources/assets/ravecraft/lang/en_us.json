@@ -206,6 +206,7 @@
   "message.ravecraft.cable.start_taken": "The socket the cable started from was taken",
   "message.ravecraft.cable.start_unloaded": "The start of the cable is too far away: come closer to it",
   "message.ravecraft.cable.no_hold": "Nothing to fix the cable to",
+  "message.ravecraft.cable.no_way": "No way through: go around the block with another clip",
   "message.ravecraft.cable.too_many_clips": "Too many clips on this cable",
   "message.ravecraft.cable.left": "Cable left hanging",
   "message.ravecraft.cable.other_color": "That cable is another colour",

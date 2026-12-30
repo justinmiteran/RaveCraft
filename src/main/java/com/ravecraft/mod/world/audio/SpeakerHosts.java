@@ -2,6 +2,7 @@ package com.ravecraft.mod.world.audio;
 
 import com.ravecraft.mod.core.queue.SpeakerQueue;
 import com.ravecraft.mod.core.speaker.HostTracker;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -32,6 +34,9 @@ public final class SpeakerHosts {
 	private final Map<SpeakerHost.Block, UUID> idsByBlock = new HashMap<>();
 	/** Last queue seen for each tracked id: what a session is paused at once its host is out of reach (a chest). */
 	private final Map<UUID, SpeakerQueue> lastQueues = new HashMap<>();
+	/** Speakers that came with a chunk still loading, registered on the next tick. */
+	private final List<PlacedSpeaker> loading = new ArrayList<>();
+
 	SpeakerHosts(AudioParts parts) {
 		this.parts = parts;
 		this.server = parts.server();
@@ -51,7 +56,7 @@ public final class SpeakerHosts {
 	public static void init() {
 		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
 			if (blockEntity instanceof PlacedSpeaker speaker) {
-				of(level.getServer()).placed(speaker);
+				of(level.getServer()).loaded(level, speaker);
 			}
 		});
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -64,6 +69,26 @@ public final class SpeakerHosts {
 				DroppedSpeakers.of(level.getServer()).droppedRemoved(item);
 			}
 		});
+	}
+
+	/**
+	 * A speaker block appeared, set in the world or read with its chunk. In the second case the chunk is not there yet
+	 * for whoever asks: looking the speaker up now would wait for the chunk forever.
+	 */
+	private void loaded(ServerLevel level, PlacedSpeaker speaker) {
+		ChunkPos chunk = ChunkPos.containing(speaker.getBlockPos());
+		if (level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null) {
+			loading.add(speaker);
+		} else {
+			placed(speaker);
+		}
+	}
+
+	/** Registers the speakers whose chunk was loading, except those already gone again. */
+	private void registerLoading() {
+		List<PlacedSpeaker> ready = List.copyOf(loading);
+		loading.clear();
+		ready.stream().filter(speaker -> !speaker.isRemoved()).forEach(this::placed);
 	}
 
 	/**
@@ -171,12 +196,13 @@ public final class SpeakerHosts {
 	}
 
 	/**
-	 * Called once per server tick: retries drops that met a live host, then settles the ids whose host was lost
+	 * Called once per server tick: registers the speakers that came with their chunk, retries drops that met a live host, then settles the ids whose host was lost
 	 * for {@link HostTracker#LOST_AFTER_TICKS}. A carried speaker that went into a chest, or a drop taken by a
 	 * hopper, pauses and plays again once carried; a block or a drop unloaded with its chunk pauses; a drop that
 	 * despawned stops.
 	 */
 	public void tick() {
+		registerLoading();
 		parts.drops().retry();
 		for (HostTracker.Expired<SpeakerHost> expired : hostTracker.expire(server.getTickCount())) {
 			if (settle(expired)) {

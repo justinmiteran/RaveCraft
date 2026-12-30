@@ -26,6 +26,13 @@ public interface PlacedSpeaker {
 	@Nullable Level getLevel();
 
 	/**
+	 * Whether it is gone, broken or unloaded with its chunk.
+	 *
+	 * @return true when it no longer counts
+	 */
+	boolean isRemoved();
+
+	/**
 	 * The block it belongs to.
 	 *
 	 * @return its block state

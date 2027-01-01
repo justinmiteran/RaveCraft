@@ -396,7 +396,7 @@
   "screen.ravecraft.mixer.low_cut": "Low cut 80 Hz: %s",
   "screen.ravecraft.mixer.low_cut.hint": "Removes the rumble below 80 Hz on voie %s",
   "screen.ravecraft.mixer.high": "Treble: %s",
-  "screen.ravecraft.mixer.high.hint": "Boosts or cuts the highs (12 kHz) of voie %s",
+  "screen.ravecraft.mixer.high.hint": "Boosts or cuts the highs (6 kHz) of voie %s",
   "screen.ravecraft.mixer.mid": "Mid: %s",
   "screen.ravecraft.mixer.mid.hint": "Boosts or cuts the mids (2.5 kHz) of voie %s",
   "screen.ravecraft.mixer.low": "Bass: %s",

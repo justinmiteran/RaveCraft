@@ -396,7 +396,7 @@
   "screen.ravecraft.mixer.low_cut": "Coupe-bas 80 Hz : %s",
   "screen.ravecraft.mixer.low_cut.hint": "Retire le grondement sous 80 Hz sur la voie %s",
   "screen.ravecraft.mixer.high": "Aigus : %s",
-  "screen.ravecraft.mixer.high.hint": "Monte ou baisse les aigus (12 kHz) de la voie %s",
+  "screen.ravecraft.mixer.high.hint": "Monte ou baisse les aigus (6 kHz) de la voie %s",
   "screen.ravecraft.mixer.mid": "Médiums : %s",
   "screen.ravecraft.mixer.mid.hint": "Monte ou baisse les médiums (2,5 kHz) de la voie %s",
   "screen.ravecraft.mixer.low": "Graves : %s",

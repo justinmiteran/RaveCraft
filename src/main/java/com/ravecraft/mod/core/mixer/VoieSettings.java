@@ -14,7 +14,7 @@ import java.util.List;
  * @param lowCut whether the low cut is on, at {@link VoieProcessing#cutHz}
  * @param lowDb the 80 Hz band, from -{@link #MAX_EQ} to {@link #MAX_EQ}
  * @param midDb the 2.5 kHz band
- * @param highDb the 12 kHz band
+ * @param highDb the 6 kHz band
  * @param balance from -{@link #MAX_BALANCE} (left) to {@link #MAX_BALANCE} (right)
  * @param sends one {@link DbStep} per Aux of the table, {@link #MAX_SENDS} of them
  * @param mute whether the voie is muted

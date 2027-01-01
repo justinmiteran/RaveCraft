@@ -117,7 +117,7 @@ Tous les traitements sont de vrais calculs sur le son, faits par le jeu de chaqu
 | Coupe-bas | Bouton, 80 Hz | Réglable de 20 à 400 Hz |
 | Porte de bruit | — | Seuil de −60 à 0 dB, profondeur de 0 à 60 dB |
 | Compresseur | — | Seuil de −60 à 0 dB, ratio de 1:1 à 20:1, attaque de 1 à 100 ms, relâchement de 20 à 1000 ms, gain de rattrapage de 0 à 20 dB, indicateur de réduction |
-| Égaliseur | 3 bandes fixes : 80 Hz, 2,5 kHz, 12 kHz, ±15 dB | 4 bandes paramétriques : fréquence de 20 Hz à 20 kHz, gain ±15 dB, largeur (Q) de 0,3 à 10. Les bandes extrêmes peuvent aussi être en plateau |
+| Égaliseur | 3 bandes fixes : 80 Hz, 2,5 kHz, 6 kHz, ±15 dB | 4 bandes paramétriques : fréquence de 20 Hz à 20 kHz, gain ±15 dB, largeur (Q) de 0,3 à 10. Les bandes extrêmes peuvent aussi être en plateau |
 | Balance | ✓ | ✓ |
 | Départs Aux | Un bouton par Aux | Un bouton par Aux |
 | Départs effets | 1 | 2 |

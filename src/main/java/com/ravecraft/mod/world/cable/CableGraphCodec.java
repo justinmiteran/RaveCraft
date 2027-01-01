@@ -38,11 +38,12 @@ public final class CableGraphCodec {
 			CableCodecs.KIND.optionalFieldOf("kind").forGetter(p -> p.device.kind()),
 			AMP.optionalFieldOf("amplifier").forGetter(Placed::amplifier),
 			CableCodecs.MIXER_MODEL.optionalFieldOf("mixer").forGetter(Placed::mixer),
+			Codec.BOOL.optionalFieldOf("master", false).forGetter(Placed::master),
 			CableCodecs.FACING.fieldOf("facing").forGetter(p -> p.device.facing()),
 			Codec.BOOL.optionalFieldOf("powered", false).forGetter(p -> p.device.powered()))
-			.apply(i, (pos, kind, amp, mixer, facing, powered) -> new Placed(pos,
+			.apply(i, (pos, kind, amp, mixer, master, facing, powered) -> new Placed(pos,
 					amp.<Device>map(a -> Device.amplifier(a.model(), facing, a.settings().withOn(powered)))
-							.or(() -> mixer.map(model -> Device.mixer(model, facing)))
+							.or(() -> mixer.map(model -> Device.mixer(model, facing, master)))
 							.or(() -> kind.map(model -> Device.speaker(model, facing)))
 							.orElseGet(() -> Device.player(facing, powered)))));
 
@@ -66,6 +67,10 @@ public final class CableGraphCodec {
 
 		Optional<MixerModel> mixer() {
 			return device instanceof Device.Mixer mixer ? Optional.of(mixer.model()) : Optional.empty();
+		}
+
+		boolean master() {
+			return device instanceof Device.Mixer mixer && mixer.master();
 		}
 	}
 

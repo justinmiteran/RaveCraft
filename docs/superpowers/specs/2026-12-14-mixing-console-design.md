@@ -65,7 +65,7 @@ Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une
 - Des blocs du **même modèle**, voisins par une face latérale et **tournés dans le même sens**, forment une seule table. Un bloc d'un autre modèle ou tourné autrement coupe la table.
 - Les voies sont numérotées **de gauche à droite vu de face**, bloc par bloc. Les Aux, les Matrices et les effets aussi.
 - La table fusionnée est recalculée sur événement seulement : pose, casse ou rotation d'un bloc de table. Aucun scan par tick.
-- Taille maximale : 8 blocs (15 voies). Un 9e bloc commence une nouvelle table.
+- Taille maximale : 8 blocs (15 voies). Un 9e bloc commence une nouvelle table. Un bloc posé à côté d'une table pleine, à gauche comme à droite, forme sa propre table : les tables déjà là ne changent jamais. Entre deux tables trop longues pour n'en faire qu'une, il rejoint celle de gauche. La limite entre deux tables est leur bloc Master, qui termine toujours la sienne.
 
 ### 3.3 Le Master
 

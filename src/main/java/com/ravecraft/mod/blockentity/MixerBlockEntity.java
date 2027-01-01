@@ -136,7 +136,8 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice, Placed
 
 	@Override
 	public Optional<Device> device() {
-		return Optional.of(Device.mixer(model(), CableDevice.facing(getBlockState().getValue(MixerBlock.FACING))));
+		return Optional.of(Device.mixer(model(), CableDevice.facing(getBlockState().getValue(MixerBlock.FACING)),
+				getBlockState().getValue(MixerBlock.MASTER)));
 	}
 
 	@Override

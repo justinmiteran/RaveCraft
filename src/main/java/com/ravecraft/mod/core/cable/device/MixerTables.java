@@ -13,23 +13,28 @@ public final class MixerTables {
 	}
 
 	/**
-	 * The table a mixer block belongs to.
+	 * The table a mixer block belongs to. A Master ends its table, even with more blocks on its right; where no Master is
+	 * known, the row is cut every {@link #MAX_BLOCKS} blocks from the left.
 	 *
 	 * @param pos the block
 	 * @param facing where its front looks
 	 * @param sameModule whether a position holds a block of the same model facing the same way
+	 * @param master whether the block at a position is the Master of its table
 	 * @return its table
 	 */
-	public static Table tableOf(DevicePos pos, Facing4 facing, Predicate<DevicePos> sameModule) {
+	public static Table tableOf(DevicePos pos, Facing4 facing, Predicate<DevicePos> sameModule,
+			Predicate<DevicePos> master) {
+		Predicate<DevicePos> goesOn = sameModule.and(master.negate());
 		DevicePos leftmost = pos;
 		int index = 0;
-		while (sameModule.test(step(leftmost, facing, -1))) {
+		while (goesOn.test(step(leftmost, facing, -1))) {
 			leftmost = step(leftmost, facing, -1);
 			index++;
 		}
-		DevicePos first = step(leftmost, facing, index / MAX_BLOCKS * MAX_BLOCKS);
-		List<DevicePos> blocks = new ArrayList<>();
-		for (DevicePos at = first; blocks.size() < MAX_BLOCKS && sameModule.test(at); at = step(at, facing, 1)) {
+		DevicePos at = step(leftmost, facing, index / MAX_BLOCKS * MAX_BLOCKS);
+		List<DevicePos> blocks = new ArrayList<>(List.of(at));
+		while (blocks.size() < MAX_BLOCKS && !master.test(at) && sameModule.test(step(at, facing, 1))) {
+			at = step(at, facing, 1);
 			blocks.add(at);
 		}
 		return new Table(List.copyOf(blocks));
@@ -41,20 +46,54 @@ public final class MixerTables {
 	 * @param pos a block of the row
 	 * @param facing where its front looks
 	 * @param sameModule whether a position holds a block of the same model facing the same way
+	 * @param master whether the block at a position is the Master of its table
 	 * @return the tables, empty when {@code pos} holds no such block
 	 */
-	public static List<Table> rowOf(DevicePos pos, Facing4 facing, Predicate<DevicePos> sameModule) {
+	public static List<Table> rowOf(DevicePos pos, Facing4 facing, Predicate<DevicePos> sameModule,
+			Predicate<DevicePos> master) {
 		DevicePos at = pos;
 		while (sameModule.test(step(at, facing, -1))) {
 			at = step(at, facing, -1);
 		}
 		List<Table> tables = new ArrayList<>();
 		while (sameModule.test(at)) {
-			Table table = tableOf(at, facing, sameModule);
+			Table table = tableOf(at, facing, sameModule, master);
 			tables.add(table);
 			at = step(table.master(), facing, 1);
 		}
 		return List.copyOf(tables);
+	}
+
+	/**
+	 * Every table of a row once a block is placed in it. The block joins the table on its left, then the one on its
+	 * right, each only if the whole still fits in one table; the tables already there are never cut.
+	 *
+	 * @param fresh the block just placed
+	 * @param facing where its front looks
+	 * @param sameModule whether a position holds a block of the same model facing the same way
+	 * @param master whether the block at a position was the Master of its table before
+	 * @return the tables, left to right seen from the front
+	 */
+	public static List<Table> rowWith(DevicePos fresh, Facing4 facing, Predicate<DevicePos> sameModule,
+			Predicate<DevicePos> master) {
+		Predicate<DevicePos> others = sameModule.and(at -> !at.equals(fresh));
+		DevicePos left = step(fresh, facing, -1);
+		int onLeft = sizeAt(left, facing, others, master);
+		boolean joinsLeft = onLeft < MAX_BLOCKS;
+		int soFar = joinsLeft ? onLeft + 1 : 1;
+		boolean joinsRight = soFar + sizeAt(step(fresh, facing, 1), facing, others, master) <= MAX_BLOCKS;
+		return rowOf(fresh, facing, sameModule, at -> {
+			if (at.equals(left)) {
+				return !joinsLeft;
+			}
+			return at.equals(fresh) ? !joinsRight : master.test(at);
+		});
+	}
+
+	/** How many blocks the table at {@code pos} holds, 0 when no such block is there. */
+	private static int sizeAt(DevicePos pos, Facing4 facing, Predicate<DevicePos> sameModule,
+			Predicate<DevicePos> master) {
+		return sameModule.test(pos) ? tableOf(pos, facing, sameModule, master).blocks().size() : 0;
 	}
 
 	private static DevicePos step(DevicePos from, Facing4 facing, int count) {

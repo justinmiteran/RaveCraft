@@ -12,7 +12,7 @@ import com.ravecraft.mod.core.mixer.TableStrip;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.network.payload.MixerScenePayload;
-import com.ravecraft.mod.world.cable.MixerRows;
+import com.ravecraft.mod.world.cable.TableReader;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -42,7 +42,7 @@ final class MixerTable {
 	 * @return its table; just that block when it is no longer a mixer
 	 */
 	static MixerTable of(Level level, BlockPos pos) {
-		List<BlockPos> blocks = MixerRows.tableBlocks(level, pos);
+		List<BlockPos> blocks = TableReader.tableBlocks(level, pos);
 		MixerModel model = level.getBlockState(pos).getBlock() instanceof MixerBlock mixer ? mixer.model()
 				: MixerModel.ANALOG;
 		return new MixerTable(blocks.isEmpty() ? List.of(pos) : blocks, model, level);

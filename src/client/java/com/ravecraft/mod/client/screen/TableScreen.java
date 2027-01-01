@@ -6,7 +6,7 @@ import com.ravecraft.mod.client.audio.render.PflSelection;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.ScreenScale;
 import com.ravecraft.mod.core.controls.Wheel;
-import com.ravecraft.mod.world.cable.MixerRows;
+import com.ravecraft.mod.world.cable.TableReader;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -115,7 +115,7 @@ abstract class TableScreen extends PopupScreen {
 		if (minecraft.level == null) {
 			return;
 		}
-		if (table == null || !MixerRows.tableBlocks(minecraft.level, pos).equals(table.blocks())) {
+		if (table == null || !TableReader.tableBlocks(minecraft.level, pos).equals(table.blocks())) {
 			table = MixerTable.of(minecraft.level, pos);
 		}
 		Window window = minecraft.getWindow();
@@ -147,7 +147,7 @@ abstract class TableScreen extends PopupScreen {
 		if (minecraft.level == null || table == null) {
 			return;
 		}
-		List<BlockPos> blocks = MixerRows.tableBlocks(minecraft.level, pos);
+		List<BlockPos> blocks = TableReader.tableBlocks(minecraft.level, pos);
 		if (blocks.isEmpty()) {
 			onClose();
 			return;

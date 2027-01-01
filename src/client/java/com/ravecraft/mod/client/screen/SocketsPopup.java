@@ -8,6 +8,7 @@ import com.ravecraft.mod.core.controls.Wheel;
 import com.ravecraft.mod.core.sockets.RearPlan;
 import com.ravecraft.mod.core.sockets.SocketLine;
 import com.ravecraft.mod.core.sockets.SocketReport;
+import com.ravecraft.mod.core.ui.ColumnBar;
 import com.ravecraft.mod.network.payload.SocketsRequestPayload;
 import java.util.List;
 import java.util.function.Supplier;
@@ -26,8 +27,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The sockets popup, the same for every device: its rear seen from behind (see {@link RearPlan}), each socket with its
- * cable hanging to the device at its end (see {@link SocketColumn}). A mixer shows its whole table, which the wheel
- * scrolls when it is too wide. The server computes the reports; the popup asks for them on opening and then every second.
+ * cable hanging to the device at its end (see {@link SocketColumn}). A mixer shows its whole table, which the wheel or
+ * its bar scrolls when it is too wide. The server computes the reports; the popup asks for them on opening and then
+ * every second.
  */
 public final class SocketsPopup extends AbstractContainerEventHandler implements Popup {
 	private static final int MIN_WIDTH = 178;
@@ -61,6 +63,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 	private List<SocketReport> reports = List.of();
 	private int ticks;
 	private int scroll;
+	private final HorizontalBar bar = new HorizontalBar(this::scrollTo);
 	private int shown;
 	private int left;
 	private int top;
@@ -104,7 +107,6 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 		this.screenWidth = screenWidth;
 		this.screenHeight = screenHeight;
 		shown = plan.shown(screenWidth - 2 * (MARGIN + FRAME_X));
-		scroll = Math.clamp(scroll, 0, plan.blocks() - shown);
 		int titled = Minecraft.getInstance().font.width(title()) + (plan.hasSetting() ? BADGE_ROOM : TITLE_ROOM);
 		int wanted = Math.max(Math.max(MIN_WIDTH, titled), shown * plan.blockWidth() + 2 * FRAME_X);
 		width = Math.min(wanted, screenWidth - 2 * MARGIN);
@@ -112,6 +114,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 		left = (screenWidth - width) / 2;
 		top = Math.max(0, (screenHeight - height) / 2);
 		okButton.setPosition(left + width - BAND_X - BUTTON_W, top + height - 6 - BUTTON_H);
+		scrollTo(scroll);
 	}
 
 	@Override
@@ -147,19 +150,25 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 
 	@Override
 	public List<? extends GuiEventListener> children() {
-		return List.of(okButton);
+		return List.of(okButton, bar);
 	}
 
 	/** The wheel scrolls a table too wide for the screen, a block at a time. */
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		if (scrollY != 0) {
-			scroll = Math.clamp(scroll - Wheel.step(scrollY), 0, plan.blocks() - shown);
+			scrollTo(scroll - Wheel.step(scrollY));
 		}
 		return true;
 	}
 
 	// --- Geometry ---------------------------------------------------------------------------------------------
+
+	private void scrollTo(int block) {
+		scroll = Math.clamp(block, 0, plan.blocks() - shown);
+		bar.place(top + height - BAR_UP,
+				new ColumnBar.View(left + FRAME_X, width - 2 * FRAME_X, plan.blocks(), shown, scroll));
+	}
 
 	private int frameHeight() {
 		return plan.rows() * ROW_H + 2 * FRAME_PAD;
@@ -204,8 +213,7 @@ public final class SocketsPopup extends AbstractContainerEventHandler implements
 			frame(graphics, columnX(i));
 		}
 		plan.groups().stream().filter(this::onScreen).forEach(group -> group(graphics, font, group, mouseX, mouseY));
-		HorizontalBar.draw(graphics, left + FRAME_X, top + height - BAR_UP, width - 2 * FRAME_X,
-				new HorizontalBar.Columns(plan.blocks(), shown, scroll));
+		bar.extractRenderState(graphics, mouseX, mouseY, a);
 		okButton.extractRenderState(graphics, mouseX, mouseY, a);
 	}
 

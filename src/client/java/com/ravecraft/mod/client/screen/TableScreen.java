@@ -3,9 +3,11 @@ package com.ravecraft.mod.client.screen;
 import com.mojang.blaze3d.platform.Window;
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.audio.render.PflSelection;
+import com.ravecraft.mod.client.screen.widget.HorizontalBar;
 import com.ravecraft.mod.client.screen.widget.SpeakerSprites;
 import com.ravecraft.mod.core.ScreenScale;
 import com.ravecraft.mod.core.controls.Wheel;
+import com.ravecraft.mod.core.ui.ColumnBar;
 import com.ravecraft.mod.world.cable.MixerRows;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,8 +17,8 @@ import net.minecraft.network.chat.Component;
 
 /**
  * What the windows of every mixer share: the table and its refresh, the interface scale that lets the window fit, the
- * title and the sockets button, and the wheel that scrolls the strips. Each change goes to the server at once. The
- * screen follows the table's blocks: placing or breaking one rebuilds it.
+ * title and the sockets button, and the wheel and the bar that scroll the strips. Each change goes to the server at
+ * once. The screen follows the table's blocks: placing or breaking one rebuilds it.
  */
 abstract class TableScreen extends PopupScreen {
 	private static final int TITLE_X = 7;
@@ -30,6 +32,7 @@ abstract class TableScreen extends PopupScreen {
 	private MixerTable table;
 	private Frame frame = new Frame(0, 0, 0, 0);
 	private int scroll;
+	private final HorizontalBar bar = new HorizontalBar(this::show);
 
 	/**
 	 * Where the window is.
@@ -177,12 +180,26 @@ abstract class TableScreen extends PopupScreen {
 		if (super.mouseScrolled(x, y, scrollX, scrollY) || table == null || scrollY == 0) {
 			return true;
 		}
+		show(scroll - Wheel.step(scrollY));
+		return true;
+	}
+
+	/** Adds the bar under the strips; a drag goes on when it is the bar that had the window made again. */
+	final void addBar(int y, ColumnBar.View view) {
+		bar.place(y, view);
+		addRenderableWidget(bar);
+		if (bar.dragging()) {
+			setFocused(bar);
+		}
+	}
+
+	/** Scrolls to a strip, and rebuilds the window when that moves it. */
+	private void show(int strip) {
 		int before = scroll;
-		scrollTo(scroll - Wheel.step(scrollY));
+		scrollTo(strip);
 		if (scroll != before) {
 			rebuildWidgets();
 		}
-		return true;
 	}
 
 	@Override

@@ -9,6 +9,7 @@ import static com.ravecraft.mod.client.screen.MixerLayout.TOP;
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.audio.render.PflSelection;
 import com.ravecraft.mod.client.screen.widget.HorizontalBar;
+import com.ravecraft.mod.core.ui.ColumnBar;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
@@ -16,7 +17,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * An analog mixer table's screen: a strip per voie, the Aux two to a column, then the Master pinned on the right. When
- * the table is wider than the window, the wheel scrolls it a column at a time and a bar under the strips shows where.
+ * the table is wider than the window, the wheel or the bar under the strips scrolls it a column at a time.
  */
 public class MixerScreen extends TableScreen {
 	private MixerLayout layout;
@@ -85,6 +86,7 @@ public class MixerScreen extends TableScreen {
 		}
 		BusStrip.addReverb(this::addRenderableWidget, table(), masterX(), stripY());
 		BusStrip.addMaster(this::addRenderableWidget, table(), BusStrip.underReverb(master()));
+		addBar();
 	}
 
 	/** Adds the controls of a column: a voie's strip, or up to two Aux. */
@@ -144,7 +146,6 @@ public class MixerScreen extends TableScreen {
 		BusStrip.masterPanel(graphics, master());
 		BusStrip.reverb(graphics, font, table(), masterX(), stripY());
 		BusStrip.master(graphics, font, table(), meters(), BusStrip.underReverb(master()));
-		bar(graphics);
 	}
 
 	private void column(GuiGraphicsExtractor graphics, View view, int column, int x) {
@@ -157,10 +158,9 @@ public class MixerScreen extends TableScreen {
 		}
 	}
 
-	/** The scrollbar under the strips, when the table does not fit. */
-	private void bar(GuiGraphicsExtractor graphics) {
+	/** The bar under the strips. */
+	private void addBar() {
 		int y = stripY() + layout.height() + (MixerLayout.BOTTOM - HorizontalBar.HEIGHT) / 2;
-		HorizontalBar.draw(graphics, frame().x() + SIDE, y, shown * PITCH + GAP,
-				new HorizontalBar.Columns(columns(), shown, scroll()));
+		addBar(y, new ColumnBar.View(frame().x() + SIDE, shown * PITCH + GAP, columns(), shown, scroll()));
 	}
 }

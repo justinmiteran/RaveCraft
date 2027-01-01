@@ -10,9 +10,9 @@ import static com.ravecraft.mod.client.screen.MixerLayout.STRIP_W;
 import com.ravecraft.mod.client.audio.render.MixerMeters;
 import com.ravecraft.mod.client.audio.render.PflSelection;
 import com.ravecraft.mod.client.screen.widget.AmpPanel;
-import com.ravecraft.mod.client.screen.widget.HorizontalBar;
 import com.ravecraft.mod.client.screen.widget.MixerToggle;
 import com.ravecraft.mod.core.mixer.TableStrip;
+import com.ravecraft.mod.core.ui.ColumnBar;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
@@ -112,6 +112,8 @@ public class DigitalScreen extends TableScreen {
 			addStrip(selection.at(table(), scroll() + i), strip(i));
 		}
 		addStrip(TableStrip.MASTER, master());
+		addBar(frame().y() + DigitalLayout.BAR_Y,
+				new ColumnBar.View(frame().x() + BANK_X, DigitalLayout.BANK_W, strips(), shown(), scroll()));
 	}
 
 	/** A name being typed keeps the keys when the controls are made again. */
@@ -225,8 +227,6 @@ public class DigitalScreen extends TableScreen {
 			drawStrip(graphics, selection.at(table(), scroll() + i), strip(i));
 		}
 		drawStrip(graphics, TableStrip.MASTER, master());
-		HorizontalBar.draw(graphics, frame().x() + BANK_X, frame().y() + DigitalLayout.BAR_Y, DigitalLayout.BANK_W,
-				new HorizontalBar.Columns(strips(), shown(), scroll()));
 	}
 
 	/** Draws a strip, framed when it is the one whose page shows. */

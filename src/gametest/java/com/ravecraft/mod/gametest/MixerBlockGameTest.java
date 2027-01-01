@@ -12,6 +12,8 @@ import com.ravecraft.mod.core.Pixels;
 import com.ravecraft.mod.core.cable.clip.Clip;
 import com.ravecraft.mod.core.cable.clip.ClipFace;
 import com.ravecraft.mod.core.cable.clip.Segment;
+import com.ravecraft.mod.core.cable.device.DevicePos;
+import com.ravecraft.mod.core.cable.device.MixerTables;
 import com.ravecraft.mod.core.cable.device.SocketRef;
 import com.ravecraft.mod.core.cable.graph.CableGraph;
 import com.ravecraft.mod.core.cable.graph.ConnectResult;
@@ -25,8 +27,10 @@ import com.ravecraft.mod.world.ServerParts;
 import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableGraphCodec;
 import com.ravecraft.mod.world.cable.SocketSpeaker;
+import com.ravecraft.mod.world.cable.TableReader;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -102,6 +106,27 @@ public class MixerBlockGameTest {
 		mixer(h, RIGHT);
 		h.setBlock(MIDDLE, Blocks.AIR);
 		masters(h, List.of(LEFT, RIGHT), List.of(true, true));
+		h.succeed();
+	}
+
+	@GameTest
+	public void aBlockLeftOfAFullTableLeavesItWhole(GameTestHelper h) {
+		List<BlockPos> full = IntStream.rangeClosed(0, 7).mapToObj(i -> new BlockPos(7 - i, 2, 1)).toList();
+		full.forEach(pos -> mixer(h, pos));
+		BlockPos master = full.getLast();
+		speakerOn(h, master, 5, new BlockPos(1, 2, 6));
+		BlockPos ninth = new BlockPos(8, 2, 1);
+		mixer(h, ninth);
+		h.assertTrue(master(h, ninth), "the ninth block is a table of its own");
+		masters(h, full, List.of(false, false, false, false, false, false, false, true));
+		h.assertTrue(plugged(h, master, 5), "the full table keeps its Master cable");
+		List<DevicePos> expected = full.stream().map(pos -> core(h, pos)).toList();
+		h.assertValueEqual(TableReader.tableBlocks(h.getLevel(), h.absolutePos(master)).stream().map(CableDevice::pos).toList(),
+				expected, "table read from the blocks");
+		Tag saved = CableGraphCodec.GRAPH.encodeStart(NbtOps.INSTANCE, network(h).graph()).getOrThrow();
+		CableGraph read = CableGraphCodec.GRAPH.parse(NbtOps.INSTANCE, saved).getOrThrow();
+		h.assertValueEqual(read.systems().table(core(h, master)).map(MixerTables.Table::blocks), Optional.of(expected),
+				"table read from the saved cables");
 		h.succeed();
 	}
 

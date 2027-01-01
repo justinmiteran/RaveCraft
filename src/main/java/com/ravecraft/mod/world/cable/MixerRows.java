@@ -15,8 +15,6 @@ import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -63,21 +61,34 @@ public final class MixerRows {
 		if (!(state.getBlock() instanceof TableBlock)) {
 			return;
 		}
-		for (MixerTables.Table table : MixerTables.rowOf(CableDevice.pos(pos),
-				CableDevice.facing(state.getValue(FACING)),
-				at -> fuses(state, level.getBlockState(CableDevice.blockPos(at))))) {
+		List<MixerTables.Table> row = TableReader.row(level, pos, state, fresh);
+		tellCables(level, row);
+		for (MixerTables.Table table : row) {
 			Optional<PlacedMixer> handing = previousMaster(level, table, fresh);
 			handMasterCables(level, table);
 			for (DevicePos block : table.blocks()) {
 				BlockPos at = CableDevice.blockPos(block);
 				boolean master = block.equals(table.master());
-				boolean gained = setMaster(level, at, master) || at.equals(fresh);
+				boolean gained = MasterRole.set(level, at, master) || at.equals(fresh);
 				if (master && gained) {
 					handOver(level, table, handing.orElse(null), at.equals(fresh));
 				}
 			}
 			gatherScenes(level, table);
 			reseat(level, table);
+		}
+	}
+
+	/** Gives the cable graph the Master of each table, before any cable moves: that is where it reads the tables from. */
+	private static void tellCables(ServerLevel level, List<MixerTables.Table> row) {
+		CableDevices devices = CableNetwork.get(level).devices();
+		for (MixerTables.Table table : row) {
+			for (DevicePos block : table.blocks()) {
+				BlockPos at = CableDevice.blockPos(block);
+				BlockState state = level.getBlockState(at);
+				devices.updated(at, Device.mixer(((TableBlock) state.getBlock()).model(),
+						CableDevice.facing(state.getValue(FACING)), block.equals(table.master())));
+			}
 		}
 	}
 
@@ -159,34 +170,6 @@ public final class MixerRows {
 		return Optional.empty();
 	}
 
-	/**
-	 * The blocks of the table the mixer block at {@code pos} belongs to, left to right seen from the front.
-	 *
-	 * @param level the level
-	 * @param pos a block
-	 * @return its table's blocks; none when the block is no mixer
-	 */
-	public static List<BlockPos> tableBlocks(BlockGetter level, BlockPos pos) {
-		BlockState state = level.getBlockState(pos);
-		if (!(state.getBlock() instanceof TableBlock)) {
-			return List.of();
-		}
-		return MixerTables.tableOf(CableDevice.pos(pos), CableDevice.facing(state.getValue(FACING)),
-				at -> fuses(state, level.getBlockState(CableDevice.blockPos(at))))
-				.blocks().stream().map(CableDevice::blockPos).toList();
-	}
-
-	/**
-	 * Whether two mixer blocks side by side join one table: the same model, facing the same way.
-	 *
-	 * @param state a mixer block
-	 * @param other the block beside it
-	 * @return whether they join
-	 */
-	public static boolean fuses(BlockState state, BlockState other) {
-		return other.is(state.getBlock()) && other.getValue(FACING) == state.getValue(FACING);
-	}
-
 	/** Moves the Master outputs' cables of a block that is losing the role to the table's new Master. */
 	private static void handMasterCables(ServerLevel level, MixerTables.Table table) {
 		BlockPos master = CableDevice.blockPos(table.master());
@@ -199,22 +182,5 @@ public final class MixerRows {
 						.forEach(socket -> devices.moveSocket(at, master, socket));
 			}
 		}
-	}
-
-	/** Gives or takes the Master role, and unplugs the sockets the block no longer has; true when the role changed. */
-	private static boolean setMaster(ServerLevel level, BlockPos pos, boolean master) {
-		BlockState state = level.getBlockState(pos);
-		if (state.getValue(TableBlock.MASTER) == master) {
-			return false;
-		}
-		level.setBlock(pos, state.setValue(TableBlock.MASTER, master), Block.UPDATE_CLIENTS);
-		MixerModel model = ((TableBlock) state.getBlock()).model();
-		CableDevices devices = CableNetwork.get(level).devices();
-		for (int socket = 0; socket < model.plan().size(); socket++) {
-			if (model.active(socket, !master) && !model.active(socket, master)) {
-				devices.release(pos, socket);
-			}
-		}
-		return true;
 	}
 }

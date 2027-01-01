@@ -15,7 +15,7 @@ import com.ravecraft.mod.core.mixer.MatrixSettings;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.core.mixer.VoieSettings;
 import com.ravecraft.mod.world.cable.CableDevice;
-import com.ravecraft.mod.world.cable.MixerRows;
+import com.ravecraft.mod.world.cable.TableReader;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -126,7 +126,7 @@ final class TableSettings {
 
 	/** The Master of the table {@code block} belongs to; the block itself when it is not loaded. */
 	private static DevicePos master(ClientLevel level, DevicePos block) {
-		List<BlockPos> table = MixerRows.tableBlocks(level, CableDevice.blockPos(block));
+		List<BlockPos> table = TableReader.tableBlocks(level, CableDevice.blockPos(block));
 		return table.isEmpty() ? block : CableDevice.pos(table.getLast());
 	}
 

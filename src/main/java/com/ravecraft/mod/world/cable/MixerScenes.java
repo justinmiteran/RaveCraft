@@ -79,7 +79,7 @@ public final class MixerScenes {
 
 	/** The blocks of a digital table, left to right, the Master last; none for another one, or when one is missing. */
 	private static List<PlacedMixer> table(ServerLevel level, BlockPos pos) {
-		List<BlockPos> blocks = MixerRows.tableBlocks(level, pos);
+		List<BlockPos> blocks = TableReader.tableBlocks(level, pos);
 		List<PlacedMixer> entities = blocks.stream().map(level::getBlockEntity)
 				.filter(PlacedMixer.class::isInstance).map(PlacedMixer.class::cast)
 				.filter(entity -> entity.model() == MixerModel.DIGITAL).toList();

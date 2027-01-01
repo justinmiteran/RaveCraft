@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class MixerRoutesTest {
 	private final CableGraph graph = new CableGraph();
 	private final GraphFixture store = new GraphFixture(graph);
-	private final Device.Mixer mixer = new Device.Mixer(MixerModel.ANALOG, Facing4.NORTH);
+	private final Device.Mixer mixer = new Device.Mixer(MixerModel.ANALOG, Facing4.NORTH, false);
 
 	private static DevicePos at(int x) {
 		return new DevicePos(x, 0, 0);
@@ -42,8 +42,8 @@ class MixerRoutesTest {
 
 	@Test
 	void aDigitalTableLeavesByItsMatrices() {
-		store.putDevice(at(20), new Device.Mixer(MixerModel.DIGITAL, Facing4.NORTH));
-		store.putDevice(at(19), new Device.Mixer(MixerModel.DIGITAL, Facing4.NORTH));
+		store.putDevice(at(20), new Device.Mixer(MixerModel.DIGITAL, Facing4.NORTH, false));
+		store.putDevice(at(19), new Device.Mixer(MixerModel.DIGITAL, Facing4.NORTH, false));
 		MixerRoutes.Route route = MixerRoutes.of(graph, new SocketRef(at(20), 0)).orElseThrow();
 		assertEquals(List.of(new SocketRef(at(20), 7), new SocketRef(at(20), 8), new SocketRef(at(19), 7),
 				new SocketRef(at(19), 8)), route.matrices());

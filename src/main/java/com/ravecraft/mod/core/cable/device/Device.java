@@ -51,14 +51,26 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	}
 
 	/**
-	 * A mixer block.
+	 * A mixer block whose role in its table is not known yet.
 	 *
 	 * @param model its model
 	 * @param facing where its front looks
 	 * @return the device
 	 */
 	static Device mixer(MixerModel model, Facing4 facing) {
-		return new Mixer(model, facing);
+		return mixer(model, facing, false);
+	}
+
+	/**
+	 * A mixer block.
+	 *
+	 * @param model its model
+	 * @param facing where its front looks
+	 * @param master whether it is the Master, which ends its table
+	 * @return the device
+	 */
+	static Device mixer(MixerModel model, Facing4 facing, boolean master) {
+		return new Mixer(model, facing, master);
 	}
 
 	/**
@@ -214,8 +226,9 @@ public sealed interface Device permits Device.MediaPlayer, Device.Amplifier, Dev
 	 *
 	 * @param model its model
 	 * @param facing where its front looks
+	 * @param master whether it is the Master, which ends its table
 	 */
-	record Mixer(MixerModel model, Facing4 facing) implements Device {
+	record Mixer(MixerModel model, Facing4 facing, boolean master) implements Device {
 		@Override
 		public SocketPlan plan() {
 			return model.plan();

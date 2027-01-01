@@ -147,6 +147,18 @@ public class MixerSettingsGameTest {
 	}
 
 	@GameTest
+	public void breakingTheMasterBlockKeepsTheMasterSettings(GameTestHelper h) {
+		mixer(h, LEFT);
+		mixer(h, MIDDLE);
+		mixer(h, RIGHT);
+		entity(h, RIGHT).apply(MixerSettings.DEFAULT.withMaster(MasterSettings.DEFAULT.withLevel(-7)));
+		h.setBlock(RIGHT, Blocks.AIR);
+		h.assertTrue(h.getBlockState(MIDDLE).getValue(MixerBlock.MASTER), "the block left on the right is the Master");
+		h.assertValueEqual(masterLevel(h, MIDDLE), -7, "it takes the Master settings of the broken block");
+		h.succeed();
+	}
+
+	@GameTest
 	public void splitPieceStartsFromDefaults(GameTestHelper h) {
 		mixer(h, LEFT);
 		entity(h, LEFT).apply(MixerSettings.DEFAULT.withMaster(MasterSettings.DEFAULT.withLevel(-3)));

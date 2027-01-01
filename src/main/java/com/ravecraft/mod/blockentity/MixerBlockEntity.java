@@ -13,6 +13,7 @@ import com.ravecraft.mod.registry.ModBlockEntities;
 import com.ravecraft.mod.registry.ModDataComponents;
 import com.ravecraft.mod.world.cable.CableDevice;
 import com.ravecraft.mod.world.cable.CableView;
+import com.ravecraft.mod.world.cable.MasterRole;
 import com.ravecraft.mod.world.cable.PlacedMixer;
 import java.util.List;
 import java.util.Map;
@@ -136,12 +137,14 @@ public class MixerBlockEntity extends BlockEntity implements CableDevice, Placed
 
 	@Override
 	public Optional<Device> device() {
-		return Optional.of(Device.mixer(model(), CableDevice.facing(getBlockState().getValue(MixerBlock.FACING))));
+		return Optional.of(Device.mixer(model(), CableDevice.facing(getBlockState().getValue(MixerBlock.FACING)),
+				getBlockState().getValue(MixerBlock.MASTER)));
 	}
 
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
+		MasterRole.leaving(this);
 		CableDevice.removed(this);
 	}
 

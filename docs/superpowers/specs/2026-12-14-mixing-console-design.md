@@ -65,7 +65,7 @@ Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une
 - Des blocs du **même modèle**, voisins par une face latérale et **tournés dans le même sens**, forment une seule table. Un bloc d'un autre modèle ou tourné autrement coupe la table.
 - Les voies sont numérotées **de gauche à droite vu de face**, bloc par bloc. Les Aux, les Matrices et les effets aussi.
 - La table fusionnée est recalculée sur événement seulement : pose, casse ou rotation d'un bloc de table. Aucun scan par tick.
-- Taille maximale : 8 blocs (15 voies). Un 9e bloc commence une nouvelle table.
+- Taille maximale : 8 blocs (15 voies). Un 9e bloc commence une nouvelle table. Un bloc posé à côté d'une table pleine, à gauche comme à droite, forme sa propre table : les tables déjà là ne changent jamais. Entre deux tables trop longues pour n'en faire qu'une, il rejoint celle de gauche. La limite entre deux tables est leur bloc Master, qui termine toujours la sienne.
 
 ### 3.3 Le Master
 
@@ -74,7 +74,7 @@ Exemples : une table de 5 voies = 3 blocs analogiques (le bloc Master n'a qu'une
 - Poser un bloc à droite déplace le Master sur lui. Casser le bloc de droite le remet sur le bloc qui est désormais à droite. Casser un bloc au milieu coupe la table en deux, et chaque morceau a son Master.
 - Sur la table **analogique**, la section Master prend la place de la voie de droite du bloc Master : ce bloc n'a qu'une voie (la voie de gauche), plus le fader Master et son vumètre. Une table de n blocs a donc 2n − 1 voies. Sur la console **numérique**, c'est pareil : le bloc Master donne sa voie de droite à la section Master, et garde son Aux et sa Matrice.
 - Quand un bloc perd le rôle Master au profit d'un autre bloc de la table (un bloc posé à droite), les câbles de ses prises Master **suivent le rôle** et se rebranchent sur les mêmes prises du nouveau bloc Master, avec leurs attaches. Un câble qui deviendrait trop long se débranche et pend en bout libre, comme quand on casse un appareil (les règles des bouts libres s'appliquent : aucun câble ne disparaît). Quand un bloc analogique gagne le rôle, les câbles de sa voie de droite se débranchent de la même façon.
-- Les **réglages du Master** (Master, DCA, scènes) suivent le rôle : ils passent au nouveau bloc Master. Quand une table se coupe en deux, le morceau qui garde l'ancien bloc Master garde ses réglages, et l'autre repart des réglages par défaut.
+- Les **réglages du Master** (Master, DCA, scènes) suivent le rôle : ils passent au nouveau bloc Master. Casser le bloc Master donne le niveau du Master et les DCA au bloc qui prend le rôle ; les scènes partent dans l'objet cassé. Quand une table se coupe en deux, le morceau qui garde l'ancien bloc Master garde ses réglages, et l'autre repart des réglages par défaut.
 
 ### 3.4 Apparence du bloc analogique (choisie sur propositions)
 

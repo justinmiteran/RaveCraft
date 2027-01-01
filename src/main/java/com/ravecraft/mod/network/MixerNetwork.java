@@ -4,8 +4,8 @@ import com.ravecraft.mod.blockentity.MixerBlockEntity;
 import com.ravecraft.mod.core.mixer.MixerSettings;
 import com.ravecraft.mod.network.payload.MixerScenePayload;
 import com.ravecraft.mod.network.payload.MixerSettingsPayload;
-import com.ravecraft.mod.world.cable.MixerRows;
 import com.ravecraft.mod.world.cable.MixerScenes;
+import com.ravecraft.mod.world.cable.TableReader;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,7 +65,7 @@ public final class MixerNetwork {
 
 	/** Whether a block of the mixer table at {@code pos} is in the player's reach. */
 	private static boolean reaches(ServerPlayer player, BlockPos pos) {
-		return player.level().isLoaded(pos) && MixerRows.tableBlocks(player.level(), pos).stream()
+		return player.level().isLoaded(pos) && TableReader.tableBlocks(player.level(), pos).stream()
 				.anyMatch(block -> player.isWithinBlockInteractionRange(block, REACH_BUFFER));
 	}
 }

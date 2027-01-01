@@ -116,7 +116,8 @@ public final class CableSystems {
 
 	/** The table of a mixer block, read from the devices of the store. */
 	private MixerTables.Table tableOf(DevicePos pos, Device.Mixer mixer) {
-		return MixerTables.tableOf(pos, mixer.facing(), at -> mixer.joins(store.device(at)));
+		return MixerTables.tableOf(pos, mixer.facing(), at -> mixer.joins(store.device(at)),
+				at -> store.device(at) instanceof Device.Mixer block && block.master());
 	}
 
 	/** A device the store does not know counts as a speaker. */

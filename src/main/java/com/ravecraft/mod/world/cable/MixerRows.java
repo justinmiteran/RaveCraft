@@ -15,7 +15,6 @@ import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -70,7 +69,7 @@ public final class MixerRows {
 			for (DevicePos block : table.blocks()) {
 				BlockPos at = CableDevice.blockPos(block);
 				boolean master = block.equals(table.master());
-				boolean gained = setMaster(level, at, master) || at.equals(fresh);
+				boolean gained = MasterRole.set(level, at, master) || at.equals(fresh);
 				if (master && gained) {
 					handOver(level, table, handing.orElse(null), at.equals(fresh));
 				}
@@ -183,22 +182,5 @@ public final class MixerRows {
 						.forEach(socket -> devices.moveSocket(at, master, socket));
 			}
 		}
-	}
-
-	/** Gives or takes the Master role, and unplugs the sockets the block no longer has; true when the role changed. */
-	private static boolean setMaster(ServerLevel level, BlockPos pos, boolean master) {
-		BlockState state = level.getBlockState(pos);
-		if (state.getValue(TableBlock.MASTER) == master) {
-			return false;
-		}
-		level.setBlock(pos, state.setValue(TableBlock.MASTER, master), Block.UPDATE_CLIENTS);
-		MixerModel model = ((TableBlock) state.getBlock()).model();
-		CableDevices devices = CableNetwork.get(level).devices();
-		for (int socket = 0; socket < model.plan().size(); socket++) {
-			if (model.active(socket, !master) && !model.active(socket, master)) {
-				devices.release(pos, socket);
-			}
-		}
-		return true;
 	}
 }

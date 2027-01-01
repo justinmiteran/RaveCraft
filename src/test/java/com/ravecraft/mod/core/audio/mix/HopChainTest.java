@@ -63,6 +63,14 @@ class HopChainTest {
 	}
 
 	@Test
+	void trebleActsWhereMusicHasHighs() {
+		double flat = rmsDb(VoieSettings.DEFAULT, 8_000);
+		assertTrue(rmsDb(VoieSettings.DEFAULT.withHigh(15), 8_000) - flat > 9, "boost at 8 kHz");
+		assertTrue(rmsDb(VoieSettings.DEFAULT.withHigh(-15), 8_000) - flat < -9, "cut at 8 kHz");
+		assertEquals(rmsDb(VoieSettings.DEFAULT, 1_000), rmsDb(VoieSettings.DEFAULT.withHigh(15), 1_000), 1, "the mids stay");
+	}
+
+	@Test
 	void inputGainRampsAcrossOneBlock() {
 		HopChain chain = new HopChain(RATE);
 		float[] block = new float[256];

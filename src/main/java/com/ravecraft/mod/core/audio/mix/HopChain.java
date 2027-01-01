@@ -20,7 +20,7 @@ public final class HopChain {
 	private static final double LOW_HZ = 80;
 	private static final double MID_HZ = 2_500;
 	private static final double MID_Q = 0.7;
-	private static final double HIGH_HZ = 12_000;
+	private static final double HIGH_HZ = 6_000;
 
 	private final Biquad cut1;
 	private final Biquad cut2;
